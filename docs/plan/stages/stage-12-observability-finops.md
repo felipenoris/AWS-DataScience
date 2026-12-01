@@ -574,7 +574,10 @@ and this one is not. **Explanation:** the checks are cheap because the facts are
    managed keys bill 1.00 USD a key-month: 15.67 from 2026-11-01 to 29, 17.00 a full month, the requests
    inside the free tier. Every key rotates every 365 days, and the first and the second rotation each add
    1.00 a month: about 34 a month once all seventeen have rotated once (2027-11-11), 51 after the second
-   (2028-11-11). The options are independent of each other.
+   (2028-11-11). The options combine, and (c)'s two forms exclude each other. All three, (c) on SSE-S3,
+   leave 9 keys at 9.00 a month, held there by (a): 8 a month saved today, 25 from 2027-11 and 42 from
+   2028-11. A key that (b) or (c) removes leaves (a) less to save, and with (c) the five bootstrap state
+   keys leave (a)'s list.
    (a) A rotation period of 2560 days, the maximum, on every key. Rotation stays enabled, so `KMS.4` and
    `CKV_AWS_7` still pass, and the update is in place, re-encrypting nothing. It saves nothing today, 17 a
    month from 2027-11 and 34 from 2028-11, and holds each key at 1.00 until about 2033. The work: a
@@ -593,7 +596,8 @@ and this one is not. **Explanation:** the checks are cheap because the facts are
    reads by any principal outside the roles that read state today, save 5.00; a state read then leaves no
    `kms:Decrypt` management event, and S3 data events, Stage 11's, become its only record. One state key
    shared by every account saves 4.00, puts every account's Terraform behind one key in one account,
-   and names that account's key ARN in every backend. The PKI key stays in either (D36).
+   and names that account's key ARN in every backend. The PKI key stays in either (D36). An old state
+   key deleted after the 90 days its noncurrent versions are kept takes no readable history with it.
    Not among the options: a data or project key shared across accounts, or merged with another key in its
    account. The data key withholds every cryptographic action from IAM (D31); a target's project role
    reaches none of its account's keys (D13, amended 2026-11-11); one key across Staging and Production
