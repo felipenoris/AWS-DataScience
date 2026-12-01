@@ -1281,3 +1281,44 @@ infrastructure user with `InfrastructureAccess`). A subagent read three Terrafor
   when calling the HeadObject operation: Not Found"*; `READ_TIMEOUT` at 0.05 s, all 22 in 0.20 s.
   `state_tree()` returns nothing for a read that is not JSON, `null`, a list, format 3, no version, exit 1
   and a silent exit 255; format 4 with no resource reads `down`.
+
+## 2026-11-30 — The KMS keys' bill, key by key
+
+*Claude's sitting, read-only, on the user's question in chat about KMS billing about 16 USD a month: in
+`us-west-2`, `kms list-keys`, `list-aliases`, `describe-key`, `get-key-rotation-status` and
+`list-key-rotations` in the five accounts with an infrastructure profile and in Policy Canary, one
+`ce get-cost-and-usage` per account in the five (0.01 USD each), and `logs describe-log-groups` in
+Production, as the `awsds-infra-*` profiles (the infrastructure user with `InfrastructureAccess`) and
+`awsds-policy-canary`. Management, Log Archive and Audit hold no profile and are unread. A subagent read
+six AWS pages (`docs/REFERENCES.md`). What the readings decide is decision due 5 in the stage file.*
+
+- **[Claude] The keys**: 17 customer managed keys, every one `Enabled`, none pending deletion, rotation on
+  at 365 days and no rotation performed. Identity 1 (`awsds-org-tfstate`); Data Governance, Sandbox and
+  Staging 3 each (`-tfstate`, `-data`, `-project`); Production 7 (`-tfstate`, `-tfstate-pki`, `-registry`,
+  `-proxy-log`, `-gitlab`, `-data`, `-project`); Policy Canary none. The other 14 keys in the five
+  accounts are AWS managed. The first rotations fall from 2027-08-15 (the four state keys and the PKI key
+  created 2026-08-15) to 2027-11-11 (`awsds-staging-project` and `awsds-prod-project`).
+- **[Claude] The bill**, `us-west-2-KMS-Keys`, USD, unblended:
+
+  | Account | August | September | October | November 1-29 |
+  |---|---|---|---|---|
+  | Production | 1.37 | 3.80 | 4.89 | 6.40 |
+  | Data Governance | 0.93 | 1.99 | 2.15 | 2.89 |
+  | Sandbox | 1.26 | 2.99 | 2.98 | 2.88 |
+  | Staging | 1.27 | 1.34 | 1.38 | 2.54 |
+  | Identity | 0.51 | 1.00 | 0.99 | 0.96 |
+  | **Total** | **5.34** | **11.12** | **12.39** | **15.67** |
+
+- **[Claude] The requests**: `us-west-2-KMS-Requests` read 0.00 in every account and month. 18,873
+  requests from 2026-11-01 to 29 (Sandbox 7,155, Production 6,519, Staging 3,478, Data Governance 1,211,
+  Identity 510) and 19,991 in October, against a free tier of 20,000 a month. `us-east-2-KMS-Requests`,
+  1 to 4 a month in four accounts, 0.00.
+- **[Claude] The proxy's log group** `/awsds/prod/proxy`, under `awsds-prod-proxy-log`: 5,698,184 stored
+  bytes, retention 365 days.
+- **[Claude] The pages**: 1.00 USD a key-month, prorated hourly; the first and the second rotation each add
+  1.00 a month, and later rotations add nothing; a key pending deletion bills nothing, and a cancelled
+  deletion bills as though it was never scheduled; AWS managed keys bill no monthly fee;
+  `RotationPeriodInDays` takes 90 to 2560 days, default 365. Config's `cmk-backing-key-rotation-enabled`,
+  the rule behind Security Hub's `KMS.4`, checks only that rotation is enabled and takes no parameter, and
+  checkov's `CKV_AWS_7` reads only `enable_key_rotation` (its source in checkov 3.3.11). No page says how a
+  change of period moves a key's next rotation date.
