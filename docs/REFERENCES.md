@@ -3012,6 +3012,24 @@
   role's managed policy, Sid `GlueDQVetl`:
   <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectUserRolePolicy.html>;
   botocore's changelog: <https://raw.githubusercontent.com/boto/botocore/develop/CHANGELOG.rst>.
+- **Glue 6.1 and the Glue Data Catalog's lineage** — read 2026-12-01 for
+  [Stage 20](plan/stages/stage-20-dbt-lineage.md) pass 9, [`upstream-releases.md`](plan/upstream-releases.md)
+  and [`catalog.md`](plan/runbooks/catalog.md) §L, on the user's question whether `app-etl`'s lineage reaches
+  the SageMaker Catalog on Glue 6.1. What's New:
+  <https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-61-lower-costs-lineage-iceberg/>,
+  <https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-data-catalog-lineage/>; the lineage guide, its
+  support matrix and the 6.1 migration page: <https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-what-is.html>,
+  <https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-support-matrix.html>,
+  <https://docs.aws.amazon.com/glue/latest/dg/migrating-version-61.html>; the `us-west-2` and `sa-east-1` offer
+  files of that day: <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/us-west-2/index.json>,
+  <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/sa-east-1/index.json>; IAM's service
+  reference for Glue: <https://servicereference.us-east-1.amazonaws.com/v1/glue/glue.json>; botocore's changelog,
+  its release list and the 1.44.13 and 1.44.15 wheels, whose Glue and DataZone models were read (`UpdateAssetOwner`
+  among them): <https://raw.githubusercontent.com/boto/botocore/develop/CHANGELOG.rst>,
+  <https://pypi.org/pypi/botocore/json>, <https://pypi.org/project/botocore/1.44.13/>,
+  <https://pypi.org/project/botocore/1.44.15/>; the project role's managed policies, for `glue:PostLineageEvent`:
+  <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectUserRolePolicy.html>,
+  <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectRoleMachineLearningPolicy.html>.
 
 ## Containers, CI/CD and orchestration
 

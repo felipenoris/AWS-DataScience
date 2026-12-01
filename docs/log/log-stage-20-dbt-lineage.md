@@ -2852,3 +2852,53 @@ reads only, as the infrastructure user, `InfrastructureAccess`, through `awsds-i
 - **[Claude] Left**: Staging's `trades_notional` names Sandbox's table until its source's run at about 15:37:23.
   By `SUP-483`, that run re-points `cltnmsd8kfnn68` to Staging's `d4u98zmb2bfndc`; any later `catalog.py` reads
   whether it did.
+
+## 2026-12-01 — Pass 9 written: Glue 6.1's lineage read from AWS's pages, nothing up
+
+*Claude's hand, a cloud session of the user's Claude project, on the user's question of 02:01 UTC; no AWS
+call, the container holding no AWS credential: AWS's public pages, botocore's wheels on PyPI, IAM's service
+reference and the `AWSGlue` offer files. Times UTC, of 2026-12-01.*
+
+- **[user] The request**, at 02:01:48: *"Planeje rodar o `app-etl` com o Glue 6.1, para medir se o lineage
+  chega até o DataZone (SageMaker Catalog). O Glue Data Catalog possui feature de lineage? Sobre o
+  `UpdateAssetOwner`, vc mencionou que isso fecha um item pendente do plano, correto? Pode fazer esse
+  fechamento nos registros do plano?"*
+- **[Claude] Glue 6.1 and the Glue Data Catalog's lineage**, both released 2026-11-29: the two What's New
+  posts, Glue's lineage guide and its support matrix, the 6.1 migration page, botocore 1.44.15's Glue model
+  against 1.44.13's, IAM's service reference for Glue and the `us-west-2` and `sa-east-1` offer files
+  published at 01:57:22. The facts are the Glue 6.1 row of `upstream-releases.md` and `catalog.md` §L's new
+  subsection; pass 9 is built on these:
+  - *"Every Glue 6.1 job automatically sends OpenLineage-based lineage events to the AWS Glue Data Catalog
+    for each table write"*, and *"Job roles need the `glue:PostLineageEvent` permission."*
+  - The migration page asks a job that posts to DataZone to clear its settings, *"because 6.1 emits lineage
+    to the AWS Glue Data Catalog by default."* No page read relates the catalog's graph to SageMaker Unified
+    Studio, the SageMaker Catalog or DataZone.
+  - Glue's model adds `PostLineageEvent` and `GetLineageNode` and holds no operation that deletes an event;
+    `PutDataCatalogExportConfiguration` was in 1.44.13, and 1.44.15 adds its `Lineage` and `DataQuality`
+    members.
+  - The offer prices *"Glue 6.0+"* at 0.308 USD per DPU-hour (`ETL-DPU-Hour-Gen2`) and 0.277 on Graviton
+    (`ETL-DPU-Hour-Graviton-Gen2`) in `us-west-2`, 0.483 and 0.435 in `sa-east-1`, and holds no lineage usage
+    type.
+  - `SageMakerStudioProjectUserRolePolicy` v77, on its reference page, grants `datazone:PostLineageEvent` and
+    no Glue lineage action.
+  - The shapes pass 9's commands query, read in 1.44.15's models: Glue's `GetLineageNode` (`Identifier` alone,
+    `UpstreamNodes` and `DownstreamNodes` as ids), DataZone's `ListLineageEvents`, `ListLineageNodeHistory`,
+    and `lineageSummary` on a source's run and on its activities.
+- **[Claude] The tars' recipe**, run on `c8f13be`'s tree in the container, with GNU tar and so without the
+  macOS flags: the edit script passed its three counts on each workflow, the first `diff` read line 24 alone
+  (`GlueVersion`) and the second line 38 alone (`--conf`, ending at the Iceberg catalog's warehouse), and each
+  tar held 37 members, 27 of them files, none `._`. The laptop builds the tars the sitting uses at 9.2.
+- **[Claude] The ids**: `app-etl-dev` is `ceweti7jbiu1hs`, its Tooling environment `6kvndq6t2757rk`, its role
+  `datazone_usr_role_ceweti7jbiu1hs_6kvndq6t2757rk` and its job `app-etl-ceweti7jbiu1hs`, by Stage 19's log
+  and `docs/AWS_STATE.md`; `avhvbqn37ty7m8` is `eighth-experimentation`'s.
+- **[Claude] `UpdateAssetOwner` closed**: the portal action the user saw on 2026-11-21, *"Change asset
+  ownership across projects"*, is DataZone's `UpdateAssetOwner`, released 2026-11-17 (botocore 1.44.8) and
+  read in 1.44.15's model. `upstream-releases.md`'s row on asset ownership carries the model's terms, its
+  verdict `risk` now confirmed by `read, page, model`, and its next-reading bullet is gone. By the model a
+  transfer has the domain's administration project at one end, and no project of `awsds-studio` has the
+  `ADMIN` category (read 2026-11-21); nothing was called.
+- **[Claude] Written**: pass 9 (9.1 to 9.8), verifications xxiii to xxvii, decision 18, and the stage's Cost,
+  Rollback (item 15), does-not-do and other-sessions entries; `catalog.md` §L; `GOVERNANCE.md` §Data lineage
+  and the catalogs' table; `promotion.md` §N.12.1's SB3 row; `waiting-on-the-user.md`; `CLAUDE.md`'s row,
+  which leaves two facts to the Status row so that its section stands under 12 KB; `REFERENCES.md`;
+  `PRICING.md`'s Graviton row.
