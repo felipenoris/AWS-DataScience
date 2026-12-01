@@ -1800,3 +1800,77 @@ Times UTC.*
   §N.12.1; `CLAUDE.md`'s row; the log index's row.
 - **[Claude] What waits**: 8.1 to 8.3 on the laptop, with nothing up; then the sitting in SB2, before the
   free trial ends on 2026-12-19.
+
+## 2026-12-01 — 8.1 to 8.3 and xix with nothing up: pass 4's trail, the readings, the code, the bill
+
+*Claude's hand, on the user's request of the evening of 2026-11-30 in the lab's time zone: "Vamos adiantar
+agora tudo o que pode ser feito sem o ambiente no ar. Comece pelo que não precisa da minha decisão." Reads
+only, as the infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`, from 01:40 to
+02:10, `make status` reading 0.0000 USD/h at 01:40. Times UTC.*
+
+- **[Claude] 8.1, pass 4's trail**: `cloudtrail lookup-events` on Sandbox from 2026-11-23 01:20 to 01:56, by
+  event source: Glue 143 events, Lake Formation 30, KMS 145, Redshift 26, Redshift Serverless 81, the Data API
+  21; 49 carry an error.
+  - Redshift's service-linked role called `glue:GetCatalogs` with `recursive` and `hasDatabases` six times,
+    every five minutes from 01:23:48 to 01:54:48, each succeeding, and made no Glue call naming
+    `stage21_warehouse`.
+  - The producer's Redshift session, as the access role through Redshift Serverless, listed the account
+    catalog's databases at 01:33:53 and was refused `glue:GetDatabase` on `curated` and `raw`, *"because no
+    identity-based policy allows the glue:GetDatabase action"*. It made no call on the federated catalog.
+  - The query editor, `sqlworkbench.amazonaws.com` as the project role, sent Glue Redshift's spelling as a
+    catalog id at 01:32:57: `GetTables` with `catalogId` `sandbox@stage21_warehouse`, and `GetTable` with the
+    quoted `"sandbox@stage21_warehouse"`, `"lab"` and `"trades_hot"`. Both were refused
+    `InvalidInputException`, *"Catalog id is invalid. The catalog id must be prepended with the account id
+    prefix and can only contain lowercase letters, numbers, underscores, and slashes."* (`SUP-491`).
+  - Athena's path, as the project role: `GetCatalog` 10 times and `GetTable` 5 times from
+    `athena.amazonaws.com`, Glue's `GetManagedWorkgroup` on the managed workgroup 11 times from 01:40:59 to
+    01:47:27, and the Data API's three `GetCredentials` on it, every call succeeding. Athena's *"does not
+    exist"* came from inside the managed workgroup, which the trail does not show.
+  - KMS: Redshift's four `DryRun` calls on the data key at 01:41:50, `Decrypt`, `GenerateDataKey`,
+    `CreateGrant` and `Encrypt`, each *"The request would have succeeded, but the DryRun option is set."*;
+    its 17 other KMS calls and the Data API's 12 succeeded. KMS refused nothing on Redshift's path.
+  - No `lakeformation:GetDataAccess` in the window.
+  - The other refusals: the operator's commands of pass 4's entry; the portal's catalog field as the project
+    role, `GetDatabases` on `stage21_wareh` and `stage21_warehouse/`, refused as not found or invalid; and the
+    project role's known `raw` refusal (6h 3.5).
+- **[Claude] 8.2, the readings**:
+  - Lake Formation's settings, saved: `ReadOnlyAdmins` empty; three administrators, the SMUS provisioning and
+    manage-access roles and `InfrastructureAccess`; `Parameters` `CROSS_ACCOUNT_VERSION` `4` and
+    `SET_CONTEXT` `TRUE`.
+  - `AWSServiceRoleForRedshift` exists, path `/aws-service-role/redshift.amazonaws.com/`, created 2026-09-20.
+  - The data key's policy holds `EnableKeyAdministrationInThisAccount`, `AllowSandboxLakeAccessRoleViaS3`
+    and `AllowRedshiftServerlessViaServiceInThisAccount`, none of the prerequisites page's four statements.
+  - The producer's access role, simulated for `glue:GetCatalog` and `glue:GetTable` on the catalog's ARNs
+    with `aws:RequestedRegion` in the context (`SUP-008`): `implicitDeny` both, as expected.
+  - Both projects hold a `project.spark.fineGrained` connection, so 8.8's grants name the producer's roles
+    alone.
+  - Redshift's Region list for Iceberg compatibility, read again: US West (N. California), and still no US
+    West (Oregon).
+- **[Claude] The causes the trail settles**: the seat is the cause the trail fits. Redshift's role listed the
+  catalogs every five minutes and never read `stage21_warehouse`, which a principal holding no Lake Formation
+  permission on it does not see [inferred]. The access role's missing statement was never reached, since
+  Redshift mounted nothing, and the simulation reads it absent. KMS refused nothing,
+  so 8.3 writes no `RedshiftAllowAccessPolicy` and `sandbox/data/` takes no switch; no `GetDataAccess` was
+  asked for, so none is granted. The isolation level and the Region stay for the sitting (8.6, 8.9, 8.11).
+- **[Claude] 8.3, the code**: `sandbox/warehouse/`'s `federated_catalog_read_enabled`, false by default, and
+  `federated_catalog_reader`, `eighth-experimentation`'s id, which must be a key of `projects`. The switch gives
+  that project's access role the statement `ReadTheFederatedCatalog`: `glue:GetCatalog`, `GetDatabase`,
+  `GetDatabases`, `GetTable` and `GetTables` on the account's catalog, `catalog/stage21_warehouse`, its child
+  catalogs, its databases and its tables. Planned from 02:03 to 02:04, `all_projects_tag_enabled=true` named
+  in each:
+  - both switches off: *"No changes. Your infrastructure matches the configuration."*;
+  - the read on: `0 to add, 1 to change, 0 to destroy`, the producer's portal policy in place, 3,307
+    characters of IAM's 6,144;
+  - the read and the transfer role on, 8.4's shape: `2 to add, 1 to change, 0 to destroy`.
+- **[Claude] xix, the bill by service**: Cost Explorer on Sandbox by service and usage type, 2026-11-21 to
+  2026-11-24, every day estimated. §N.10's day 1 and day 2 fall on 2026-11-22 and 2026-11-23 and share the
+  account with Stages 17 and 19:
+  - 2026-11-22: 7.25 USD, the VPC endpoints 2.70, Config 2.14, SageMaker 1.74, MWAA Serverless 0.14, Bedrock
+    0.14, KMS 0.10, Glue 0.0135 for 0.0439 DPU-hours, DataZone 0.0758 for 758 requests, Athena 0.0003;
+  - 2026-11-23: 1.96 USD, the VPC endpoints 0.86, Config 0.69, SageMaker 0.18, KMS 0.10, CloudWatch 0.04,
+    EC2 0.03, DataZone 0.0245, no Glue job and no Athena line;
+  - no Redshift line on any day: the free trial absorbs the warehouse, the managed workgroup's 2.30 USD and
+    the consumer's 0.10 (this log's 2026-11-23 entry on 6.5's Redshift half). The warehouse read 2,400
+    `ComputeSeconds` from the 18:00 interval of 2026-11-22 to the 01:30 interval of 2026-11-23.
+- **[Claude] What waits**: the pull request of 8.3, merged before the sitting; then SB2 for 8.4 to 8.14,
+  before the free trial ends on 2026-12-19.

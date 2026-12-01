@@ -443,7 +443,7 @@ The `§` numbers inside `docs/plan/` files are historical anchors, not addresses
 The chain is Sandbox → Staging → Production: no Development account, ever, and interactive compute is
 Sandbox only. D1-D41 are closed; D41 item 2 is reopened since 2026-10-31 (Stage 19 decision 6 (b)). Gates:
 `make check`, `make check-ou`. Whether anything is up is read with `make status`, never from this file:
-every sitting ends at zero burn, read 0.0000 USD/h on 2026-11-23 at 19:54 UTC after R2's downs.
+every sitting ends at zero burn, read 0.0000 USD/h on 2026-12-01 at 01:40 UTC.
 
 Before asking the user anything, read
 [`docs/plan/waiting-on-the-user.md`](docs/plan/waiting-on-the-user.md), and remove a row in the sitting
@@ -454,8 +454,8 @@ up with what each closes, and the dated deadlines.
 
 Done: 0, 1a, 1b, 1c, 1d, 2, 3, 4, 5a, 6a, 6b, 6c, 6g, 6i, 7, 8, 9, 10, 16 and 18. Not started: 13, which waits
 on the domain name from the user; and 15, which nothing blocks and whose decisions 1-4 are the user's. 21's
-passes 1 to 5 ran 2026-11-18 to 2026-11-23, `TM-37` accepted; left: 6.5's bill by service (xix), 2026-11-26,
-and pass 8's reads in SB2 (decision 5 (b)). The calendar is `promotion.md` §N.12.1, re-planned 2026-11-23 with Stages 11 to 15 left out at the user's
+passes 1 to 5 ran 2026-11-18 to 2026-11-23, `TM-37` accepted, and 8.1 to 8.3 and xix on 2026-12-01; left: pass 8's
+reads in SB2 (decision 5 (b)). The calendar is `promotion.md` §N.12.1, re-planned 2026-11-23 with Stages 11 to 15 left out at the user's
 request.
 
 | Stage | State | What comes next |
@@ -470,7 +470,7 @@ request.
 | 14, Sandbox vending | The pre-vend half done 2026-10-18 (`./aws/vending.py`, `VN-1`..`VN-6`); the rest blocked on the account quota | The user's: the account quota and D34's rung |
 | 17, machine learning in Sandbox | Pass 0 in progress (7.3, the playground answering); passes 9 and 10 decided (14 to 28). Passes 2, 3 and 5 done, pass 7 on plan B (`SUP-446`); 9.1 to 9.7, 10.1 to 10.3, 10.4's readings 1 to 5, 10.5 and 10.6 done, a trained model promoted: in R2 on 2026-11-23 `app-ml` and `app-genai` `v0.1.0` through both targets (xxxi, xlii, lviii read) and 9.11's application half as `app-etl` `v0.7.0`, no model job in either leg; 9.11's estate applied from `main` on 2026-11-23, lxiv read; pass 6 read 2026-11-24, `ML-7` carrying its API half; 9.8's, 10.7's and 10.11's readings that create nothing and 9.11's loose ends done 2026-11-24, both `data/` slices planned; `SUP-447`'s role under `EXC-27`; `TM-33` and `TM-36` accepted | The user's: reading 6's Sandbox shape (`SUP-466`), 9.11's leftovers and both `data/` slices' applies from `main` after R3 (`waiting-on-the-user.md`). Pass 4 in SB1, its endpoint kept up, unseen by `make status` (decisions 5, 6); `parse_answer`'s fix (#403) in R3; 10.7 and 9.8's endpoint in SB2 and R4, the targets' `studio/` owing two `AddTags` statements first; 10.11 with 10.8 and 9.8's pipeline in SB3 and R5, the targets' S3 gateway owing `acr-code-*` first; pass 8 last (§N.12.1) |
 | 19, a data product on SMUS's native path | Decision 6 (b), the AWS model: a deployment project per target. Passes 1 and 2 run, the product curated in `app-etl-dev` (steps 15 and 17), `TM-31` accepted and the start grant kept in Production alone. Release F's `v0.5.2` through both targets 2026-11-16, the CLI deploying and importing the catalog, and step 8's cut-over done. A data product's name is the domain's (`SUP-369`): decision 26 (b) gives it to Production's `publish` task, and release G's `v0.6.0` ran it in R1 on 2026-11-22, the product `anph2bq7uigqa8` listed as `dr8t27tte8ezdc`. Decisions 1 to 28 taken, 7 and 8 moot; 27's (d), an account-level log retention policy, waits on the AWS provider (`EXC-25`). Step 9's warehouse sitting run, xxxii yes; xvii, xxi's domain half, xxii, xxiii and xxx read. Decision 15 (d)'s `subscription-approver` approved 4.12's request 2026-11-22, xxvi yes, the fulfilment, the consumer's read and xxiv read; step 8's source runs read (`SUP-454`); pass 5 run on §N.10's days 1 and 2 and 4.12's subscription revoked 2026-11-23 | xiv's view over an external schema in SB2 (§N.12.1), on a table the user chooses, or moot |
-| 20, dbt and its lineage in the catalog | Decisions 1 to 7, 9 to 11 and 13 to 17 taken; passes 1, 5 and 8 run, 4.1 to 4.4 (`TM-35`), 2.0, 2.1 and sitting A done, decision 5 kept (a), xv unanswered (`SUP-401`); pass 8 in R2 on 2026-11-23, `app-dbt` `v0.1.1` through both targets after `v0.1.0` stopped on the runner's file mode; 8.9 read, xx no (`SUP-483`); xxi yes, held past the targets' source runs, and 6.1's `CT-21` to `CT-24` on 2026-11-24 | On 2026-11-27, whether dbt 1.12 builds, before 1.11's support ends on 2026-12-18 (decision 6). The user's: 7.1, keep or delete, a delete of the lineage events needing `SUP-401`'s identity |
+| 20, dbt and its lineage in the catalog | Decisions 1 to 7, 9 to 11 and 13 to 17 taken; passes 1, 5 and 8 run, 4.1 to 4.4 (`TM-35`), 2.0, 2.1 and sitting A done, decision 5 kept (a), xv unanswered (`SUP-401`); pass 8 in R2 on 2026-11-23, `app-dbt` `v0.1.1` through both targets; 8.9 read, xx no (`SUP-483`); xxi yes, held past the targets' source runs, and 6.1's `CT-21` to `CT-24` on 2026-11-24 | On 2026-12-15, whether dbt 1.12 builds, no parser wheel on 2026-12-01, before 1.11's support ends on 2026-12-18 (decision 6). The user's: past 2026-12-18, and 7.1, keep or delete, a delete of the lineage events needing `SUP-401`'s identity |
 
 #### The estate between sittings
 

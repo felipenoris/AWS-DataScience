@@ -2093,6 +2093,21 @@ entry is still true is the reading.
   workgroup's answer, in Redshift's name for the catalog. A read from another warehouse is unmeasured.
   `DeregisterNamespace` answers `Deregistering`, and the datashare stays `AUTHORIZED` for seconds, gone within
   three minutes. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-11-23.
+- `SUP-491` **The Redshift query editor's metadata reads call Glue as the project role and pass a federated
+  catalog's Redshift name, `<database>@<catalog>`, as the catalog id, which Glue refuses as invalid** (read
+  2026-12-01 from Sandbox's trail of 2026-11-23, Stage 21's 8.1). At 01:32:57, with `sandbox@stage21_warehouse`
+  in the editor, `sqlworkbench.amazonaws.com` called `GetTables` with `catalogId` `sandbox@stage21_warehouse`
+  and `GetTable` with `catalogId` `"sandbox@stage21_warehouse"`, `databaseName` `"lab"` and `name`
+  `"trades_hot"`, the double quotes kept, both as `datazone_usr_role_<project>_<environment>`. Both answered
+  `InvalidInputException`, *"Catalog id is invalid. The catalog id must be prepended with the account id prefix
+  and can only contain lowercase letters, numbers, underscores, and slashes."* Glue's own form for the same
+  catalog is `<account>:stage21_warehouse`. In the same minutes the Redshift session reached Glue as the
+  connection's access role through Redshift Serverless (`SUP-139`), and Redshift's service-linked role listed
+  the account's catalogs with `GetCatalogs` every five minutes. AWS's pages give the three-part name for a
+  query and say nothing of the editor's metadata calls. An autocomplete or a schema tree over a federated
+  catalog therefore fails on the name whatever the grants, and the role that needs Glue reads for the editor
+  is the project role, the access role for the query. Where: `log-stage-21-redshift-s3-data-products.md`,
+  2026-12-01.
 
 ### Billing, metrics and the audit export
 
@@ -4026,6 +4041,9 @@ entry is still true is the reading.
   read the new upstream, the eight that read Sandbox's nodes at 00:25 included. So a revision re-points the edge,
   and no version keeps the edge it had. Where: `log-stage-20-dbt-lineage.md`, 2026-11-24 (the targets' source
   runs).
+  A later reading (2026-12-01, `catalog.py` as `InfrastructureAccess`): `deploy-staging`'s `trades_notional`, the
+  `app_etl` asset the 2026-11-24 readings left on Sandbox's table, hangs from `staging:app_etl.trades_notional`,
+  fed by Staging's own run. Where: `log-stage-20-dbt-lineage.md`, 2026-12-01.
 
 - `SUP-489` **A DataZone data source's scheduled run starts at a fixed offset after its cron time, the same to
   the second every day for one source and different between sources** (measured 2026-11-24, Stage 20,
@@ -6277,6 +6295,10 @@ deployed by each test). `SUP-426`, below, is the endpoint id its knowledge base'
   project role's `AmazonMWAAServerless` session, each naming the application's guardrail `8fwsdhtioqe8`,
   answered with no error, and each answer also named the account-enforced guardrail `aml52z7rpznt` version 1.
   Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-23.
+  Read again 2026-12-01 (`describe-type` in Sandbox and the provider's changelog): `awscc` 1.111.0 (2026-11-23), the
+  newest, names no fix for an empty list and no Bedrock guardrail change, and the schema, created 2026-04-07 with
+  no `LastUpdated`, still requires `IncludedModels` and `ExcludedModels` inside `ModelEnforcement`. Named models
+  alone stay out of reach through `awscc`. Where: `upstream-releases.md`, the `awscc` section, 2026-12-01.
 
 - `SUP-477` **`CreateInferenceProfile` refuses a description outside `([0-9a-zA-Z:.][ _-]?)+`, and the `aws`
   provider's plan admits it** (measured 2026-11-23 in Staging, Stage 17 10.5, as the infrastructure user). The

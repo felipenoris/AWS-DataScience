@@ -355,6 +355,26 @@ variable "federated_catalog_name" {
   }
 }
 
+# ------------------------------------------- the federated catalog's read (Stage 21 step 8.3)
+variable "federated_catalog_read_enabled" {
+  description = "Stage 21 step 8.3, for pass 8's sitting: true gives the access role of `federated_catalog_reader` the Glue reads of the federated catalog `federated_catalog_name`, which Redshift's session makes as that role. Lake Formation's grants of step 8.8 decide which tables it reaches. false between sittings."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "federated_catalog_reader" {
+  description = "The admitted project whose access role reads the federated catalog while `federated_catalog_read_enabled` is true: Stage 21's producer, `eighth-experimentation`."
+  type        = string
+  default     = "avhvbqn37ty7m8"
+  nullable    = false
+
+  validation {
+    condition     = contains(keys(var.projects), var.federated_catalog_reader)
+    error_message = "federated_catalog_reader is a key of projects: only `projects` creates an access role, so another id would grant nothing while the switch reads as on."
+  }
+}
+
 # ---------------------------------------------- the subscribed products (Stage 19 pass 5)
 #
 # A product a project subscribes to in the portal and reads in place through the warehouse. DataZone
