@@ -610,7 +610,11 @@ and this one is not. **Explanation:** the checks are cheap because the facts are
    account. The data key withholds every cryptographic action from IAM (D31); a target's project role
    reaches none of its account's keys (D13, amended 2026-11-11); one key across Staging and Production
    puts Staging's roles over Production's data; and `docs/GOVERNANCE.md` §Encryption declined the lake's
-   key across the account line.
+   key across the account line. Nor a key replaced by a new one to reset its fee: it saves nothing over
+   (a), and both keys bill until the old one can go, once nothing under it is needed: after the state's
+   90 days of noncurrent versions, the proxy log's 365 days, or a copy of every object and volume it
+   covers. ECR and CodeArtifact take a key only at creation (neither API updates it), so the registry
+   key's replacement recreates its repositories and its domain.
    **Recommended: (a)**, at the next sittings that apply those slices, since the trajectory is the larger
    cost; (b)'s first item with 11.12, when the user calls it; (c) not now, the most work in the list,
    every account's bootstrap and every backend, for 4.00 to 5.00 a month.
