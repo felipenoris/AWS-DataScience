@@ -679,7 +679,7 @@ resource "aws_ssm_parameter" "proxy_allowlist" {
 # 6) - ~USD 1.00/key-month.
 module "proxy_log_key" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/kms-key?ref=kms-key-v0.1.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/kms-key?ref=kms-key-v0.2.0"
 
   alias_name  = "awsds-${var.env}-proxy-log"
   description = "Squid access log - the estate's egress evidence (Stage 6c step 4.11, read by Stage 11)"

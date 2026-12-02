@@ -25,9 +25,10 @@ data "aws_partition" "current" {}
 # question (the D31/D36 argument, one level down).
 
 resource "aws_kms_key" "tfstate" {
+  # checkov:skip=CKV_AWS_7:automatic rotation off by Stage 12 decision due 5; docs/plan/runbooks/kms-rotation.md rotates by hand
   description = "Terraform state encryption - ${var.env}"
 
-  enable_key_rotation     = true
+  enable_key_rotation     = false
   deletion_window_in_days = 30
 
   # The key policy is the only place "who can read this state" is expressed, so it is written out

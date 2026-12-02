@@ -6395,6 +6395,10 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   Read again 2026-11-22, the apply the reading above left: `sandbox/warehouse/` from 19:18:08 to 19:18:21,
   *"Apply complete! Resources: 7 added, 1 changed, 0 destroyed."*, `eighth-experimentation`'s policy counted
   unchanged. Where: `log-stage-06h-redshift-connection.md`, 2026-11-22.
+  Read again 2026-12-02 in both `studio/` slices (Stage 12 decision due 5, Terraform 1.17.2), the module's
+  pending change a key's `enable_key_rotation` alone: each plan *"0 to add, 2 to change"*, each apply *"0
+  added, 1 changed"*, each re-plan `No changes`, and the person-session policy at `v2` before and after.
+  Where: `log-stage-12-observability-finops.md`, 2026-12-02.
 
 - `SUP-403` **A saved plan file is refused by every Terraform version but the one that wrote it** (measured
   2026-11-21, the laptop's move to 1.17.2). `sandbox/workflows/`'s training-pair plan, saved by 1.16.6 on
