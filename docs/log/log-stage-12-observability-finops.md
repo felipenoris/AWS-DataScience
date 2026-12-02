@@ -1456,3 +1456,40 @@ C runs in Stage 6f's session (11.12).*
   `awsds-data-project` scheduled by `publishing/`'s destroy. `describe-key` at 22:02:54 UTC read
   `PendingDeletion`, `DeletionDate` 2027-01-01 22:00:50 UTC, and `list-aliases` no
   `alias/awsds-data-project`.
+
+## 2026-12-02 — Step 11.1 and 11.2.1 applied: the proxy log's key scheduled, GitLab's buckets on the registry key
+
+*Claude's sitting, on the user's authorization in chat. The first, *"Autorizo os applies"*, answered a
+question that put the applies after the merge of pull request #421; with the pull request still open, the
+auto-mode classifier refused the first apply (*"Destructive or Unwanted Actions"*). The second, *"Autorizo
+agora"*, answered a question naming the four slices, the branch and the key's deletion. As
+`awsds-infra-prod` (the infrastructure user with `InfrastructureAccess`), Terraform 1.17.2, from the branch of
+#421 at `8480719a`, which merges `origin/main` at `428fdf29`. The four Desktop sessions on this machine were
+told the slices before the first apply (Lesson 79). Each plan was saved outside the repository, read with
+`show -json` and applied as saved.*
+
+- **[Claude] Before**: `make status` read `production/tooling` stopped and a passive burn of 0.0000 USD/h.
+- **[Claude] 11.1.** `production/networking/` planned at 23:28 UTC: *"0 to add, 1 to change, 2 to destroy"*,
+  the log group's `kms_key_id` to null with its retention at 365, the key's `deletion_window_in_days` 30.
+  Applied from 23:31:19 to 23:31:32 UTC: *"Resources: 0 added, 1 changed, 2 destroyed"*. The alias and the
+  key reported their destruction before the group its modification (after 1 s, 0 s and 2 s), so the group
+  named a key pending deletion for about two seconds, with the proxy stopped. After: a re-plan `No
+  changes`; `describe-log-groups` retention 365 and no `kmsKeyId`; `describe-key` `PendingDeletion`,
+  `DeletionDate` 2027-01-01 23:31:28 UTC; no `alias/awsds-prod-proxy-log`.
+- **[Claude] 11.2.1**, each slice re-planned `No changes` after its apply (`-detailed-exitcode` 0):
+
+  | Slice | Planned (UTC) | Applied (UTC) | Changed |
+  |---|---|---|---|
+  | `production/foundation`, with `secrets/alerts.auto.tfvars` | 23:32:04 | 23:32:51 | 2: both buckets' encryption configuration, `awsds-prod-gitlab` to `awsds-prod-registry` |
+  | `production/tooling`, with `secrets/saml.auto.tfvars` | 23:32:59 | 23:33:47 | 2: the host role's `gitlab-buckets` policy, `UseTheGitLabKey` replaced by `UseTheBucketKeys` on both keys; `config/gitlab.rb`, its content and ETag unchanged. The instance, the volume and the attachment `no-op` |
+  | `production/pki` | 23:33:52 | 23:34:28 | 3: the published certificates. The 17 `tls_`, secret and parameter resources `no-op` |
+
+- **[Claude] After**: `get-bucket-encryption` on `awsds-prod-gitlab-objects` and `awsds-prod-gitlab-backup`,
+  and `head-object` on `config/gitlab.rb` and the three `pki/` certificates, name `awsds-prod-registry`'s
+  key; `get-role-policy` on `awsds-prod-gitlab` lists both keys in `UseTheBucketKeys`.
+- **[Claude] Left for 11.2.2**: 1,582 current objects in the objects bucket, 119,700,488 bytes, 1,578 of them
+  written before the apply (`artifacts/` 1,574, `pages/` 3, `uploads/` 1); one object of each prefix and the
+  newest backup read the GitLab key. The backup bucket holds six backups, 2026-11-10 to 2026-11-23. Both
+  buckets are versioned, and `config/gitlab.rb` keeps two noncurrent versions of 2026-11-10. Lifecycle:
+  noncurrent versions expire after 90 days in the objects bucket and 7 in the backup bucket, current
+  backups after 30.

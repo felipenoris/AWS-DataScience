@@ -543,7 +543,7 @@ in practice.
 | trace | where | what it answers |
 |---|---|---|
 | **VPC flow logs** | one per VPC, `[P]` | ACCEPT/REJECT per flow — *did the packet arrive* |
-| **the proxy's access log** | `/awsds/prod/proxy`, `[P]`, 365 days, under `alias/awsds-prod-proxy-log` until Stage 12 step 11.1, then CloudWatch Logs' own encryption | **the requested hostname**, per device on the tunnel plane. This is where an unlisted name is named: `docker pull` says only `Forbidden` |
+| **the proxy's access log** | `/awsds/prod/proxy`, `[P]`, 365 days, CloudWatch Logs' own encryption since Stage 12 step 11.1 (2026-12-02); the events written before read only until the old key's deletion on 2027-01-01 | **the requested hostname**, per device on the tunnel plane. This is where an unlisted name is named: `docker pull` says only `Forbidden` |
 | **DNS Firewall query log** | `[E]` with its slice | which name was blocked, and by which rule |
 | **the handshake log** | `/awsds/prod/vpn`, `[D]` | which peer, how long since its last handshake |
 | **CloudTrail** | org-wide | `sourceIPAddress` and `vpcEndpointId` per API call — how the perimeter sees a call |

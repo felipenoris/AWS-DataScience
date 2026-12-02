@@ -20,9 +20,9 @@ Each key's alias is `alias/awsds-<env>-<component>`, where `<env>` is `backend.p
 | `awsds-staging-data`, `awsds-prod-data` | the targets' `data/` (`consumer-data`) | the data buckets, Athena's results, the job and chain log groups; Production's warehouse namespace | no |
 | `awsds-<env>-project`, Sandbox, Staging, Production | `sandbox/sagemaker/`, the targets' `studio/` (`sagemaker-prereqs`) | what the blueprints create (`KmsKeyArn`), the projects bucket, the `datazone-*`, `airflow-*` and `/aws/mwaa-serverless*` log groups | yes |
 | `awsds-data-project` | Data Governance, `publishing/` (6f's pilot) | nothing since 6f's 11.12 (Stage 12 step 11.4): `PendingDeletion` since 2026-12-02 22:00:50 UTC, deleted 2027-01-01 22:00:50 UTC | no |
-| `awsds-prod-registry` | Production, `registry/` | the ECR repositories, the CodeArtifact domain, the releases bucket; GitLab's two buckets from Stage 12 step 11.2.1, and its data volume from 11.2.2 | yes |
-| `awsds-prod-gitlab` | Production, `foundation/` | GitLab's data volume and DLM's snapshots of it, and the objects written in its two buckets before Stage 12 step 11.2.1; it leaves at 11.2.3 | yes |
-| `awsds-prod-proxy-log` | Production, `networking/` | the events of `/awsds/prod/proxy` written before Stage 12 step 11.1, whose apply schedules its deletion | yes |
+| `awsds-prod-registry` | Production, `registry/` | the ECR repositories, the CodeArtifact domain, the releases bucket; GitLab's two buckets from Stage 12 step 11.2.1 (applied 2026-12-02), and its data volume from 11.2.2 | yes |
+| `awsds-prod-gitlab` | Production, `foundation/` | GitLab's data volume and DLM's snapshots of it, and the objects written in its two buckets before Stage 12 step 11.2.1 (applied 2026-12-02); it leaves at 11.2.3 | yes |
+| `awsds-prod-proxy-log` | Production, `networking/` | the events of `/awsds/prod/proxy` written before Stage 12 step 11.1: `PendingDeletion` since that apply on 2026-12-02, deleted 2027-01-01 23:31:28 UTC | no |
 
 "§R today" is the key policy's answer. Every key but three delegates `kms:*` to its account, where
 `InfrastructureAccess` carries `AdministratorAccess`. The three keys `consumer-data` makes (D31) list their
