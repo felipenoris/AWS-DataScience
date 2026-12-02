@@ -1,0 +1,63 @@
+# {"notional_by_desk":{"x":120,"y":200}}
+# A workflow with one task, written as a workflow holds a Glue job task: examples/app-etl's `transform`
+# is the model, without its Iceberg and lineage settings. demo.py reads the task, replaces the CI/CD CLI's
+# placeholders from the space's values and sends the requests GlueJobOperator sends (job.py). The first
+# line is the workflow editor's layout of the task on its canvas.
+space-glue-job:
+  dag_id: space-glue-job
+  tasks:
+    notional_by_desk:
+      # The Airflow operator that creates, updates and runs a Glue job (the Amazon provider).
+      operator: airflow.providers.amazon.aws.operators.glue.GlueJobOperator
+      # CreateJob's Name. In Sandbox, GetJob on a name no job holds yet is granted by
+      # GetAGlueJobNoProjectHolds (sandbox/workflows/) to the project roles it lists, for a name ending
+      # with the caller's project id.
+      job_name: space-glue-job-{proj.id}
+      # CreateJob's Description.
+      job_desc: The Glue job of the example space-glue-job, created and updated by its task
+      # The script's S3 location. The operator sends the Command below, which names the script again;
+      # it builds a Command from script_location only when the task gives none.
+      script_location: "{proj.connection.default.s3_shared.s3Uri}space-glue-job/glue/notional_by_desk.py"
+      # CreateJob's Role: the IAM role the script runs as on Glue's workers. The project role is the
+      # role the space runs as, so the job reads and writes what the space reads and writes.
+      iam_role_arn: "{proj.iam_role_arn}"
+      region_name: "{domain.region}"
+      # true: before each run, a job that already exists is brought to this definition with UpdateJob.
+      update_config: true
+      # StartJobRun's Arguments: the run's own arguments, which the script reads with getResolvedOptions.
+      # Spark writes a folder of files, so the target is a prefix ending in "/".
+      script_args:
+        "--SOURCE_PATH": "{proj.connection.default.s3_shared.s3Uri}space-glue-job/inbox/"
+        "--TARGET_PATH": "{proj.connection.default.s3_shared.s3Uri}space-glue-job/outbox/notional_by_desk/"
+      # The rest of the CreateJob request, field by field.
+      create_job_kwargs:
+        # glueetl is a Spark job: Glue runs the script with Python on the Spark driver.
+        Command:
+          Name: glueetl
+          ScriptLocation: "{proj.connection.default.s3_shared.s3Uri}space-glue-job/glue/notional_by_desk.py"
+          PythonVersion: "3"
+        # The Glue version fixes Spark's and Python's: 6.0 runs Spark 4.1.1 and Python 3.13.
+        GlueVersion: "6.0"
+        # Two G.1X workers of 1 DPU each (4 vCPUs, 16 GB of memory), on which Glue starts the Spark
+        # driver and its executors. A run bills its seconds times its DPUs.
+        WorkerType: G.1X
+        NumberOfWorkers: 2
+        # Minutes before Glue stops a run as TIMEOUT. Glue 5.0 and later default to 480.
+        Timeout: 15
+        # The project's two Glue network connections: the workers take addresses in the project's
+        # subnets, one per Availability Zone, and reach S3 through the VPC's endpoints.
+        Connections:
+          Connections:
+            - datazone-glue-network-connection-{env.SUBNET_AZ1}-{proj.id}-dev
+            - datazone-glue-network-connection-{env.SUBNET_AZ2}-{proj.id}-dev
+        # The arguments every run receives. Glue reads the names it reserves; the script reads any other
+        # with getResolvedOptions. This one moves the run's log groups from /aws-glue/jobs/output and
+        # /error to datazone-<project id>-dev/output and /error, which keep them with no expiry.
+        DefaultArguments:
+          "--custom-logGroup-prefix": datazone-{proj.id}-dev
+        # The project tag. The project role's policies let it create a Glue job only with this tag, and
+        # read one only when it carries it (SUP-267).
+        Tags:
+          AmazonDataZoneProject: "{proj.id}"
+      # Airflow's retries of the task, which no Glue request carries.
+      retries: 0

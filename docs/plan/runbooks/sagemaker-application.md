@@ -797,6 +797,11 @@ application slice `<env>/app/<app>/`, which declared each target's job on the jo
 workflow only its start (D41 item 9), retired at Stage 19 item 31, D41 item 2 being reopened by
 decision 6 (b).
 
+**The same task from a space** is [`examples/space-glue-job/`](../../../examples/space-glue-job/README.md):
+it sends a `GlueJobOperator` task's requests in the operator's order, with boto3 as the project role, so
+a refusal there is the one the workflow meets. [`examples/space-glue-interactive/`](../../../examples/space-glue-interactive/README.md)
+drives a Glue interactive session instead. Both are teaching examples, not applications.
+
 **The governed read** is the script's, and no workflow passes it: with `--SOURCE_TABLE`,
 `lake.<database>.<table>` on an Iceberg catalog `lake` over the lake account's Glue catalog with
 `glue.lakeformation-enabled=true` and the Lake Formation credential resolver in the job's `--conf`, the

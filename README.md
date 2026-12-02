@@ -107,7 +107,9 @@ Blueprint for using AWS as a Data Science infrastructure provider.
   template's first content, pushed to GitLab's `awsds/app-etl`, which holds it since. `sandbox-ml/` is
   [Stage 17](docs/plan/stages/stage-17-sandbox-machine-learning.md)'s: the files its exercise runs from a
   space, the data, the training job, the registry, the serving, the pipeline and the knowledge base's
-  documents.
+  documents. `space-glue-job/` and `space-glue-interactive/` drive AWS Glue from a Sandbox space through
+  boto3, on the house interpreter and the project role: the first creates and runs a workflow's Glue job
+  task by hand, the second opens an interactive session and runs statements in it.
 - `ci-gates/` — the security gates every GitLab pipeline includes (Stage 8 step 5, decision 10):
   Secret Detection, `pip-audit`, `checkov` and the ECR scan gate, with the baselines of accepted findings
   beside them. Reviewed here, pushed to the GitLab project `awsds/ci-gates`, included at a commit.
