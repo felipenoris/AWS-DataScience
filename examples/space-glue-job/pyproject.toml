@@ -1,0 +1,26 @@
+# space-glue-job: a workflow's Glue job task, created and run from a space through boto3.
+#
+# The scripts run in a space on the house interpreter, /opt/awsds/venv/bin/python, which already holds
+# boto3 and PyYAML; nothing here is installed there. This project runs the offline tests on a laptop.
+# boto3, botocore and PyYAML are pinned to the house lock's versions
+# (gitlab/awsds/dev-env/dev-env/python/uv.lock), so every request the tests build is validated against
+# the service models the space's client sends. Python 3.12 is the house interpreter's minor version.
+
+[project]
+name = "space-glue-job"
+version = "0.1.0"
+description = "A workflow's Glue job task, created and run through boto3 from a SageMaker Unified Studio space"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = ["boto3==1.43.92", "botocore==1.43.92", "pyyaml==6.0.3"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+# Flat scripts beside each other: nothing to build or install.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
