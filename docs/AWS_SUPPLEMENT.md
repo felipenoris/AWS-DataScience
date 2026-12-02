@@ -2426,7 +2426,12 @@ entry is still true is the reading.
   `awsds-data-studio-domain-execution/user-<Identity Center user id>` with no `errorCode`, and Sandbox's
   trail holds none. The owner's `DeleteConnection` at 21:57:17Z took the same path. A connection's create and
   update are a contributor's as well as its owner's; a contributor's delete was not attempted. Where:
-  `log-stage-06h-redshift-connection.md`, 2026-11-22.
+  `log-stage-06h-redshift-connection.md`, 2026-11-22. Read again 2026-12-02 (Stage 6f 11.12): a contributor
+  does not delete a project. Data Governance's `InfrastructureAccess`, a `PROJECT_CONTRIBUTOR` of
+  `governed-lake`, was refused `delete-project --skip-deletion-check` at 21:24:15Z, *"User is not permitted
+  to perform operation: DeleteProject DesignationPolicy does not allow access."*, and its owner's deletion
+  in the portal ran at 21:41:26Z as `awsds-data-studio-domain-execution` in the person's session. Where:
+  `log-stage-06f-data-governance.md`, 2026-12-02.
 
 - `SUP-158` **An IAM role in a DataZone domain is a group and one user profile per session name, and a
   policy grant takes the group.** Its ARN resolves as a user identifier to one session's user profile, and
@@ -2690,6 +2695,17 @@ entry is still true is the reading.
   (`EXC-10`) and the `IAM` user profile of the deleted project role. No EFS file system, NFS security
   group or Lake Formation permission was left. Where: `log-stage-06d-unified-studio-remainder.md`,
   2026-11-18.
+  **Read again 2026-12-02** (Stage 6f 11.12), on `governed-lake`, a `Tooling` with spaces off in the lake's
+  own account, deleted from the portal by its owner with `skipDeletionCheck` `true`: `DeleteAccessGrantsLocation`
+  at 21:42:50Z as `SYSTEM@<environment id>`, then the provisioning role's `DeleteStack` at 21:43:05Z, which
+  stopped `DELETE_FAILED` on the Data OU's deny (`SUP-166`). Once the stack was deleted with the
+  registration retained and the portal's second `DeleteProject` ran at 21:52:11Z, what was left: the log
+  group `datazone-<project>-dev` (731 days, 0 bytes), the Access Grants instance `default` with no
+  location, `AWSServiceRoleForAmazonAthena` with `primary` the one workgroup, the `default` database the
+  provisioning created in the lake's catalog, holding no table, and the domain's `IAM` user profile of the
+  deleted project role, `ACTIVATED`. The Athena role's `DeleteServiceLinkedRole` returned a task that
+  `GetServiceLinkedRoleDeletionStatus` could not find, *"Cannot find deletion status for given id."*,
+  while the role read `NoSuchEntity` 13 s later. Where: `log-stage-06f-data-governance.md`, 2026-12-02.
 
 - `SUP-166` **SMUS registers each project's `dev/` prefix with Lake Formation under the project role and
   grants on it to a project condition, not to a role** (read 2026-09-12 in Sandbox's trail since 2026-08-20,
@@ -2704,6 +2720,15 @@ entry is still true is the reading.
   `DeletionPolicy` (read 2026-10-26). Sandbox's trail held five registrations and four deregistrations. Lake
   Formation's ABAC page does not describe `context.datazone`. Where: `log-stage-06f-data-governance.md`,
   2026-09-12/13; `docs/SMUS.md` §S3 item 1b.
+  **Measured 2026-12-02** (Stage 6f 11.12) in Data Governance, under the Data OU's
+  `DenyLakeDeletionAndDeregistration`: the project's deletion made the provisioning role, session
+  `AmazonDataZoneEnvironmentDeployer-<account>`, call `DeregisterResource` at 21:43:16Z, refused *"with an
+  explicit deny in a service control policy"*, and the stack stopped `DELETE_FAILED` on
+  `LakeFormationResourceToRegisterProjectsS3Location` alone; the portal showed the failure with the SCP's
+  wording. `delete-stack --retain-resources LakeFormationResourceToRegisterProjectsS3Location` completed
+  the stack in 2 s, and the portal's repeated deletion then removed the project and its environment. The
+  registration of `…/<project-id>/dev` stands with its registration role deleted. Where:
+  `log-stage-06f-data-governance.md`, 2026-12-02.
 
 - `SUP-167` **A `Tooling` environment creates a daily DataZone data source nobody configured, every run
   failed until the domain's RAM share with `sagemaker.amazonaws.com` (`SUP-383`), and the source's `status`

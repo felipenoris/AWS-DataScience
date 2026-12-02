@@ -88,8 +88,9 @@ CONSUMER_PROFILES = ("awsds-infra-sandbox-1",)
 MAINT_ROLE = "awsds-data-catalog-maintenance"  # Stage 5a step 3.2, the SCP contract
 LAKE_PREFIX = "awsds-data-"  # conventions: awsds-data-raw, -curated, -artifacts, -logs
 # The two buckets of that prefix that are not the lake's: the state bucket, and the projects bucket
-# of the lake-publishing pilot (Stage 6f step 11), a SageMaker project's storage under its own
-# policy and the project key, which DL-1 and DL-2's lake perimeter do not describe.
+# of the rolled-back lake-publishing pilot (Stage 6f step 11.12), empty, under SSE-S3 and in no
+# state, which the Data OU's s3:DeleteBucket deny keeps. DL-1 and DL-2's lake perimeter does not
+# describe it.
 NOT_LAKE_SUFFIXES = ("-tfstate", "-smus-projects")
 # The tag a SageMaker AI domain stamps on the home EFS it creates for itself and retains
 # past deletion (conventions 5.1 rule 2) - DL-10's one exemption from "none is the design".
@@ -821,22 +822,25 @@ def main(argv: list) -> int:
                 + ", ".join(a.rsplit("/", 1)[-1] for a in strangers)
                 + " - an administrator can grant itself anything in the local catalog.",
             )
-        elif smus_seats:
-            # In the lake the seats are declared, not adopted: data-governance/data/ writes them
-            # behind LAKE_PUBLISHERS for Stage 6f decision 1's pilot, so a plan defends them there.
-            why = (
-                "declared by data-governance/data/ for the lake-publishing pilot (Stage 6f "
-                "decision 1, step 11); an administrator of the lake grants itself anything "
-                "in raw and curated (TM-27)."
-                if prof == DATA_PROFILE
-                else "service-appointed, standing by the user's 2026-08-26 decision; open "
-                "question 24 owns whether they stay."
+        elif smus_seats and prof == DATA_PROFILE:
+            # In the lake a seat is declared or it is a stranger: data-governance/data/ declares
+            # the two behind backend.LAKE_PUBLISHERS, empty since Stage 6f step 11.12.
+            checks.fail(
+                "DL-13",
+                f"data lake administrators ({prof})",
+                f"{len(smus_seats)} SMUS seat(s) "
+                f"({', '.join(a.rsplit('/', 1)[-1] for a in smus_seats)}) that no slice "
+                "declares while LAKE_PUBLISHERS is empty - an administrator of the lake "
+                "grants itself anything in raw and curated (TM-27).",
             )
+        elif smus_seats:
             checks.note(
                 "DL-13",
                 f"data lake administrators ({prof})",
                 f"required seat + {len(smus_seats)} SMUS seat(s) "
-                f"({', '.join(a.rsplit('/', 1)[-1] for a in smus_seats)}) - {why}",
+                f"({', '.join(a.rsplit('/', 1)[-1] for a in smus_seats)}) - "
+                "service-appointed, standing by the user's 2026-08-26 decision; open "
+                "question 24 owns whether they stay.",
             )
         else:
             checks.ok(
@@ -1421,9 +1425,11 @@ What the checks are, and where each comes from:
          that replaced a plan diff: consumer-data v0.5.0 put ignore_changes on
          `admins`, so no plan defends the list any more). FAILS on the required
          InfrastructureAccess seat missing, FAILS on any seat that is neither
-         that nor a SMUS service role, NOTES the SMUS seats (open question 24
-         owns whether they stay). "A fourth administrator is a principal nobody
-         granted" - AWS_STATE.md's invariant, measured here
+         that nor a SMUS service role, NOTES the SMUS seats in a consumer (open
+         question 24 owns whether they stay), FAILS them in the lake, where no
+         slice declares them since 6f step 11.12 (TM-27). "A fourth
+         administrator is a principal nobody granted" - AWS_STATE.md's
+         invariant, measured here
   DL-14  the Lake Formation registered locations in each consumer: a note for a
          SMUS project's dev/ scope under that project's own role (the service
          registers it at project creation), a fail for any other registration""")

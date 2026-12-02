@@ -1273,9 +1273,10 @@ Staging reads nothing of Production's outputs (`TM-25`).
    (§G). A `public` or `internal` table is readable by every consumer the moment it carries its tags;
    a `restricted` table, or a `restricted` column, stays out of the default share and is read through
    an explicit grant to enumerated principals, one register row each.
-4. After the first write, the table is published in the SageMaker Catalog with its business metadata by
+4. After the first write, the table was published in the SageMaker Catalog with its business metadata by
    `governed-lake`, the Governance Manager's project in Data Governance (Stage 6f decision 1, shape (b),
-   taken 2026-10-26; `curated.trades` published at 11.6 the same day).
+   taken 2026-10-26; `curated.trades` published at 11.6 the same day). The pilot is rolled back since
+   2026-12-02 (11.12): no project publishes a lake table, and the TBAC shares are the lake's one path.
 
 The authoritative lake product never lives in Production: the table is in the lake's catalog and the
 lake's bucket. Production's local outputs, the model artifacts among them, stay in Production. The

@@ -1720,3 +1720,125 @@ finding's two sides before writing it. No AWS call.*
 - **[Claude] `SUP-365`** gains 2.4's reading of 2026-11-22 (the entry above): `retainPermissions` `false`,
   the grant revoked 39 s and the link deleted 49 s after `RevokeSubscription`, and *"TABLE_NOT_FOUND"*. The
   entry held Stage 19's reading of 2026-11-14 alone.
+
+## 2026-12-02 — 11.12: the pilot rolled back, and `awsds-data-project` in `PendingDeletion`
+
+*Claude's hand, in a session that the session running Stage 12's reduction of the KMS keys started for its
+option C, on the branch `claude/amazing-pasteur-174b66`. Every write ran as the infrastructure user with
+`InfrastructureAccess` in `Data Governance Account` (`awsds-infra-data`), but the two portal deletions,
+which are the user's as the Governance Manager. The other sessions on the laptop were told before the first
+write and after the last. Times UTC.*
+
+- **[Claude] Before any write**, 21:00 to 21:13. No pending step of another stage reads the two
+  subscriptions: Stage 9 8.1's and 6g iv's reads through `eighth-experimentation`'s ran (2026-10-30,
+  2026-11-22) and both stages are closed, and Stages 17, 20 and 21 name the two projects for other objects.
+  Stage 11 decision 12, the user's, had a candidate of 2026-10-26 binding its filter to a lake table
+  published through the catalog; after the rollback that candidate needs a new publishing project, and the
+  recommended (c) does not rest on the pilot. Read: both subscriptions `APPROVED`; `governed-lake`
+  `ACTIVE` with its `Tooling` environment `52webn93119ouo`; the key `Enabled`, created 2026-10-26 20:05:41Z,
+  rotation on (next 2027-10-26), no grant and no use in the trail after its creation day; the projects
+  bucket under `aws:kms` with the Bucket Key on and SSE-C blocked, five versions and no delete marker (the
+  `dev/` and `shared/` folder objects, `shared/.libs.json` 424 bytes, `README.md` 8,056 and
+  `getting_started.ipynb` 78,753, all of 2026-10-26 20:31); `default` holding no table, with
+  `IAMPrincipals`' `DESCRIBE` under `governed-lake`'s condition and the provisioning role's grantable `ALL`;
+  three registrations, `raw` and `curated` under the registration role and `…/3j4l4xmvz7fggg/dev` under
+  the project role; the administrators `InfrastructureAccess` and the two SMUS seats, 4/`TRUE`; the Access
+  Grants instance `default` (2026-10-26 20:31:21Z) with one location and no grant; the log group
+  `datazone-3j4l4xmvz7fggg-dev`, 731 days, 0 bytes, with no `/error` or `/output` sibling; three Athena
+  workgroups and the Athena service-linked role of 2026-10-26 20:30:53Z; the stack
+  `DataZone-Env-52webn93119ouo` `CREATE_COMPLETE` with 14 resources.
+- **[Claude] The question**, put to the user with 11.12's six writes in order and the bucket's encryption
+  once the key goes: SSE-S3, recommended, what S3 applies to every new bucket; SSE-KMS under `aws/s3`; or
+  left naming the key, which closes nothing (Lesson 5).
+- **[user] The answer**, verbatim, at 21:15: *"Autorizo, SSE-S3"*.
+- **[Claude] Step 1**: `revoke-subscription --no-retain-permissions` on `6ubv3kbnjqjogg` at 21:16:15 and on
+  `cjk51sow90f4wg` at 21:16:17, both `REVOKED`. Their grants `d2zjuni9kjonio` and `bpw1y925dbfa4w` read
+  `REVOKE_IN_PROGRESS` from 21:16:33 and were gone at 21:17:22. In the trail, as `governed-lake`'s role in
+  `AWSDataZone-Subscriptions` sessions: `BatchRevokePermissions` at 21:16:56 and 21:16:58, one entry each
+  and no failure; `DeleteResourceShare` of `LakeFormation-V5-ZKUYXYESG4` at 21:16:57, the share `DELETED`
+  at 21:16:59; six `glue:PutResourcePolicy` at 21:16:58 and 59. Read at 21:20: `curated.trades` holds the
+  publisher's `DESCRIBE` and `SELECT` and `InfrastructureAccess`'s rows, no `IAMPrincipals` row; 10 shares
+  `ACTIVE` out of 11; the resource policies on the catalog, `database/*` and `table/*/*` each lost its
+  Sandbox statement, and Production's six and the LF-Tag statements stand; in Sandbox the `trades` links
+  are gone from `glue_db_blerpkhn9nj7o0`, now empty, and from `glue_db_4zojr4rr6bmnww`, where 2.5's
+  `house-price` link stays.
+- **[Claude] Step 2**, as the project's contributor: the asset's `UNPUBLISH` at 21:20:56, the listing
+  `b3bagfgnvev3tc` `INACTIVE` at revision 2; `delete-asset c9joopl3avwd1s` at 21:21:05 and
+  `delete-data-source aus07vzuom8ntc` at 21:21:06, both read *not found* at 21:21:11; `search-listings` on
+  `trades` answers `trades_notional` alone.
+- **[Claude] Step 3**: `lake_publisher_role` back to null. `DL-5` read 4/`TRUE` in both accounts; the plan,
+  21:21:35 to 21:22:02, *"Plan: 0 to add, 0 to change, 2 to destroy."* (`publisher_database[0]` and
+  `publisher_tables["trades"]`); the apply, 21:23:20 to 21:23:34, *"Apply complete! Resources: 0 added, 0
+  changed, 2 destroyed."*; the re-plan *"No changes."*; `curated.trades` holds `InfrastructureAccess`
+  alone, and `curated` no publisher grant; `DL-5` 4/`TRUE` after.
+- **[Claude] Step 4**: `delete-project --skip-deletion-check` refused at 21:24:15, *"User is not permitted
+  to perform operation: DeleteProject DesignationPolicy does not allow access."*: the infrastructure user
+  is `governed-lake`'s `PROJECT_CONTRIBUTOR` (`SUP-157`). The deletion went to the project's owner.
+- **[user] The portal's deletion**, as the Governance Manager: `DeleteProject` at 21:41:26 as
+  `awsds-data-studio-domain-execution` in the person's session, `skipDeletionCheck` `true`. Then
+  `DeleteAccessGrantsLocation` at 21:42:50 as `SYSTEM@52webn93119ouo`, the provisioning role's
+  `DeleteStack` at 21:43:05, and its `DeregisterResource` refused at 21:43:16. The user pasted the
+  portal's error at 21:46, verbatim but for the account ids: *"A exclusão falhou com o erro:"*
+
+  ```text
+  ID do domínio: dzd-d8yrvx1ko7im6o
+  Conta de domínio: <Data Governance>
+  Região do domínio: us-west-2
+
+  ID do projeto: 3j4l4xmvz7fggg
+  ID do perfil de projeto: cc45618tw9f7yo
+
+  The following resource(s) failed to delete: [LakeFormationResourceToRegisterProjectsS3Location]. , Resource handler returned message: "User: arn:aws:sts::<Data Governance>:assumed-role/awsds-data-smus-provisioning/AmazonDataZoneEnvironmentDeployer-<Data Governance> is not authorized to perform: lakeformation:DeregisterResource on resource: arn:aws:lakeformation:us-west-2:<Data Governance>:catalog:<Data Governance> with an explicit deny in a service control policy: arn:aws:organizations::<Management Account>:policy/o-4z1leiit0c/service_control_policy/p-gl01bcdm
+  	Serviço: LakeFormation
+  	Código de status: 400
+  	ID da solicitação: a5af5e33-cf87-4543-8f3f-9934ae98e76c
+  ```
+
+- **[Claude] The stack**, read at 21:47:02: `DELETE_FAILED`, every resource deleted but
+  `LakeFormationResourceToRegisterProjectsS3Location` (`DELETE_FAILED`), the user role and the log group.
+  `delete-stack --retain-resources LakeFormationResourceToRegisterProjectsS3Location` at 21:47:20, the stack
+  `DELETE_COMPLETE` at 21:47:22; the project role read `NoSuchEntity` at 21:47:47. The registration of
+  `…/3j4l4xmvz7fggg/dev` stands with its role gone, the residue accepted on 2026-11-22.
+- **[user] The deletion repeated**, verbatim at 21:54: *"Exclusão repetida"*. `DeleteProject` at 21:52:11,
+  `skipDeletionCheck` `true`; at 21:54:59 the project and the environment both answer *not found*.
+- **[Claude] By hand**, the objects 11.12 step 4 lists: the Access Grants instance `default`, holding no
+  location and no grant, deleted at 21:55:16; `AWSServiceRoleForAmazonAthena` deleted at 21:55:30, its
+  deletion task unreadable (*"Cannot find deletion status for given id."*) and the role `NoSuchEntity` at
+  21:55:43, with `primary` the one workgroup left; the log group `datazone-3j4l4xmvz7fggg-dev`, 0 bytes,
+  deleted at 21:55:30; `default`, holding no table, deleted at 21:56:02 after `InfrastructureAccess`
+  granted itself `DROP` and `DESCRIBE` on it.
+- **[Claude] Step 5**: `LAKE_PUBLISHERS = []`. `governance/`, 21:56:15 to 21:56:38, *"0 added, 0 changed,
+  2 destroyed"*: the profile `lake-publishing` and its create grant. `publishing/`, 21:56:48 to 21:57:27,
+  *"0 added, 1 changed, 2 destroyed"*: the `Tooling` configuration and its grant, and the key's policy.
+  `data/`, 21:57:35 to 21:57:46, *"0 added, 1 changed, 0 destroyed"*: the administrators. Each re-planned
+  *"No changes."*; Lake Formation's administrators read `InfrastructureAccess` alone, 4/`TRUE`.
+- **[Claude] Step 6**: the bucket's five versions deleted at 21:59:25, five deleted and no error, the bucket
+  then holding no version and no marker; `terraform state rm` of the bucket's six resources at 21:59:36;
+  `put-bucket-encryption` at 22:00:00, `AES256` with SSE-C still blocked; `publishing/` destroyed from
+  22:00:39 to 22:01:06, *"Apply complete! Resources: 0 added, 0 changed, 38 destroyed."*, its state empty.
+  `ScheduleKeyDeletion` at 22:00:50 in the infrastructure user's session; `describe-key` at 22:01:13:
+  `PendingDeletion`, deletion date **2027-01-01 22:00:50 UTC**. The VPC `10.70.0.0/16`, the two SMUS roles,
+  the boundary and the slice's log groups are gone. The bucket stands empty with its versioning, Block
+  Public Access, TLS-only policy and lifecycle, in no state.
+- **[Claude] Read after**, 22:02:11: the domain's profiles `Generative AI model governance`,
+  `experimentation`, `deployment-staging` and `deployment-production`, all `ENABLED`; no blueprint
+  configuration in Data Governance; nine projects, none `governed-lake`; the domain's `IAM` user profile
+  `88d4a3cb-e501-42e7-a2bb-f52db027c383` of the deleted project role still `ACTIVATED` (`SUP-165`). At
+  22:11 the trail held the `ScheduleKeyDeletion`, and `describe-key` by the key's id read `PendingDeletion`
+  with no alias.
+- **[Claude] Step 7**, in this branch's commit: `terraform-live/data-governance/publishing/` deleted with its
+  rows in `scripts/tfhygiene/backend.py` (`10.70.0.0/16`, Data Governance's zone ids, the network and VPC
+  slice sets) and `layers.py`; `published_tables` empty in `data/publishing.tf` and `PUBLISHED_LAKE_TABLES`
+  empty in `./aws/catalog.py`; the pilot's admissions taken out of `./aws/networking.py`, `./aws/egress.py`,
+  `./aws/studio.py` (`US-3` fails a blueprint configuration in Data Governance again, `US-4` contracts no
+  `lake-publishing`) and `./aws/datalake.py` (`DL-13` fails a SMUS seat in the lake); D22 and D26 record
+  the revert. `data/` re-planned from this tree at 22:13, *"No changes."* The instruments after:
+  `./aws/networking.py` at 22:16:30, five VPCs and none in Data Governance, *"0 check(s) FAILED."*;
+  `./aws/studio.py` at 23:22:35, `US-3` *"no blueprint configured in the domain account"* and `US-4`
+  pass; `./aws/datalake.py` at 23:23:49, `DL-13` *"the InfrastructureAccess seat alone"* and `DL-5`
+  4/`TRUE`; `./aws/catalog.py` at 23:27:46, *"all checks passed"*, `CT-7` *"123 SMUS grants, all on
+  project-owned objects"* and `CT-10` *"no grant on the road"*.
+- **[Claude] What stands**: the projects bucket `awsds-data-smus-projects`, empty, `AES256`, in no state,
+  kept by the Data OU's `s3:DeleteBucket` deny; the `dev/` registration with its role gone; the domain's
+  `IAM` user profile, `ACTIVATED`; `publishing/`'s state object in `awsds-data-tfstate`, 1,690 bytes,
+  written 22:01:06 and holding no resource.
