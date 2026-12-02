@@ -21,3 +21,9 @@ variable "policy" {
   type        = string
   default     = null
 }
+
+variable "enable_key_rotation" {
+  description = "Automatic rotation of the key material, every 365 days. Off by Stage 12 decision due 5: each of a key's first two rotations adds 1.00 USD a month. docs/plan/runbooks/kms-rotation.md rotates a key by hand; an institution turns this on (docs/plan/institutional-delta.md)."
+  type        = bool
+  default     = false
+}
