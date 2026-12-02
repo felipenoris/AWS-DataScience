@@ -694,12 +694,22 @@ entry is still true is the reading.
   actually requested comes from the caller's own error text — read it before attributing a refusal from the
   trail alone. Where: `log-stage-06h` (2026-10-10), `runbooks/log-debugging.md`.
 
-- `SUP-045` **`cloudtrail lookup-events` can answer "no events" for events it holds** (measured 2026-10-10).
+- `SUP-045` **`cloudtrail lookup-events` can answer "no events" for events it holds, and a lookup by
+  `ResourceName` returns none of a KMS key's cryptographic calls** (measured 2026-10-10 and 2026-12-02).
   A lookup by `EventName=GetResources` returned nothing; a lookup by
   `EventSource=sqlworkbench.amazonaws.com` two minutes later returned six `GetResources` events in the same
   window. Indexing lag or an index that does not carry them — either way, an absence from a lookup run
   shortly after the fact is not evidence of absence (Lesson 62). Sweep by source before concluding that a
   call was never made. Where: `log-stage-06h` (2026-10-10).
+  **2026-12-02**, Stage 12 decision due 6: `--lookup-attributes AttributeKey=ResourceName` with a state
+  key's ARN returned the key's management events alone in Identity, Sandbox, Staging and Production
+  (`CreateKey`, `CreateAlias`, `EnableKeyRotation`, `DisableKeyRotation`, Config's `DescribeKey`: 6 in
+  Staging since the key's creation on 2026-09-06, 2 in each of the others). Lookups by
+  `EventName=Decrypt` and `EventName=GenerateDataKey` in the same accounts returned, among others,
+  events whose `resources` name that key: in Staging 1,828 `Decrypt` and 385 `GenerateDataKey` in the
+  90-day history, every one through `fas.s3.amazonaws.com`. A key's use is read by event name and filtered
+  on `resources[].ARN`; a lookup by resource name says the key is unused while it is read daily. Where:
+  `log-stage-12-observability-finops.md`, 2026-12-02; `runbooks/kms-rotation.md` §X.
 
 - `SUP-046` **CloudTrail Lake refuses a new customer, and the network activity guide still offers it**
   (measured 2026-10-11, Stage 6i step 4.2a). `CreateEventDataStore` answered `InvalidParameterException:
@@ -6422,6 +6432,16 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   object since, and a key with no object reads UNREADABLE. Where: `scripts/slices.py`, `state_tree()`;
   `log-stage-12-observability-finops.md`, 2026-11-22.
 
+- `SUP-491` **Terraform's S3 backend with `encrypt = true` and no `kms_key_id` writes the state as `AES256`,
+  over a bucket whose default is SSE-KMS** (read 2026-12-02 in the source at `v1.17.2`). In
+  `internal/backend/remote-state/s3/client.go`, the state's `PutObject` and the lock file's both set
+  `ServerSideEncryption` to `s3EncryptionAlgorithm`, the constant `"AES256"`, when `encrypt` is true and
+  neither `kms_key_id` nor a customer key is set; with `encrypt` false they send no encryption header and
+  the bucket's default applies. The backend's page says only that `encrypt` enables server-side
+  encryption. A backend that leaves the key to the bucket therefore writes `encrypt = false`, and the
+  object's `head-object` after the first write is the measurement. Where: `scripts/tfhygiene/backend.py`,
+  `backend_values()`; `log-stage-12-observability-finops.md`, 2026-12-02.
+
 ### The `aws` provider
 
 - `SUP-307` **`aws_organizations_policy` compares `content` as decoded JSON values, so a one-element
@@ -6619,6 +6639,16 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   at about 16,432 bytes that day. Where: `log-stage-06c-networking-hub.md` and
   `log-stage-12-observability-finops.md`, 2026-11-22; `terraform-live/production/proxy/main.tf`;
   `terraform-modules/wireguard/main.tf`.
+
+- `SUP-492` **`aws_s3_bucket_server_side_encryption_configuration` keeps its key when `kms_master_key_id`
+  leaves the configuration** (measured 2026-12-02, `hashicorp/aws` 6.60.0). The provider's schema marks the
+  attribute optional and computed. With it removed from `staging/bootstrap/`, the plan read the resource
+  `no-op`, its prior state naming `awsds-staging-tfstate`'s ARN, and counted `0 to add, 1 to change`, the
+  bucket policy alone: the bucket's default would have stayed on the customer managed key while the code
+  read as `aws/s3`. The count was the only sign. The code names the AWS managed key instead,
+  `kms_master_key_id = "alias/aws/s3"`; whether S3 stores the alias as given, so that the next plan reads
+  `No changes`, is measured at Stage 12 step 11.3.2's Staging pilot. Where: `terraform-live/*/bootstrap/main.tf`;
+  `log-stage-12-observability-finops.md`, 2026-12-02.
 
 ### The `awscc` provider and Cloud Control
 

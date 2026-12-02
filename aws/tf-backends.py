@@ -19,8 +19,8 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 
 # This script is multi-profile, which aws/INDEX.md admits only for a reason: the subject is a
 # per-account fact whose meaning is the comparison between accounts. A state bucket that is
-# versioned, encrypted under a customer-managed key and closed to the public in five accounts
-# and merely versioned in the sixth is the sixth account's hole, and a single-profile version
+# versioned, encrypted under SSE-KMS and closed to every principal but the state roles in five
+# accounts and merely versioned in the sixth is the sixth account's hole, and a single-profile version
 # would answer nothing. Same shape as account-bpa.py and AZs.py; section 1 prints the caller
 # ARN of every profile.
 #
@@ -49,6 +49,7 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 
 from __future__ import annotations
 
+import json
 import sys
 
 from awslib import cmdline, context, profiles
@@ -56,6 +57,33 @@ from awslib.awscli import AwsCli, ErrorLog
 from awslib.report import Checks, Report, note
 
 OUT_NAME = "tf-backends.txt"
+
+
+def state_readers(policy_text: str) -> str:
+    """The bucket policy's deny on all but named roles: "<n> role patterns", or "no deny".
+
+    Matched on the condition rather than on the Sid, as BK-4 is: a Deny on s3:GetObject* whose
+    condition is ArnNotLike on aws:PrincipalArn (Stage 12 decision due 6).
+    """
+    try:
+        statements = json.loads(policy_text).get("Statement", [])
+    except (ValueError, AttributeError):
+        return "unreadable policy"
+    if isinstance(statements, dict):
+        statements = [statements]
+    for st in statements:
+        actions = st.get("Action", [])
+        actions = [actions] if isinstance(actions, str) else actions
+        if st.get("Effect") != "Deny" or not any(
+            a.lower().startswith("s3:getobject") for a in actions
+        ):
+            continue
+        for test, cond in (st.get("Condition") or {}).items():
+            for var, values in cond.items() if test.lower() == "arnnotlike" else ():
+                if var.lower() == "aws:principalarn":
+                    values = [values] if isinstance(values, str) else values
+                    return f"{len(values)} role patterns"
+    return "no deny"
 
 
 def main(argv: list) -> int:
@@ -76,7 +104,7 @@ def main(argv: list) -> int:
 
     # ------------------------------------------------------------------- measure each account
     aliases: list = []  # (profile, alias, target key id)
-    buckets: list = []  # (profile, bucket, vers, sse, key, bpa, tls, lifecycle, lock)
+    buckets: list = []  # (profile, bucket, vers, sse, key, bpa, tls, readers, lifecycle, lock)
     all_buckets: dict = {}  # profile -> every bucket name
 
     def alias_of(profile: str, key: str) -> str:
@@ -85,6 +113,8 @@ def main(argv: list) -> int:
         aliases."""
         if not key:
             return "-"
+        if key.startswith("alias/"):
+            return key
         kid = key.rsplit("/", 1)[-1]
         for p, aname, akey in aliases:
             if p == profile and akey == kid:
@@ -156,7 +186,11 @@ def main(argv: list) -> int:
                 key = f[1] if len(f) > 1 else ""
                 if key == "None":
                     key = ""
-                key = alias_of(p, key)
+                # The AWS managed key, named by its alias or its ARN, or by no key at all (Stage 12
+                # decision due 6, SUP-492).
+                key = alias_of(p, key) if key else ""
+                if sse == "aws:kms" and key in ("", "alias/aws/s3"):
+                    key = "aws/s3"
 
             res = cli.run(
                 "s3api",
@@ -196,6 +230,7 @@ def main(argv: list) -> int:
                 tls = "yes"
             else:
                 tls = "NO"
+            readers = state_readers(res.stdout) if res.ok else "no policy"
 
             res = cli.run(
                 "s3api",
@@ -239,7 +274,7 @@ def main(argv: list) -> int:
             )
             lock = res.text or "off" if res.ok else "off"
 
-            buckets.append((p, b, vers, sse, key, bpa, tls, lc, lock))
+            buckets.append((p, b, vers, sse, key, bpa, tls, readers, lc, lock))
 
     # ------------------------------------------------------------------------------- checks
     for c in live:
@@ -256,7 +291,7 @@ def main(argv: list) -> int:
             continue
         checks.ok("BK-0", f"{p} has a state bucket", f"{len(mine)} found")
 
-        for _p, b, vers, sse, key, bpa, tls, lc, lock in mine:
+        for _p, b, vers, sse, key, bpa, tls, readers, lc, lock in mine:
             if vers == "Enabled":
                 checks.ok("BK-1", f"versioning on {b}", "Enabled")
             else:
@@ -267,15 +302,21 @@ def main(argv: list) -> int:
                     "only copy of the state, and S3 native locking (use_lockfile, "
                     "D3) has nothing to fall back on.",
                 )
-            if sse == "aws:kms":
-                checks.ok("BK-2", f"SSE-KMS on {b}", f"key {key}")
+            if sse == "aws:kms" and key == "aws/s3":
+                checks.ok("BK-2", f"SSE-KMS on {b}", "key aws/s3, the AWS managed key")
+            elif sse == "aws:kms":
+                checks.note(
+                    "BK-2",
+                    f"SSE-KMS on {b}",
+                    f"the default names {key}. Expected until Stage 12 step 11.3's "
+                    "bootstrap apply in this account; the key bills USD 1.00 a month.",
+                )
             elif sse == "AES256":
                 checks.fail(
                     "BK-2",
                     f"SSE-KMS on {b}",
-                    "AES256 - SSE-S3, not a customer-managed key. The key policy "
-                    "is where 'who can read this state' is expressed, and D36 has "
-                    "no other mechanism (Lesson 18).",
+                    "AES256 - SSE-S3, under which no kms:Decrypt event names who read "
+                    "a state object (Stage 12 decision due 6).",
                 )
             else:
                 checks.fail("BK-2", f"SSE-KMS on {b}", sse)
@@ -304,6 +345,24 @@ def main(argv: list) -> int:
                     f"{tls} - Stage 2 step 2.1 writes it explicitly rather than "
                     "letting checkov add it, because a policy the linter wrote is "
                     "a policy nobody read.",
+                )
+            # The bootstrap apply that makes aws/s3 the default brings the deny with it, so the
+            # default is what tells "not applied yet" from a deny removed.
+            if readers.endswith("role patterns"):
+                checks.ok("BK-8", f"objects closed to all but the state roles on {b}", readers)
+            elif key == "aws/s3":
+                checks.fail(
+                    "BK-8",
+                    f"objects closed to all but the state roles on {b}",
+                    f"{readers} - aws/s3's policy admits every principal of the account "
+                    "through S3, so without the deny only IAM decides who reads the state.",
+                )
+            else:
+                checks.note(
+                    "BK-8",
+                    f"objects closed to all but the state roles on {b}",
+                    f"{readers}. Expected until Stage 12 step 11.3's bootstrap apply in "
+                    "this account, which brings the deny with aws/s3.",
                 )
             if ", noncurrent" in lc:
                 checks.ok("BK-5", f"noncurrent-version lifecycle on {b}", lc)
@@ -369,8 +428,11 @@ HOW TO READ THIS FILE
     exists to expose - the same rule account-bpa.py carries.
   - BUCKET NAMES ARE DISCOVERED, matching on `tfstate`. A state bucket named
     something else still shows up here; one named nothing at all does not exist.
-  - THE KEY COLUMN NAMES AN ALIAS. `(no alias)` means the bucket is encrypted under
-    a key nothing can refer to by name, which makes every later report unreadable.""")
+  - THE KEY COLUMN NAMES AN ALIAS. `aws/s3` is the AWS managed key, the default since
+    Stage 12 decision due 6. `(no alias)` means the bucket is encrypted under a key
+    nothing can refer to by name, which makes every later report unreadable.
+  - READERS is the bucket policy's deny on aws:PrincipalArn, with the number of role
+    patterns it exempts. aws/s3 decides no reader, so this column does.""")
 
         # ==============================================================================
         rep.h1("1. Which accounts were measured, and as whom")
@@ -390,7 +452,9 @@ never a compliant one.
 
         if buckets:
             rep.tabulate(
-                ["PROFILE\tBUCKET\tVERSIONING\tSSE\tKEY\tBPA\tTLS-ONLY\tLIFECYCLE\tOBJ LOCK"]
+                [
+                    "PROFILE\tBUCKET\tVERSIONING\tSSE\tKEY\tBPA\tTLS-ONLY\tREADERS\tLIFECYCLE\tOBJ LOCK"
+                ]
                 + sorted("\t".join(row) for row in buckets)
             )
         else:
@@ -424,11 +488,12 @@ visible rather than absent:
         # ==============================================================================
         rep.h1("4. The KMS aliases, and Stage 2 step 3.4's two keys")
 
-        rep.text("""PRODUCTION IS THE ONE ACCOUNT THAT SHOULD SHOW TWO. Stage 2 step 3.4 splits the key
-that encrypts production/pki/`s STATE from the account`s general state key, because
-D36 puts the CA root private key in that state file: one key for both would make "who
-can read Production state" and "who can mint a certificate for any internal name" the
-same permission. Every other account shows one.
+        rep.text("""Every awsds-* alias of each account, the data and project keys included. Of the state
+keys, alias/awsds-prod-tfstate-pki stays: it encrypts production/pki/`s state alone,
+because D36 puts the CA root private key in that state file, and one key for both would
+make "who can read Production state" and "who can mint a certificate for any internal
+name" the same permission. Each alias/awsds-<env>-tfstate leaves at Stage 12 step 11.3,
+once no current object is encrypted under it.
 
 """)
 

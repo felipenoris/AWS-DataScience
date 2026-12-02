@@ -13,28 +13,32 @@ Each key's alias is `alias/awsds-<env>-<component>`, where `<env>` is `backend.p
 
 | Key | Account, slice | What it encrypts | §R today |
 |---|---|---|---|
-| `awsds-<env>-tfstate`, one per account | every account's `bootstrap/` | the account's state bucket: every slice's state and its noncurrent versions | yes |
+| `awsds-<env>-tfstate`, one per account | every account's `bootstrap/` | the state objects written before [Stage 12](../stages/stage-12-observability-finops.md) step 11.3, and their noncurrent versions; the bucket's default becomes `aws/s3` there, and each key leaves at 11.3.3 | yes |
 | `awsds-prod-tfstate-pki` | Production, `bootstrap/` (`pki-key.tf`) | `production/pki/`'s state (D36) | yes |
 | `awsds-data-data` | Data Governance, `data/` | the lake buckets, Glue's security configuration (crawler logs, bookmarks) | yes |
 | `awsds-sandbox-data` | Sandbox, `data/` (`consumer-data`) | the sandbox lake, the warehouse namespace | no |
 | `awsds-staging-data`, `awsds-prod-data` | the targets' `data/` (`consumer-data`) | the data buckets, Athena's results, the job and chain log groups; Production's warehouse namespace | no |
 | `awsds-<env>-project`, Sandbox, Staging, Production | `sandbox/sagemaker/`, the targets' `studio/` (`sagemaker-prereqs`) | what the blueprints create (`KmsKeyArn`), the projects bucket, the `datazone-*`, `airflow-*` and `/aws/mwaa-serverless*` log groups | yes |
-| `awsds-data-project` | Data Governance, `publishing/` (6f's pilot) | the pilot project's resources; it leaves with 6f's 11.12 | yes |
-| `awsds-prod-registry` | Production, `registry/` | the ECR repositories, the CodeArtifact domain, the releases bucket | yes |
-| `awsds-prod-gitlab` | Production, `foundation/` | GitLab's objects and backup buckets (`gitlab.rb` and the PKI's published files among them), its data volume and DLM's snapshots of it | yes |
-| `awsds-prod-proxy-log` | Production, `networking/` | the log group `/awsds/prod/proxy`, 365 days | yes |
+| `awsds-data-project` | Data Governance, `publishing/` (6f's pilot) | nothing since 6f's 11.12 (Stage 12 step 11.4): `PendingDeletion` since 2026-12-02 22:00:50 UTC, deleted 2027-01-01 22:00:50 UTC | no |
+| `awsds-prod-registry` | Production, `registry/` | the ECR repositories, the CodeArtifact domain, the releases bucket; GitLab's two buckets from Stage 12 step 11.2.1, and its data volume from 11.2.2 | yes |
+| `awsds-prod-gitlab` | Production, `foundation/` | GitLab's data volume and DLM's snapshots of it, and the objects written in its two buckets before Stage 12 step 11.2.1; it leaves at 11.2.3 | yes |
+| `awsds-prod-proxy-log` | Production, `networking/` | the events of `/awsds/prod/proxy` written before Stage 12 step 11.1, whose apply schedules its deletion | yes |
 
 "§R today" is the key policy's answer. Every key but three delegates `kms:*` to its account, where
 `InfrastructureAccess` carries `AdministratorAccess`. The three keys `consumer-data` makes (D31) list their
 administration actions, and `kms:RotateKeyOnDemand` is not among them.
+
+Stage 12 decision due 6 removes eight of the seventeen: the five state keys, the proxy log's, GitLab's and
+`awsds-data-project`. The state buckets then encrypt under the AWS managed key `aws/s3`, which AWS
+rotates and no procedure here touches, and their bucket policy names the state's readers.
 
 ## D. The rotation's state
 
 Stage 12 decision due 5 turns automatic rotation off on every key: `kms-key` `v0.2.0`'s `enable_key_rotation`
 defaults to `false`, and the six bootstrap keys set it. Fourteen keys read `False` since 2026-12-02.
 `awsds-staging-data` and `awsds-prod-data` read `True` until their slices' applies after R3, their first
-rotation due 2027-10-22, and `awsds-data-project` until Stage 6f's 11.12 deletes it, due 2027-10-26
-(`docs/AWS_STATE.md` §C).
+rotation due 2027-10-22 (`docs/AWS_STATE.md` §C). `awsds-data-project` read `True` until Stage 6f's 11.12
+scheduled its deletion on 2026-12-02.
 
 - **The fee.** A key bills 1.00 USD a month, prorated by the hour. Each of its first two rotations,
   automatic or on demand, adds 1.00, and later rotations add nothing, so a key never bills more than 3.00.
@@ -101,9 +105,9 @@ own (§U).
 
 ### M1. The state keys
 
-The backend writes each state object with `alias/awsds-<env>-tfstate` (`awsds-prod-tfstate-pki` for
-`production/pki/`), and the bucket's default encryption names the key's ARN. The deploy roles decrypt the
-states their `state_read_keys` name.
+Since Stage 12 step 11.3.1 the backend names a key for `production/pki/` alone, `alias/awsds-prod-tfstate-pki`;
+every other state object takes the bucket's default, `aws/s3`, and a replacement concerns D36's key. Step
+11.3 is this section run for the five account keys, the new key being `aws/s3`.
 
 - Step 4 copies each state object onto itself under the new key, a new version with the same content:
   `aws s3 cp s3://awsds-<env>-tfstate/<key> s3://awsds-<env>-tfstate/<key> --sse aws:kms --sse-kms-key-id <new key ARN>`.
@@ -145,16 +149,25 @@ The old key goes after the last repository and the domain under it.
 
 ### M6. The proxy log key
 
-The log group takes the new key in place, and the 365 days already written stay under the old one. They
-are exported to S3 first (`aws logs create-export-task`), or the old key stays a year, or they are given up.
+Stage 12 step 11.1 removes the key: the log group back on CloudWatch Logs' own encryption, in place, and
+the events written before read only until the key's deletion, given up by decision due 6. A key put back
+on the group would take new events alone, as an association does.
 
 ## X. Deleting a key
 
 1. **Nothing uses it.** CloudTrail keeps 90 days of KMS calls. No `Decrypt` or `GenerateDataKey` on the old
-   key since step 4 other than the copies:
+   key since step 4 other than the copies. The calls are looked up by event name and filtered on the key's
+   ARN: a lookup by `ResourceName` returns a key's management events and none of its cryptographic calls
+   (`SUP-045`). Each lookup lands in a file first, so a failed call is not read as an empty answer
+   (Lesson 46), and its oldest event says how far back the answer reaches; `--max-items` caps it:
 
    ```bash
-   aws cloudtrail lookup-events --lookup-attributes AttributeKey=ResourceName,AttributeValue=<old key ARN> --profile <profile> --max-results 50 --query 'Events[].[EventTime,EventName,Username]' --output text
+   K=<old key ARN>; P=<profile>; D=$(mktemp -d)
+   for E in Decrypt GenerateDataKey; do
+     aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=$E --profile $P --max-items 12000 --output json > $D/$E.json || echo "lookup $E FAILED"
+     jq -r --arg e $E '"\(.Events|length) \($e) events, oldest \(.Events[-1].EventTime)"' $D/$E.json
+     jq -r --arg k "$K" '.Events[] | .CloudTrailEvent | fromjson | select([.resources[]?.ARN] | index($k)) | [.eventTime, .eventName, (.userIdentity.sessionContext.sessionIssuer.arn // .userIdentity.arn)] | @tsv' $D/$E.json
+   done
    ```
 
 2. **The deletion is scheduled by the apply that removes the key from the code**, with `kms-key`'s

@@ -46,7 +46,9 @@ def main(argv: list) -> int:
     (slice_dir / "backend.hcl").write_text(backend.render(account, slice_name), encoding="utf-8")
 
     print(f"wrote {slice_dir}/backend.hcl")
-    print(f"  bucket {values['bucket']}   key {values['key']}   kms {values['kms_key_id']}")
+    print(
+        f"  bucket {values['bucket']}   key {values['key']}   kms {values['kms_key_id'] or 'the bucket default, aws/s3'}"
+    )
     return 0
 
 

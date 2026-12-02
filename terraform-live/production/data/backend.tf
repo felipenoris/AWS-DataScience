@@ -5,7 +5,8 @@
 #   ./scripts/gen-tfvars.py production data        (region, env, the lake map, the account folder)
 #   terraform init -backend-config=backend.hcl
 #
-# The state is encrypted with the account key, alias/awsds-prod-tfstate.
+# The state is encrypted under the bucket's default, the AWS managed key aws/s3 (Stage 12
+# decision due 6).
 
 terraform {
   backend "s3" {}

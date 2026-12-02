@@ -1,4 +1,5 @@
-# The state bucket and the key that encrypts it, and nothing else - Stage 2 step 2.1.
+# The state bucket, its encryption and the policy that names its readers, and nothing else - Stage 2
+# step 2.1.
 #
 # This slice consumes no module (step 2.3). terraform-modules/s3-bucket and kms-key arrive at step
 # 7, and docs/plan/conventions.md requires modules to be consumed by git tag, which cannot exist
@@ -14,15 +15,12 @@ data "aws_caller_identity" "current" {}
 
 data "aws_partition" "current" {}
 
-# ---------------------------------------------------------------------------- the state key
+# ------------------------------------------------------------------- the former state key
 #
-# Which key this is (step 2.4), since conventions §6 puts "KMS keys" in foundation/: not that one,
-# and it cannot be - foundation/ does not exist at bootstrap time, and identity/ and
-# data-governance/ have no foundation/ slice at all. This is the one-per-Terraform-managed-account
-# state key that docs/PRICING.md §2 counts at ~USD 1.00/key-month. A foundation/ key, where one
-# exists, is that account's general-purpose key for data and logs, and an additional object: a key
-# shared between state and data makes "who may read the state" and "who may read the data" one
-# question (the D31/D36 argument, one level down).
+# No state object is written under this key any more: the bucket's default is the AWS managed key
+# aws/s3 (below, Stage 12 decision due 6), and the backend names no key (scripts/tfhygiene/
+# backend.py). The key stays while objects written under it remain, and leaves once Stage 12 step
+# 11.3 has rewritten every one of them. It bills USD 1.00 a month until then.
 
 resource "aws_kms_key" "tfstate" {
   # checkov:skip=CKV_AWS_7:automatic rotation off by Stage 12 decision due 5; docs/plan/runbooks/kms-rotation.md rotates by hand
@@ -31,23 +29,8 @@ resource "aws_kms_key" "tfstate" {
   enable_key_rotation     = false
   deletion_window_in_days = 30
 
-  # The key policy is the only place "who can read this state" is expressed, so it is written out
-  # rather than left to the identical service default: writing it makes it reviewable, and checkov
-  # requires it. It delegates to IAM instead of enumerating principals, so the account's IAM
-  # policies decide, and today that means InfrastructureAccess.
-  #
-  # Reading a state file needs two permissions, not one. S3 never decrypts on its own behalf: it
-  # calls kms:Decrypt through a forward access session carrying the caller's identity (measured
-  # 2026-08-16 - the CloudTrail event reads userIdentity = the SSO role, invokedBy =
-  # fas.s3.amazonaws.com). So it needs s3:GetObject and kms:Decrypt on this key, and denying the
-  # second alone locks the state.
-  #
-  # Lesson 18 applies: the infrastructure user authors this policy, so it does not constrain them,
-  # and what remains is the CloudTrail record of a kms:Decrypt. That record carries who, when and
-  # which key - measured, not assumed. Never the plaintext and never the ciphertext:
-  # GenerateDataKey's responseElements is the data key, and KMS logs it as null by construction,
-  # with no setting that changes it. Not which object either, for the reason in the
-  # bucket_key_enabled comment below.
+  # Delegates to the account's IAM, the policy the key was created with; written out because checkov
+  # requires it.
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -115,10 +98,22 @@ resource "aws_s3_bucket_versioning" "tfstate" {
 resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
   bucket = aws_s3_bucket.tfstate.id
 
+  # SSE-KMS under the AWS managed key aws/s3 (Stage 12 decision due 6), named by its alias: the
+  # provider holds kms_master_key_id as optional and computed, so a configuration without it keeps
+  # the key already set (SUP-492). An alias resolves in the caller's account, and the bucket policy
+  # admits this account's roles alone. The key bills no monthly fee, and S3 creates it on its first
+  # use in the account. Its policy (read 2026-12-02 in Production) lets every principal of this
+  # account use it through S3, so the key does not decide who reads the state: the bucket policy's
+  # DenyObjectsToAllButTheStateRoles does. What the key keeps is the record. S3 decrypts through a
+  # forward access session carrying the caller's identity (measured 2026-08-16: userIdentity = the
+  # SSO role, invokedBy = fas.s3.amazonaws.com), so every read of a state object leaves a
+  # kms:Decrypt event naming who read it: who and when, never the plaintext, whose data key KMS
+  # logs as null. The backend sends no encryption header, so this default is what applies; the one
+  # exception is production/pki/, whose backend names D36's key (pki-key.tf).
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm     = "aws:kms"
-      kms_master_key_id = aws_kms_key.tfstate.arn
+      kms_master_key_id = "alias/aws/s3"
     }
 
     # S3 Bucket Keys - docs/plan/cost-model.md. Without this, every object write is its own
@@ -129,17 +124,12 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
     # so the KMS calls carry the bucket's encryptionContext ("aws:s3:arn":
     # "arn:aws:s3:::awsds-<env>-tfstate") where an object key would have carried
     # "<bucket>/<account>/<slice>/terraform.tfstate" - measured 2026-08-16 on the first applies.
-    # Today one object lives here and nothing is lost. From step 4 on every slice of this account
-    # shares this bucket and this key, and the trail then says "something in this bucket was
-    # decrypted" rather than "the foundation state was read". S3 data events would close the gap
-    # and are off by default; turning them on is Stage 11's, priced there.
+    # Every slice of this account shares this bucket and its key, so the trail says "something in
+    # this bucket was decrypted" rather than "the foundation state was read". S3 data events would
+    # close the gap and are off by default; turning them on is Stage 11's, priced there.
     #
-    # A cost/audit trade accepted at lab scale, to be re-asked at D36's alarm on the production PKI
-    # state key (3.4). That alarm survives the coarsening because it is scoped to the key, which
-    # the event names in `resources`, and the PKI key encrypts exactly one state file, so there the
-    # key is the object. What 3.4 must still measure, alongside verification (i), is whether a
-    # bucket key behaves that way for a per-slice kms_key_id override at all, rather than only for
-    # the bucket default.
+    # A cost/audit trade accepted at lab scale. D36's PKI state keeps its own key, so there the key
+    # is the object.
     bucket_key_enabled = true
   }
 }
@@ -153,10 +143,19 @@ resource "aws_s3_bucket_public_access_block" "tfstate" {
   restrict_public_buckets = true
 }
 
-# TLS-only, written rather than inherited: checkov demands it at step 6.5 anyway, and a policy the
-# linter adds for you is a policy nobody read. It denies the transport, not the principal - the
-# deny is on aws:SecureTransport = false - so it costs nothing and closes the one case where a
-# state file could cross a network in clear text.
+# Two denies. TLS-only, written rather than inherited: checkov demands it at step 6.5 anyway, and a
+# policy the linter adds for you is a policy nobody read; it denies the transport, not the
+# principal, and closes the one case where a state file could cross a network in clear text.
+#
+# And the state's readers, by name (Stage 12 decision due 6): the infrastructure user's permission
+# set, which applies every slice; the deploy roles, which read the keys their state_read_keys name;
+# and the deploy runner's role, which reads production/registry/'s state (Stage 8 decision 14).
+# Every other principal is refused the objects whatever its IAM allows, AWSAdministratorAccess and
+# the Control Tower roles included. The list is CloudTrail's: from 2026-10-26 to 2026-12-02 the
+# Decrypt events on Staging's state key name InfrastructureAccess and awsds-deploy-staging alone
+# (Stage 12 step 11.3 reads the other accounts). The deny names object actions only, so the
+# bucket's configuration, this policy included, stays with whoever IAM allows to change it
+# (Lesson 18).
 resource "aws_s3_bucket_policy" "tfstate" {
   bucket = aws_s3_bucket.tfstate.id
   policy = data.aws_iam_policy_document.tfstate.json
@@ -188,6 +187,30 @@ data "aws_iam_policy_document" "tfstate" {
       test     = "Bool"
       variable = "aws:SecureTransport"
       values   = ["false"]
+    }
+  }
+
+  statement {
+    sid    = "DenyObjectsToAllButTheStateRoles"
+    effect = "Deny"
+
+    principals {
+      type        = "AWS"
+      identifiers = ["*"]
+    }
+
+    actions = ["s3:GetObject*", "s3:PutObject*", "s3:DeleteObject*"]
+
+    resources = ["${aws_s3_bucket.tfstate.arn}/*"]
+
+    condition {
+      test     = "ArnNotLike"
+      variable = "aws:PrincipalArn"
+      values = [
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_InfrastructureAccess_*",
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/awsds-deploy-*",
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/awsds-*-runner-deploy",
+      ]
     }
   }
 }

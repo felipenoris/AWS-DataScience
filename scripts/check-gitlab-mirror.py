@@ -15,8 +15,8 @@
 #             ./scripts/check-gitlab-mirror.py --plan    # from a read-only plan of sandbox/egress,
 #                                                        # for when the slice is down and its state
 #                                                        # holds no outputs
-#   reads:    s3:GetObject on awsds-sandbox-tfstate's sandbox/egress/terraform.tfstate and the
-#             kms:Decrypt its key requires; with --plan, `terraform init` and `terraform plan` of
+#   reads:    s3:GetObject on awsds-sandbox-tfstate's sandbox/egress/terraform.tfstate, as a principal
+#             the bucket policy admits; with --plan, `terraform init` and `terraform plan` of
 #             sandbox/egress, which apply nothing; the copy, gitlab/mirror.json, the SCP,
 #             sandbox/bedrock/variables.tf and sandbox/probes/variables.tf
 #   writes:   aws/output/gitlab-mirror-no-proxy.txt (untracked), the NO_PROXY_LIST line the
@@ -121,8 +121,16 @@ def list_from_plan(profile: str) -> tuple[str | None, str]:
         if res.returncode != 0:
             return None, f"{gen} exited {res.returncode}: {res.stderr.strip()}"
     tf = ["terraform", f"-chdir={EGRESS}"]
+    reconfigure = backend.reconfigure_flag(EGRESS, ACCOUNT, "egress")
     res = run(
-        tf + ["init", "-backend-config=backend.hcl", "-input=false", "-lockfile=readonly"],
+        tf
+        + [
+            "init",
+            "-backend-config=backend.hcl",
+            "-input=false",
+            "-lockfile=readonly",
+            *reconfigure,
+        ],
         profile,
         capture=True,
     )

@@ -1379,3 +1379,80 @@ applied as saved.*
 - **[Claude] Written**: `docs/plan/runbooks/kms-rotation.md`, a rotation on demand (§R) and a replacement
   (§M), neither run; the row "Encryption key rotation" in `institutional-delta.md`; `KMS.4`'s line in
   `security-hub.md` §R; `PRICING.md` §2 and `cost-model.md` on the fee with rotation off.
+
+## 2026-12-02 — Decision due 6: the keys whose fee buys no control
+
+*Claude's sitting, on the user's request in chat, *"Liste as chaves KMS utilizadas pelo projeto, com a
+informação da função de cada uma. Vamos analisar reduzir o número de chaves"*, then *"Vamos implementar A, B,
+C, e D"*, which takes decision due 6, and the two answers on a card the decision quotes. As the
+`awsds-infra-*` profiles (the infrastructure user with `InfrastructureAccess`), reads only; nothing applied.
+C runs in Stage 6f's session (11.12).*
+
+- **[Claude] The inventory**, `list-keys`, `describe-key` and `list-aliases` in the five accounts with a
+  profile, read again at 21:57 UTC: 17 customer managed keys `Enabled`, 14 of them rotation `False`, and 13
+  AWS managed keys. `aws/s3` exists in Sandbox (created 2026-08-17), Staging (2026-10-19) and Production
+  (2026-10-24), and in neither Identity nor Data Governance, where S3 creates it at the first use.
+- **[Claude] `aws/s3`'s policy**, read in Production: `kms:Encrypt`, `Decrypt`, `ReEncrypt*`,
+  `GenerateDataKey*` and `DescribeKey` to every principal, on `kms:ViaService` `s3.us-west-2.amazonaws.com`
+  and `kms:CallerAccount` the account's own; `Describe*`, `Get*` and `List*` to the account root. No grant
+  in IAM is needed, so a bucket policy is what can narrow the readers of a bucket under it.
+- **[Claude] The state keys' readers**, CloudTrail's `Decrypt` and `GenerateDataKey` events looked up by
+  event name, at most 12000 each, filtered on the account's `awsds-<env>-tfstate` ARN. Every call came
+  through S3 (`fas.s3.amazonaws.com`):
+
+  | Account | Event | Events read, oldest (UTC) | On the state key, by role |
+  |---|---|---|---|
+  | Identity | `Decrypt` | 552, 2026-09-04 07:19 | `InfrastructureAccess` 266 |
+  | Identity | `GenerateDataKey` | 113, 2026-09-06 04:34 | `InfrastructureAccess` 113 |
+  | Data Governance | `Decrypt` | 1274, 2026-09-04 02:40 | `InfrastructureAccess` 711 |
+  | Data Governance | `GenerateDataKey` | 170, 2026-09-06 03:29 | `InfrastructureAccess` 153 |
+  | Sandbox | `Decrypt` | 12000, 2026-10-10 18:16 | `InfrastructureAccess` 2366, `awsds-deploy-devenv-sandbox` 5 |
+  | Sandbox | `GenerateDataKey` | 8217, 2026-09-06 15:13 | `InfrastructureAccess` 734, `awsds-deploy-devenv-sandbox` 3 |
+  | Staging | `Decrypt` | 4456, 2026-09-04 12:02 | `InfrastructureAccess` 1586, `awsds-deploy-staging` 242 |
+  | Staging | `GenerateDataKey` | 2721, 2026-09-06 03:41 | `InfrastructureAccess` 344, `awsds-deploy-staging` 41 |
+  | Production | `Decrypt` | 12000, 2026-11-22 04:17 | `InfrastructureAccess` 632, `awsds-deploy-prod` 10 |
+  | Production | `GenerateDataKey` | 12000, 2026-11-18 19:57 | `InfrastructureAccess` 123 |
+
+  Three of the ten lookups stopped at the cap, so their window is shorter than the 90 days. The deploy
+  runner's role, `awsds-prod-runner-deploy`, reads `production/registry/`'s state by Stage 8 decision 14
+  and appears in no window; the deny's list names it from the code.
+- **[Claude] A lookup by `ResourceName`** with a state key's ARN returned only the key's management events:
+  the `DisableKeyRotation` of 19:36 to 19:43 UTC and Config's `DescribeKey` in Identity, Sandbox and Production, and in Staging
+  also `CreateKey`, `EnableKeyRotation` and `CreateAlias` of 2026-09-06; Data Governance's lookup failed
+  on a closed connection. None of the calls above (`SUP-045`'s reading of this date).
+- **[Claude] The proxy log group**, `/awsds/prod/proxy`: 5,698,184 bytes stored, retention 365 days, created
+  2026-09-06, under `awsds-prod-proxy-log`.
+- **[Claude] The S3 backend's encryption**, read in Terraform v1.17.2's source
+  (`internal/backend/remote-state/s3/client.go`): `encrypt = true` without `kms_key_id` writes the state and
+  its lock file with `ServerSideEncryption` `AES256`, so the backend files write `encrypt = false` and the
+  bucket's default applies (`SUP-491`).
+- **[Claude] The code**, on this sitting's branch: 11.1's `hub-anchors.tf`; 11.2.1's `gitlab-anchors.tf`,
+  the output `gitlab_buckets_key_arn`, `tooling/main.tf` and `pki/publish.tf`; 11.3.1's five bootstrap
+  `main.tf` and `outputs.tf`, `scripts/tfhygiene/backend.py`, `scripts/slices.py`,
+  `scripts/gen-backend-hcl.py`, `scripts/check-gitlab-mirror.py` and `aws/tf-backends.py` (`BK-2`, `BK-8`).
+  `reconfigure_flag` was run on five saved configurations: the same location with other encryption settings
+  passes `-reconfigure`, and a different bucket, key or region, a missing file or a configuration already
+  current passes nothing.
+- **[Claude] Left to 11.3.3**, so that `main` reads true while the objects are still under the old keys:
+  `deploy-role` `v0.6.0`, `production/foundation/deploy-anchors.tf`'s `DecryptTheRegistryState`, the
+  bootstraps' key, alias and outputs, and the comments in `data-governance/data/data.tf` and
+  `sandbox/data/data.tf`, which Stage 6f's session holds.
+- **[Claude] Stage 6f's session** asked that `data-governance/data/`, `governance/` and `publishing/` be
+  neither planned nor applied until it reports done. The code here touches none of them.
+- **[Claude] The plans**, saved outside the repository from 22:11 to 22:17 UTC, read with `show -json`:
+  `production/networking/` *"0 to add, 1 to change, 2 to destroy"*, the log group in place and the key and
+  its alias destroyed; `production/foundation/` (with `secrets/alerts.auto.tfvars`) *"0 to add, 2 to
+  change"*, both GitLab buckets' default from `awsds-prod-gitlab` to `awsds-prod-registry`;
+  `staging/bootstrap/` first *"0 to add, 1 to change"*, the bucket policy alone, its encryption configuration
+  `no-op` with the old key's ARN in state: `kms_master_key_id` is optional and computed in `hashicorp/aws`
+  6.60.0, so leaving it out changes nothing (`SUP-492`). With `kms_master_key_id = "alias/aws/s3"` in the
+  five bootstraps the re-plan read *"0 to add, 2 to change"*, the policy adding
+  `DenyObjectsToAllButTheStateRoles` beside `DenyInsecureTransport`. `tooling/` and `pki/` read
+  `foundation/`'s new output, so they plan after its apply.
+- **[Claude] The deny's account**: every `Decrypt` and `GenerateDataKey` on a state key in the lookups above
+  was made by an assumed role of the key's own account, none from another account, so the deny's
+  same-account patterns refuse no reader seen.
+- **[Claude] 11.4 read.** Stage 6f's session reported the writes in Data Governance done and
+  `awsds-data-project` scheduled by `publishing/`'s destroy. `describe-key` at 22:02:54 UTC read
+  `PendingDeletion`, `DeletionDate` 2027-01-01 22:00:50 UTC, and `list-aliases` no
+  `alias/awsds-data-project`.

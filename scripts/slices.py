@@ -167,8 +167,20 @@ def prepare(sl: layers.Slice, dry: bool, profile: str | None = None) -> bool:
         if res is not None and res.returncode != 0:
             print(res.stderr.strip(), file=sys.stderr)
             return False
+    reconfigure = backend.reconfigure_flag(sl.path, sl.account, sl.name)
+    if reconfigure:
+        print(
+            f"  {sl.account}/{sl.name}: same bucket and key, other encryption settings - init -reconfigure"
+        )
     res = run(
-        ["terraform", f"-chdir={sl.path}", "init", "-backend-config=backend.hcl", "-input=false"],
+        [
+            "terraform",
+            f"-chdir={sl.path}",
+            "init",
+            "-backend-config=backend.hcl",
+            "-input=false",
+            *reconfigure,
+        ],
         env_extra={"AWS_PROFILE": profile or backend.profile(sl.account)},
         dry=dry,
     )

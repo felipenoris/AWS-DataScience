@@ -5,8 +5,9 @@
 #   ./scripts/gen-tfvars.py production sagemaker        (region, env, the lake and reader maps)
 #   terraform init -backend-config=backend.hcl
 #
-# The state is encrypted with the account key, alias/awsds-prod-tfstate: nothing here is a
-# private key, and backend.py's one exception is keyed on the slice name `pki`.
+# The state is encrypted under the bucket's default, the AWS managed key aws/s3 (Stage 12
+# decision due 6): nothing here is a private key, and backend.py's one exception is keyed on the
+# slice name `pki`.
 
 terraform {
   backend "s3" {}

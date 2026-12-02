@@ -66,7 +66,7 @@ resource "aws_s3_object" "published" {
   content                = each.value.pem
   content_type           = "application/x-pem-file"
   server_side_encryption = "aws:kms"
-  kms_key_id             = data.terraform_remote_state.foundation.outputs.gitlab_key_arn
+  kms_key_id             = data.terraform_remote_state.foundation.outputs.gitlab_buckets_key_arn
 
   tags = {
     Name = "awsds-${var.env}-pki-${each.key}"
