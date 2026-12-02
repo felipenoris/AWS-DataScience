@@ -4803,13 +4803,36 @@
   the Stage 6 plan review). The bulk API prices SKU `us-west-2-KMS-Keys` as *"$1 per customer managed
   KMS key version"*, and the rotation page turns that into a multi-year number: a rotation-enabled CMK
   bills 1 version in its first year, 2 after its first rotation, 3 after its second, and is capped
-  there. Every CMK in this design sets `enable_key_rotation = true` with no `rotation_period_in_days`
-  — the 365-day default, measured live as `True 365` on every key the same day — so
-  `docs/PRICING.md` §2's count cell is a year-one figure and `docs/plan/cost-model.md`'s Floor row
-  carries the consequence. Recorded as a rule rather than as an API rate, so §0's claim that every
+  there. Every CMK in this design set `enable_key_rotation = true` with no `rotation_period_in_days`
+  — the 365-day default, measured live as `True 365` on every key the same day — until Stage 12
+  decision due 5 turned it off on 2026-12-02, so `docs/PRICING.md` §2's count cell was a year-one figure
+  and `docs/plan/cost-model.md`'s Floor row carried the consequence. Recorded as a rule rather than as an API rate, so §0's claim that every
   number in that file came from the bulk API stays true:
   <https://aws.amazon.com/kms/pricing/> and
   <https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html>.
+
+- KMS keys' fee and rotation, read 2026-11-30 for Stage 12 decision due 5. The pricing page above,
+  re-read: a key pending deletion bills nothing, a cancelled deletion bills as though it was never
+  scheduled, and AWS managed keys bill no monthly fee. The 7 to 30 day waiting period of a deletion:
+  <https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html>. `RotationPeriodInDays`,
+  90 to 2560 days, default 365:
+  <https://docs.aws.amazon.com/kms/latest/APIReference/API_EnableKeyRotation.html>. Config's
+  `cmk-backing-key-rotation-enabled`, which checks only that rotation is enabled and takes no parameter:
+  <https://docs.aws.amazon.com/config/latest/developerguide/cmk-backing-key-rotation-enabled.html>.
+  Security Hub's `KMS.4`, the control on that rule:
+  <https://docs.aws.amazon.com/securityhub/latest/userguide/kms-controls.html>.
+
+- KMS on-demand and manual rotation, read 2026-12-02 for Stage 12 decision due 5. `RotateKeyOnDemand`
+  rotates a customer managed key whether or not automatic rotation is enabled, up to 25 times per key,
+  leaves any automatic schedule as it was, and needs `kms:RotateKeyOnDemand` in the key policy:
+  <https://docs.aws.amazon.com/kms/latest/developerguide/rotating-keys-on-demand.html> and
+  <https://docs.aws.amazon.com/kms/latest/APIReference/API_RotateKeyOnDemand.html>. Each completed
+  rotation, `AUTOMATIC` or `ON_DEMAND`:
+  <https://docs.aws.amazon.com/kms/latest/APIReference/API_ListKeyRotations.html>. A new key behind the
+  alias, the old one kept enabled to decrypt what it encrypted:
+  <https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys-manually.html>. The pricing page
+  above bills an on-demand rotation as it bills an automatic one, and the rotation page dates a re-enabled
+  rotation from the new enable date.
 
 - `uv` in the `base` image — the five sources behind its layer (read 2026-08-21, to answer *"install
   the latest uv"*). The latest is `0.12.5`, published 2026-08-14, the version this repository's own

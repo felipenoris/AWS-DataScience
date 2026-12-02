@@ -1,5 +1,5 @@
-# kms-key - a CMK with rotation on and a deletion window, never an immediate delete (Stage 2
-# step 7).
+# kms-key - a CMK with a deletion window, never an immediate delete (Stage 2 step 7), and its
+# automatic rotation off unless the caller turns it on (Stage 12 decision due 5).
 #
 # The default policy delegates to IAM in the caller's account - the bootstrap key's shape
 # (Stage 2 step 2.4): the account's IAM policies decide who may use the key, which today
@@ -11,9 +11,10 @@ data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 
 resource "aws_kms_key" "this" {
+  # checkov:skip=CKV_AWS_7:automatic rotation off by Stage 12 decision due 5; docs/plan/runbooks/kms-rotation.md rotates by hand
   description = var.description
 
-  enable_key_rotation     = true
+  enable_key_rotation     = var.enable_key_rotation
   deletion_window_in_days = var.deletion_window_in_days
 
   policy = var.policy != null ? var.policy : jsonencode({

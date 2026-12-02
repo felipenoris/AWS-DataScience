@@ -33,7 +33,7 @@ moved {
 
 module "data_key" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/kms-key?ref=kms-key-v0.1.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/kms-key?ref=kms-key-v0.2.0"
 
   alias_name  = "awsds-${var.env}-data"
   description = "Account data CMK - SSE-KMS for this account's data buckets (today: the sandbox lake in Sandbox; held empty in Development)"
