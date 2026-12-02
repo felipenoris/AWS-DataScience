@@ -3012,6 +3012,21 @@
   role's managed policy, Sid `GlueDQVetl`:
   <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectUserRolePolicy.html>;
   botocore's changelog: <https://raw.githubusercontent.com/boto/botocore/develop/CHANGELOG.rst>.
+- **A Glue interactive session driven by boto3 from a space (read 2026-12-02, for
+  [`examples/space-glue-interactive/`](../examples/space-glue-interactive/README.md)).** boto3's Glue
+  client, one page per call the example makes, boto3 1.44.17's, the `boto3.amazonaws.com` addresses
+  answering 301 to these: <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/create_session.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_session.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/run_statement.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_statement.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/cancel_statement.html> and
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/stop_session.html>. The developer
+  guide's interactive sessions API, with each field's limits, 68000 bytes for a statement's code among them:
+  <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-interactive-sessions.html>. The sessions'
+  overview, Livy statements and Spark Connect from Glue 5.1:
+  <https://docs.aws.amazon.com/glue/latest/dg/interactive-sessions-overview.html>. The job parameters a
+  session's `DefaultArguments` carries, a page that names no `--custom-logGroup-prefix`:
+  <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-glue-arguments.html>.
 
 ## Containers, CI/CD and orchestration
 

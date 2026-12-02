@@ -1,0 +1,23 @@
+# space-glue-interactive: a Spark session on AWS Glue, opened and fed from a space through boto3.
+#
+# The scripts run in a space on the house interpreter, /opt/awsds/venv/bin/python, which already holds
+# boto3, pandas and pyarrow; nothing here is installed there. This project runs the offline tests on a
+# laptop. boto3 and botocore are pinned to the house lock's versions
+# (gitlab/awsds/dev-env/dev-env/python/uv.lock), so every request the tests build is validated against
+# the Glue service model the space's client sends. PyYAML reads examples/app-etl's workflow for the
+# preset test. Python 3.12 is the house interpreter's minor version.
+
+[project]
+name = "space-glue-interactive"
+version = "0.1.0"
+description = "A Spark session on AWS Glue, opened, fed and stopped through boto3 from a SageMaker Unified Studio space"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = ["boto3==1.43.92", "botocore==1.43.92"]
+
+[dependency-groups]
+dev = ["pytest>=8", "pyyaml==6.0.3"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
