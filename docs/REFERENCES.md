@@ -2415,6 +2415,48 @@
   console and `put-data-lake-settings`, which says in neither which account's setting a cross-account
   vend reads: <https://docs.aws.amazon.com/lake-formation/latest/dg/full-table-credential-vending.html>.
 
+- **A workflow's Glue job task reproduced with boto3 from a space (read 2026-12-02, for
+  [`examples/space-glue-job/`](../examples/space-glue-job/README.md)).** boto3's Glue client, one page per
+  call the example makes: <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_job.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/create_job.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/update_job.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/delete_job.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_tags.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/tag_resource.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/untag_resource.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/start_job_run.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_job_run.html> and
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_job_runs.html>. S3's and
+  CloudWatch Logs': <https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/put_object.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/list_objects_v2.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/get_object.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/delete_objects.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/logs/client/describe_log_streams.html> and
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/logs/client/get_log_events.html>. The Glue
+  API's job actions and structures: <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-jobs-job.html>;
+  the run actions, the run structure and its states:
+  <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-jobs-runs.html>. Logging for Glue jobs, the page
+  that documents `--custom-logGroup-prefix`, sends a script's output to `<prefix>/output` and Spark's logs
+  to `<prefix>/error`, and names the streams `<run id>-driver` and `<run id>-<executor number>`:
+  <https://docs.aws.amazon.com/glue/latest/dg/monitor-continuous-logging.html>. `getResolvedOptions`:
+  <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-crawler-pyspark-extensions-get-resolved-options.html>.
+  The worker types, G.1X one DPU of 4 vCPU and 16 GB running one executor:
+  <https://docs.aws.amazon.com/glue/latest/dg/add-job.html>. Glue 6.0 runs Spark 4.1.1 and Python 3.13:
+  <https://docs.aws.amazon.com/glue/latest/dg/release-notes.html>. Spark 4.1.1's CSV source, its
+  performance tuning and the RDD programming guide:
+  <https://spark.apache.org/docs/4.1.1/sql-data-sources-csv.html>,
+  <https://spark.apache.org/docs/4.1.1/sql-performance-tuning.html>,
+  <https://spark.apache.org/docs/4.1.1/rdd-programming-guide.html>; PySpark's pages for the calls the job
+  makes: <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrameReader.csv.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.cache.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.explain.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.functions.spark_partition_id.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.coalesce.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.sortWithinPartitions.html>
+  and <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrameWriter.mode.html>.
+  The operator's order of calls is read from the provider's `hooks/glue.py` and `operators/glue.py` at
+  `providers-amazon/9.38.0`, recorded under the CI/CD CLI's entry of 2026-11-13.
+
 - Redshift and the Glue Data Catalog, both directions (read 2026-09-13, for Stage 6f's institutional pattern). A Redshift provisioned cluster or serverless namespace registered to the Data Catalog becomes a federated catalog (namespace → multi-level catalog, database → catalog, schema → database, table → table), governed by Lake Formation and queried by Iceberg-compatible engines such as Athena and EMR Serverless: <https://docs.aws.amazon.com/lake-formation/latest/dg/managing-namespaces-datacatalog.html>. Redshift reads the Data Catalog through the `awsdatacatalog` database (RA3 or Serverless; `data_catalog_auto_mount`), and *"Queries against the `awsdatacatalog` database can only be read-only"*: <https://docs.aws.amazon.com/redshift/latest/mgmt/query-editor-v2-glue.html>. The crawler's data stores: S3, DynamoDB, Delta Lake, Iceberg and Hudi natively; Amazon Redshift, Snowflake, Aurora, MariaDB, SQL Server, MySQL, Oracle and PostgreSQL over JDBC; MongoDB, MongoDB Atlas and DocumentDB through the MongoDB client: <https://docs.aws.amazon.com/glue/latest/dg/crawler-data-stores.html>.
 - Redshift as the warehouse for a Glue-catalog product (read 2026-10-28, for
   [Stage 19](plan/stages/stage-19-smus-native-data-product.md) question 3 and decision 9).
