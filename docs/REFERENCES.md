@@ -4793,10 +4793,10 @@
   the Stage 6 plan review). The bulk API prices SKU `us-west-2-KMS-Keys` as *"$1 per customer managed
   KMS key version"*, and the rotation page turns that into a multi-year number: a rotation-enabled CMK
   bills 1 version in its first year, 2 after its first rotation, 3 after its second, and is capped
-  there. Every CMK in this design sets `enable_key_rotation = true` with no `rotation_period_in_days`
-  — the 365-day default, measured live as `True 365` on every key the same day — so
-  `docs/PRICING.md` §2's count cell is a year-one figure and `docs/plan/cost-model.md`'s Floor row
-  carries the consequence. Recorded as a rule rather than as an API rate, so §0's claim that every
+  there. Every CMK in this design set `enable_key_rotation = true` with no `rotation_period_in_days`
+  — the 365-day default, measured live as `True 365` on every key the same day — until Stage 12
+  decision due 5 turned it off on 2026-12-02, so `docs/PRICING.md` §2's count cell was a year-one figure
+  and `docs/plan/cost-model.md`'s Floor row carried the consequence. Recorded as a rule rather than as an API rate, so §0's claim that every
   number in that file came from the bulk API stays true:
   <https://aws.amazon.com/kms/pricing/> and
   <https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html>.
