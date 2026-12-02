@@ -1281,3 +1281,101 @@ infrastructure user with `InfrastructureAccess`). A subagent read three Terrafor
   when calling the HeadObject operation: Not Found"*; `READ_TIMEOUT` at 0.05 s, all 22 in 0.20 s.
   `state_tree()` returns nothing for a read that is not JSON, `null`, a list, format 3, no version, exit 1
   and a silent exit 255; format 4 with no resource reads `down`.
+
+## 2026-11-30 — The KMS keys' bill, key by key
+
+*Claude's sitting, read-only, on the user's question in chat about KMS billing about 16 USD a month: in
+`us-west-2`, `kms list-keys`, `list-aliases`, `describe-key`, `get-key-rotation-status` and
+`list-key-rotations` in the five accounts with an infrastructure profile and in Policy Canary, one
+`ce get-cost-and-usage` per account in the five (0.01 USD each), and `logs describe-log-groups` in
+Production, as the `awsds-infra-*` profiles (the infrastructure user with `InfrastructureAccess`) and
+`awsds-policy-canary`. Management, Log Archive and Audit hold no profile and are unread. A subagent read
+six AWS pages (`docs/REFERENCES.md`). What the readings decide is decision due 5 in the stage file.*
+
+- **[Claude] The keys**: 17 customer managed keys, every one `Enabled`, none pending deletion, rotation on
+  at 365 days and no rotation performed. Identity 1 (`awsds-org-tfstate`); Data Governance, Sandbox and
+  Staging 3 each (`-tfstate`, `-data`, `-project`); Production 7 (`-tfstate`, `-tfstate-pki`, `-registry`,
+  `-proxy-log`, `-gitlab`, `-data`, `-project`); Policy Canary none. The other 14 keys in the five
+  accounts are AWS managed. The first rotations fall from 2027-08-15 (the four state keys and the PKI key
+  created 2026-08-15) to 2027-11-11 (`awsds-staging-project` and `awsds-prod-project`).
+- **[Claude] The bill**, `us-west-2-KMS-Keys`, USD, unblended:
+
+  | Account | August | September | October | November 1-29 |
+  |---|---|---|---|---|
+  | Production | 1.37 | 3.80 | 4.89 | 6.40 |
+  | Data Governance | 0.93 | 1.99 | 2.15 | 2.89 |
+  | Sandbox | 1.26 | 2.99 | 2.98 | 2.88 |
+  | Staging | 1.27 | 1.34 | 1.38 | 2.54 |
+  | Identity | 0.51 | 1.00 | 0.99 | 0.96 |
+  | **Total** | **5.34** | **11.12** | **12.39** | **15.67** |
+
+- **[Claude] The requests**: `us-west-2-KMS-Requests` read 0.00 in every account and month. 18,873
+  requests from 2026-11-01 to 29 (Sandbox 7,155, Production 6,519, Staging 3,478, Data Governance 1,211,
+  Identity 510) and 19,991 in October, against a free tier of 20,000 a month. `us-east-2-KMS-Requests`,
+  1 to 4 a month in four accounts, 0.00.
+- **[Claude] The proxy's log group** `/awsds/prod/proxy`, under `awsds-prod-proxy-log`: 5,698,184 stored
+  bytes, retention 365 days.
+- **[Claude] The pages**: 1.00 USD a key-month, prorated hourly; the first and the second rotation each add
+  1.00 a month, and later rotations add nothing; a key pending deletion bills nothing, and a cancelled
+  deletion bills as though it was never scheduled; AWS managed keys bill no monthly fee;
+  `RotationPeriodInDays` takes 90 to 2560 days, default 365. Config's `cmk-backing-key-rotation-enabled`,
+  the rule behind Security Hub's `KMS.4`, checks only that rotation is enabled and takes no parameter, and
+  checkov's `CKV_AWS_7` reads only `enable_key_rotation` (its source in checkov 3.3.11). No page says how a
+  change of period moves a key's next rotation date.
+
+## 2026-12-02 — Automatic rotation off, and the runbook for rotating a key by hand
+
+*Claude's sitting, on the user's request in chat, *"Peço desligar a rotação em todas as chaves. Crie um
+runbook com o procedimento para executar uma rotação manual das chaves. Registre isso como gap entre o lab e
+o ambiente produtivo."*, which takes decision due 5. As the `awsds-infra-*` profiles (the infrastructure
+user with `InfrastructureAccess`), Terraform 1.17.2, from the branch of pull request #416 at `c767d96f`,
+level with `origin/main` (`c8f13beb`). The seven other sessions on this machine were told the slices before
+the first apply (Lesson 79). Each plan was saved outside the repository, read with `show -json` and
+applied as saved.*
+
+- **[Claude] The code.** `kms-key` `v0.2.0` (`219dcf42`) makes `enable_key_rotation` a variable, default
+  `false`, its `aws_kms_key` skipping `CKV_AWS_7` inline. `consumer-data` `v0.7.0` and `sagemaker-prereqs`
+  `v0.17.0` (`e92cb4cc`) pin it. `c767d96f` moves the callers to those tags and sets
+  `enable_key_rotation = false`, with the same skip, on the six bootstrap keys. `data-governance/publishing/`
+  stays on `sagemaker-prereqs` `v0.8.0`.
+- **[Claude] Before**, read before the first apply: the 17 keys `Enabled` and `True 365`, the next rotations
+  from 2027-08-15 (`awsds-org-tfstate`, `awsds-data-tfstate`, `awsds-sandbox-tfstate`, `awsds-prod-tfstate`,
+  `awsds-prod-tfstate-pki`) to 2027-11-11 (`awsds-staging-project`, `awsds-prod-project`).
+  `awsds-staging-person-session-deny` and `awsds-prod-person-session-deny` at `v2`, updated 2026-11-12.
+- **[Claude] The plans**, saved from 19:26 to 19:33 UTC: `identity/bootstrap`, `data-governance/bootstrap`
+  and `data/`, `sandbox/bootstrap`, `data/` and `sagemaker/`, `staging/bootstrap` and `studio/`,
+  `production/bootstrap`, `networking/`, `foundation/`, `registry/` and `studio/`. Each read *"0 to add, 1
+  to change, 0 to destroy"* (`production/bootstrap/` 2), the one attribute `enable_key_rotation` `true` →
+  `false`. The two `studio/` slices read *"0 to add, 2 to change"*: `aws_iam_policy.person_session` with its
+  document `(known after apply)`, `data.aws_s3_bucket.projects` being read during the apply for its
+  `depends_on` on the module (`SUP-356`).
+- **[Claude] The applies**, each from its saved plan and re-planned `No changes` at once, by the time each
+  apply ended (UTC):
+
+  | Slice | Applied | Resources changed |
+  |---|---|---|
+  | `identity/bootstrap` | 19:37:04 | 1 |
+  | `production/bootstrap` | 19:37:04 | 2 |
+  | `data-governance/bootstrap` | 19:37:37 | 1 |
+  | `production/networking` | 19:37:38 | 1 |
+  | `data-governance/data` | 19:38:36 | 1 |
+  | `production/foundation` | 19:38:48 | 1 |
+  | `sandbox/bootstrap` | 19:40:38 | 1 |
+  | `production/registry` | 19:41:20 | 1 |
+  | `sandbox/data` | 19:41:51 | 1 |
+  | `production/studio` | 19:42:15 | 1 |
+  | `sandbox/sagemaker` | 19:42:30 | 1 |
+  | `staging/bootstrap` | 19:43:59 | 1 |
+  | `staging/studio` | 19:45:26 | 1 |
+
+  The `studio/` slices counted one change against two planned, and each person-session policy read `v2`,
+  updated 2026-11-12, after its apply.
+- **[Claude] After**, read after the last apply: 14 keys `False`; `awsds-staging-data` and `awsds-prod-data`
+  `True 365`, next rotation 2027-10-22, and `awsds-data-project` `True 365`, 2027-10-26. `list-key-rotations`
+  returns no rotation on any of the 17.
+- **[Claude] Left**: the targets' data keys turn off at the applies of `staging/data/` and `production/data/`
+  after R3, which carry `consumer-data` `v0.7.0` once #416 is merged (`waiting-on-the-user.md`, Stage 17
+  9.11's row); `awsds-data-project` leaves with 6f's 11.12. `docs/AWS_STATE.md` §C holds the three.
+- **[Claude] Written**: `docs/plan/runbooks/kms-rotation.md`, a rotation on demand (§R) and a replacement
+  (§M), neither run; the row "Encryption key rotation" in `institutional-delta.md`; `KMS.4`'s line in
+  `security-hub.md` §R; `PRICING.md` §2 and `cost-model.md` on the fee with rotation off.

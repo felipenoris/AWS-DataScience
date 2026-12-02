@@ -201,20 +201,23 @@ Paid every month even with the lab shut down. Same rows as `docs/plan/cost-model
 | Organization, accounts, Identity Center, VPC, subnets, IGW, security groups, IAM roles | — | — | **0** | **0** |
 | GitLab EBS volume (20 GB gp3 since 2026-11-10, 50 before) | 0.152 USD/GB-mo | 0.08 USD/GB-mo | 3.04 | 1.60 |
 | Elastic IP for WireGuard (idle or in use) | 0.005 USD/h | 0.005 USD/h | 3.65 | 3.65 |
-| KMS customer-managed keys (one tfstate key per Terraform-managed account, plus one data CMK per account that holds data — the lake's `alias/awsds-data-data` and each Interactive account's (D31) — plus D36's second state key `alias/awsds-prod-tfstate-pki`, created by `production/bootstrap/` on 2026-08-15 and encrypting `production/pki/`'s state since that slice's apply on 2026-10-12 (Stage 7 pass 1) — plus the supply-chain key `alias/awsds-prod-registry` (`production/registry/`) and one project key per Interactive account, `alias/awsds-<env>-project` (`terraform-modules/sagemaker-prereqs/`), all three applied 2026-08-21; the encryption rule is `docs/GOVERNANCE.md` §Encryption) — plus, from Stage 6c step 4.11, the proxy access log's key `alias/awsds-prod-proxy-log` in `production/networking/`, the first key in this estate created for a log. Every other log group declined a CMK on the same arithmetic (USD 1/key-month against a debugging log); this one takes it because it records what left the estate. The proxy's key was applied at 6c pass 4 (14 keys); **Stage 7 step 1.1 adds `alias/awsds-prod-gitlab`** (`production/foundation/`, 2026-10-12), the key under GitLab's two buckets and its data volume, its own for D14's option-preservation reason; **Stage 9 passes 3 and 5 add `alias/awsds-prod-data` and `alias/awsds-staging-data`** (`production/data/`, `staging/data/`, 2026-10-22), the deployment targets' data keys; **Stage 6f step 11.2 adds `alias/awsds-data-project`** (`data-governance/publishing/`, 2026-10-26), the lake-publishing pilot's project key, destroyed with the pilot's rollback; **Stage 19 step 4.4 adds `alias/awsds-staging-project` and `alias/awsds-prod-project`** (`staging/studio/`, `production/studio/`, 2026-11-11), the deployment projects' keys: 20 keys | 1.00 USD/key-mo | 1.00 USD/key-mo | 20.00 | 20.00 |
+| KMS customer-managed keys (one tfstate key per Terraform-managed account, plus one data CMK per account that holds data — the lake's `alias/awsds-data-data` and each Interactive account's (D31) — plus D36's second state key `alias/awsds-prod-tfstate-pki`, created by `production/bootstrap/` on 2026-08-15 and encrypting `production/pki/`'s state since that slice's apply on 2026-10-12 (Stage 7 pass 1) — plus the supply-chain key `alias/awsds-prod-registry` (`production/registry/`) and one project key per Interactive account, `alias/awsds-<env>-project` (`terraform-modules/sagemaker-prereqs/`), all three applied 2026-08-21; the encryption rule is `docs/GOVERNANCE.md` §Encryption) — plus, from Stage 6c step 4.11, the proxy access log's key `alias/awsds-prod-proxy-log` in `production/networking/`, the first key in this estate created for a log. Every other log group declined a CMK on the same arithmetic (USD 1/key-month against a debugging log); this one takes it because it records what left the estate. The proxy's key was applied at 6c pass 4 (14 keys); **Stage 7 step 1.1 adds `alias/awsds-prod-gitlab`** (`production/foundation/`, 2026-10-12), the key under GitLab's two buckets and its data volume, its own for D14's option-preservation reason; **Stage 9 passes 3 and 5 add `alias/awsds-prod-data` and `alias/awsds-staging-data`** (`production/data/`, `staging/data/`, 2026-10-22), the deployment targets' data keys; **Stage 6f step 11.2 adds `alias/awsds-data-project`** (`data-governance/publishing/`, 2026-10-26), the lake-publishing pilot's project key, destroyed with the pilot's rollback; **Stage 19 step 4.4 adds `alias/awsds-staging-project` and `alias/awsds-prod-project`** (`staging/studio/`, `production/studio/`, 2026-11-11), the deployment projects' keys: 17 keys, counted on 2026-11-30 (Development's three left at Stage 6b) | 1.00 USD/key-mo | 1.00 USD/key-mo | 17.00 | 17.00 |
 | S3 data + state + backups (~25 GB Standard) | 0.0405 USD/GB-mo | 0.023 USD/GB-mo | ~1.50 | ~1.00 |
 
 The KMS row's unit is a key **version**, not a key — read from AWS's KMS pricing and key-rotation pages
 (`docs/REFERENCES.md`), not from the bulk API: the rate above is the API's, this paragraph is the
 documentation's. A rotation-enabled CMK bills **1 version in its first year, 2 after its first rotation,
-3 after its second, and is capped there**. Every CMK in this design sets `enable_key_rotation = true` with
-no `rotation_period_in_days`, the 365-day default — measured live 2026-08-21, `True 365` on every key. The
-count cell above is therefore a year-one figure: the Stage 2 bootstrap keys (created 2026-08-15) reach
-2 versions around 2027-08 and 3 around 2028-08, and the same clock starts for each later key on its own
-creation date. The multi-year consequence belongs to `docs/plan/cost-model.md`'s Floor row, which defers a
-full recompute to Stage 12 step 4. The levers: fewer keys; rotation disabled on a named key — not free,
-because FSBP `KMS.4` runs org-wide under `awsds-fsbp-only` and suppressing a control there is a policy edit
-that turns that policy custom (Stage 5a step 13.3); or D12's ceiling revised.
+3 after its second, and is capped there**, a rotation on demand (`RotateKeyOnDemand`) counting as an
+automatic one does. Every CMK in this design was created with `enable_key_rotation = true` and no
+`rotation_period_in_days`, the 365-day default, measured live 2026-08-21, `True 365` on every key. Stage 12
+decision due 5 turns automatic rotation off: 14 keys read `False` since 2026-12-02, before any rotation;
+`awsds-staging-data` and `awsds-prod-data` follow at their slices' next applies, their first rotation due
+2027-10-22, and `awsds-data-project` leaves with Stage 6f's 11.12, its first due 2027-10-26. With rotation
+off, the count cell above is the monthly fee for as long as the keys exist, and only a rotation by hand
+adds a version (`docs/plan/runbooks/kms-rotation.md` §R). Rotation off costs an inline `CKV_AWS_7` skip on
+each `aws_kms_key` block, and, while the FSBP standard is on (paused since 2026-10-09, `EXC-14`), a failed
+`KMS.4` per key whose suppression is a policy edit that turns `awsds-fsbp-only` custom (Stage 5a step
+13.3). The other levers: fewer keys (decision due 5's (b) and (c)), or D12's ceiling revised.
 | ECR images (~10 GB) | 0.10 USD/GB-mo | 0.10 USD/GB-mo | 1.00 | 1.00 |
 | AWS Config, every governed account (**Management is the one not recorded — confirmed 2026-08-14**, verification (xiii)) | 0.003 USD/item | 0.003 USD/item | 2.50-5.00 | 2.50-5.00 → billed ~0.5 (2026-08) → **billed 10.88 (2026-09)**, nearly all of it `[E]` cycles, priced per cycle in §3 |
 | Route 53 **private** hosted zones (**5 at N=1 since 6c** — the `awsds.internal` apex, its `sandbox.`/`staging.`/`prod.` children and `awsds-pages.internal`; **6 today**, `sandbox.internal` standing until 6c step 6.5; `prod.internal`/`pages.internal` destroyed 2026-09-07. Before 6c: 3) | 0.50 USD/zone-mo (global) | 0.50 USD/zone-mo | **3.00 today, 2.50 steady** | idem |
@@ -406,10 +409,10 @@ list-hosted-zones`, and the endpoint set from this section's as-built row. Every
 
 | Item | Layer | Per unit | `sa-east-1` | `us-west-2` | Rate read in |
 |---|---|---|---|---|---|
-| KMS keys `alias/awsds-<env>-tfstate`, `-data`, `-project` | `[P]` | 3 keys, 1 version each in year one | 3.00/month | **3.00/month** | §2, 1.00 per key version-month; Sandbox's KMS line billed 2.99 in September (`cost-model.md`) |
-| — the same keys after their first and second yearly rotation | `[P]` | 2, then 3 versions each | 6.00, then 9.00 | **6.00, then 9.00** | §2's rotation rule, capped at 3 versions |
+| KMS keys `alias/awsds-<env>-tfstate`, `-data`, `-project` | `[P]` | 3 keys, 1 version each, automatic rotation off (Stage 12 decision due 5) | 3.00/month | **3.00/month** | §2, 1.00 per key version-month; Sandbox's KMS line billed 2.99 in September (`cost-model.md`) |
+| — the same keys with automatic rotation on, after their first and second yearly rotation | `[P]` | 2, then 3 versions each | 6.00, then 9.00 | **6.00, then 9.00** | §2's rotation rule, capped at 3 versions |
 | The child zone `<env>.awsds.internal` | `[P]` | 1 private zone | 0.50/month | **0.50/month** | §2, §6 |
-| **At rest, year one** | | | **3.50/month** | **3.50/month** | |
+| **At rest** | | | **3.50/month** | **3.50/month** | |
 | Interface endpoints, the Sandbox set, one AZ (D9) | `[E]` | 18 | 0.378/h | **0.180/h** | the as-built row above; 0.010-0.070/h more per optional group named |
 | AWS Config, per `make up` + `make down` of the unit's `egress/` | `[E]` | its own recorder | 0.36-0.87 per cycle | **0.36-0.87 per cycle** | the Config row above |
 

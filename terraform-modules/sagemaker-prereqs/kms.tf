@@ -273,7 +273,7 @@ locals {
 
 module "project_key" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/kms-key?ref=kms-key-v0.1.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/kms-key?ref=kms-key-v0.2.0"
 
   alias_name  = "awsds-${var.env}-project"
   description = "SMUS project resources in this account - blueprint-provisioned volumes and artifacts (Stage 6). NOT the data CMK."
