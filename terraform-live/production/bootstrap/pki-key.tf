@@ -26,9 +26,10 @@
 # slices (step 3.5). It is the one entry in the parity check's allow-list.
 
 resource "aws_kms_key" "tfstate_pki" {
+  # checkov:skip=CKV_AWS_7:automatic rotation off by Stage 12 decision due 5; docs/plan/runbooks/kms-rotation.md rotates by hand
   description = "Terraform state encryption - ${var.env} PKI slice only (D36)"
 
-  enable_key_rotation     = true
+  enable_key_rotation     = false
   deletion_window_in_days = 30
 
   policy = jsonencode({

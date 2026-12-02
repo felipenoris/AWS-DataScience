@@ -43,7 +43,7 @@ module "consumer_data" {
   # path, and awsds-sandbox-derived and its enforced workgroup were destroyed 2026-08-26/27. The
   # data CMK stays, because the sandbox lake encrypts under it, minus its persona statement. The
   # `region` input went with the statement that consumed it.
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/consumer-data?ref=consumer-data-v0.6.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/consumer-data?ref=consumer-data-v0.7.0"
 
   env = var.env
 
