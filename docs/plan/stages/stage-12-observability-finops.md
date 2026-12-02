@@ -584,7 +584,11 @@ and this one is not. **Explanation:** the checks are cheap because the facts are
    `kms-key` version with the variable, the two modules that wrap it (`consumer-data` carries unreleased
    changes on `main`), the five bootstrap `main.tf` and `pki-key.tf`, and fifteen in-place applies before
    2027-08-15, the first rotation; `data-governance/publishing/`'s key is left to Stage 6f's 11.12. The
-   next rotation date each key reads after its apply is the measurement no page gives.
+   next rotation date each key reads after its apply is the measurement no page gives. Rotation disabled
+   saves what (a) saves until about 2033, and more after, with no date to read. It gives up only a new key
+   material each period, which re-encrypts nothing and changes no key policy, and costs seven inline
+   `CKV_AWS_7` skips, one per `aws_kms_key` block, and a failed `KMS.4` per key once the FSBP standard is
+   back (`EXC-14`), where disabling the control turns `awsds-fsbp-only` custom (Stage 5a 13.3).
    (b) Retiring a key whose reason is soft, 1.00 each. `awsds-data-project` leaves with Stage 6f's
    rollback (11.12). `awsds-prod-proxy-log`: the log group back on CloudWatch Logs' own encryption, and the
    365 days already written (5.7 MB) unreadable once the key is deleted, unless exported first.

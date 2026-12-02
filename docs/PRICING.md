@@ -213,9 +213,10 @@ count cell above is therefore a year-one figure: the Stage 2 bootstrap keys (cre
 2 versions around 2027-08 and 3 around 2028-08, and the same clock starts for each later key on its own
 creation date. The multi-year consequence belongs to `docs/plan/cost-model.md`'s Floor row, which defers a
 full recompute to Stage 12 step 4. The levers: fewer keys; a rotation period up to 2560 days, which keeps
-rotation enabled (Stage 12 decision due 5); rotation disabled on a named key — not free,
-because FSBP `KMS.4` runs org-wide under `awsds-fsbp-only` and suppressing a control there is a policy edit
-that turns that policy custom (Stage 5a step 13.3); or D12's ceiling revised.
+rotation enabled (Stage 12 decision due 5); rotation disabled on a named key — not free: an inline
+`CKV_AWS_7` skip, and, while the FSBP standard is on (paused since 2026-10-09, `EXC-14`), a failed `KMS.4`
+whose suppression is a policy edit that turns `awsds-fsbp-only` custom (Stage 5a step 13.3); or D12's
+ceiling revised.
 | ECR images (~10 GB) | 0.10 USD/GB-mo | 0.10 USD/GB-mo | 1.00 | 1.00 |
 | AWS Config, every governed account (**Management is the one not recorded — confirmed 2026-08-14**, verification (xiii)) | 0.003 USD/item | 0.003 USD/item | 2.50-5.00 | 2.50-5.00 → billed ~0.5 (2026-08) → **billed 10.88 (2026-09)**, nearly all of it `[E]` cycles, priced per cycle in §3 |
 | Route 53 **private** hosted zones (**5 at N=1 since 6c** — the `awsds.internal` apex, its `sandbox.`/`staging.`/`prod.` children and `awsds-pages.internal`; **6 today**, `sandbox.internal` standing until 6c step 6.5; `prod.internal`/`pages.internal` destroyed 2026-09-07. Before 6c: 3) | 0.50 USD/zone-mo (global) | 0.50 USD/zone-mo | **3.00 today, 2.50 steady** | idem |
