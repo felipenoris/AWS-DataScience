@@ -16,11 +16,11 @@ output "state_bucket_arn" {
 }
 
 output "state_kms_key_arn" {
-  description = "ARN of the key the state is encrypted under."
+  description = "ARN of the former state key, kept until Stage 12 step 11.3 has rewritten every object under it."
   value       = aws_kms_key.tfstate.arn
 }
 
 output "state_kms_alias" {
-  description = "The alias backend.hcl names - a backend must refer to the key by something stable, and a key id is not it."
+  description = "The former state key's alias, which backend.hcl named until Stage 12 decision due 6."
   value       = aws_kms_alias.tfstate.name
 }

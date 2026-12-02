@@ -17,7 +17,7 @@
 # Both generated files come from scripts/tfhygiene/backend.py - one table, two writers - so
 # the region the backend records and the region the provider uses cannot disagree. The state
 # lands in the Identity account's own bucket under identity/sso/terraform.tfstate, beside
-# identity/org-policies/, sharing the bucket and the account state key: the two slices are
+# identity/org-policies/, sharing the bucket and its encryption: the two slices are
 # separated by delegation, not by secrecy (step 5), and neither holds anything the other's
 # reader may not see.
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **in progress since 2026-10-18** ([log](../../log/log-stage-12-observability-finops.md)). Step 10's `./aws/observability.py` written 2026-10-17. **Built in Production 2026-10-18**: `production/observability/` (the hub dashboard, the proxy log's two metric filters, the refusal alarm, the VPCs-per-Region quota alarm) and the CloudWatch statement on `awsds-prod-alerts`, both re-planning `No changes`. **`sandbox/observability/` was applied the same day by the orchestrating session** (9 added, `No changes` after), the topic's e-mail subscription confirmed by the user on 2026-10-19, so `OB-3` passes in Sandbox. 4.2 read the bill from the accounts with a profile: **at least USD 53.31 in August and 74.48 in September**, above D12's 50, and the model is rewritten from it. `OB-3` failed from the first wired alarm until the three `[D]` hosts' alarms were wired, and passes in Production since R1's `tooling/` apply of 2026-11-22 (`EXC-19`, closed); Sandbox's two warehouse alarms notify `awsds-sandbox-alerts` since PR #181's apply. Scoped against [D38](../decisions/D38-single-egress-hub.md): no NAT panels, and three lines the hub creates — the proxy's access log and its refusal rate, the DNS Firewall's per-query charge, the peering bytes. 5.2 read the bill's usage types on 2026-10-20: no letter moves (decision due 3, the user's). **5.3 done 2026-11-10**: GitLab's data volume is 20 GiB, through `runbooks/gitlab.md` §B's destroy, re-apply and restore, the restored instance reading what it read before **Decision due 1 taken 2026-11-17 as (b)**, on a card in the review of the plan's open decisions: the proxy status-check alarm's missing data `notBreaching`, written with 2.2's `[D]` half. **9.1 read with the environment up 2026-11-21**: every quota under 80 %, Sandbox's VPC at 24 of 50 interface endpoints on day 2's groups and 32 with every group, Production's one Elastic IP of 5 with the hub up. **2.2's `[D]` half written and planned against the live hub the same day**, `wireguard-v0.7.0` tagged: `production/proxy/` `1 to add, 2 to change, 1 to destroy` and `production/vpn/` `2 to add, 3 to change, 2 to destroy`, each replacing its host, `production/tooling/` and `production/observability/` the alarm and the dashboard text alone. **The hub sitting ran that night** (2.2), each apply from `main` and re-planned `No changes`: `production/vpn/` at 23:01 UTC, whose t3.nano lost its first boot's `dnf` to the OOM killer, rebuilt at 23:22 on the tracked file's t3.medium (#353), and back to t3.nano on `wireguard-v0.8.1` at 01:14 on 2026-11-22 by decision due 4 (#356), its first boot's `dnf` carried by the swap file; `production/proxy/` at 23:51 on t3.small (#354) with `TM-01`'s `-n`, which the re-probe read controlled at 00:20 on 2026-11-22; `production/observability/`'s dashboard text at 00:22. **R1 applied `tooling/` on 2026-11-22** at 02:12:56 UTC: `OB-3` passes in Production and `EXC-19` is closed. Step 7 read the seven alarms `OK` with the hub stopped at 06:09 UTC. **2026-11-30, read-only**: 4.2's KMS line read key by key, 17 customer managed keys at 15.67 USD from 2026-11-01 to 29, every request inside the free tier, and decision due 5 written. **2026-12-02**: decision due 5 taken, automatic rotation off: thirteen slices applied from pull request #416's branch, each re-planned `No changes`, fourteen keys reading `False`; `staging/data/` and `production/data/` turn theirs off at their applies after R3, and `awsds-data-project` leaves with 6f's 11.12; [`kms-rotation.md`](../runbooks/kms-rotation.md) rotates a key by hand. Owed: 2.4. |
+| **Status** | **in progress since 2026-10-18** ([log](../../log/log-stage-12-observability-finops.md)). Step 10's `./aws/observability.py` written 2026-10-17. **Built in Production 2026-10-18**: `production/observability/` (the hub dashboard, the proxy log's two metric filters, the refusal alarm, the VPCs-per-Region quota alarm) and the CloudWatch statement on `awsds-prod-alerts`, both re-planning `No changes`. **`sandbox/observability/` was applied the same day by the orchestrating session** (9 added, `No changes` after), the topic's e-mail subscription confirmed by the user on 2026-10-19, so `OB-3` passes in Sandbox. 4.2 read the bill from the accounts with a profile: **at least USD 53.31 in August and 74.48 in September**, above D12's 50, and the model is rewritten from it. `OB-3` failed from the first wired alarm until the three `[D]` hosts' alarms were wired, and passes in Production since R1's `tooling/` apply of 2026-11-22 (`EXC-19`, closed); Sandbox's two warehouse alarms notify `awsds-sandbox-alerts` since PR #181's apply. Scoped against [D38](../decisions/D38-single-egress-hub.md): no NAT panels, and three lines the hub creates — the proxy's access log and its refusal rate, the DNS Firewall's per-query charge, the peering bytes. 5.2 read the bill's usage types on 2026-10-20: no letter moves (decision due 3, the user's). **5.3 done 2026-11-10**: GitLab's data volume is 20 GiB, through `runbooks/gitlab.md` §B's destroy, re-apply and restore, the restored instance reading what it read before **Decision due 1 taken 2026-11-17 as (b)**, on a card in the review of the plan's open decisions: the proxy status-check alarm's missing data `notBreaching`, written with 2.2's `[D]` half. **9.1 read with the environment up 2026-11-21**: every quota under 80 %, Sandbox's VPC at 24 of 50 interface endpoints on day 2's groups and 32 with every group, Production's one Elastic IP of 5 with the hub up. **2.2's `[D]` half written and planned against the live hub the same day**, `wireguard-v0.7.0` tagged: `production/proxy/` `1 to add, 2 to change, 1 to destroy` and `production/vpn/` `2 to add, 3 to change, 2 to destroy`, each replacing its host, `production/tooling/` and `production/observability/` the alarm and the dashboard text alone. **The hub sitting ran that night** (2.2), each apply from `main` and re-planned `No changes`: `production/vpn/` at 23:01 UTC, whose t3.nano lost its first boot's `dnf` to the OOM killer, rebuilt at 23:22 on the tracked file's t3.medium (#353), and back to t3.nano on `wireguard-v0.8.1` at 01:14 on 2026-11-22 by decision due 4 (#356), its first boot's `dnf` carried by the swap file; `production/proxy/` at 23:51 on t3.small (#354) with `TM-01`'s `-n`, which the re-probe read controlled at 00:20 on 2026-11-22; `production/observability/`'s dashboard text at 00:22. **R1 applied `tooling/` on 2026-11-22** at 02:12:56 UTC: `OB-3` passes in Production and `EXC-19` is closed. Step 7 read the seven alarms `OK` with the hub stopped at 06:09 UTC. **2026-11-30, read-only**: 4.2's KMS line read key by key, 17 customer managed keys at 15.67 USD from 2026-11-01 to 29, every request inside the free tier, and decision due 5 written. **2026-12-02**: decision due 5 taken, automatic rotation off: thirteen slices applied from pull request #416's branch, each re-planned `No changes`, fourteen keys reading `False`; `staging/data/` and `production/data/` turn theirs off at their applies after R3, and `awsds-data-project` leaves with 6f's 11.12; [`kms-rotation.md`](../runbooks/kms-rotation.md) rotates a key by hand. **Decision due 6 taken the same day**, A, B, C and D, eight keys fewer: step 11 written, its code (11.1, 11.2.1, 11.3.1) on pull request #421, and 11.1 and 11.2.1 applied the same day from its branch; C done in 6f's session, the key pending deletion until 2027-01-01. Owed: 2.4 and step 11's applies. |
 | **Prerequisites** | any stage that created resources — and **one real invoice**, met: the August and September bills, read from Cost Explorer in every account with a CLI profile (2026-10-14 for Config, 2026-10-18 in full). Management, Log Archive and Audit hold no profile and are unread |
 | **Consumes** | [D11](../decisions/D11-lab-lifecycle.md), [D12](../decisions/D12-budget-ceiling.md), [D38](../decisions/D38-single-egress-hub.md) |
 | **Proves** | nothing new crosses an account boundary. What it **retires** is a set of estimates |
@@ -524,6 +524,87 @@ and this one is not. **Explanation:** the checks are cheap because the facts are
   one confirmed subscription and none pending, and `OB-3` passes in Sandbox, *"every alarm notifies a topic
   that resolves (7 alarms)"*. Production's three `[D]` hosts' alarms are the only `fail` (`EXC-19`).
 
+### 11. Remove the keys whose fee buys no control
+
+**Action:** decision due 6's A, B and D; its C is Stage 6f's 11.12, run in that stage's session. **Why:**
+nine customer managed keys at 9.00 USD a month instead of seventeen at 17.00. **Explanation:** a key
+pending deletion bills nothing and refuses every call, so each key is scheduled once nothing it encrypts is
+still needed, or once the user has given up what remains (decision due 6). The undo inside the 30-day
+window is [`kms-rotation.md`](../runbooks/kms-rotation.md) §X step 3.
+
+- **11.1 — A, the proxy log's key.** [Claude] `production/networking/hub-anchors.tf` without
+  `module "proxy_log_key"`: `/awsds/prod/proxy` loses its `kms_key_id`, `CKV_AWS_158` skipped inline.
+  [Claude⚡] One apply of `production/networking/`, expected `0 to add, 1 to change, 2 to destroy`: the log
+  group disassociated in place, the key scheduled for deletion, its alias deleted. Readings:
+  `describe-log-groups` names no `kmsKeyId`; `describe-key` reads `PendingDeletion` and its
+  `DeletionDate`; at the next hub sitting, the group takes new events, and the events written before the
+  apply stay readable only until the window ends. **Applied 2026-12-02 at 23:31:32 UTC** from the branch of
+  pull request #421, as planned: no `kmsKeyId` on the group, the key `PendingDeletion` until 2027-01-01
+  23:31:28 UTC, the alias gone, a re-plan `No changes`. The hub sitting's half is owed.
+- **11.2 — B, the GitLab key folded into the registry key**, in three parts.
+  - **11.2.1** [Claude] `production/foundation/gitlab-anchors.tf` puts both buckets' default under the
+    registry key, read by its alias, so `production/registry/` comes before `foundation/` in a rebuild from
+    nothing (`registry/` reads no other slice). The output `gitlab_buckets_key_arn` carries it to
+    `tooling/`, whose host role lists both keys and whose `config/gitlab.rb` takes the registry key, and to
+    `pki/publish.tf`'s certificates. The data volume stays under the GitLab key. [Claude⚡] With GitLab
+    stopped, in this order: `production/foundation/` (`-var-file` on the project folder's
+    `secrets/alerts.auto.tfvars`), the two buckets' encryption changed in place;
+    `production/tooling/` (`secrets/saml.auto.tfvars`), the host role's policy and the object
+    `config/gitlab.rb` changed, the volume untouched; `production/pki/`, the published certificates. GitLab
+    names no key in its uploads (`gitlab.rb.tftpl`), so from the first apply its writes take the
+    registry key, and the host role must hold that key before the host starts again. Readings:
+    `get-bucket-encryption` on both buckets and `head-object` on `config/gitlab.rb` and `pki/` name the
+    registry key. **Applied 2026-12-02 from 23:32 to 23:34 UTC** from the branch of pull request #421, with
+    GitLab stopped: `foundation/` and `tooling/` 2 changed each, `pki/` 3, the instance and the volume
+    `no-op`, every reading as above and each slice re-planned `No changes`.
+  - **11.2.2** At a GitLab sitting: the objects written before 11.2.1 copied onto themselves under the
+    registry key, `config/` and `pki/` excepted; the data volume moved by
+    [`gitlab.md`](../runbooks/gitlab.md) §B's backup, destroy, re-apply and restore (5.3's path), with
+    `tooling/main.tf`'s volume on `gitlab_buckets_key_arn` in the same change. Read 2026-12-02: 1,578
+    current objects in the objects bucket (`artifacts/` 1,574, `pages/` 3, `uploads/` 1, 119.7 MB), and the
+    backup bucket's six backups, which expire instead.
+  - **11.2.3** Once no object under the GitLab key remains (each backup expires 30 days after its upload).
+    Both buckets are versioned, so a version made noncurrent by 11.2.1 or 11.2.2 stays under the GitLab
+    key for 90 days in the objects bucket and 7 in the backup bucket (their lifecycle, read 2026-12-02),
+    unless the user gives those versions up as decision due 6 gave up the state's:
+    the host role drops the GitLab key, `module "gitlab_key"` leaves `foundation/`, whose apply schedules
+    the deletion, and DLM's snapshots of the old volume are deleted by hand, as 5.3's were.
+- **11.3 — D, the state keys.**
+  - **11.3.1** [Claude] The five bootstrap `main.tf`: the bucket's default `aws:kms` under
+    `kms_master_key_id = "alias/aws/s3"`, the AWS managed key by its alias, since a configuration without
+    the attribute keeps the old key (`SUP-492`), and the bucket-policy statement `DenyObjectsToAllButTheStateRoles`, a deny on
+    `s3:GetObject*`, `s3:PutObject*` and `s3:DeleteObject*` to every principal outside
+    `AWSReservedSSO_InfrastructureAccess_*`, `awsds-deploy-*` and `awsds-*-runner-deploy`. Object actions
+    only, so the bucket's configuration stays with IAM (Lesson 18). `scripts/tfhygiene/backend.py` names no
+    key and writes `encrypt = false`, since the S3 backend sends `AES256` for `encrypt = true` without a key
+    (its source at 1.17.2), except for `production/pki/`, which keeps D36's key. A slice initialised before
+    refuses a plain `init` (*"Backend configuration changed"*): `scripts/slices.py` and
+    `check-gitlab-mirror.py` pass `-reconfigure` when the saved configuration is at the same bucket, key
+    and region (`backend.reconfigure_flag`), and an `init` by hand takes it once. `./aws/tf-backends.py`
+    reads the default in `BK-2` and the deny in `BK-8`, each a note until the account's apply below.
+  - **11.3.2** [Claude⚡] Per account, Staging first as the pilot, then Sandbox, Data Governance, Identity
+    and Production, every other session told and none planning in that account meanwhile: (1) `bootstrap/`
+    applied, expected `0 to add, 2 to change`, the encryption configuration and the bucket policy; (2) every
+    current object whose `head-object` names the old key copied onto itself with `copy-object
+    --server-side-encryption aws:kms` and no key id, which is `aws/s3`, the bootstrap's own state among them
+    and `production/pki/`'s excepted; (3) the readings: each current object's `SSEKMSKeyId` is `aws/s3`'s
+    ARN, `get-bucket-encryption` reads `alias/aws/s3` and `bootstrap/` re-plans `No changes` (`SUP-492`'s open
+    half), `BK-2` and `BK-8` pass, a slice re-plans `No changes`, a deploy role's read succeeds
+    (`./scripts/check-egress.py staging egress`, as `awsds-deploy-staging`), and a principal outside the
+    list is refused by the bucket policy, the negative control. Identity and Data Governance hold no
+    `aws/s3` yet: S3 creates it at the first write, so their rewrite is the measurement.
+  - **11.3.3** Once every worktree has merged `main` and a sweep finds no current object under an old key:
+    [Claude] `deploy-role` `v0.6.0` without `UseTheStateKey` and its alias, its four callers;
+    `production/foundation/deploy-anchors.tf` without `DecryptTheRegistryState` and its alias; the five
+    bootstraps without the key, the alias and their two outputs; the comments that name the key
+    (`data-governance/data/data.tf`, `sandbox/data/data.tf`, `aws/datalake.py`, `pki-key.tf`).
+    [Claude⚡] The callers' applies, then each bootstrap's, which schedules its key's deletion. The
+    noncurrent versions written before the rewrite become unreadable with it (decision due 6).
+- **11.4 — C, `awsds-data-project`**: Stage 6f's 11.12. `data-governance/publishing/`'s destroy scheduled
+  the key at 22:00:50 UTC on 2026-12-02, its alias deleted with it; `describe-key` read `PendingDeletion`,
+  `DeletionDate` 2027-01-01 22:00:50 UTC, at 22:02:54 UTC. The projects bucket it covered was emptied and
+  moved to SSE-S3 first (Stage 6f's log).
+
 ---
 
 ## Decisions due
@@ -629,6 +710,26 @@ and this one is not. **Explanation:** the checks are cheap because the facts are
    from the branch of pull request #416, thirteen slices from 19:37 to 19:45 UTC, each re-planned `No
    changes`: fourteen keys read `False`, none had rotated, and the two `studio/` slices' person-session
    policy stayed at `v2` (`SUP-356`).
+6. **The keys whose fee buys no control** (decision due 5's (b) and (c), read key by key on 2026-12-02).
+   With rotation off, seventeen keys bill 17.00 a month, flat. Four removals, 1.00 each unless stated:
+   (A) `awsds-prod-proxy-log`, whose policy delegates `kms:*` to IAM and grants the logs service alone:
+   the log group back on CloudWatch Logs' own encryption. (B) `awsds-prod-gitlab` folded into
+   `awsds-prod-registry`, both D14's supply chain: GitLab moved to another account without the registry
+   then re-encrypts its buckets there. (C) `awsds-data-project`, with Stage 6f's 11.12. (D) The five
+   `awsds-<env>-tfstate` keys, 5.00: the bucket's default becomes the AWS managed key `aws/s3`, and a
+   bucket-policy deny names the roles that read state. D is not (c)'s SSE-S3: the bucket stays SSE-KMS,
+   so a state read still leaves a `kms:Decrypt` event naming its reader, at no monthly fee; `aws/s3`'s
+   policy admits every principal of its account through S3 (read 2026-12-02), so the bucket policy
+   decides the readers. Its list is CloudTrail's: every `Decrypt` and `GenerateDataKey` on a state key
+   in the history read on 2026-12-02 came through S3 as `InfrastructureAccess`, `awsds-deploy-staging`,
+   `awsds-deploy-prod` or `awsds-deploy-devenv-sandbox`, and the deploy runner's role reads
+   `production/registry/`'s state by Stage 8 decision 14. Nine keys remain, 9.00 a month.
+   **Taken 2026-12-02 by the user as all four**, *"Vamos implementar A, B, C, e D"*. On the history each
+   key leaves behind, two answers on a card: the proxy log's key is scheduled by the apply that removes
+   it, *"Abrir mão, 30 dias de volta"*, so its 365 days of events read only while the deletion can be
+   cancelled; each state key is scheduled right after its account's objects are rewritten, *"Agendar
+   logo, 30 dias de volta"*, so once the window ends only versions written after the rewrite restore a
+   state. C runs in Stage 6f's session; step 11 executes A, B and D.
 
 ## Cost
 
