@@ -572,15 +572,16 @@ and this one is not. **Explanation:** the checks are cheap because the facts are
    line.
 5. **The KMS keys' monthly fee** (4.2's KMS line, read key by key on 2026-11-30). Seventeen customer
    managed keys bill 1.00 USD a key-month: 15.67 from 2026-11-01 to 29, 17.00 a full month, the requests
-   inside the free tier. Every key rotates every 365 days, and the first and the second rotation each add
-   1.00 a month: about 34 a month once all seventeen have rotated once (2027-11-11), 51 after the second
-   (2028-11-11). The options combine, and (c)'s two forms exclude each other. All three, (c) on SSE-S3,
-   leave 9 keys at 9.00 a month, held there by (a): 8 a month saved today, 25 from 2027-11 and 42 from
-   2028-11. A key that (b) or (c) removes leaves (a) less to save, and with (c) the five bootstrap state
+   inside the free tier. Every key rotates every 365 days; the first and the second rotation each add
+   1.00 a month, and later ones add nothing: about 34 a month once all seventeen have rotated once
+   (2027-11-11), and 51, the ceiling, after the second (2028-11-11). The options combine, and (c)'s two
+   forms exclude each other. All three, (c) on SSE-S3, leave 9 keys at 9.00 a month, held there by (a)
+   until about 2033: 8 a month saved today, 25 from 2027-11 and 42 from 2028-11. A key that (b) or (c) removes leaves (a) less to save, and with (c) the five bootstrap state
    keys leave (a)'s list.
    (a) A rotation period of 2560 days, the maximum, on every key. Rotation stays enabled, so `KMS.4` and
    `CKV_AWS_7` still pass, and the update is in place, re-encrypting nothing. It saves nothing today, 17 a
-   month from 2027-11 and 34 from 2028-11, and holds each key at 1.00 until about 2033. The work: a
+   month from 2027-11 and 34 from 2028-11, and holds each key at 1.00 until about 2033 and at 2.00 until
+   about 2040; the 3.00 ceiling, which the 365-day period reaches in 2028, comes after. The work: a
    `kms-key` version with the variable, the two modules that wrap it (`consumer-data` carries unreleased
    changes on `main`), the five bootstrap `main.tf` and `pki-key.tf`, and fifteen in-place applies before
    2027-08-15, the first rotation; `data-governance/publishing/`'s key is left to Stage 6f's 11.12. The
