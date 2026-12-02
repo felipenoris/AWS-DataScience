@@ -19,7 +19,9 @@ pilot):** the domain's own account provisions one project, `governed-lake`, from
 `lake-publishing`: a `Tooling` environment with spaces off that publishes the lake's tables to the
 catalog, so the business catalog and the technical catalog meet in the account that approves. The
 registry still runs no user compute; [D22](D22-data-governance-account.md)'s amendment lists what the
-account gains. A deployment target is still never associated.
+account gains. A deployment target is still never associated. **Reverted 2026-12-02** (Stage 6f step
+11.12): `governed-lake` and the `lake-publishing` profile are deleted, and the domain's own account
+provisions no project.
 
 **Amended 2026-10-31 ([Stage 19](../stages/stage-19-smus-native-data-product.md) decision 6 (b), the
 user's):** Staging and Production are associated as a standing state, each holding one deployment

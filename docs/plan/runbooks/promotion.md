@@ -2929,8 +2929,8 @@ when Production's trial ends. Each Sandbox sitting bills at N.9.7's rates and ea
 N.11.3's, some 4 to 6 USD; pass 4's endpoint adds 2.76 USD a day while it stands, and 10.7's vector store
 and 10.11's runtime bill at idle what li and lvi read.
 
-What waits on the user with no date: 6d's 1.1, 1.2 and 6.1 (xvii); 6e 8.3's budget notification; 6f 11.12,
-when called; 6h x, a project's unwiring, which no step plans; Stage 19 decision 17 (d)'s report, deferred;
+What waits on the user with no date: 6d's 1.1, 1.2 and 6.1 (xvii); 6e 8.3's budget notification; 6h x,
+a project's unwiring, which no step plans; Stage 19 decision 17 (d)'s report, deferred;
 Stage 20 7.1, keep or delete, a delete of the lineage events needing an identity the domain admits
 (`SUP-401`); the two retired workflows' log groups (Stage 17 9.11). N.5's items wait on their triggers, and
 each release sitting reads the newest Amazon Linux release against the runners' image first (Stage 8
