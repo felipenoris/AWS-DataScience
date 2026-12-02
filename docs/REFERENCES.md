@@ -4812,6 +4812,18 @@
   Security Hub's `KMS.4`, the control on that rule:
   <https://docs.aws.amazon.com/securityhub/latest/userguide/kms-controls.html>.
 
+- KMS on-demand and manual rotation, read 2026-12-02 for Stage 12 decision due 5. `RotateKeyOnDemand`
+  rotates a customer managed key whether or not automatic rotation is enabled, up to 25 times per key,
+  leaves any automatic schedule as it was, and needs `kms:RotateKeyOnDemand` in the key policy:
+  <https://docs.aws.amazon.com/kms/latest/developerguide/rotating-keys-on-demand.html> and
+  <https://docs.aws.amazon.com/kms/latest/APIReference/API_RotateKeyOnDemand.html>. Each completed
+  rotation, `AUTOMATIC` or `ON_DEMAND`:
+  <https://docs.aws.amazon.com/kms/latest/APIReference/API_ListKeyRotations.html>. A new key behind the
+  alias, the old one kept enabled to decrypt what it encrypted:
+  <https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys-manually.html>. The pricing page
+  above bills an on-demand rotation as it bills an automatic one, and the rotation page dates a re-enabled
+  rotation from the new enable date.
+
 - `uv` in the `base` image — the five sources behind its layer (read 2026-08-21, to answer *"install
   the latest uv"*). The latest is `0.12.5`, published 2026-08-14, the version this repository's own
   tooling runs on (`CLAUDE.md`) — a coincidence, not a constraint:

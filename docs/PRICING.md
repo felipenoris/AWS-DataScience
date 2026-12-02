@@ -207,7 +207,8 @@ Paid every month even with the lab shut down. Same rows as `docs/plan/cost-model
 The KMS row's unit is a key **version**, not a key — read from AWS's KMS pricing and key-rotation pages
 (`docs/REFERENCES.md`), not from the bulk API: the rate above is the API's, this paragraph is the
 documentation's. A rotation-enabled CMK bills **1 version in its first year, 2 after its first rotation,
-3 after its second, and is capped there**. Every CMK in this design sets `enable_key_rotation = true` with
+3 after its second, and is capped there**, a rotation on demand (`RotateKeyOnDemand`) counting as an
+automatic one does. Every CMK in this design sets `enable_key_rotation = true` with
 no `rotation_period_in_days`, the 365-day default — measured live 2026-08-21, `True 365` on every key. The
 count cell above is therefore a year-one figure: the Stage 2 bootstrap keys (created 2026-08-15) reach
 2 versions around 2027-08 and 3 around 2028-08, and the same clock starts for each later key on its own
