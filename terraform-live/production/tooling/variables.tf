@@ -63,7 +63,7 @@ variable "interactive_private_cidrs" {
 # ------------------------------------------------------------------- the proxy bypass list (1.3)
 #
 # A dated literal, copied from production/egress's `no_proxy_all_groups` output (vpc-egress-v0.17.0,
-# read at plan time on 2026-10-12), the shape 6d decision 8 gave the house image. This slice cannot
+# read at plan time on 2026-12-03), the shape 6d decision 8 gave the house image. This slice cannot
 # read that output: it is [D] and applied by hand, while egress/ is [E] and a destroyed slice's
 # outputs fail the plan by name. ./aws/supplychain.py SC-11 compares the literal with the output
 # and fails when they differ in either direction.

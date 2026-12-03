@@ -285,9 +285,10 @@ two files the variables alone do not cover — `/etc/apt/apt.conf.d/01proxy` and
 because `sudo` resets the environment (measured 2026-09-08, and true under every candidate).
 
 **The list is a dated literal in the Dockerfile**, Sandbox's: the output `no_proxy_all_groups` of
-`<account>/egress`, verbatim. Version 11, `default-v0.10.0` (2026-10-26), bakes the reading of 2026-10-26 (73 entries,
-sha256 `61f1e1646df12c14`, the `mwaa` group's `airflow-serverless.us-west-2.api.aws` the newest), as
-the copy under `gitlab/` does; version 10, `default-v0.9.1`, baked the reading of
+`<account>/egress`, verbatim. Versions 11 and 12, `default-v0.10.0` (2026-10-26) and `default-v0.10.1` (2026-11-22), bake the reading of 2026-10-26 (73 entries,
+sha256 `61f1e1646df12c14`, the `mwaa` group's `airflow-serverless.us-west-2.api.aws` the newest); the
+copy under `gitlab/` carries the reading of 2026-12-03 (60 entries, sha256 `9593e5bfb3694beb`), which
+GitLab's project does not hold yet; version 10, `default-v0.9.1`, baked the reading of
 2026-10-18 (72 entries, sha256 `6faf2e4761622508`, the `mlflow` group's names among them), and version 9,
 `default-v0.8.0`, the reading of 2026-10-10 (70 entries, sha256 `aafa08da98a61f5c`), both deleted on
 2026-11-03 (§B, *A hand cleanup*). The image

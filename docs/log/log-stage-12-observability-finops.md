@@ -1776,3 +1776,37 @@ written to AWS. The output below is verbatim except for two substitutions: the a
   unproven (Lesson 20).
 - **[Claude] Not measured**: the same statement in Identity and Data Governance, which `BK-8` reads and no
   call attempted; the deploy role's read, owed to R3's Staging leg before Sandbox's and Production's 11.3.2.
+
+## 2026-12-03 — Decision due 7's bypass literals: the house image's and GitLab's
+
+*Claude's sitting with nothing up, on the brief of the session that coded decision due 7 (pull request
+#427). Reads and plans only, as `awsds-infra-sandbox-1` and `awsds-infra-prod` (the infrastructure user
+with `InfrastructureAccess`), Terraform 1.17.2, from `claude/laughing-neumann-fb4940` at `625e4e1f`;
+nothing applied. The `awsds` token left the SSO cache at 19:17 UTC, by no command of this session, and the
+user signed in again before 19:32 UTC, the new token's `expiresAt` 20:31:59 UTC. Written after pull request
+#430's entry, the branch synced with `origin/main` at `5abd299a`.*
+
+- **[Claude] The house image's literal**: `gitlab/awsds/dev-env/dev-env/Dockerfile` §7's `NO_PROXY_LIST`
+  from the 73 names of `vpc-egress-v0.19.0` (`61f1e1646df12c14`) to the 60 of `sandbox/egress`'s
+  `no_proxy_all_groups` (`9593e5bfb3694beb`), `sg-proxy.md`'s export literal. The 13 names out are those
+  of `ecr.api`, `ecr.dkr`, `sagemaker.studio`, `ec2` and `secretsmanager`, and none came in. The edit is a
+  proposal for GitLab's `awsds/dev-env` (`gitlab/README.md`, *Changing a recipe*).
+- **[Claude] GitLab's bypass literal**: `production/tooling/`'s `no_proxy_literal_regionless` from 56 names
+  (`0f80372bf880bb16` with the region filled in) to 52 (`9d65cde658cfdf84`), without
+  `athena.<region>.amazonaws.com`, `athena.<region>.api.aws`, `lakeformation.<region>.amazonaws.com` and
+  `lakeformation.<region>.api.aws`.
+- **[Claude] The readings**:
+  - `./scripts/check-gitlab-mirror.py --plan` from 19:32:30 to 19:32:49 UTC, `sandbox/egress` down: `GM-1`
+    to `GM-8` pass, `GM-4` *"60 names, sha256 9593e5bfb3694beb on both sides"*.
+  - `production/egress`'s plan from 19:33:06 to 19:33:21 UTC, the slice down: *"Plan: 10 to add, 0 to
+    change, 0 to destroy."* Its `no_proxy_all_groups` is 52 entries, `9d65cde658cfdf84`, the literal's
+    string.
+  - `production/tooling/`'s plan with the SAML var-file from 19:33:37 to 19:33:59 UTC: *"Plan: 0 to add, 1
+    to change, 0 to destroy."*, `aws_s3_object.gitlab_rb` in place on `content` and `version_id`. Of the
+    object's 103 lines, `no_proxy` and `NO_PROXY` in the four env blocks change, 56 entries to 52, and the
+    SAML block does not.
+- **[Claude] Owed at R3's GitLab sitting** (pull request #431), each act on the user's word naming it: the
+  merge request on `awsds/dev-env` and the release (`dev-env.md` §B), the blueprint pin and each project
+  owner's *Update project*, `production/tooling/`'s apply from `main` after `make gitlab-up` has applied
+  `production/egress`, `sudo awsds-gitlab-refresh`, and `DE-3`, `DE-5`, `GM-4` and `SC-11` read. Until
+  then `DE-5` and `SC-11`'s deployed-list row read red (`docs/AWS_STATE.md`).
