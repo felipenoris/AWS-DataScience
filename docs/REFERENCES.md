@@ -5035,6 +5035,10 @@
   <https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html#ConsistencyModel>,
   <https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption.html> and
   <https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketEncryption.html>.
+- AWS KMS's `DescribeKey` reference, which says AWS services use it to create AWS managed keys from a
+  predefined alias, and the concepts page on AWS managed keys (read 2026-12-03, Stage 12 step 11.3.2,
+  `SUP-495`): <https://docs.aws.amazon.com/kms/latest/APIReference/API_DescribeKey.html> and
+  <https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html>.
 
 ## Databricks
 

@@ -1537,3 +1537,53 @@ sent after the last re-plan.*
   with no `DeploymentManagerAccess` login; the policy read back holds the deny. A deploy role's read, which
   the laptop cannot make (`OnlyTheDeployRunner`), is owed to the next release's Staging leg (R3), before
   Sandbox's and Production's 11.3.2. The old key stays, and bills, until 11.3.3.
+
+## 2026-12-03 — Step 11.3.2 in Identity and Data Governance: the state objects under `aws/s3`
+
+*Claude's sitting, on the user's instruction in chat, *"Siga com o 11.3.2 em Identity e Data Governance"*,
+after a message that said each plan would be applied only if it read `0 to add, 2 to change` on the
+encryption configuration and the bucket policy. The SSO token had expired at 00:22 UTC; the user signed in
+again at 00:42 UTC. As `awsds-infra-identity` and `awsds-infra-data` (the infrastructure user with
+`InfrastructureAccess`), Terraform 1.17.2, from `claude/kms-state-identity-data` at `origin/main`
+`960ee0ed`, which holds pull request #425. The three Desktop sessions on this machine were told before the
+apply and after the last re-plan; one answered that it runs nothing in either account.*
+
+- **[Claude] Before**, read at 00:40 UTC:
+
+  | Account | Bucket | Current objects | Noncurrent versions | Delete markers | Old key |
+  |---|---|---|---|---|---|
+  | Identity | `awsds-org-tfstate` | 3, 398,485 bytes | 159 | 130 | `c1e4329c-…` |
+  | Data Governance | `awsds-data-tfstate` | 4, 382,512 bytes, `publishing/`'s empty state among them | 232 | 187 | `b769c567-…` |
+
+  Every current object read its account's old key, and no `.tflock` object was live.
+- **[Claude] A reading that created a key**: `kms describe-key --key-id alias/aws/s3`, run to read whether
+  `aws/s3` existed, created it in both accounts. Its `CreationDate` equals the call's `eventTime`, 00:40:42
+  UTC in Identity and 00:40:50 UTC in Data Governance, and CloudTrail's KMS events of that minute are the
+  `DescribeKey` calls alone, `ok`, with no `CreateKey` (`SUP-495`). The key bills no monthly fee and the
+  rewrite would have created it; the measurement 11.3.2 planned, S3 creating the key at the first write, is
+  lost.
+- **[Claude] The plans**, from `main` at 00:43 UTC, saved outside the repository: each *"0 to add, 2 to
+  change, 0 to destroy"*, `kms_master_key_id` from the account's state key to `alias/aws/s3` and the bucket
+  policy gaining `DenyObjectsToAllButTheStateRoles` beside `DenyInsecureTransport`.
+- **[Claude] (1) The applies**, each *"Resources: 0 added, 2 changed, 0 destroyed"*: Identity from 00:44:15
+  to 00:44:24 UTC, `PutBucketEncryption` at 00:44:23; Data Governance from 00:44:24 to 00:44:34 UTC,
+  `PutBucketEncryption` at 00:44:32. Each apply's own state write, two seconds after the call (00:44:25 and
+  00:44:34 UTC), read the old key (`SUP-494`).
+- **[Claude] (2) The rewrite**, the Staging procedure (`kms-rotation.md` §M1) after a listing found no
+  `.tflock` object: Identity's three objects from 00:44:48 to 00:44:52 UTC under `aws/s3`'s
+  `6ac0fc08-3cd4-4a74-bc91-51b038a24bc6`, Data Governance's four from 00:44:55 to 00:45:02 UTC under
+  `de72e02d-1b4a-4562-b678-925193795f42`, each bootstrap's own state among them.
+- **[Claude] (3) The readings**:
+  - `head-object` on the seven: `aws:kms` under the account's `aws/s3`, `BucketKeyEnabled` true.
+  - `get-bucket-encryption` on both buckets: `alias/aws/s3` as sent, `BucketKeyEnabled` true;
+    `get-bucket-policy`: `DenyInsecureTransport` and `DenyObjectsToAllButTheStateRoles`.
+  - Re-plans from 00:45:46 to 00:47 UTC, each *"No changes"*: `identity/bootstrap`, `identity/sso`,
+    `data-governance/bootstrap` and `data-governance/governance`.
+  - `./aws/tf-backends.py` at 00:48 UTC: `BK-2` and `BK-8` pass on `awsds-org-tfstate`,
+    `awsds-data-tfstate` and `awsds-staging-tfstate`, and stay notes on `awsds-sandbox-tfstate` and
+    `awsds-prod-tfstate`; *"0 check(s) FAILED"*.
+  - After: Identity 3 current objects, 167 noncurrent versions and 134 delete markers; Data Governance 4,
+    241 and 191. The difference is the superseded versions, each apply's own state write, and the lock files
+    of the plans, the applies and the re-plans.
+- **[Claude] Not measured**: the negative control, as in Staging. No deploy role reads either account's
+  state, so neither waits on R3. The two old keys stay, and bill, until 11.3.3.
