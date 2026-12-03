@@ -292,8 +292,8 @@ consumers with no invitation, which is the falsifier not firing.
 
 ## `publishing.tf` — the catalog road's declared half (Stage 6f decision 1, step 11)
 
-The lake-publishing pilot: `governed-lake`, a SageMaker project in this account, publishes
-`curated.trades`, and DataZone grants each approved subscription (`GOVERNANCE.md` §Grants, the catalog
+The lake-publishing pilot: `governed-lake`, a SageMaker project in this account, published
+`curated.trades`, and DataZone granted each approved subscription (`GOVERNANCE.md` §Grants, the catalog
 road). This file declares what DataZone needs and does not write; the fulfilment's own grants, RAM share
 and per-resource catalog policies are DataZone's, registered by reading (6f decision 2, 2026-10-27): the
 subscription is each grant's record, and `./aws/catalog.py` `CT-10` fails on a grant on a published table
