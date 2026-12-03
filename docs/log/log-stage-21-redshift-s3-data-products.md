@@ -1821,7 +1821,7 @@ only, as the infrastructure user with `InfrastructureAccess` through `awsds-infr
     catalog id at 01:32:57: `GetTables` with `catalogId` `sandbox@stage21_warehouse`, and `GetTable` with the
     quoted `"sandbox@stage21_warehouse"`, `"lab"` and `"trades_hot"`. Both were refused
     `InvalidInputException`, *"Catalog id is invalid. The catalog id must be prepended with the account id
-    prefix and can only contain lowercase letters, numbers, underscores, and slashes."* (`SUP-491`).
+    prefix and can only contain lowercase letters, numbers, underscores, and slashes."* (`SUP-493`).
   - Athena's path, as the project role: `GetCatalog` 10 times and `GetTable` 5 times from
     `athena.amazonaws.com`, Glue's `GetManagedWorkgroup` on the managed workgroup 11 times from 01:40:59 to
     01:47:27, and the Data API's three `GetCredentials` on it, every call succeeding. Athena's *"does not

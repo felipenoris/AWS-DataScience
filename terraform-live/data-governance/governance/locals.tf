@@ -145,7 +145,9 @@ locals {
     # the lake's tables, in the lake's own account, where its Glue data source reads the catalog.
     # Tooling alone, spaces off: no compute, and the Data OU denies every launch here anyway. The
     # Governance Manager creates it and owns it, so a subscription is approved by the person whose
-    # decisions the grant model resolves to (docs/ORGANIZATION.md), never by the requester.
+    # decisions the grant model resolves to (docs/ORGANIZATION.md), never by the requester. Off
+    # since the pilot's rollback (step 11.12): the Tooling configuration it provisions into was
+    # the deleted data-governance/publishing/ slice's.
     var.lake_publishing_enabled ? {
       lake-publishing = {
         account     = "data-governance"

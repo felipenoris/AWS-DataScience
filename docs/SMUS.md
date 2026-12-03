@@ -16,8 +16,7 @@ pass 8 (2026-10-22), for one deployment project born of a profile `deployment`, 
 2026-11-11 ([Stage 19](plan/stages/stage-19-smus-native-data-product.md) decision 6 (b), steps 4.2 and
 4.6) `Staging` and `Production` are associated as a standing state, each holding one deployment project,
 `deploy-staging` and `deploy-production`, from the profiles `deployment-staging` and
-`deployment-production`. `experimentation` stays pinned to Sandbox and `lake-publishing` to Data
-Governance.
+`deployment-production`. `experimentation` stays pinned to Sandbox.
 
 ## The object model — domain, project, and the profiles between them
 
@@ -35,11 +34,11 @@ creates plain DataZone (V1), which is *not* Unified Studio ([`GLOSSARY.md`](GLOS
 Properties this design leans on:
 
 - **A domain is a registry, not a runtime.** It holds projects, profiles, blueprint configurations and
-  the catalog; all compute comes from blueprints, and no blueprint is enabled in the domain account but
-  the lake-publishing pilot's `Tooling`, with spaces off ([Stage 6f](plan/stages/stage-06f-data-governance.md)
-  step 11, D22 amended 2026-10-26; configured 2026-10-26, 11.3). The domain lives in `Data Governance`, where
-  `sagemaker:Create*` is denied (1c step 7.6) — a denial that stays free because of this split (Stage 6
-  step 0.4), and because the pilot's profile locks `enableSpaces` to `false`.
+  the catalog; all compute comes from blueprints, and no blueprint is enabled in the domain account: the
+  lake-publishing pilot's `Tooling` ([Stage 6f](plan/stages/stage-06f-data-governance.md) step 11),
+  configured there 2026-10-26, was removed by its rollback on 2026-12-02 (11.12). The domain lives in
+  `Data Governance`, where `sagemaker:Create*` is denied (1c step 7.6) — a denial that stays free because
+  of this split (Stage 6 step 0.4).
 - **Member accounts join by *account association***: a principal added to the domain's RAM share,
   `DataZone-EXTENDED_ACCESS-<domain id>-ORG-ONLY`. The DataZone API carries no call for it and AWS
   documents it as a console act; the console's act is `ram:AssociateResourceShare`, after which RAM
@@ -211,8 +210,8 @@ parameters
 | Object | Written by | Lives in | In this design |
 |---|---|---|---|
 | blueprint | AWS | the service | the 24 in the table below (custom blueprints are made with `CreateEnvironmentBlueprint`, and since 2026-10-09 one with the `TOOLING` category can be a profile's base, [`upstream-releases.md`](plan/upstream-releases.md); outside decision 5, so outside `US-3`'s allow-list; the domain held none on 2026-10-18) |
-| blueprint configuration | Terraform, per member account (1.4) | domain × account | category 1's **thirteen**, in one account: eleven applied 2026-08-21 in Sandbox and in Development, Development's 22 objects (11 configurations and their 11 grants) destroyed 2026-09-06, `MLflowApp`'s and `AmazonBedrockKnowledgeBase`'s applied in Sandbox 2026-10-19 (Stage 17 1.3 and 7.0b), and `SageMakerAIDomain`'s on 2026-10-30 (6d decision 15 (b)). `Tooling` in Data Governance, from `data-governance/publishing/`, is Stage 6f step 11's (applied 2026-10-26, 11.3); `Tooling` and `DataLake` in Staging and Production, from each `studio/` slice, are Stage 19 step 4.4's (applied 2026-11-11) |
-| project profile + its environment configurations | domain admin (1.5) | the domain | `experimentation`, `lake-publishing`, `deployment-staging`, `deployment-production` and the model governance profile (the installed profiles below); `engineering` destroyed 2026-09-06 |
+| blueprint configuration | Terraform, per member account (1.4) | domain × account | category 1's **thirteen**, in one account: eleven applied 2026-08-21 in Sandbox and in Development, Development's 22 objects (11 configurations and their 11 grants) destroyed 2026-09-06, `MLflowApp`'s and `AmazonBedrockKnowledgeBase`'s applied in Sandbox 2026-10-19 (Stage 17 1.3 and 7.0b), and `SageMakerAIDomain`'s on 2026-10-30 (6d decision 15 (b)). `Tooling` in Data Governance, from `data-governance/publishing/`, was Stage 6f step 11's (applied 2026-10-26, 11.3; destroyed 2026-12-02, 11.12); `Tooling` and `DataLake` in Staging and Production, from each `studio/` slice, are Stage 19 step 4.4's (applied 2026-11-11) |
+| project profile + its environment configurations | domain admin (1.5) | the domain | `experimentation`, `deployment-staging`, `deployment-production` and the model governance profile (the installed profiles below); `engineering` destroyed 2026-09-06, `lake-publishing` 2026-12-02 |
 | project | an authorized user, in the portal | the domain (registry) | step 2.4's throwaway first; a deployment project by `datazone create-project` as its account's `InfrastructureAccess` (Stage 19 4.6) |
 | environment | DataZone, through the provisioning role | the member account | read back by `US-8` / step 2.5 |
 | environment profile | the V1 flow | — | none, by design |
@@ -221,8 +220,9 @@ parameters
 
 The project profiles this installation carries, each `ENABLED` and read back by `US-4`: `experimentation`
 created 2026-08-21 by the second apply of `terraform-live/data-governance/governance/` (step 1.5), the
-model governance profile on 2026-10-19 (Stage 17 decision 13), `lake-publishing` on 2026-10-26 (Stage 6f
-11.3), and `deployment-staging` and `deployment-production` on 2026-11-11 (Stage 19 4.5):
+model governance profile on 2026-10-19 (Stage 17 decision 13), and `deployment-staging` and
+`deployment-production` on 2026-11-11 (Stage 19 4.5); `lake-publishing`, created 2026-10-26 (Stage 6f
+11.3), was destroyed 2026-12-02 (11.12):
 
 | Profile | Provisions into | The unit of work (D21) | Who may create from it |
 |---|---|---|---|
@@ -230,7 +230,7 @@ model governance profile on 2026-10-19 (Stage 17 decision 13), `lake-publishing`
 | `Generative AI model governance` | nothing: no environment configuration; the console creates one custom environment per enabled model, in the model's account | the project `GenerativeAIModelGovernanceProject`, which owns the Amazon Bedrock model listings the console publishes | Terraform's identity, the root domain unit's owner; Sandbox's InfrastructureAccess is a `PROJECT_CONTRIBUTOR` through its session group |
 | ~~`deployment`~~ | ~~**Staging**~~ | **Destroyed 2026-10-22** (Stage 18 step 8.2), at the end of that stage's window, its verdict keeping D41 item 2; replaced on 2026-11-11 by the two profiles below, when Stage 19 decision 6 (b) reopened it | — |
 | `deployment-staging`, `deployment-production` | **Staging**, **Production** | a release the CI/CD CLI deploys, which no person works in: `Tooling` with spaces off and `DataLake` on demand (Stage 19 4.5, applied 2026-11-11); `deploy-staging` and `deploy-production` created the same day (4.6) | each account's `InfrastructureAccess` (a null group in `governance/`'s `project_profiles`), never a persona group |
-| `lake-publishing` | **Data Governance**, the domain's own account | the lake's published tables: `Tooling` alone, `enableSpaces` `false` locked, no compute. Stage 6f decision 1's pilot, behind `LAKE_PUBLISHERS`, applied 2026-10-26 (11.3); its project `governed-lake` created the same evening (11.4) | `sso-group-governance-managers`; its one project, `governed-lake`, is the Governance Manager's |
+| ~~`lake-publishing`~~ | ~~**Data Governance**, the domain's own account~~ | ~~the lake's published tables: `Tooling` alone, `enableSpaces` `false` locked, no compute. Stage 6f decision 1's pilot, behind `LAKE_PUBLISHERS`, applied 2026-10-26 (11.3); its project `governed-lake` created the same evening (11.4)~~ | `sso-group-governance-managers`; its one project, `governed-lake`, is the Governance Manager's; **destroyed 2026-12-02** with the pilot's rollback (11.12), `governed-lake` deleted the same evening |
 | ~~`engineering`~~ | ~~**Development**~~ | **Destroyed 2026-09-06** (Stage 6b step 1.1). The account it targeted became `Staging`, and the chain now starts at a repository rather than an account | — |
 
 Identical in everything but the target account: **eleven environment configurations** (decision 5's
@@ -441,8 +441,8 @@ bump, in this order:
    1.5):
    - **The MLflow entries** (*Create MLflow App*, *Create MLflow Tracking Server*) resolve the blueprint
      by name from `ListEnvironmentBlueprintConfigurations`, called with the domain id alone as the
-     domain execution role, so they read Data Governance's configurations, where `US-3` admits the
-     lake-publishing pilot's `Tooling` alone (D22, Stage 6f step 11). They stay greyed in every project whatever the profile carries, *Update project* has nothing
+     domain execution role, so they read Data Governance's configurations, where `US-3` admits none
+     (D22). They stay greyed in every project whatever the profile carries, *Update project* has nothing
      to apply (`UPDATE_NOT_AVAILABLE`), and a project created later reads the same list. What the
      entry would send is a `CreateEnvironment` with the profile's configuration id, and that call,
      made through the API by a project contributor, creates the tool (the `MLflowApp` environment and

@@ -1,9 +1,11 @@
 # Stage 6f step 11 - the lake published through the SageMaker Catalog (decision 1, shape (b), the
-# pilot of 2026-10-26). This file declares two things for it. The grants a subscription becomes are
-# not here: DataZone writes them as named-resource grants, acting as the publishing project's role.
-# They are registered by reading (6f decision 2, 2026-10-27): the subscription is each grant's
-# record, and ./aws/catalog.py CT-10 fails on a grant on a published table that neither this file
-# nor an approved subscription explains.
+# pilot of 2026-10-26). This file declares two things for it, and both are off: the pilot is rolled
+# back (step 11.12), so backend.LAKE_PUBLISHERS is empty, lake_publisher_role is null and the list
+# of published tables is empty. The grants a subscription becomes are not here: DataZone writes them
+# as named-resource grants, acting as the publishing project's role. They are registered by reading
+# (6f decision 2, 2026-10-27): the subscription is each grant's record, and ./aws/catalog.py CT-10
+# fails on a grant on a published table that neither this file nor an approved subscription
+# explains.
 #
 # 1. The two SMUS administrator seats. The first environment of a project in an account writes
 #    PutDataLakeSettings as the provisioning role, adding itself and the manage-access role; in
@@ -20,8 +22,8 @@
 
 locals {
   # The tables the publishing project may publish; ./aws/catalog.py's PUBLISHED_LAKE_TABLES is the
-  # same list.
-  published_tables = [aws_glue_catalog_table.trades.name]
+  # same list. Empty since step 11.12: the pilot published `trades` alone.
+  published_tables = []
 
   # 6f decision 2: a table enters the catalog road only when its classification and every
   # column's are public or internal. DataZone fulfils by name and reads no LF-Tag, so a restricted
@@ -45,9 +47,10 @@ locals {
   smus_admin_seats = var.lake_publishing_enabled ? [for r in data.aws_iam_role.smus_seat : r.arn] : []
 }
 
-# The two roles data-governance/publishing/ creates, by the name terraform-modules/sagemaker-prereqs/
-# gives them. Read rather than built, so a seat whose role does not exist yet fails at plan, naming
-# it, instead of at the settings apply.
+# The two roles the data-governance/publishing/ slice created, by the name
+# terraform-modules/sagemaker-prereqs/ gives them. The slice is deleted (step 11.12), so a true
+# lake_publishing_enabled fails here until it is restored. Read rather than built, so a seat whose
+# role does not exist yet fails at plan, naming it, instead of at the settings apply.
 data "aws_iam_role" "smus_seat" {
   for_each = var.lake_publishing_enabled ? toset(["provisioning", "manage-access"]) : toset([])
 

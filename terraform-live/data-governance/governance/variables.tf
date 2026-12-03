@@ -48,7 +48,7 @@ variable "profiles_enabled" {
 }
 
 variable "lake_publishing_enabled" {
-  description = "Stage 6f step 11's switch, from backend.LAKE_PUBLISHERS: true adds the `lake-publishing` profile, which provisions Tooling into this account (6f decision 1, shape (b)), and its create grant to the Governance Manager's group. Written after data-governance/publishing/'s first apply."
+  description = "Stage 6f step 11's switch, from backend.LAKE_PUBLISHERS: true adds the `lake-publishing` profile, which provisions Tooling into this account (6f decision 1, shape (b)), and its create grant to the Governance Manager's group. Needs the data-governance/publishing/ slice, deleted at step 11.12, restored and applied first."
   type        = bool
   default     = false
 }

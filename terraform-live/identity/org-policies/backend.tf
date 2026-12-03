@@ -17,14 +17,14 @@
 # Both generated files come from scripts/tfhygiene/backend.py - one table, two writers - so
 # the region the backend records and the region the provider uses cannot disagree. The state
 # lands in the Identity account's own bucket under identity/org-policies/terraform.tfstate,
-# beside identity/sso/, sharing the bucket and the account state key: the two slices are
+# beside identity/sso/, sharing the bucket and its encryption: the two slices are
 # separated by delegation, not by secrecy (step 5), and neither holds anything the other's
 # reader may not see.
 #
 # This state file holds the full text of every preventive document in the organization, plus the
 # root and OU ids they are attached to. The documents are tracked in policies/, but the state is
-# a map of the ceiling, which is why the bucket is SSE-KMS under an account-local key whose
-# policy is the read control (bootstrap/).
+# a map of the ceiling, which is why the bucket's policy refuses its objects to every principal
+# but the state roles (bootstrap/).
 
 terraform {
   backend "s3" {}

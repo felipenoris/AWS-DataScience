@@ -39,11 +39,12 @@ the plan.
 | **VPC-Networking** | `10.31.0.0/16` | Production | **the only internet gateway that serves a host**; the WireGuard host; the Squid proxy |
 | **VPC-Workloads** | `10.32.0.0/16` | Production | the production SageMaker runtime, MWAA Serverless workers; Stage 9's proof job ran in it on 2026-10-23 |
 | Staging | `10.50.0.0/16` | Staging | the runtime target — **the CIDR is inherited, not re-cut**: a VPC CIDR is immutable, and the `[P]` gateway-endpoint ids the lake names survive with it |
-| Data Governance | `10.70.0.0/16` | Data Governance | **applied 2026-10-26** (Stage 6f step 11.2, `awsds-data-vpc`): the lake-publishing pilot's. The managed `Tooling` template takes a VPC, and its security group and Glue connections are the VPC's only tenants. No internet route, no peering, no interface endpoint |
 | WireGuard peers | `10.90.0.0/24` + `fd90::/64` | — | in **no** route table except VPC-Networking's public tier (`NT-4` asserts both halves) |
 
 `10.40.0.0/16` is released and stays unallocated. `10.60.0.0/16` is reserved for the `shared` platform
-account D38's trigger names. `10.16.0.0/13` remains the Sandbox supernet, and the rule for the next
+account D38's trigger names. Data Governance holds no VPC (D22): `10.70.0.0/16`, its lake-publishing
+pilot's from 2026-10-26, was destroyed with the pilot on 2026-12-02 (Stage 6f step 11.12) and belongs
+to nobody. `10.16.0.0/13` remains the Sandbox supernet, and the rule for the next
 unit is *the lowest free `/16`* in it.
 
 **The tiers, recomputed by the `vpc` module from each VPC's `/16`** `[measured, and they match]` —
@@ -65,7 +66,6 @@ module's arithmetic:
 | **VPC-Networking** | `10.31.0.0/18` · `10.31.64.0/18` | `10.31.128.0/20` · `10.31.144.0/20` | `10.31.160.0/24` · `10.31.161.0/24` |
 | **VPC-Workloads** | `10.32.0.0/18` · `10.32.64.0/18` | `10.32.128.0/20` · `10.32.144.0/20` | `10.32.160.0/24` · `10.32.161.0/24` |
 | **Staging** | `10.50.0.0/18` · `10.50.64.0/18` | `10.50.128.0/20` · `10.50.144.0/20` | `10.50.160.0/24` · `10.50.161.0/24` |
-| **Data Governance** | `10.70.0.0/18` · `10.70.64.0/18` | `10.70.128.0/20` · `10.70.144.0/20` | `10.70.160.0/24` · `10.70.161.0/24` |
 
 ---
 
@@ -104,7 +104,6 @@ module's arithmetic:
 | `sandbox/probes/` · `production/probes/` | `[E]` | the throwaway hosts that measure what a `describe` cannot |
 | `production/tooling/` | `[D]` | the GitLab host, its data volume, the `gitlab.awsds.internal` and `*.awsds-pages.internal` records, GitLab's security group **and the runners' group**, declared here so GitLab's HTTPS rule never names an `[E]` object (Stage 7 steps 1.2, 1.4) |
 | `production/runners/` | `[E]` | the build, deploy and test runners, in the group `tooling/` declares - and no route at all, like the buildbox the build runner replaced at Stage 7 step 6.5 |
-| `data-governance/publishing/` | `[P]` | **applied 2026-10-26** (Stage 6f step 11.2): Data Governance's VPC 3×2 through the `vpc` module with `public_internet_route = false`, its two gateway endpoints and its flow log, and no peering (a `check` block holds `peerings` empty). Its tenants are the publishing project's `Tooling` stack, a security group and two Glue network connections, which no launch in the Data OU ever uses |
 | `sandbox/sagemaker/` | `[P]` | **no network object of its own** — it hands the blueprint the VPC, the private subnets and their zone ids, which is what makes every project app land where §5 describes |
 | `staging/studio/` · `production/studio/` | `[P]` | **no network object of its own**, applied 2026-11-11 ([Stage 19](plan/stages/stage-19-smus-native-data-product.md) step 4.4): each hands the deployment project's blueprints the account's compute VPC and its private subnets, Staging's `foundation/` VPC and Production's VPC-Workloads. A project environment there creates a security group of its own and a Glue network connection per subnet, which a workflow's worker, its Glue job and its processing job use: `deploy-staging`'s and `deploy-production`'s exist since 2026-11-11 (step 4.6; §9) |
 | `production/sagemaker/` · `staging/sagemaker/` | `[P]` | the job security group `awsds-<env>-jobs` and the Glue network connection on the first zone's private subnet, in VPC-Workloads and Staging's VPC (Stage 9 decision 12 (a), applied 2026-10-22): every pipeline-submitted Glue and SageMaker job runs in it |
@@ -543,7 +542,7 @@ in practice.
 | trace | where | what it answers |
 |---|---|---|
 | **VPC flow logs** | one per VPC, `[P]` | ACCEPT/REJECT per flow — *did the packet arrive* |
-| **the proxy's access log** | `/awsds/prod/proxy`, `[P]`, 365 days, CMK-encrypted | **the requested hostname**, per device on the tunnel plane. This is where an unlisted name is named: `docker pull` says only `Forbidden` |
+| **the proxy's access log** | `/awsds/prod/proxy`, `[P]`, 365 days, CloudWatch Logs' own encryption since Stage 12 step 11.1 (2026-12-02); the events written before read only until the old key's deletion on 2027-01-01 | **the requested hostname**, per device on the tunnel plane. This is where an unlisted name is named: `docker pull` says only `Forbidden` |
 | **DNS Firewall query log** | `[E]` with its slice | which name was blocked, and by which rule |
 | **the handshake log** | `/awsds/prod/vpn`, `[D]` | which peer, how long since its last handshake |
 | **CloudTrail** | org-wide | `sourceIPAddress` and `vpcEndpointId` per API call — how the perimeter sees a call |
@@ -565,9 +564,7 @@ its record (Lesson 18).
 - **Any interface endpoint in VPC-Networking.** The invariant that keeps the client plane resolving
   publicly.
 - **IPv6 anywhere in a VPC.** All five are IPv4-only, measured — which is why the tunnel's ULA rejects
-  rather than forwards. Stage 6f step 11's sixth is IPv4-only as written.
-- **A route or a peering into Data Governance's VPC** (Stage 6f step 11): it exists for the `Tooling`
-  template's parameters, and the lake's consumers reach the lake through their own endpoints, as before.
+  rather than forwards.
 - **`sandbox/probes/`'s isolated-tier default route**, which the build host used to create. The build
   host moved and the route is gone.
 

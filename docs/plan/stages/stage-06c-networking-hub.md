@@ -1441,7 +1441,8 @@ gateways** (−0.150/h while a session runs, plus their per-GB processing — 0.
 one's address) and **adds one Elastic IP** (the proxy's, +0.005/h ≈ 3.65/month), one to two private hosted
 zones, **and one CMK — `alias/awsds-prod-proxy-log`, USD 1.00/key-month measured
 (`docs/PRICING.md`)**. It is the first key in this estate created for a log: every other log group here
-declined one because it holds diagnostics, while this one records what left the estate. The two `[D]`
+declined one because it holds diagnostics, while this one records what left the estate. Stage 12
+decision due 6 removes the key at its step 11.1, the log group back on CloudWatch Logs' own encryption. The two `[D]`
 hosts bill only while running. Interface endpoints stay per-VPC, single AZ — `VPC-Networking` carries
 none. Peering is free within an AZ and charged each way across one, so pinning both hosts and the endpoint
 sets to `usw2-az1` keeps the common path free. **A standing NAT gateway is the largest single line the

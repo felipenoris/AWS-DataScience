@@ -425,6 +425,11 @@
   <https://developer.hashicorp.com/terraform/internals/json-format>,
   <https://developer.hashicorp.com/terraform/language/backend/s3>.
 
+- The S3 backend's client in Terraform v1.17.2's source (read 2026-12-02, Stage 12 decision due 6):
+  `encrypt = true` without `kms_key_id` writes the state and its lock file with `ServerSideEncryption`
+  `AES256`, and `encrypt = false` sends no header, leaving the bucket's default (`SUP-491`):
+  <https://github.com/hashicorp/terraform/blob/v1.17.2/internal/backend/remote-state/s3/client.go>.
+
 ## Networking and access
 
 - WireGuard: <https://www.wireguard.com/>.

@@ -196,7 +196,7 @@ resource "aws_security_group" "runner" {
 
 # ------------------------------------------------------------------------------- the role (1.3)
 #
-# Session Manager, S3 on the two buckets, KMS on their key, the three secrets (two reads, one
+# Session Manager, S3 on the two buckets, KMS on their keys, the three secrets (two reads, one
 # read-and-write) and the three published certificates - and nothing else. No ecr:, no
 # iam:, nothing in another account: GitLab the application holds no AWS permission a project's
 # runner could borrow (6.1 keeps the deploy permissions off the runner role for the same reason).
@@ -265,10 +265,11 @@ module "role" {
             "${data.terraform_remote_state.foundation.outputs.gitlab_backup_bucket_arn}/*",
           ]
         },
-        # Both buckets encrypt under the GitLab key with bucket keys on; every write generates a
-        # data key and every read decrypts one, as this role.
+        # Both buckets encrypt under the registry key with bucket keys on (Stage 12 decision due
+        # 6); every write generates a data key and every read decrypts one, as this role. The GitLab
+        # key stays listed while objects written under it remain (Stage 12 step 11.2).
         {
-          Sid    = "UseTheGitLabKey"
+          Sid    = "UseTheBucketKeys"
           Effect = "Allow"
           Action = [
             "kms:Decrypt",
@@ -279,7 +280,10 @@ module "role" {
             "kms:ReEncryptTo",
             "kms:DescribeKey",
           ]
-          Resource = data.terraform_remote_state.foundation.outputs.gitlab_key_arn
+          Resource = [
+            data.terraform_remote_state.foundation.outputs.gitlab_buckets_key_arn,
+            data.terraform_remote_state.foundation.outputs.gitlab_key_arn,
+          ]
         },
       ]
     })
@@ -332,7 +336,7 @@ resource "aws_s3_object" "gitlab_rb" {
   content                = local.gitlab_rb
   content_type           = "text/plain"
   server_side_encryption = "aws:kms"
-  kms_key_id             = data.terraform_remote_state.foundation.outputs.gitlab_key_arn
+  kms_key_id             = data.terraform_remote_state.foundation.outputs.gitlab_buckets_key_arn
 
   tags = {
     Name = "awsds-${var.env}-gitlab-rb"
