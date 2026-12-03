@@ -192,7 +192,10 @@ TOOLING_STACK = "DataZone-Env-{env}"
 ISOLATION_PARAMETER = "enableNetworkIsolation"
 
 # The session's doors (step 0.5). The interface endpoints are [E]: sandbox/egress raises them.
-ALWAYS_ON = ("sagemaker.api", "sagemaker.runtime", "ecr.api", "ecr.dkr", "logs", "kms", "sts")
+# `sagemaker.runtime` is the `sagemaker-runtime` group since vpc-egress-v0.20.0, raised by a session
+# that invokes an endpoint; `ecr.*` left the set then, SageMaker pulling an image from AWS's side.
+ALWAYS_ON = ("sagemaker.api", "logs", "kms", "sts")
+RUNTIME_GROUP = "sagemaker-runtime"
 MLFLOW_SERVICE = f"aws.sagemaker.{context.REGION}.mlflow"
 EXPERIMENTS_SERVICE = f"aws.sagemaker.{context.REGION}.experiments"
 RUNTIME_SERVICE = f"com.amazonaws.{context.REGION}.sagemaker.runtime"
@@ -2272,6 +2275,22 @@ def main(argv: list) -> int:
         )
     else:
         checks.ok("ML-9", "the session's interface endpoints", ", ".join(ALWAYS_ON))
+    runtime = by_service.get("sagemaker.runtime", [])
+    if runtime:
+        e = runtime[0]
+        checks.ok(
+            "ML-9",
+            RUNTIME_SERVICE,
+            f"{e.get('VpcEndpointId', '-')} {e.get('State', '-')}, private DNS "
+            f"{e.get('PrivateDnsEnabled', '-')}",
+        )
+    elif present:
+        checks.note(
+            "ML-9",
+            RUNTIME_SERVICE,
+            f"no endpoint - the {RUNTIME_GROUP} group, for a session that invokes an endpoint "
+            "(pass 4, 9.8); without it InvokeEndpoint from a space times out.",
+        )
     mlflow = by_service.get("mlflow", [])
     if mlflow:
         e = mlflow[0]

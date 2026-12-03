@@ -66,7 +66,7 @@ flowchart LR
 
 | Account | Holds, on the governance side | Reaches the lake | In the domain |
 |---|---|---|---|
-| Data Governance | the lake buckets (§Persistence), the lake's Glue Data Catalog, Lake Formation with the LF-Tags and the D13 registrations, the drop-box, the crawlers (D27), the domain and the SageMaker Catalog. No user compute, no interactive sign-in (D22). Stage 6f decision 1's pilot adds the publishing project `governed-lake`, a `Tooling` environment with spaces off, and the VPC its template requires (step 11; the VPC, the prerequisites, the configuration, the two administrator seats and the profile applied 2026-10-26, and the project created by the Governance Manager the same evening) | owns it | hosts it; the portal's catalog calls run here as `awsds-data-studio-domain-execution` (measured 2026-09-13); since the pilot, the one project it provisions into itself publishes the lake (§Grants, the catalog road) |
+| Data Governance | the lake buckets (§Persistence), the lake's Glue Data Catalog, Lake Formation with the LF-Tags and the D13 registrations, the drop-box, the crawlers (D27), the domain and the SageMaker Catalog. No user compute, no interactive sign-in (D22). Stage 6f decision 1's pilot added the publishing project `governed-lake`, a `Tooling` environment with spaces off, and the VPC its template requires (step 11, 2026-10-26); its rollback removed them on 2026-12-02 (11.12) | owns it | hosts it; the portal's catalog calls run here as `awsds-data-studio-domain-execution` (measured 2026-09-13) |
 | Sandbox | the projects' apps, the projects bucket `awsds-sandbox-smus-projects`, a Glue Data Catalog of its own holding each project's databases and the resource links to `raw` and `curated`, and the sandbox lake `awsds-sandbox-lake`, outside Lake Formation by design (Stage 16) | read, through the TBAC share and the local re-grants (§Grants), which name the persona role: no project role holds one (Stage 6f 0.7). One project reads one table by the catalog road: `eighth-experimentation`'s subscription to `curated.trades`, fulfilled by DataZone and read from its query editor on 2026-10-26 (6f 11.9, 11.10). `eighth-experimentation`'s warehouse access role holds `DESCRIBE` and `SELECT` on the lake catalog's `governed_trades` alone, the governed warehouse's share, read through Redshift (Stage 9 9.7, 2026-10-25). The one write is the persona's `PutObject` into the drop-box | associated; every project of the `experimentation` profile provisions here |
 | Staging | its own Glue Data Catalog, with resource links to `raw` and `curated` (Stage 9 4.1) and `deploy-staging`'s database `app_etl`, which the release's runs fill (D20 as amended 2026-11-17) | read, through the TBAC share and the local re-grants to the job role, `DESCRIBE` and `SELECT` alone (Stage 9 decision 3, D20 as amended 2026-10-22, `TM-25`). The project role holds no lake grant, so release F's run reads its inbox (Stage 19 decision 22 (a)) | associated since 2026-11-11: `deploy-staging` imports the release's catalog unlisted (Stage 19 decisions 6 (b) and 19 (c)) |
 | Production | the supply chain (D14), the job execution role, the chains that start the workflows (`production/chains/`, Stage 10), `awsds-prod-outputs`, a Glue Data Catalog of its own with resource links to the lake (Stage 9 1), and `deploy-production`'s database `app_etl`, the product's home (Stage 19 decisions 6 (b) and 12) | read and the governed write as the job role, the producer path (Stage 9 2); the drop-box pickup (D25). The project role holds no lake grant (Stage 19 decision 22 (a)) | associated since 2026-11-11: `deploy-production` lists the product's asset since `v0.5.2` (2026-11-16); its data product is release G's (Stage 19 decisions 20 (b) and 26 (b)) |
@@ -163,7 +163,8 @@ lake's five buckets under `alias/awsds-data-data` in Data Governance; `alias/aws
 the sandbox lake (Stage 16), and carried the derived zone until D19's 2026-08-26 revision removed it;
 `alias/awsds-dev-data` was destroyed with `development/data/` at Stage 6b step 2.4, and Stage 9 creates
 Staging's (`alias/awsds-staging-data`) and Production's (`alias/awsds-prod-data`, that stage's re-read).
-The `tfstate` keys (Stage 2), the PKI key (D36)
+The `tfstate` keys (Stage 2; Stage 12 decision due 6 gives the state buckets the AWS managed key
+`aws/s3` in their place), the PKI key (D36)
 and each Interactive account's project CMK (`alias/awsds-<env>-project`, Stage 6 — the SMUS projects
 bucket `awsds-<env>-smus-projects` and the blueprint-provisioned volumes sit under it since 2026-08-22;
 its key policy carries the documented SMUS statement set and is
@@ -220,7 +221,7 @@ holds the objects, the second the permissions over them, the third the business 
 |---|---|---|---|
 | Holds | databases, tables, schemas, S3 locations, resource links; since 2026-11-29, a lineage graph of its own ([`catalog.md`](plan/runbooks/catalog.md) §L) | grants on those objects, LF-Tags, registered locations, data cells filters | assets, listings, data products, glossaries, metadata forms, subscriptions, lineage nodes, domain units |
 | Scope | one per account and Region | one per account and Region | the domain, across its associated accounts and Regions |
-| In this estate | the lake's, in Data Governance; each consumer's own, holding resource links and, in Sandbox, the projects' databases | the register's TBAC shares from Data Governance; the conditioned grants SMUS writes in Sandbox; from Stage 6f step 11, the catalog road's named grants on published lake tables | the domain `awsds-studio` in Data Governance; the Sandboxes associated, and Staging and Production since 2026-11-11, one deployment project each (Stage 19 4.2, 4.6); the lake-publishing pilot's project provisioned into Data Governance itself (6f step 11) |
+| In this estate | the lake's, in Data Governance; each consumer's own, holding resource links and, in Sandbox, the projects' databases | the register's TBAC shares from Data Governance; the conditioned grants SMUS writes in Sandbox | the domain `awsds-studio` in Data Governance; the Sandboxes associated, and Staging and Production since 2026-11-11, one deployment project each (Stage 19 4.2, 4.6) |
 | Written by | Terraform, the crawlers (D27), the engines, the SMUS provisioning role and the project role | Terraform (the register), the SMUS service roles | the portal, as `awsds-data-studio-domain-execution`; in the deployment projects, the CI/CD CLI's catalog import and the `publish` task, as Production's project role (Stage 19) |
 | Its question | what tabular data exists, and where | who may read which database, table, column and row | what the data means, who owns it, who asked for it and who approved |
 
@@ -343,13 +344,13 @@ both IAM and Lake Formation (`docs/REFERENCES.md`, Lesson 28).
 
 The business catalog, an Amazon DataZone V2 domain: `awsds-studio`, in Data Governance (D26). Its unit
 of work is the project: a project owns what it publishes, its members approve who reads it, and every
-project is provisioned into an associated account: the experimentation projects into Sandbox,
-`governed-lake` into Data Governance, and since 2026-11-11 one deployment project into each of Staging
-and Production (`docs/SMUS.md`). What it offers, and where each stands here:
+project is provisioned into an associated account: the experimentation projects into Sandbox, and
+since 2026-11-11 one deployment project into each of Staging and Production (`docs/SMUS.md`). What it
+offers, and where each stands here:
 
 | Feature | What it is | Here |
 |---|---|---|
-| Asset and listing | a catalog entry for a Glue table, a Redshift table or view, or a custom asset type; *publish* creates the listing other projects search | `house-price` published 2026-09-13; metadata only, no grant written. The first lake table, `curated.trades`, is Stage 6f step 11's, published by `governed-lake` on 2026-10-26. The first table a workflow creates, `app_etl.trades_notional`, listed since 2026-11-10 (Stage 19 pass 1), and in Production by `deploy-production` since `v0.5.2` (2026-11-16) |
+| Asset and listing | a catalog entry for a Glue table, a Redshift table or view, or a custom asset type; *publish* creates the listing other projects search | `house-price` published 2026-09-13; metadata only, no grant written. The first lake table, `curated.trades`, was Stage 6f step 11's, published by `governed-lake` on 2026-10-26 and withdrawn on 2026-12-02 (11.12). The first table a workflow creates, `app_etl.trades_notional`, listed since 2026-11-10 (Stage 19 pass 1), and in Production by `deploy-production` since `v0.5.2` (2026-11-16) |
 | Business metadata | business names and descriptions, generated on request, glossary terms, metadata forms, a README per asset | the metadata form type `classification`, a `String`, created 2026-11-10 and carried from the asset to its listing (Stage 19 decision 4, verification iv), and a table a data product lists alone takes the product's (decision 4 extended 2026-11-23); the generation off on every lake source (Stage 6f decision 3, 2026-10-27, `CT-5`) |
 | Data product | a set of assets published and subscribed as one | `my-data-product`, 2026-09-13; `trades-notional`, created and published 2026-11-14 over `app_etl.trades_notional` (Stage 19 pass 2); Production's is release G's `publish` task (Stage 19 decision 26 (b)) |
 | Subscription | a consumer project requests, the owner project approves, DataZone fulfils: a Lake Formation grant in the table's account for a managed asset (INT-23), an EventBridge event for an unmanaged one, whose owner grants | across accounts on 2026-10-22 ([Stage 18](plan/stages/stage-18-staging-deployment-project.md) 7.2, revoked the same night): `SELECT` under the subscribing project's context, a RAM share of the producer's whole catalog, Data Catalog resource-policy statements and a resource link, each by its side's project role. The catalog road's, from Data Governance to Sandbox, approved and fulfilled 2026-10-26 (6f 11.8, 11.9). Inside one account on 2026-11-14 (Stage 19 verification vi): `SELECT` to the account's `IAMPrincipals` under the consumer's context, by the owner's project role, and a resource link by the consumer's, no RAM share and no catalog policy. An S3 Object Collection, inside one account on 2026-11-23 (Stage 21 5.4, 5.6): an S3 Access Grant on the producer project's location to the consumer's project role at the collection's prefix, written by the owner's project role, `READ` for a product's subscription and `READWRITE` when the request on the collection's own listing asked for write; `GetDataAccess` vends the producer role's sessions under a session policy (`SUP-481`), and `catalog.py` `CT-20` explains each grant by its subscription |
@@ -576,7 +577,7 @@ for exceptions does not apply to them. The TBAC shares stay whole for every read
 
 | | On the catalog road |
 |---|---|
-| The publisher | `governed-lake`, a project provisioned into Data Governance from the profile `lake-publishing`, owned by the Governance Manager (6f step 11) |
+| The publisher | `governed-lake`, a project provisioned into Data Governance from the profile `lake-publishing`, owned by the Governance Manager (6f step 11); deleted 2026-12-02 (11.12) |
 | What Terraform declares | the publisher role's `DESCRIBE` on the table's database and `DESCRIBE` and `SELECT` with the grant option on each published table, one list in `data-governance/data/publishing.tf`; the two SMUS service roles as Lake Formation administrators, which the first environment in the account writes anyway |
 | What DataZone writes, at each approval | `SELECT` on the table to the consumer account's `IAMPrincipals` under the subscribing project's `context.datazone.projectId`, a RAM share of the lake's whole catalog to that account and per-resource Data Catalog policies on its `catalog`, `database/*` and `table/*/*` (`glue get-resource-policies`), the account's policy staying absent, all as the publishing role (measured 2026-10-26, 6f 11.9); in the consumer account, a resource link and `DESCRIBE` on it to the project's context (Stage 18 7.2's shape, measured across accounts on 2026-10-22) |
 | The control | the owner project's approval, with no direct Share on a lake listing (6f decision 5, 2026-10-27); the publisher's grant option bounds what DataZone, or any session of the publishing role, can regrant |
@@ -584,7 +585,11 @@ for exceptions does not apply to them. The TBAC shares stay whole for every read
 | Out of it | `restricted` and `personal` data, on a table or on a column (6f decision 2): `data/publishing.tf` refuses such a table at plan, `CT-12` reads the live tags, and the TBAC rule above stays their only path. AI name generation, off on every source over the lake (6f decision 3, `CT-5`) |
 
 The pilot is one `internal` table, `curated.trades`, subscribed by `eighth-experimentation`; what DataZone
-wrote was read before anything widened (6f step 11.11, 2026-10-27).
+wrote was read before anything widened (6f step 11.11, 2026-10-27). **Rolled back 2026-12-02** (6f step
+11.12): both subscriptions revoked, the listing withdrawn, `governed-lake` deleted, and the publisher's
+grant and the two seats destroyed. No lake table is on the catalog road, and the TBAC shares are the
+lake's one path. The rows above stand for the road's return, which needs `data-governance/publishing/`
+restored first.
 
 ## Drop-box
 
@@ -707,7 +712,7 @@ flowchart LR
     D["5 · Staging · deploy-staging<br/>the CI/CD CLI deploys the bundle · integration tests<br/>the catalog imported unlisted · tables created by its runs"]
     E["6 · Production · deploy-production<br/>Deployment Manager's gate · the CLI deploys<br/>the product in the project's database"]
     F["7 · the lake, Data Governance<br/>rows in a declared table<br/>consumers read through TBAC"]
-    G["8 · SageMaker Catalog<br/>Production's product listed · a lake table by governed-lake<br/>discovery · request record"]
+    G["8 · SageMaker Catalog<br/>Production's product listed<br/>discovery · request record"]
     A --> B
     A --> C
     C --> R
@@ -716,7 +721,6 @@ flowchart LR
     D --> E
     E -->|"publish · release F"| G
     E -.->|"the job role · Stage 9 2.4"| F
-    F -->|"governed-lake · 6f step 11"| G
     F -.->|"the share and the re-grants"| A
     G -.->|"a subscription"| A
 ```
@@ -735,8 +739,9 @@ flowchart LR
   no LF-Tag, and the register does not name them.
 - **The lake is read from here, never written.** The TBAC share reaches the account and the local
   re-grants make it readable (§Grants); they name the persona role, and a project role holds none
-  (Stage 6f 0.7). A project reads a lake table only by the catalog road: `eighth-experimentation`'s
-  subscription to `curated.trades`, read on 2026-10-26 (6f 11.10). The one write toward the lake is the
+  (Stage 6f 0.7). A project reads a lake table only by the catalog road, which serves none since the
+  pilot's rollback on 2026-12-02 (6f 11.12); `eighth-experimentation` read `curated.trades` through it on
+  2026-10-26 (6f 11.10). The one write toward the lake is the
   drop-box's `PutObject` (§Drop-box).
 - **The sandbox lake is the group's own store**: `awsds-sandbox-lake`, per-group prefixes, wired to a
   project as an S3 connection, outside Lake Formation by design; moving data between it and the lake is
@@ -816,7 +821,8 @@ flowchart LR
 
 The rite below ran once, for `curated.trades`: declared with `classification=internal` in
 `data-governance/data/` before its first write, written by Stage 9 2.4's producer job on 2026-10-23, and
-published by `governed-lake` on 2026-10-26 (6f step 11). It is `curated`'s, where a governed table lands;
+published by `governed-lake` on 2026-10-26 (6f step 11), then withdrawn on 2026-12-02 (11.12). It is
+`curated`'s, where a governed table lands;
 a product a deployment project creates is a project table, classified by Stage 19 decision 4's form. A
 `raw` table is catalogued by the raw crawler (D27) and
 inherits `classification=internal` from its database, readable through the default share until the
@@ -835,7 +841,7 @@ and nothing else on the catalog (Stage 9 2.3).
 | The product is designed, in Sandbox | the table's schema and its proposed classification, column overrides included, go into a merge request on the versioned schema source (Stage 9 decision 3) | Data Scientist | the merge request |
 | Before the promotion that first writes the table | the table and its tags are declared in `data-governance/data/` (`aws_glue_catalog_table`, `aws_lakeformation_resource_lf_tags`) from that source, and Staging's mirror takes the same definition (Stage 9 4.1) | the Governance Manager approves the classification; the infrastructure user applies as `awsds-infra-data`, inside `DL-5`'s bracket, and as `awsds-infra-staging` | the producer README, a row per tag assignment, in the same sitting; the grant register when a grant changes |
 | The promotion | the job writes the rows, and no grant changes | the pipeline, behind the Deployment Manager's gate | the pipeline run |
-| After the first write | the table is published in the SageMaker Catalog with its business metadata (Stage 6f decision 1, shape (b); the pilot publishes `curated.trades`, step 11), and the table joins `data-governance/data/publishing.tf`'s list, which grants the publisher | the Governance Manager, owner of `governed-lake`; the infrastructure user applies the publisher's grant | the catalog; the producer README and the grant register |
+| After the first write | while the catalog road stands, the table is published in the SageMaker Catalog with its business metadata (Stage 6f decision 1, shape (b); the pilot published `curated.trades` at step 11 and was rolled back at 11.12), and the table joins `data-governance/data/publishing.tf`'s list, which grants the publisher | the Governance Manager, owner of the publishing project (`governed-lake` until 11.12); the infrastructure user applies the publisher's grant | the catalog; the producer README and the grant register |
 | Any later time | reclassification, a tag change in the register under the same approval. A table moved to `restricted` leaves the default share at the apply, with no grant edited | the Governance Manager approves; the infrastructure user applies | the producer README |
 
 Who may open a merge request on the schema source is not decided; Stage 9 decision 3 recommends keeping

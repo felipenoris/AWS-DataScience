@@ -54,10 +54,14 @@ module "egress" {
   # `datazone` is here for the deployment project (Stage 19 step 4.4), as in staging/egress/: the
   # publishing task's worker and the Glue job's lineage posts call the domain from inside this VPC.
   #
+  # `secretsmanager` is not, as in staging/egress/: across the 8 sessions from 2026-09-07 to
+  # 2026-11-24 it carried no connection (`AWS/PrivateLinkEndpoints`, read 2026-12-01). A job that
+  # reads a secret fails here until the name joins both slices.
+  #
   # Session Manager's three stay out: 6c step 5.5 asks for them in an instance-bearing spoke, and
   # this VPC holds no instance.
   core_services  = ["sts", "logs", "kms", "glue", "lakeformation", "athena"]
-  extra_services = ["sagemaker.api", "secretsmanager", "datazone"]
+  extra_services = ["sagemaker.api", "datazone"]
 
   # Per apply, from `make up ENV=production GROUPS=…` (variables.tf): `redshift` for a job that calls
   # the governed warehouse's API from inside this VPC (Stage 9 step 9.1), `bedrock-base` for a sitting

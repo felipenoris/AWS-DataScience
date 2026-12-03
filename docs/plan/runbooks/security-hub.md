@@ -53,7 +53,7 @@ aws securityhub update-configuration-policy --identifier "$POLICY_ID" --region u
 
 3. Read the associations (§V1), then from a member `get-enabled-standards` reads the FSBP subscription `PENDING` then `READY`, and the rule count climbs back (§V2).
 
-4. What follows: findings are generated from scratch, with duplicates possible for a few days where an archived one is still alive; the free window does not reopen; `PaidComplianceCheck` bills from the next full day. Any control disabled in 13.3's triage is a `DisabledSecurityControlIdentifiers` entry and goes in the same call, since the list is replaced whole.
+4. What follows: findings are generated from scratch, with duplicates possible for a few days where an archived one is still alive; the free window does not reopen; `PaidComplianceCheck` bills from the next full day. Any control disabled in 13.3's triage is a `DisabledSecurityControlIdentifiers` entry and goes in the same call, since the list is replaced whole. `KMS.4` fails on every customer managed key whose automatic rotation is off, which [Stage 12](../stages/stage-12-observability-finops.md) decision due 5 turns off on every key (2026-12-02): the finding is that decision's cost, and turning rotation on is a revision of the decision, not a fix ([`kms-rotation.md`](kms-rotation.md) §D).
 
 5. Record it: a log entry, `EXC-14` closed, the `PRICING.md` row, `DL-11` back to `ok`.
 

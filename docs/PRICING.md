@@ -201,20 +201,23 @@ Paid every month even with the lab shut down. Same rows as `docs/plan/cost-model
 | Organization, accounts, Identity Center, VPC, subnets, IGW, security groups, IAM roles | — | — | **0** | **0** |
 | GitLab EBS volume (20 GB gp3 since 2026-11-10, 50 before) | 0.152 USD/GB-mo | 0.08 USD/GB-mo | 3.04 | 1.60 |
 | Elastic IP for WireGuard (idle or in use) | 0.005 USD/h | 0.005 USD/h | 3.65 | 3.65 |
-| KMS customer-managed keys (one tfstate key per Terraform-managed account, plus one data CMK per account that holds data — the lake's `alias/awsds-data-data` and each Interactive account's (D31) — plus D36's second state key `alias/awsds-prod-tfstate-pki`, created by `production/bootstrap/` on 2026-08-15 and encrypting `production/pki/`'s state since that slice's apply on 2026-10-12 (Stage 7 pass 1) — plus the supply-chain key `alias/awsds-prod-registry` (`production/registry/`) and one project key per Interactive account, `alias/awsds-<env>-project` (`terraform-modules/sagemaker-prereqs/`), all three applied 2026-08-21; the encryption rule is `docs/GOVERNANCE.md` §Encryption) — plus, from Stage 6c step 4.11, the proxy access log's key `alias/awsds-prod-proxy-log` in `production/networking/`, the first key in this estate created for a log. Every other log group declined a CMK on the same arithmetic (USD 1/key-month against a debugging log); this one takes it because it records what left the estate. The proxy's key was applied at 6c pass 4 (14 keys); **Stage 7 step 1.1 adds `alias/awsds-prod-gitlab`** (`production/foundation/`, 2026-10-12), the key under GitLab's two buckets and its data volume, its own for D14's option-preservation reason; **Stage 9 passes 3 and 5 add `alias/awsds-prod-data` and `alias/awsds-staging-data`** (`production/data/`, `staging/data/`, 2026-10-22), the deployment targets' data keys; **Stage 6f step 11.2 adds `alias/awsds-data-project`** (`data-governance/publishing/`, 2026-10-26), the lake-publishing pilot's project key, destroyed with the pilot's rollback; **Stage 19 step 4.4 adds `alias/awsds-staging-project` and `alias/awsds-prod-project`** (`staging/studio/`, `production/studio/`, 2026-11-11), the deployment projects' keys: 20 keys | 1.00 USD/key-mo | 1.00 USD/key-mo | 20.00 | 20.00 |
+| KMS customer-managed keys (one tfstate key per Terraform-managed account, plus one data CMK per account that holds data — the lake's `alias/awsds-data-data` and each Interactive account's (D31) — plus D36's second state key `alias/awsds-prod-tfstate-pki`, created by `production/bootstrap/` on 2026-08-15 and encrypting `production/pki/`'s state since that slice's apply on 2026-10-12 (Stage 7 pass 1) — plus the supply-chain key `alias/awsds-prod-registry` (`production/registry/`) and one project key per Interactive account, `alias/awsds-<env>-project` (`terraform-modules/sagemaker-prereqs/`), all three applied 2026-08-21; the encryption rule is `docs/GOVERNANCE.md` §Encryption) — plus, from Stage 6c step 4.11, the proxy access log's key `alias/awsds-prod-proxy-log` in `production/networking/`, the first key in this estate created for a log. Every other log group declined a CMK on the same arithmetic (USD 1/key-month against a debugging log); this one takes it because it records what left the estate. The proxy's key was applied at 6c pass 4 (14 keys); **Stage 7 step 1.1 adds `alias/awsds-prod-gitlab`** (`production/foundation/`, 2026-10-12), the key under GitLab's two buckets and its data volume, its own for D14's option-preservation reason; **Stage 9 passes 3 and 5 add `alias/awsds-prod-data` and `alias/awsds-staging-data`** (`production/data/`, `staging/data/`, 2026-10-22), the deployment targets' data keys; **Stage 6f step 11.2 adds `alias/awsds-data-project`** (`data-governance/publishing/`, 2026-10-26), the lake-publishing pilot's project key, destroyed with the pilot's rollback; **Stage 19 step 4.4 adds `alias/awsds-staging-project` and `alias/awsds-prod-project`** (`staging/studio/`, `production/studio/`, 2026-11-11), the deployment projects' keys: 17 keys, counted on 2026-11-30 (Development's three left at Stage 6b). **Stage 12 decision due 6 removes eight** (2026-12-02, step 11): the proxy log's key, `awsds-prod-gitlab` folded into `awsds-prod-registry`, `awsds-data-project` with Stage 6f's 11.12, and the five `awsds-<env>-tfstate` keys, their buckets' default becoming the AWS managed key `aws/s3`, which bills no monthly fee; `-tfstate-pki` stays (D36). 9 keys once step 11 ends | 1.00 USD/key-mo | 1.00 USD/key-mo | 15.00 from 2026-12-02, 9.00 after Stage 12 step 11 | 15.00 from 2026-12-02, 9.00 after Stage 12 step 11 |
 | S3 data + state + backups (~25 GB Standard) | 0.0405 USD/GB-mo | 0.023 USD/GB-mo | ~1.50 | ~1.00 |
 
 The KMS row's unit is a key **version**, not a key — read from AWS's KMS pricing and key-rotation pages
 (`docs/REFERENCES.md`), not from the bulk API: the rate above is the API's, this paragraph is the
 documentation's. A rotation-enabled CMK bills **1 version in its first year, 2 after its first rotation,
-3 after its second, and is capped there**. Every CMK in this design sets `enable_key_rotation = true` with
-no `rotation_period_in_days`, the 365-day default — measured live 2026-08-21, `True 365` on every key. The
-count cell above is therefore a year-one figure: the Stage 2 bootstrap keys (created 2026-08-15) reach
-2 versions around 2027-08 and 3 around 2028-08, and the same clock starts for each later key on its own
-creation date. The multi-year consequence belongs to `docs/plan/cost-model.md`'s Floor row, which defers a
-full recompute to Stage 12 step 4. The levers: fewer keys; rotation disabled on a named key — not free,
-because FSBP `KMS.4` runs org-wide under `awsds-fsbp-only` and suppressing a control there is a policy edit
-that turns that policy custom (Stage 5a step 13.3); or D12's ceiling revised.
+3 after its second, and is capped there**, a rotation on demand (`RotateKeyOnDemand`) counting as an
+automatic one does. Every CMK in this design was created with `enable_key_rotation = true` and no
+`rotation_period_in_days`, the 365-day default, measured live 2026-08-21, `True 365` on every key. Stage 12
+decision due 5 turns automatic rotation off: 14 keys read `False` since 2026-12-02, before any rotation;
+`awsds-staging-data` and `awsds-prod-data` follow at their slices' next applies, their first rotation due
+2027-10-22, and `awsds-data-project` is pending deletion since 2026-12-02 (Stage 6f's 11.12), billing nothing. With rotation
+off, the count cell above is the monthly fee for as long as the keys exist, and only a rotation by hand
+adds a version (`docs/plan/runbooks/kms-rotation.md` §R). Rotation off costs an inline `CKV_AWS_7` skip on
+each `aws_kms_key` block, and, while the FSBP standard is on (paused since 2026-10-09, `EXC-14`), a failed
+`KMS.4` per key whose suppression is a policy edit that turns `awsds-fsbp-only` custom (Stage 5a step
+13.3). Fewer keys is decision due 6's lever, eight of them; D12's ceiling revised is the other.
 | ECR images (~10 GB) | 0.10 USD/GB-mo | 0.10 USD/GB-mo | 1.00 | 1.00 |
 | AWS Config, every governed account (**Management is the one not recorded — confirmed 2026-08-14**, verification (xiii)) | 0.003 USD/item | 0.003 USD/item | 2.50-5.00 | 2.50-5.00 → billed ~0.5 (2026-08) → **billed 10.88 (2026-09)**, nearly all of it `[E]` cycles, priced per cycle in §3 |
 | Route 53 **private** hosted zones (**5 at N=1 since 6c** — the `awsds.internal` apex, its `sandbox.`/`staging.`/`prod.` children and `awsds-pages.internal`; **6 today**, `sandbox.internal` standing until 6c step 6.5; `prod.internal`/`pages.internal` destroyed 2026-09-07. Before 6c: 3) | 0.50 USD/zone-mo (global) | 0.50 USD/zone-mo | **3.00 today, 2.50 steady** | idem |
@@ -287,8 +290,8 @@ the real bill.
 | Interface VPC endpoint (each, per AZ) | 0.021 + 0.01/GB | 0.010 + 0.01/GB | 2.10 |
 | — *(until 6c)* Sandbox, **11** endpoints, single AZ (D9), design A (12 until 2026-08-17 when `elasticfilesystem` left with the NFS requirement; 11 until 2026-08-21 when `datazone` joined at Stage 6 step 4.2; **11 again since 2026-08-25, when it left — issue #39**) | 0.231 | 0.110 | 2.10 |
 | — *(the 2026-08 projection)* Sandbox, 14 endpoints, design B — **11 + the two CodeArtifact + `datazone` back**, the one entry design B must re-add: with no NAT the app has no other path to DataZone (the 2026-08-25 removal is design A's, issue #39). B's own premise requires it; `VpcOnly` does not (Lesson 41), and the portal names it shadows belong to the client plane | 0.294 | 0.140 | (design B needs CodeArtifact — see §9) |
-| — Sandbox **18** endpoints **as built** (6c step 5.2, counted from the slice's plan: the core 8, the SMUS 3, `s3tables`, `datazone`, the SSM trio, `ec2`, `secretsmanager`) | 0.378 | **0.180** | 2.10 |
-| — Staging **8** / `VPC-SharedServices` **12** / `VPC-Workloads` **8** (6c step 5.5 counts; `VPC-SharedServices` 13 until Stage 7 step 1.7 added `secretsmanager` and decision 9 dropped the SageMaker pair; `VPC-Workloads` 0 until Stage 9 step 3.3a named the jobs' `sts`, `logs`, `kms`, `glue`, `sagemaker.api`, `secretsmanager`, and `lakeformation` joined both for decision 12 (a); Staging 11 until Stage 9 step 4.3a gave it the same set, written 2026-10-22 and applied by its next `make up`; `datazone` joined both on 2026-11-11 for the deployment projects, Stage 19 step 4.4, 7 and 0.070 until each slice's next `make up`) | 0.168 / 0.252 / 0.168 | **0.080 / 0.120 / 0.080** | 2.10 |
+| — Sandbox **11** endpoints **as built** since `vpc-egress-v0.20.0` (2026-12-03, counted from the slice's plan: the core 6, `sagemaker.api`, `datazone`, the SSM trio). 18 and 0.180 from 6c step 5.2 until then, with `ecr.api`, `ecr.dkr`, `sagemaker.studio`, `sagemaker.runtime`, `s3tables`, `ec2` and `secretsmanager`; `sagemaker.runtime` and `s3tables` are optional groups from that version | 0.231 | **0.110** | 2.10 |
+| — Staging **8** / `VPC-SharedServices` **10** / `VPC-Workloads` **8** since 2026-12-03, when `secretsmanager` left Staging and `VPC-Workloads` and `athena` and `lakeformation` left `VPC-SharedServices`, each idle in the sessions read on 2026-12-01; `athena` had joined Staging and `VPC-Workloads` on 2026-11-18 (Stage 20 decision 15 (a)), 9 each until then. Before that (6c step 5.5 counts; `VPC-SharedServices` 13 until Stage 7 step 1.7 added `secretsmanager` and decision 9 dropped the SageMaker pair; `VPC-Workloads` 0 until Stage 9 step 3.3a named the jobs' `sts`, `logs`, `kms`, `glue`, `sagemaker.api`, `secretsmanager`, and `lakeformation` joined both for decision 12 (a); Staging 11 until Stage 9 step 4.3a gave it the same set, written 2026-10-22 and applied by its next `make up`; `datazone` joined both on 2026-11-11 for the deployment projects, Stage 19 step 4.4, 7 and 0.070 until each slice's next `make up`) | 0.168 / 0.210 / 0.168 | **0.080 / 0.100 / 0.080** | 2.10 |
 | AWS Config per Sandbox `[E]` cycle — **not hourly**: one `make up` + `make down` of `sandbox/egress` records 120-290 items, whatever the time between, 63-90% of them the endpoints, their ENIs, and the subnets, VPC and security groups those ENIs relate to (eight cycles measured 2026-09-14..10-12, §2) | 0.36-0.87 per cycle | **0.36-0.87 per cycle** | **1.00** |
 | AWS Config per Staging `[E]` cycle — **not hourly**: one `make up` + `make down` of `staging/egress` about 200 items; 107 recorded in the 20:00 UTC hour of 2026-10-24 for one `staging-up` and two `staging-deploy` attempts (CloudWatch `AWS/Config` `ConfigurationItemsRecorded`, Staging). The user's cycle since Stage 8 decision 27, once per sitting, never per pipeline run | about 0.60 per cycle | **about 0.60 per cycle** | **1.00** |
 | AWS Config per GitLab cycle — **not hourly**: one `make gitlab-up` + `make gitlab-down` with the runners and a hub start/stop recorded 70 items on 2026-10-14, 35 up and 35 down (CloudWatch `AWS/Config` `ConfigurationItemsRecorded`, Production). The endpoints' ENIs were absent from both halves at 21:17 UTC; in the previous cycle 17 of them landed 2-3 h after the destroy. The 2026-10-13 billing day carried 125 items (0.375) for a session whose applies removed two endpoints, replaced a runner and added one. Without the runners about 40 items, read from the per-type split (the GitLab session below) | 0.21-0.38 per cycle | **0.21-0.38 per cycle** | **1.00** |
@@ -312,11 +315,12 @@ the real bill.
 | Internet data transfer out, first 10 TB (see §7 note) | 0.150/GB | 0.090/GB | 1.67 |
 | Inter-region transfer to the other region | 0.16/GB out of São Paulo | 0.02/GB into São Paulo | asymmetric |
 
-**Typical Sandbox hour, as built** (`us-west-2`): 18 endpoints 0.180 (6c, 2026-09-07) + one `ml.t3.medium`
-app 0.050 + the hub's two hosts 0.0260, the VPN's `t3.nano` and the proxy's `t3.small`, ≈ **0.26/h**
-(0.0624 and ≈ 0.29/h while the VPN ran `t3.medium`, #353 to #356), with no per-GB NAT
+**Typical Sandbox hour, as built** (`us-west-2`): 11 endpoints 0.110 (`vpc-egress-v0.20.0`, 2026-12-03) +
+one `ml.t3.medium` app 0.050 + the hub's two hosts 0.0260, the VPN's `t3.nano` and the proxy's `t3.small`,
+≈ **0.19/h**; ≈ 0.26/h with 6c's 18 endpoints (0.0624 and ≈ 0.29/h while the VPN ran `t3.medium`, #353 to
+#356), with no per-GB NAT
 charge — an EC2 proxy bills nothing per gigabyte. A session adds the Config row above once, so a
-four-hour session pays about 1.02 in hours and 0.36-0.87 in Config, and two short
+four-hour session pays about 0.74 in hours and 0.36-0.87 in Config, and two short
 sessions pay Config twice. The comparison 6c closed, kept as the record — typical Sandbox
 hour (its endpoints + one Studio app + WireGuard, plus the NAT under design A): design A `sa-east-1`
 **≈ 0.44/h**, `us-west-2` **≈ 0.22/h**; design B **≈ 0.40** and **≈ 0.20**. Both were up one endpoint
@@ -346,11 +350,13 @@ runner among them only with `BUILD=1` (Stage 7 decision 5). Read
 0.40/mo, public IPv4 0.005/h, configuration item 0.003. A monthly charge is shown per hour at 730 h, and each
 cell is rounded from the exact rate, so a subtotal can differ from the sum of its rounded cells by 0.0001.
 As built there is no ALB and no NAT, so the full-stack hour above does not describe it. GitLab's data volume
-is 20 GiB since 2026-11-10 (Stage 12 step 5.3); its 50 GiB before cost every column 0.0033 more.
+is 20 GiB since 2026-11-10 (Stage 12 step 5.3); its 50 GiB before cost every column 0.0033 more. Its
+endpoints are 10 since 2026-12-03, when `athena` and `lakeformation` left; the 12 before cost every column but
+*Stopped* 0.0200 more.
 
 | Category | Item | Layer | `us-west-2` USD/h |
 |---|---|---|---|
-| VPC endpoints | 12 interface endpoints in one AZ: `vpc-egress`'s core 8 and `ssm`, `ssmmessages`, `ec2messages`, `secretsmanager` | `[E]` | 0.1200 |
+| VPC endpoints | 10 interface endpoints in one AZ: the slice's core, `sts`, `logs`, `kms`, `ecr.api`, `ecr.dkr` and `glue`, and `ssm`, `ssmmessages`, `ec2messages`, `secretsmanager` | `[E]` | 0.1000 |
 | | the S3 and DynamoDB gateway endpoints | `[P]` | 0 |
 | Compute | GitLab, `t4g.large` | `[D]` | 0.0672 |
 | | the build runner, `m8i.xlarge` | `[E]` | 0.2117 |
@@ -365,11 +371,11 @@ is 20 GiB since 2026-11-10 (Stage 12 step 5.3); its 50 GiB before cost every col
 
 | Category | `BUILD=1` | Default | `RUNNERS=0` | Stopped |
 |---|---|---|---|---|
-| VPC endpoints | 0.1200 | 0.1200 | 0.1200 | 0 |
+| VPC endpoints | 0.1000 | 0.1000 | 0.1000 | 0 |
 | Compute | 0.3165 | 0.1048 | 0.0672 | 0 |
 | Storage | 0.0172 | 0.0102 | 0.0036 | 0.0036 |
 | Other services | 0.0053 | 0.0053 | 0.0053 | 0.0053 |
-| **Total** | **0.4590** | **0.2403** | **0.1961** | **0.0089** (6.51/month) |
+| **Total** | **0.4390** | **0.2203** | **0.1761** | **0.0089** (6.51/month) |
 
 Billed beside the hour:
 
@@ -390,11 +396,13 @@ billed on 2026-10-11, ~30 GB at 0.10, ~3.00/month).
 
 Readings of the table:
 
-- The build runner and its 64 GiB root are 48% of a `BUILD=1` session; the default leaves both out at
-  0.2403, and `RUNNERS=0` takes the hour to 0.1961.
-- Without the runners the endpoints are 61% of the hour. `athena`, `glue` and `lakeformation` (0.030/h)
-  serve no caller in a GitLab session; they are `vpc-egress`'s core list, which no caller overrides.
-- Always on, the session would bill 335.07/month with `BUILD=1`, 175.42 by default and 143.15 without
+- The build runner and its 64 GiB root are 50% of a `BUILD=1` session; the default leaves both out at
+  0.2203, and `RUNNERS=0` takes the hour to 0.1761.
+- Without the runners the endpoints are 57% of the hour. `athena` and `lakeformation` (0.020/h) left on
+  2026-12-03, when the slice overrode the module's core: neither carried a connection in the 27 sessions
+  from 2026-09-07 to 2026-11-24 (`AWS/PrivateLinkEndpoints`, read 2026-12-01). `glue` stays, carrying
+  connections in three of the five sessions from 2026-10-30 to 2026-11-30.
+- Always on, the session would bill 320.47/month with `BUILD=1`, 160.82 by default and 128.55 without
   runners, all above D12's 50.
 
 ### A Sandbox unit (Stage 14)
@@ -406,11 +414,11 @@ list-hosted-zones`, and the endpoint set from this section's as-built row. Every
 
 | Item | Layer | Per unit | `sa-east-1` | `us-west-2` | Rate read in |
 |---|---|---|---|---|---|
-| KMS keys `alias/awsds-<env>-tfstate`, `-data`, `-project` | `[P]` | 3 keys, 1 version each in year one | 3.00/month | **3.00/month** | §2, 1.00 per key version-month; Sandbox's KMS line billed 2.99 in September (`cost-model.md`) |
-| — the same keys after their first and second yearly rotation | `[P]` | 2, then 3 versions each | 6.00, then 9.00 | **6.00, then 9.00** | §2's rotation rule, capped at 3 versions |
+| KMS keys `alias/awsds-<env>-tfstate`, `-data`, `-project` | `[P]` | 3 keys, 1 version each, automatic rotation off (Stage 12 decision due 5) | 3.00/month | **3.00/month** | §2, 1.00 per key version-month; Sandbox's KMS line billed 2.99 in September (`cost-model.md`) |
+| — the same keys with automatic rotation on, after their first and second yearly rotation | `[P]` | 2, then 3 versions each | 6.00, then 9.00 | **6.00, then 9.00** | §2's rotation rule, capped at 3 versions |
 | The child zone `<env>.awsds.internal` | `[P]` | 1 private zone | 0.50/month | **0.50/month** | §2, §6 |
-| **At rest, year one** | | | **3.50/month** | **3.50/month** | |
-| Interface endpoints, the Sandbox set, one AZ (D9) | `[E]` | 18 | 0.378/h | **0.180/h** | the as-built row above; 0.010-0.070/h more per optional group named |
+| **At rest** | | | **3.50/month** | **3.50/month** | |
+| Interface endpoints, the Sandbox set, one AZ (D9) | `[E]` | 11 | 0.231/h | **0.110/h** | the as-built row above; 0.010-0.070/h more per optional group named |
 | AWS Config, per `make up` + `make down` of the unit's `egress/` | `[E]` | its own recorder | 0.36-0.87 per cycle | **0.36-0.87 per cycle** | the Config row above |
 
 What the row leaves out, and why:
@@ -430,8 +438,8 @@ What the row leaves out, and why:
   (0.01/GB each way, §7; free inside `usw2-az1`, where the endpoint sets sit), and the vend's own
   Config items (the landing zone's enrollment of every account billed 2.20 in one day, §2, and the
   `[P]` applies after a vend are §11's).
-- **The endpoints are the term that multiplies**: N units working at once bill N × 0.180/h. A set
-  shared through RAM would bill one 0.180/h; what else it needs is not priced here.
+- **The endpoints are the term that multiplies**: N units working at once bill N × 0.110/h. A set
+  shared through RAM would bill one 0.110/h; what else it needs is not priced here.
 
 ---
 
@@ -521,7 +529,7 @@ measured from `ComputeSeconds`. **The free trial absorbed it.** The Redshift Ser
 that day, which is how AWS says trial usage looks; the Management credits page that showed no credit on
 2026-09-20 does not carry this trial. 12.10 USD consumed against `ComputeSeconds`' 11.91 USD since
 2026-09-19, the rest storage (inferred). Every Redshift figure until 2026-12-19 is absorbed rather than
-billed ([Stage 5b](plan/stages/stage-05b-redshift-serverless.md) verification xiii). Read again by the user on 2026-10-25: Sandbox *"$287.51 out of $300.00"*, the same expiration; Production *"$299.71 out of $300.00"* and *"Free trial expiration January 21, 2027"*, 90 days after the namespace's creation on 2026-10-23, so the window opens with the namespace and not with the first workgroup (Stage 9's log). On 2026-10-26, before and after the warehouse sitting of §N.2: Production 299.71 then 299.69, 0.02 USD for two Data API statements and a `--sql` session whose `ComputeSeconds` read 79 RPU-seconds (0.0079 at the rate), the 60-second minimum per query being what the balance bills; Sandbox 287.51 unchanged, its 18 RPU-seconds not yet visible. The same evening, before and after Stage 9 xxiv's sitting: Production 299.66 then 299.54, 0.12 USD where `ComputeSeconds` read 78 RPU-seconds (0.0078). The 299.69 of 01:50 had become 299.66 with no workgroup in between, so a reading within the hour after a sitting can miss part of its bill. On 2026-10-30, with no workgroup since, Production read 299.50: xxiv's sitting cost 0.16 USD in all, 0.04 of it landing after the reading 38 minutes past its end. On 2026-11-21 Production read *"$299,18 com diferença de $300,00"*: release F's sitting of 2026-11-16, the only workgroup since 2026-10-30, cost 0.32 USD where `ComputeSeconds` read 139 RPU-seconds (0.0139).
+billed ([Stage 5b](plan/stages/stage-05b-redshift-serverless.md) verification xiii). Read again by the user on 2026-10-25: Sandbox *"$287.51 out of $300.00"*, the same expiration; Production *"$299.71 out of $300.00"* and *"Free trial expiration January 21, 2027"*, 90 days after the namespace's creation on 2026-10-23, so the window opens with the namespace and not with the first workgroup (Stage 9's log). On 2026-10-26, before and after the warehouse sitting of §N.2: Production 299.71 then 299.69, 0.02 USD for two Data API statements and a `--sql` session whose `ComputeSeconds` read 79 RPU-seconds (0.0079 at the rate), the 60-second minimum per query being what the balance bills; Sandbox 287.51 unchanged, its 18 RPU-seconds not yet visible. The same evening, before and after Stage 9 xxiv's sitting: Production 299.66 then 299.54, 0.12 USD where `ComputeSeconds` read 78 RPU-seconds (0.0078). The 299.69 of 01:50 had become 299.66 with no workgroup in between, so a reading within the hour after a sitting can miss part of its bill. On 2026-10-30, with no workgroup since, Production read 299.50: xxiv's sitting cost 0.16 USD in all, 0.04 of it landing after the reading 38 minutes past its end. On 2026-11-21 Production read *"$299,18 com diferença de $300,00"*: release F's sitting of 2026-11-16, the only workgroup since 2026-10-30, cost 0.32 USD where `ComputeSeconds` read 139 RPU-seconds (0.0139) and `ChargedSeconds` 3,120 (0.312, `SUP-143`).
 
 **Almost all of it was one forgotten query, and the number was recorded wrong twice before it settled.** A
 `count(*)` over a triple cross join ran **6 h 33 min** at base capacity after its client stopped polling — the
@@ -535,6 +543,13 @@ and they are about meters rather than about Redshift:
 - **A meter that is still accruing has not answered**, and *"I stopped watching"* is not *"it stopped"*. The
   instrument to run is `./aws/warehouse.py`, whose burn line would have shown 7,230 per interval at any point
   in those six hours.
+
+**A pass sharing the warehouse is priced by the minute.** `AWS/Redshift-Serverless` keeps one-minute sums for
+15 days, a minute's compute landing about one minute after its statement and its charge about two, and the
+trail's `ExecuteStatement` calls say whose each minute is. [Stage 19](plan/stages/stage-19-smus-native-data-product.md)'s
+pass 5 on 2026-11-22 and 23, read so on 2026-12-03: **2,880 `ChargedSeconds`, 0.288 USD, for 246
+`ComputeSeconds`**, of the warehouse's 17,396 and 2,400 over `promotion.md` §N.10's two days, 960 of them minutes
+it shared with Stage 21; absorbed by the trial ([log](log/log-stage-19-smus-native-data-product.md), 2026-12-03).
 
 **Cost Explorer cannot cross-check the same day.** It returned 0 for 2026-09-20 **for every service, with zero
 groups**, while a negative control on 2026-09-17 returned real figures — the data simply is not there yet, and
@@ -620,7 +635,20 @@ per-region entries — one price everywhere the service exists):
 | Metadata storage | 0.40 | per GiB-month |
 | Compute units (ingestion, business-name generation, data quality) | 1.776 | per compute unit; 0.2 free a month, per completed job (pricing page, 2026-10-18) |
 | AI recommendations for descriptions — input / output | 0.015 / 0.075 | per 1 000 tokens |
-| A subscription, a data product, a listing | 0.00 | no charge listed; the free tiers are 20 MB of metadata and 4,000 requests a month per account (the pricing page, read 2026-10-28 for [Stage 19](plan/stages/stage-19-smus-native-data-product.md)) |
+| A subscription, a data product, a listing | 0.00 | no charge listed; the free tiers are 20 MB of metadata and 4,000 requests a month (the pricing page, read 2026-10-28 for [Stage 19](plan/stages/stage-19-smus-native-data-product.md)) |
+
+**Measured 2026-12-03** (Stage 19 6.4, Cost Explorer by account and day against `list-data-source-runs`, the
+[log](log/log-stage-19-smus-native-data-product.md)):
+
+- **A source run's compute units** bill in the account the project's environment lives in, as
+  `Global-DataZoneCompute`: a Glue source's scheduled run over a one-table database consumes about 0.0005 units,
+  0.0009 USD at the rate, and over an empty one about 0.0004. November's 0.1157 units across Sandbox, Staging
+  and Production billed 0.00, under the 0.2 free.
+- **The 4,000 free requests are the organization's, not each account's.** In November the accounts read went free
+  on 3,997 of their 21,881 requests, Data Governance on 3,071 of its 16,712 and Sandbox on 856, and billed
+  requests from 2026-11-15. November's DataZone bill came to 1.82 USD, 1.36 of it Data Governance's requests.
+- **AI recommendations** billed once, in the domain account: `Global-DataZoneRecommendations`, 2,002 tokens for
+  0.0351 USD on 2026-11-22, the day a Redshift source ran with business-name generation on (inferred).
 
 At lab scale the domain itself is **cents per month**: a single user cannot produce 100k metadata requests
 by hand, and the metadata for a lake this size is megabytes. The cost of Unified Studio is what the

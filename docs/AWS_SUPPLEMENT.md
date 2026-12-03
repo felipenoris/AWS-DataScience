@@ -694,12 +694,22 @@ entry is still true is the reading.
   actually requested comes from the caller's own error text — read it before attributing a refusal from the
   trail alone. Where: `log-stage-06h` (2026-10-10), `runbooks/log-debugging.md`.
 
-- `SUP-045` **`cloudtrail lookup-events` can answer "no events" for events it holds** (measured 2026-10-10).
+- `SUP-045` **`cloudtrail lookup-events` can answer "no events" for events it holds, and a lookup by
+  `ResourceName` returns none of a KMS key's cryptographic calls** (measured 2026-10-10 and 2026-12-02).
   A lookup by `EventName=GetResources` returned nothing; a lookup by
   `EventSource=sqlworkbench.amazonaws.com` two minutes later returned six `GetResources` events in the same
   window. Indexing lag or an index that does not carry them — either way, an absence from a lookup run
   shortly after the fact is not evidence of absence (Lesson 62). Sweep by source before concluding that a
   call was never made. Where: `log-stage-06h` (2026-10-10).
+  **2026-12-02**, Stage 12 decision due 6: `--lookup-attributes AttributeKey=ResourceName` with a state
+  key's ARN returned the key's management events alone in Identity, Sandbox, Staging and Production
+  (`CreateKey`, `CreateAlias`, `EnableKeyRotation`, `DisableKeyRotation`, Config's `DescribeKey`: 6 in
+  Staging since the key's creation on 2026-09-06, 2 in each of the others). Lookups by
+  `EventName=Decrypt` and `EventName=GenerateDataKey` in the same accounts returned, among others,
+  events whose `resources` name that key: in Staging 1,828 `Decrypt` and 385 `GenerateDataKey` in the
+  90-day history, every one through `fas.s3.amazonaws.com`. A key's use is read by event name and filtered
+  on `resources[].ARN`; a lookup by resource name says the key is unused while it is read daily. Where:
+  `log-stage-12-observability-finops.md`, 2026-12-02; `runbooks/kms-rotation.md` §X.
 
 - `SUP-046` **CloudTrail Lake refuses a new customer, and the network activity guide still offers it**
   (measured 2026-10-11, Stage 6i step 4.2a). `CreateEventDataStore` answered `InvalidParameterException:
@@ -1022,6 +1032,18 @@ entry is still true is the reading.
   `log-stage-07-gitlab-runners-ecr.md`, 2026-10-26 (three entries); `runbooks/gitlab.md` §U;
   `scripts/tfhygiene/layers.py`.
 
+- `SUP-496` **The SSM Agent, 3.3.4624.0 to 3.3.5828.0, still connects to `ec2messages` at its start in a
+  VPC where `ssmmessages` answers** (read 2026-12-01 in the flow logs and `AWS/PrivateLinkEndpoints`,
+  Stage 12 decision due 7). Systems Manager's page says that from SSM Agent 3.3.40.0 the agent uses
+  `ssmmessages:*` whenever it is available, and that `ec2messages:*` is served only in Regions launched
+  before 2024. The agents in this estate's `ssm` events read 3.3.4624.0 to 3.3.5828.0, and the
+  `ec2messages` endpoint carried connections in 26 of VPC-SharedServices' 27 sessions and 12 of
+  Sandbox's 33 (4,337,454 and 1,762,300 bytes, 2026-09-07 to 2026-11-24). The flow logs of the last 30
+  days show about four records, 17 to 23 KB, per host at each agent's start, and nothing after. A
+  Classmethod test on 3.3.4624.0 (2026-08-02) read the same. Whether the agent registers and opens a
+  session without the endpoint is unmeasured; decision due 7 (b) keeps it until a sitting reads that.
+  Where: `log-stage-12-observability-finops.md`, 2026-12-03; `docs/REFERENCES.md`.
+
 ## VPC and Route 53 Resolver
 
 - `SUP-074` **A NAT never carried S3 or DynamoDB traffic here, even under design A**: a prefix-list route is
@@ -1307,6 +1329,43 @@ entry is still true is the reading.
   bucket owner's account; that half was not measured here. A probe against a foreign bucket counts the
   `AccessDenied` code, or reads the trail. Where: `log-stage-06i-sandbox-orchestration.md`, 2026-10-11. The
   network activity events themselves are `SUP-047`.
+
+- `SUP-494` **An object written with no encryption header two seconds after `PutBucketEncryption` takes the
+  bucket's previous default key** (measured 2026-12-02, `awsds-staging-tfstate`, Stage 12 step 11.3.2).
+  CloudTrail dated `PutBucketEncryption`, from a customer managed key to `alias/aws/s3`, at 23:57:34 UTC.
+  The same apply's state write, which Terraform's S3 backend sends with no encryption header (`SUP-491`),
+  landed at 23:57:36 UTC under the old key; a lock file written the same way at 23:59:53 UTC took `aws/s3`.
+  The new default reached writes between 2 seconds and 2 minutes 19 seconds after the call. The S3 user
+  guide says only *"Bucket configurations have an eventual consistency model"*, with a wait figure for
+  versioning alone, and its default-encryption page states no delay. A change of a bucket's default
+  encryption is followed by a rewrite of what was written right after it, the bootstrap's own state among
+  them. Where: `log-stage-12-observability-finops.md`, 2026-12-02; `runbooks/kms-rotation.md` §M1.
+  **2026-12-03**, Identity and Data Governance: the same in both. `PutBucketEncryption` at 00:44:23 and
+  00:44:32 UTC, and each apply's state write two seconds later, at 00:44:25 and 00:44:34 UTC, under the old
+  key. Where: `log-stage-12-observability-finops.md`, 2026-12-03.
+
+- `SUP-495` **`kms describe-key --key-id alias/aws/s3` creates the AWS managed key where none exists, and
+  CloudTrail records only the `DescribeKey`** (measured 2026-12-03 in Identity and Data Governance, Stage
+  12 step 11.3.2). Run as `InfrastructureAccess` to read whether `aws/s3` existed, the call answered with a
+  key whose `CreationDate` equals its `eventTime`, 00:40:42 UTC in Identity and 00:40:50 UTC in Data
+  Governance. The KMS events of that minute are the `DescribeKey` calls, each `ok`, and no `CreateKey`. The
+  inventory of 2026-12-02 at 21:57 UTC, `list-keys`, `list-aliases` and `describe-key` by key id, had found
+  no `aws/s3` in either account and created none. The `DescribeKey` reference says AWS services use it to
+  create AWS managed keys from a predefined alias, not that a caller's read does. Whether an AWS managed key
+  exists is read with `list-aliases` or `list-keys`, never with `describe-key` on its alias. Where:
+  `log-stage-12-observability-finops.md`, 2026-12-03; `runbooks/kms-rotation.md` §V.
+
+- `SUP-497` **When an identity-based and a resource-based policy both explicitly deny an S3 `GetObject`, the
+  error named the resource-based policy** (measured 2026-12-03 in Staging, Stage 12 step 11.3.2). The
+  `DeploymentManagerAccess` persona carries `DenyTerraformStateAccess`, `s3:*` on `awsds-*-tfstate` and its
+  objects, in its permission set's inline policy, and the state bucket's policy denies `s3:GetObject*` to
+  every principal outside three role patterns. A `get-object` of an existing state object as the persona
+  was refused *"with an explicit deny in a resource-based policy"*. IAM's troubleshooting page says that
+  when several policy types deny a request the message names one of them, and does not say which. One
+  pairing was measured, in one account: an inline identity deny and a bucket-policy deny on the same
+  object. A refusal naming the resource-based policy attributes a bucket deny through a principal that
+  carries an identity deny of its own; one naming the identity-based policy decides nothing about the
+  bucket's (Lesson 20, `SUP-020`). Where: `log-stage-12-observability-finops.md`, 2026-12-03.
 
 ## Glue
 
@@ -2093,6 +2152,21 @@ entry is still true is the reading.
   workgroup's answer, in Redshift's name for the catalog. A read from another warehouse is unmeasured.
   `DeregisterNamespace` answers `Deregistering`, and the datashare stays `AUTHORIZED` for seconds, gone within
   three minutes. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-11-23.
+- `SUP-493` **The Redshift query editor's metadata reads call Glue as the project role and pass a federated
+  catalog's Redshift name, `<database>@<catalog>`, as the catalog id, which Glue refuses as invalid** (read
+  2026-12-01 from Sandbox's trail of 2026-11-23, Stage 21's 8.1). At 01:32:57, with `sandbox@stage21_warehouse`
+  in the editor, `sqlworkbench.amazonaws.com` called `GetTables` with `catalogId` `sandbox@stage21_warehouse`
+  and `GetTable` with `catalogId` `"sandbox@stage21_warehouse"`, `databaseName` `"lab"` and `name`
+  `"trades_hot"`, the double quotes kept, both as `datazone_usr_role_<project>_<environment>`. Both answered
+  `InvalidInputException`, *"Catalog id is invalid. The catalog id must be prepended with the account id prefix
+  and can only contain lowercase letters, numbers, underscores, and slashes."* Glue's own form for the same
+  catalog is `<account>:stage21_warehouse`. In the same minutes the Redshift session reached Glue as the
+  connection's access role through Redshift Serverless (`SUP-139`), and Redshift's service-linked role listed
+  the account's catalogs with `GetCatalogs` every five minutes. AWS's pages give the three-part name for a
+  query and say nothing of the editor's metadata calls. An autocomplete or a schema tree over a federated
+  catalog therefore fails on the name whatever the grants, and the role that needs Glue reads for the editor
+  is the project role, the access role for the query. Where: `log-stage-21-redshift-s3-data-products.md`,
+  2026-12-01.
 
 ### Billing, metrics and the audit export
 
@@ -2426,7 +2500,12 @@ entry is still true is the reading.
   `awsds-data-studio-domain-execution/user-<Identity Center user id>` with no `errorCode`, and Sandbox's
   trail holds none. The owner's `DeleteConnection` at 21:57:17Z took the same path. A connection's create and
   update are a contributor's as well as its owner's; a contributor's delete was not attempted. Where:
-  `log-stage-06h-redshift-connection.md`, 2026-11-22.
+  `log-stage-06h-redshift-connection.md`, 2026-11-22. Read again 2026-12-02 (Stage 6f 11.12): a contributor
+  does not delete a project. Data Governance's `InfrastructureAccess`, a `PROJECT_CONTRIBUTOR` of
+  `governed-lake`, was refused `delete-project --skip-deletion-check` at 21:24:15Z, *"User is not permitted
+  to perform operation: DeleteProject DesignationPolicy does not allow access."*, and its owner's deletion
+  in the portal ran at 21:41:26Z as `awsds-data-studio-domain-execution` in the person's session. Where:
+  `log-stage-06f-data-governance.md`, 2026-12-02.
 
 - `SUP-158` **An IAM role in a DataZone domain is a group and one user profile per session name, and a
   policy grant takes the group.** Its ARN resolves as a user identifier to one session's user profile, and
@@ -2690,6 +2769,17 @@ entry is still true is the reading.
   (`EXC-10`) and the `IAM` user profile of the deleted project role. No EFS file system, NFS security
   group or Lake Formation permission was left. Where: `log-stage-06d-unified-studio-remainder.md`,
   2026-11-18.
+  **Read again 2026-12-02** (Stage 6f 11.12), on `governed-lake`, a `Tooling` with spaces off in the lake's
+  own account, deleted from the portal by its owner with `skipDeletionCheck` `true`: `DeleteAccessGrantsLocation`
+  at 21:42:50Z as `SYSTEM@<environment id>`, then the provisioning role's `DeleteStack` at 21:43:05Z, which
+  stopped `DELETE_FAILED` on the Data OU's deny (`SUP-166`). Once the stack was deleted with the
+  registration retained and the portal's second `DeleteProject` ran at 21:52:11Z, what was left: the log
+  group `datazone-<project>-dev` (731 days, 0 bytes), the Access Grants instance `default` with no
+  location, `AWSServiceRoleForAmazonAthena` with `primary` the one workgroup, the `default` database the
+  provisioning created in the lake's catalog, holding no table, and the domain's `IAM` user profile of the
+  deleted project role, `ACTIVATED`. The Athena role's `DeleteServiceLinkedRole` returned a task that
+  `GetServiceLinkedRoleDeletionStatus` could not find, *"Cannot find deletion status for given id."*,
+  while the role read `NoSuchEntity` 13 s later. Where: `log-stage-06f-data-governance.md`, 2026-12-02.
 
 - `SUP-166` **SMUS registers each project's `dev/` prefix with Lake Formation under the project role and
   grants on it to a project condition, not to a role** (read 2026-09-12 in Sandbox's trail since 2026-08-20,
@@ -2704,6 +2794,15 @@ entry is still true is the reading.
   `DeletionPolicy` (read 2026-10-26). Sandbox's trail held five registrations and four deregistrations. Lake
   Formation's ABAC page does not describe `context.datazone`. Where: `log-stage-06f-data-governance.md`,
   2026-09-12/13; `docs/SMUS.md` §S3 item 1b.
+  **Measured 2026-12-02** (Stage 6f 11.12) in Data Governance, under the Data OU's
+  `DenyLakeDeletionAndDeregistration`: the project's deletion made the provisioning role, session
+  `AmazonDataZoneEnvironmentDeployer-<account>`, call `DeregisterResource` at 21:43:16Z, refused *"with an
+  explicit deny in a service control policy"*, and the stack stopped `DELETE_FAILED` on
+  `LakeFormationResourceToRegisterProjectsS3Location` alone; the portal showed the failure with the SCP's
+  wording. `delete-stack --retain-resources LakeFormationResourceToRegisterProjectsS3Location` completed
+  the stack in 2 s, and the portal's repeated deletion then removed the project and its environment. The
+  registration of `…/<project-id>/dev` stands with its registration role deleted. Where:
+  `log-stage-06f-data-governance.md`, 2026-12-02.
 
 - `SUP-167` **A `Tooling` environment creates a daily DataZone data source nobody configured, every run
   failed until the domain's RAM share with `sagemaker.amazonaws.com` (`SUP-383`), and the source's `status`
@@ -4026,6 +4125,9 @@ entry is still true is the reading.
   read the new upstream, the eight that read Sandbox's nodes at 00:25 included. So a revision re-points the edge,
   and no version keeps the edge it had. Where: `log-stage-20-dbt-lineage.md`, 2026-11-24 (the targets' source
   runs).
+  A later reading (2026-12-01, `catalog.py` as `InfrastructureAccess`): `deploy-staging`'s `trades_notional`, the
+  `app_etl` asset the 2026-11-24 readings left on Sandbox's table, hangs from `staging:app_etl.trades_notional`,
+  fed by Staging's own run. Where: `log-stage-20-dbt-lineage.md`, 2026-12-01.
 
 - `SUP-489` **A DataZone data source's scheduled run starts at a fixed offset after its cron time, the same to
   the second every day for one source and different between sources** (measured 2026-11-24, Stage 20,
@@ -4865,16 +4967,24 @@ entry is still true is the reading.
   image's. Where: `log-stage-06i-sandbox-orchestration.md`, 2026-10-11; `runbooks/serverless-workflows.md`
   §J.
 
-- `SUP-241` **A SageMaker processing job's image is pulled by the platform outside the job's VPC, as the
-  execution role's id with session name `SageMaker`** (read 2026-10-11 in Production's CloudTrail, Stage 6i
+- `SUP-241` **A SageMaker processing job's image, and a Unified Studio space's, is pulled by the platform
+  outside the VPC, as the execution role's id with session name `SageMaker`** (read 2026-10-11 in Production's CloudTrail, Stage 6i
   pass 2). For a network-isolated job in Sandbox on an image in Production's registry, Production's trail
   held three `BatchGetImage` by digest, each `userIdentity.type` `AWSAccount`, principal `<role
   id>:SageMaker`, none with a `vpcEndpointId`; the one at the job's start was invoked by
   `ecr.amazonaws.com`. The job session's `GetAuthorizationToken` and 42 `GetDownloadUrlForLayer` followed,
   and one more `BatchGetImage` was refused with `InvalidParameterException` on its `repositoryName` while
   the pull succeeded, again in Staging on 2026-10-19. An isolated job therefore needs no ECR endpoint. The
-  create itself came through Sandbox's `sagemaker.api` endpoint as session `AmazonMWAAServerless`. Where:
-  `log-stage-06i-sandbox-orchestration.md`, 2026-10-11.
+  create itself came through Sandbox's `sagemaker.api` endpoint as session `AmazonMWAAServerless`.
+  Read 2026-12-01 over Sandbox's trail from 2026-09-02 to 2026-11-30 (Stage 12 decision due 7): none of
+  6,043 ECR events carried an endpoint of the account's VPC. 3,294 carried another account's, 2,444 of
+  them `GetDownloadUrlForLayer` as a project role in session `SageMaker` with user agent
+  `ecr.amazonaws.com`, and 2,749 none; Staging's 2,079 carried none. `AWS/PrivateLinkEndpoints` read no
+  connection on Sandbox's `ecr.api` or `ecr.dkr` in the 33 sessions from 2026-09-07 to 2026-11-24, in
+  which spaces started on the house image, so a space needs no ECR endpoint either, and
+  `vpc-egress-v0.20.0` left both out of the module's core. Where:
+  `log-stage-06i-sandbox-orchestration.md`, 2026-10-11; `log-stage-12-observability-finops.md`,
+  2026-12-03.
 
 - `SUP-242` **A `CreateProcessingJob` with a volume key makes a direct `kms:CreateGrant` as the execution
   role in session `SageMaker`, and the job goes on when it is refused** (read 2026-10-11 in Sandbox's
@@ -6277,6 +6387,10 @@ deployed by each test). `SUP-426`, below, is the endpoint id its knowledge base'
   project role's `AmazonMWAAServerless` session, each naming the application's guardrail `8fwsdhtioqe8`,
   answered with no error, and each answer also named the account-enforced guardrail `aml52z7rpznt` version 1.
   Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-23.
+  Read again 2026-12-01 (`describe-type` in Sandbox and the provider's changelog): `awscc` 1.111.0 (2026-11-23), the
+  newest, names no fix for an empty list and no Bedrock guardrail change, and the schema, created 2026-04-07 with
+  no `LastUpdated`, still requires `IncludedModels` and `ExcludedModels` inside `ModelEnforcement`. Named models
+  alone stay out of reach through `awscc`. Where: `upstream-releases.md`, the `awscc` section, 2026-12-01.
 
 - `SUP-477` **`CreateInferenceProfile` refuses a description outside `([0-9a-zA-Z:.][ _-]?)+`, and the `aws`
   provider's plan admits it** (measured 2026-11-23 in Staging, Stage 17 10.5, as the infrastructure user). The
@@ -6395,6 +6509,10 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   Read again 2026-11-22, the apply the reading above left: `sandbox/warehouse/` from 19:18:08 to 19:18:21,
   *"Apply complete! Resources: 7 added, 1 changed, 0 destroyed."*, `eighth-experimentation`'s policy counted
   unchanged. Where: `log-stage-06h-redshift-connection.md`, 2026-11-22.
+  Read again 2026-12-02 in both `studio/` slices (Stage 12 decision due 5, Terraform 1.17.2), the module's
+  pending change a key's `enable_key_rotation` alone: each plan *"0 to add, 2 to change"*, each apply *"0
+  added, 1 changed"*, each re-plan `No changes`, and the person-session policy at `v2` before and after.
+  Where: `log-stage-12-observability-finops.md`, 2026-12-02.
 
 - `SUP-403` **A saved plan file is refused by every Terraform version but the one that wrote it** (measured
   2026-11-21, the laptop's move to 1.17.2). `sandbox/workflows/`'s training-pair plan, saved by 1.16.6 on
@@ -6417,6 +6535,16 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   `[E]` slice through `show`, so a moved key or a slice never applied read `down` at 0 USD/h; it reads the
   object since, and a key with no object reads UNREADABLE. Where: `scripts/slices.py`, `state_tree()`;
   `log-stage-12-observability-finops.md`, 2026-11-22.
+
+- `SUP-491` **Terraform's S3 backend with `encrypt = true` and no `kms_key_id` writes the state as `AES256`,
+  over a bucket whose default is SSE-KMS** (read 2026-12-02 in the source at `v1.17.2`). In
+  `internal/backend/remote-state/s3/client.go`, the state's `PutObject` and the lock file's both set
+  `ServerSideEncryption` to `s3EncryptionAlgorithm`, the constant `"AES256"`, when `encrypt` is true and
+  neither `kms_key_id` nor a customer key is set; with `encrypt` false they send no encryption header and
+  the bucket's default applies. The backend's page says only that `encrypt` enables server-side
+  encryption. A backend that leaves the key to the bucket therefore writes `encrypt = false`, and the
+  object's `head-object` after the first write is the measurement. Where: `scripts/tfhygiene/backend.py`,
+  `backend_values()`; `log-stage-12-observability-finops.md`, 2026-12-02.
 
 ### The `aws` provider
 
@@ -6615,6 +6743,19 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   at about 16,432 bytes that day. Where: `log-stage-06c-networking-hub.md` and
   `log-stage-12-observability-finops.md`, 2026-11-22; `terraform-live/production/proxy/main.tf`;
   `terraform-modules/wireguard/main.tf`.
+
+- `SUP-492` **`aws_s3_bucket_server_side_encryption_configuration` keeps its key when `kms_master_key_id`
+  leaves the configuration** (measured 2026-12-02, `hashicorp/aws` 6.60.0). The provider's schema marks the
+  attribute optional and computed. With it removed from `staging/bootstrap/`, the plan read the resource
+  `no-op`, its prior state naming `awsds-staging-tfstate`'s ARN, and counted `0 to add, 1 to change`, the
+  bucket policy alone: the bucket's default would have stayed on the customer managed key while the code
+  read as `aws/s3`. The count was the only sign. The code names the AWS managed key instead,
+  `kms_master_key_id = "alias/aws/s3"`; whether S3 stores the alias as given, so that the next plan reads
+  `No changes`, is measured at Stage 12 step 11.3.2's Staging pilot. Where: `terraform-live/*/bootstrap/main.tf`;
+  `log-stage-12-observability-finops.md`, 2026-12-02.
+  **2026-12-02**, Stage 12 step 11.3.2 in Staging: after the apply, `get-bucket-encryption` returned
+  `KMSMasterKeyID` `alias/aws/s3` as sent, and `bootstrap/` re-planned `No changes`. S3 stores the alias,
+  and the provider compares it equal. Where: `log-stage-12-observability-finops.md`, 2026-12-02.
 
 ### The `awscc` provider and Cloud Control
 

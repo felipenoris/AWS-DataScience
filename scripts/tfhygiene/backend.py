@@ -16,6 +16,7 @@ region the provider uses cannot disagree.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 # The one region literal, in the one place, for the whole tree.
 REGION = "us-west-2"
@@ -114,11 +115,6 @@ SANDBOX_SUPERNET = "10.16.0.0/13"  # room for 8 business units; avoids 10.30/10.
 # belongs to nobody. `./aws/networking.py`'s NT-3/NT-5/NT-6 measure that AWS agrees.
 # 10.60.0.0/16 is D38's reservation for the day an account slot frees.
 #
-# 10.70.0.0/16 is Data Governance's one VPC, Stage 6f step 11's: the managed `Tooling` blueprint
-# takes a VPC and subnets with no default and creates a security group in them, so publishing the
-# lake through a project in its own account needs a VPC there (6f decision 1, shape (b), D22 as
-# amended 2026-10-26). It peers with nothing and routes nowhere: no PEERINGS row names it.
-#
 # The two Production rows with no folder yet are here under the same rule as `layers.py`'s ranks:
 # declared before the slice arrives, because the address plan is the part that gets got wrong
 # once. `networking` is D38's hub (the estate's only IGW); `workloads` is the production runtime.
@@ -128,7 +124,6 @@ VPC_CIDRS = {
     ("production", "networking"): "10.31.0.0/16",  # VPC-Networking, D38's hub (6c step 1.2)
     ("production", "workloads"): "10.32.0.0/16",  # VPC-Workloads (6c step 1.3)
     ("staging", "foundation"): "10.50.0.0/16",  # the renamed Development - a CIDR is immutable
-    ("data-governance", "publishing"): "10.70.0.0/16",  # 6f step 11: unpeered, no route out
 }
 
 
@@ -469,13 +464,12 @@ if set(SMUS_MEMBERS) & set(SMUS_DEPLOYMENT_MEMBERS):
         "SMUS_DEPLOYMENT_MEMBERS: an account people work in belongs in SMUS_MEMBERS alone"
     )
 # The lake account publishing its own catalog through a project provisioned into it (Stage 6f
-# decision 1, shape (b), the pilot of 2026-10-26; step 11). The domain account needs no
-# association, so the row is the switch, and it moves three slices of that account in one edit:
-# publishing/'s `Tooling` configuration and its grant (`blueprints_enabled`), governance/'s
-# `lake-publishing` profile and its create grant, and data/'s two SMUS administrator seats
-# (`lake_publishing_enabled`). Written after publishing/'s first apply, whose roles data/'s seats
-# name; the three applies then run data/, publishing/, governance/, in that order (step 11.3).
-LAKE_PUBLISHERS: list = ["data-governance"]
+# decision 1, shape (b); step 11). The row moves governance/'s `lake-publishing` profile and its
+# create grant, and data/'s two SMUS administrator seats (`lake_publishing_enabled`). Empty: the
+# pilot is rolled back (step 11.12). The profile provisions into a `Tooling` configuration and a
+# VPC that only the deleted `data-governance/publishing/` slice declared (step 11.2), and the
+# seats name that slice's roles, so a non-empty row needs the slice restored first.
+LAKE_PUBLISHERS: list = []
 if not set(LAKE_PUBLISHERS) <= set(DATA_LAKE):
     raise ValueError("LAKE_PUBLISHERS: only the account that owns the lake publishes it (D22)")
 
@@ -565,7 +559,6 @@ ZONE_IDS = {
     "production": ["usw2-az1", "usw2-az2"],
     "staging": ["usw2-az1", "usw2-az2"],
     "development": ["usw2-az1", "usw2-az2"],
-    "data-governance": ["usw2-az1", "usw2-az2"],
 }
 
 # The slices whose generated tfvars carry the allocation. bootstrap/ deliberately does not:
@@ -587,20 +580,13 @@ NETWORK_SLICES = {
     # read production/foundation/'s state for the subnet and anchor on a zone id.
     "tooling",
     "runners",
-    # Stage 6f step 11: Data Governance's VPC and the blueprint prerequisites it carries, one slice
-    # (VPC_SLICES below).
-    "publishing",
 }
 
 # The subset that creates a VPC rather than living inside one, named the day Production got three
 # (6c step 0.2). `foundation` was the whole answer while every account had one VPC; now
 # `vpc_cidr` is emitted to whichever slice owns a VPC, and every other network slice reads its
 # host VPC's [P] facts through terraform_remote_state instead.
-#
-# `publishing` is Data Governance's (Stage 6f step 11): the VPC and the prerequisites of the
-# blueprint that needs it share one state, so the slice plans whole before its first apply and the
-# rollback destroys them together.
-VPC_SLICES = {"foundation", "networking", "workloads", "publishing"}
+VPC_SLICES = {"foundation", "networking", "workloads"}
 
 # The private tier of an Interactive account's VPC, cut the way terraform-modules/vpc/main.tf
 # cuts it: a /18 per AZ, `cidrsubnet(cidr, 2, 0..1)`. Stage 7 step 1.2's GitLab security group
@@ -680,22 +666,57 @@ def env_token(account: str) -> str:
 
 
 def backend_values(account: str, slice_name: str) -> dict:
-    """bucket, key and kms alias for one slice - the values the file is written from."""
+    """bucket, key, region and encryption for one slice - the values the file is written from.
+
+    Every slice but one names no key and sends no encryption header, so the bucket's default
+    applies: SSE-KMS under the AWS managed key aws/s3 (Stage 12 decision due 6). `encrypt = true`
+    without a key would send AES256 instead, so `encrypt` is false wherever the key is None.
+    """
     token = env_token(account)
-    kms_alias = f"alias/awsds-{token}-tfstate"
+    kms_key_id = None
     # D36: production/pki/ holds the internal root CA's private key in its state file. If it
-    # shared the account state key, "who can read Production state" and "who can mint a
-    # certificate for any internal name" would be one permission. Both keys are created by
-    # production/bootstrap/ (step 3.4) - a key the pki/ slice created could not encrypt the
-    # backend that has to exist before it applies.
+    # shared the bucket's key, "who can read Production state" and "who can mint a certificate
+    # for any internal name" would be one permission. The key is created by production/bootstrap/
+    # (step 3.4) - a key the pki/ slice created could not encrypt the backend that has to exist
+    # before it applies.
     if account == "production" and slice_name == "pki":
-        kms_alias = "alias/awsds-prod-tfstate-pki"
+        kms_key_id = "alias/awsds-prod-tfstate-pki"
     return {
         "bucket": f"awsds-{token}-tfstate",
         "key": f"{account}/{slice_name}/terraform.tfstate",
         "region": REGION,
-        "kms_key_id": kms_alias,
+        "kms_key_id": kms_key_id,
+        "encrypt": kms_key_id is not None,
     }
+
+
+def reconfigure_flag(slice_dir, account: str, slice_name: str) -> list:
+    """["-reconfigure"] when the slice was initialised at this bucket and key with other settings.
+
+    Terraform reads any change to a backend's configuration as a possible move of the state, and a
+    plain `init` refuses until it is told whether to migrate. The saved configuration is
+    `.terraform/terraform.tfstate`. At the same bucket, key and region there is nothing to
+    migrate, so the new settings replace the saved ones (Stage 12 decision due 6 dropped
+    kms_key_id and encrypt). At another location the plain `init` runs and its refusal stops the
+    caller: -reconfigure there would point the slice at another state object.
+    """
+    saved_file = Path(slice_dir) / ".terraform" / "terraform.tfstate"
+    try:
+        saved = json.loads(saved_file.read_text(encoding="utf-8")).get("backend") or {}
+    except (OSError, ValueError):
+        return []
+    config = saved.get("config") or {}
+    want = backend_values(account, slice_name)
+    if saved.get("type") != "s3" or any(
+        config.get(k) != want[k] for k in ("bucket", "key", "region")
+    ):
+        return []
+    if (
+        config.get("kms_key_id") == want["kms_key_id"]
+        and bool(config.get("encrypt")) == want["encrypt"]
+    ):
+        return []
+    return ["-reconfigure"]
 
 
 def tfvars_values(account: str, slice_name: str, pipeline: bool = False) -> dict:
@@ -708,8 +729,8 @@ def tfvars_values(account: str, slice_name: str, pipeline: bool = False) -> dict
     `pipeline` is a deploy job's run on the deploy runner (Stage 8 decision 14): the registry's
     state is read through DEPLOY_RUNNER_PROFILE instead of the laptop's SSO profile.
     The guard covers every network slice: an account with no CIDRS row holds no VPC, so a
-    network slice there fails loudly here rather than applying with a hole. Data Governance's one
-    row is Stage 6f step 11's `publishing` VPC (D22 as amended 2026-10-26).
+    network slice there fails loudly here rather than applying with a hole. Data Governance has no
+    row (D22).
     """
     token = env_token(account)  # raises UnknownAccountFolder before anything else is read
     values = {
@@ -1016,19 +1037,6 @@ def tfvars_values(account: str, slice_name: str, pipeline: bool = False) -> dict
             acct: {"profile": PROFILES[acct], "env": ENV_TOKENS[acct]} for acct in SMUS_DOMAIN
         }
 
-    # Stage 6f step 11 - the publishing project's prerequisites in the lake account: the two maps
-    # the member branch above emits, and the configuration's flag from LAKE_PUBLISHERS rather than
-    # SMUS_ASSOCIATED, since the domain's own account is configured with no association. The VPC
-    # values come from the network branch, `publishing` being a VPC slice.
-    elif slice_name == "publishing":
-        values["lake"] = {
-            acct: {"profile": PROFILES[acct], "env": ENV_TOKENS[acct]} for acct in DATA_LAKE
-        }
-        values["domain"] = {
-            acct: {"profile": PROFILES[acct], "env": ENV_TOKENS[acct]} for acct in SMUS_DOMAIN
-        }
-        values["blueprints_enabled"] = account in LAKE_PUBLISHERS
-
     # Stage 19 step 4.4 - the deployment project's prerequisites in a Workloads account: the values
     # the member branch above emits, under a slice name of its own because <env>/sagemaker/ is
     # Stage 9's job-role slice there, and the slice that holds the VPC a project provisions into,
@@ -1297,6 +1305,14 @@ def render_tfvars(account: str, slice_name: str, pipeline: bool = False) -> str:
 def render(account: str, slice_name: str) -> str:
     """The full backend.hcl content for one slice, regeneration note included."""
     v = backend_values(account, slice_name)
+    if v["kms_key_id"]:
+        encryption = f'kms_key_id   = "{v["kms_key_id"]}"\nencrypt      = true\n'
+    else:
+        encryption = (
+            "# No kms_key_id and no encryption header: the bucket's default applies, SSE-KMS under\n"
+            "# aws/s3. encrypt = true without a key would send AES256.\n"
+            "encrypt      = false\n"
+        )
     return (
         "# GENERATED by scripts/gen-backend-hcl.py - do not edit, and do not commit (.gitignore).\n"
         f"# Regenerate with: ./scripts/gen-backend-hcl.py {account} {slice_name}\n"
@@ -1304,7 +1320,6 @@ def render(account: str, slice_name: str) -> str:
         f'bucket       = "{v["bucket"]}"\n'
         f'key          = "{v["key"]}"\n'
         f'region       = "{v["region"]}"\n'
-        f'kms_key_id   = "{v["kms_key_id"]}"\n'
-        "encrypt      = true\n"
+        f"{encryption}"
         "use_lockfile = true\n"
     )

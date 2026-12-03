@@ -186,11 +186,12 @@ terraform-live/
 │   │                     #     bucket, the access role awsds-sandbox-lake-access and (its
 │   │                     #     decision 3) the Access Grants location + per-group grants;
 │   │                     #     per-project grants are hand-made: runbooks/sandbox-lake.md
-│   ├── egress/           # [E] interface VPC endpoints (18 always on at vpc-egress-v0.19.0,
+│   ├── egress/           # [E] interface VPC endpoints (11 always on at vpc-egress-v0.20.0,
 │   │                     #     single AZ) and the DNS Firewall - no NAT, no default route (D38;
 │   │                     #     the NAT code left vpc-egress at v0.6.0). The optional groups
-│   │                     #     (bedrock-base, bedrock-agent, emr, mlflow, mwaa, redshift) exist
-│   │                     #     only when `make up ENV=sandbox GROUPS=...` names one
+│   │                     #     (bedrock-base, bedrock-agent, emr, mlflow, mwaa, redshift,
+│   │                     #     s3tables, sagemaker-runtime) exist only when
+│   │                     #     `make up ENV=sandbox GROUPS=...` names one
 │   ├── probes/           # [E] Stage 3's measurement instruments (perimeter + peering),
 │   │                     #     created and destroyed by make up/make down, ranked after
 │   │                     #     egress/ so down tears them first
@@ -301,17 +302,9 @@ terraform-live/
 │   │                     #     revoked 2026-09-06, Stage 6b step 2.3,
 │   │                     #     Glue Crawlers on raw + drop-box under the D27 exception
 │   │                     #     (config is free at rest; runs are metered, event-driven);
-│   │                     #     behind LAKE_PUBLISHERS, the two SMUS administrator seats and
-│   │                     #     the publisher's grant on each published table (publishing.tf)
-│   ├── publishing/       # [P] Stage 6f step 11, the lake-publishing pilot (decision 1,
-│   │                     #     shape (b), 2026-10-26; D22 amended): the VPC the managed
-│   │                     #     Tooling template takes (vpc module, no internet route, no
-│   │                     #     peering) and terraform-modules/sagemaker-prereqs/ with Tooling
-│   │                     #     alone; the configuration and its grant follow LAKE_PUBLISHERS,
-│   │                     #     the domain's own account needing no association. Rank 46;
-│   │                     #     both applies 2026-10-26 (11.2, 11.3). The
-│   │                     #     rollback destroys it but the projects bucket, which the Data
-│   │                     #     OU's s3:DeleteBucket deny keeps
+│   │                     #     behind LAKE_PUBLISHERS, empty since Stage 6f step 11.12, the
+│   │                     #     two SMUS administrator seats and the publisher's grant on
+│   │                     #     each published table (publishing.tf)
 │   └── governance/       # [P] the SageMaker unified domain (DataZone V2, D26), applied
 │                         #     2026-08-21. Verification (ii) answered: the aws-ia module
 │                         #     was not consumed - its root requires vpc_id/subnet_ids and
@@ -328,12 +321,9 @@ terraform-live/
 │                         #     by Terraform, and the blueprint configurations are applied
 │                         #     from the member account (see */sagemaker/ and */studio/ below).
 │                         #     A registry: blueprints provision compute into those
-│                         #     accounts, never into this one; the lake-publishing pilot's
-│                         #     Tooling, with spaces off, is the one environment it
-│                         #     provisions into itself (the `lake-publishing` profile,
-│                         #     LAKE_PUBLISHERS). No foundation/ slice and no user compute;
-│                         #     the one VPC is publishing/'s and peers with nothing, which
-│                         #     is why INT-13 still has no host. Since Stage 17 decision 13 also the
+│                         #     accounts, never into this one. No foundation/ slice: no
+│                         #     VPC, no user compute, nothing standing - which is why
+│                         #     INT-13 has no host. Since Stage 17 decision 13 also the
 │                         #     project the console's model access publishes into,
 │                         #     GenerativeAIModelGovernanceProject, its profile with no
 │                         #     environment configuration, and Sandbox's InfrastructureAccess
@@ -380,7 +370,8 @@ terraform-live/
 │   │                     #     workflow by name, a schedule and a failure rule. Applied
 │   │                     #     2026-11-15
 │   └── egress/           # [E] interface endpoints only (8: VPC-Workloads' set since Stage 9
-│                         #     step 4.3a and decision 12, and datazone since Stage 19 step 4.4)
+│                         #     step 4.3a and decision 12, datazone since Stage 19 step 4.4,
+│                         #     athena since Stage 20, secretsmanager gone since 2026-12-03)
 │                         #     and the DNS Firewall - no NAT, no default route
 │                         #     (D38). Measured empty at the migration; D11 leaves it torn
 │                         #     down between sittings
@@ -433,7 +424,8 @@ terraform-live/
     │                     #     Stage 9 step 3.3a names the jobs' seven endpoints and turns the
     │                     #     DNS Firewall on, AWS namespaces only; Stage 10 step 1.2's
     │                     #     workers need logs and kms, already there, so the mwaa group
-    │                     #     stays empty; Stage 19 step 4.4 adds datazone, eight in all
+    │                     #     stays empty; Stage 19 step 4.4 adds datazone and Stage 20
+    │                     #     athena; secretsmanager leaves on 2026-12-03, eight in all
     ├── pki/              # [P] the internal root CA (D36). Own state file and own KMS key,
     │                     #     not foundation/'s: foundation is opened to change a CIDR or
     │                     #     accept a peering, and every such edit would otherwise decrypt
@@ -493,8 +485,9 @@ terraform-live/
     │                     #     the log group; the Tooling and DataLake configurations; the
     │                     #     workflows grant and the person-session deny on the project's
     │                     #     role. sagemaker/ above keeps Stage 9's job roles
-    ├── egress/           # [E] VPC-SharedServices' interface endpoints (12 since Stage 7: 6c
-    │                     #     5.5's 13 plus secretsmanager, step 1.7, minus the SageMaker pair,
+    ├── egress/           # [E] VPC-SharedServices' interface endpoints (10 since 2026-12-03,
+    │                     #     without athena and lakeformation; 12 from Stage 7: 6c 5.5's 13
+    │                     #     plus secretsmanager, step 1.7, minus the SageMaker pair,
     │                     #     decision 9) - no NAT anywhere (D38; the NAT
     │                     #     code left vpc-egress at v0.6.0, 6c 5.1). No internal ALB: Stage 7
     │                     #     decision 1 terminates TLS on GitLab's own nginx

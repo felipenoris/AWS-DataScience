@@ -397,6 +397,16 @@
   <https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-mwaaserverless-workflow.html>,
   <https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-sagemaker-mlflowapp.html>.
 
+- The newest versions, read 2026-12-01 for `docs/plan/upstream-releases.md`: Terraform's releases through the
+  GitHub API, <https://api.github.com/repos/hashicorp/terraform/releases>; both providers in the registry's API,
+  <https://registry.terraform.io/v1/providers/hashicorp/aws>,
+  <https://registry.terraform.io/v1/providers/hashicorp/aws/versions>,
+  <https://registry.terraform.io/v1/providers/hashicorp/awscc>; the `aws` provider's module file,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/go.mod>; `awscc`'s changelog for
+  1.107.0 to 1.111.0, <https://github.com/hashicorp/terraform-provider-awscc/blob/main/CHANGELOG.md>; PyPI's JSON for
+  dbt-core, the parser, `dbt-athena`, `openlineage-dbt` and the CLI, <https://pypi.org/pypi/dbt-core/json> and
+  its siblings by name.
+
 - Terraform's `state pull`, `plan` and `apply` pages (read 2026-11-21, for the laptop's move to 1.17.2):
   `state pull` converts the state to the running binary's version before it prints it, and the `plan` and
   `apply` pages name no version for a saved plan file (`SUP-403`):
@@ -415,11 +425,31 @@
   <https://developer.hashicorp.com/terraform/internals/json-format>,
   <https://developer.hashicorp.com/terraform/language/backend/s3>.
 
+- The S3 backend's client in Terraform v1.17.2's source (read 2026-12-02, Stage 12 decision due 6):
+  `encrypt = true` without `kms_key_id` writes the state and its lock file with `ServerSideEncryption`
+  `AES256`, and `encrypt = false` sends no header, leaving the bucket's default (`SUP-491`):
+  <https://github.com/hashicorp/terraform/blob/v1.17.2/internal/backend/remote-state/s3/client.go>.
+
 ## Networking and access
 
 - WireGuard: <https://www.wireguard.com/>.
 
 - AWS Systems Manager Session Manager (SSH-less access to EC2): <https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html>.
+
+- Systems Manager's interface endpoints, `ssm`, `ssmmessages` and `ec2messages`:
+  <https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html>; and the agent's
+  move from `ec2messages:*` to `ssmmessages:*` from SSM Agent 3.3.40.0, with `ec2messages:*` served only in
+  Regions launched before 2024:
+  <https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-setting-up-messageAPIs.html>.
+  Read 2026-12-01 through a search summary, for the endpoint evaluation that keeps `ec2messages` in
+  `sandbox/egress` until a sitting reads the agent's traffic without it.
+
+- Classmethod, two single-environment tests of that move, in Japanese:
+  <https://dev.classmethod.jp/articles/vpcendpoint-ec2messages-not-required/> (2024: agent 3.3.40.0 or
+  later needs no `ec2messages` endpoint) and
+  <https://dev.classmethod.jp/articles/ssm-agent-ec2messages-communication-timing/> (2026-08-02: flow logs
+  still showed traffic to the `ec2messages` endpoint on agent 3.3.4624.0, until the control channel moved
+  to `ssmmessages`). Read 2026-12-01 through the same search summary.
 
 - AWS Client VPN (documented alternative to WireGuard): <https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html>.
 
@@ -651,6 +681,9 @@
 ## SageMaker and shared storage
 
 - SageMaker Studio notebooks and internet access: <https://docs.aws.amazon.com/sagemaker/latest/dg/studio-notebooks-and-internet-access.html>.
+  Without a NAT, the page asks for interface endpoints to the SageMaker API and runtime; read 2026-12-01
+  through a search summary, against Sandbox's runtime endpoint carrying no connection while spaces ran
+  (`docs/SMUS.md`, *`VpcOnly` — where the traffic runs*).
 
 - SageMaker Studio custom images: <https://docs.aws.amazon.com/sagemaker/latest/dg/studio-byoi.html>.
 
@@ -2410,6 +2443,48 @@
   console and `put-data-lake-settings`, which says in neither which account's setting a cross-account
   vend reads: <https://docs.aws.amazon.com/lake-formation/latest/dg/full-table-credential-vending.html>.
 
+- **A workflow's Glue job task reproduced with boto3 from a space (read 2026-12-02, for
+  [`examples/space-glue-job/`](../examples/space-glue-job/README.md)).** boto3's Glue client, one page per
+  call the example makes: <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_job.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/create_job.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/update_job.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/delete_job.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_tags.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/tag_resource.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/untag_resource.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/start_job_run.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_job_run.html> and
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_job_runs.html>. S3's and
+  CloudWatch Logs': <https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/put_object.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/list_objects_v2.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/get_object.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/delete_objects.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/logs/client/describe_log_streams.html> and
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/logs/client/get_log_events.html>. The Glue
+  API's job actions and structures: <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-jobs-job.html>;
+  the run actions, the run structure and its states:
+  <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-jobs-runs.html>. Logging for Glue jobs, the page
+  that documents `--custom-logGroup-prefix`, sends a script's output to `<prefix>/output` and Spark's logs
+  to `<prefix>/error`, and names the streams `<run id>-driver` and `<run id>-<executor number>`:
+  <https://docs.aws.amazon.com/glue/latest/dg/monitor-continuous-logging.html>. `getResolvedOptions`:
+  <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-crawler-pyspark-extensions-get-resolved-options.html>.
+  The worker types, G.1X one DPU of 4 vCPU and 16 GB running one executor:
+  <https://docs.aws.amazon.com/glue/latest/dg/add-job.html>. Glue 6.0 runs Spark 4.1.1 and Python 3.13:
+  <https://docs.aws.amazon.com/glue/latest/dg/release-notes.html>. Spark 4.1.1's CSV source, its
+  performance tuning and the RDD programming guide:
+  <https://spark.apache.org/docs/4.1.1/sql-data-sources-csv.html>,
+  <https://spark.apache.org/docs/4.1.1/sql-performance-tuning.html>,
+  <https://spark.apache.org/docs/4.1.1/rdd-programming-guide.html>; PySpark's pages for the calls the job
+  makes: <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrameReader.csv.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.cache.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.explain.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.functions.spark_partition_id.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.coalesce.html>,
+  <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.sortWithinPartitions.html>
+  and <https://spark.apache.org/docs/4.1.1/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrameWriter.mode.html>.
+  The operator's order of calls is read from the provider's `hooks/glue.py` and `operators/glue.py` at
+  `providers-amazon/9.38.0`, recorded under the CI/CD CLI's entry of 2026-11-13.
+
 - Redshift and the Glue Data Catalog, both directions (read 2026-09-13, for Stage 6f's institutional pattern). A Redshift provisioned cluster or serverless namespace registered to the Data Catalog becomes a federated catalog (namespace → multi-level catalog, database → catalog, schema → database, table → table), governed by Lake Formation and queried by Iceberg-compatible engines such as Athena and EMR Serverless: <https://docs.aws.amazon.com/lake-formation/latest/dg/managing-namespaces-datacatalog.html>. Redshift reads the Data Catalog through the `awsdatacatalog` database (RA3 or Serverless; `data_catalog_auto_mount`), and *"Queries against the `awsdatacatalog` database can only be read-only"*: <https://docs.aws.amazon.com/redshift/latest/mgmt/query-editor-v2-glue.html>. The crawler's data stores: S3, DynamoDB, Delta Lake, Iceberg and Hudi natively; Amazon Redshift, Snowflake, Aurora, MariaDB, SQL Server, MySQL, Oracle and PostgreSQL over JDBC; MongoDB, MongoDB Atlas and DocumentDB through the MongoDB client: <https://docs.aws.amazon.com/glue/latest/dg/crawler-data-stores.html>.
 - Redshift as the warehouse for a Glue-catalog product (read 2026-10-28, for
   [Stage 19](plan/stages/stage-19-smus-native-data-product.md) question 3 and decision 9).
@@ -3012,6 +3087,21 @@
   role's managed policy, Sid `GlueDQVetl`:
   <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectUserRolePolicy.html>;
   botocore's changelog: <https://raw.githubusercontent.com/boto/botocore/develop/CHANGELOG.rst>.
+- **A Glue interactive session driven by boto3 from a space (read 2026-12-02, for
+  [`examples/space-glue-interactive/`](../examples/space-glue-interactive/README.md)).** boto3's Glue
+  client, one page per call the example makes, boto3 1.44.17's, the `boto3.amazonaws.com` addresses
+  answering 301 to these: <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/create_session.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_session.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/run_statement.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/get_statement.html>,
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/cancel_statement.html> and
+  <https://docs.aws.amazon.com/boto3/latest/reference/services/glue/client/stop_session.html>. The developer
+  guide's interactive sessions API, with each field's limits, 68000 bytes for a statement's code among them:
+  <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-interactive-sessions.html>. The sessions'
+  overview, Livy statements and Spark Connect from Glue 5.1:
+  <https://docs.aws.amazon.com/glue/latest/dg/interactive-sessions-overview.html>. The job parameters a
+  session's `DefaultArguments` carries, a page that names no `--custom-logGroup-prefix`:
+  <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-glue-arguments.html>.
 - **Glue 6.1 and the Glue Data Catalog's lineage** — read 2026-12-01 for
   [Stage 20](plan/stages/stage-20-dbt-lineage.md) pass 9, [`upstream-releases.md`](plan/upstream-releases.md)
   and [`catalog.md`](plan/runbooks/catalog.md) §L, on the user's question whether `app-etl`'s lineage reaches
@@ -4811,13 +4901,36 @@
   the Stage 6 plan review). The bulk API prices SKU `us-west-2-KMS-Keys` as *"$1 per customer managed
   KMS key version"*, and the rotation page turns that into a multi-year number: a rotation-enabled CMK
   bills 1 version in its first year, 2 after its first rotation, 3 after its second, and is capped
-  there. Every CMK in this design sets `enable_key_rotation = true` with no `rotation_period_in_days`
-  — the 365-day default, measured live as `True 365` on every key the same day — so
-  `docs/PRICING.md` §2's count cell is a year-one figure and `docs/plan/cost-model.md`'s Floor row
-  carries the consequence. Recorded as a rule rather than as an API rate, so §0's claim that every
+  there. Every CMK in this design set `enable_key_rotation = true` with no `rotation_period_in_days`
+  — the 365-day default, measured live as `True 365` on every key the same day — until Stage 12
+  decision due 5 turned it off on 2026-12-02, so `docs/PRICING.md` §2's count cell was a year-one figure
+  and `docs/plan/cost-model.md`'s Floor row carried the consequence. Recorded as a rule rather than as an API rate, so §0's claim that every
   number in that file came from the bulk API stays true:
   <https://aws.amazon.com/kms/pricing/> and
   <https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html>.
+
+- KMS keys' fee and rotation, read 2026-11-30 for Stage 12 decision due 5. The pricing page above,
+  re-read: a key pending deletion bills nothing, a cancelled deletion bills as though it was never
+  scheduled, and AWS managed keys bill no monthly fee. The 7 to 30 day waiting period of a deletion:
+  <https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html>. `RotationPeriodInDays`,
+  90 to 2560 days, default 365:
+  <https://docs.aws.amazon.com/kms/latest/APIReference/API_EnableKeyRotation.html>. Config's
+  `cmk-backing-key-rotation-enabled`, which checks only that rotation is enabled and takes no parameter:
+  <https://docs.aws.amazon.com/config/latest/developerguide/cmk-backing-key-rotation-enabled.html>.
+  Security Hub's `KMS.4`, the control on that rule:
+  <https://docs.aws.amazon.com/securityhub/latest/userguide/kms-controls.html>.
+
+- KMS on-demand and manual rotation, read 2026-12-02 for Stage 12 decision due 5. `RotateKeyOnDemand`
+  rotates a customer managed key whether or not automatic rotation is enabled, up to 25 times per key,
+  leaves any automatic schedule as it was, and needs `kms:RotateKeyOnDemand` in the key policy:
+  <https://docs.aws.amazon.com/kms/latest/developerguide/rotating-keys-on-demand.html> and
+  <https://docs.aws.amazon.com/kms/latest/APIReference/API_RotateKeyOnDemand.html>. Each completed
+  rotation, `AUTOMATIC` or `ON_DEMAND`:
+  <https://docs.aws.amazon.com/kms/latest/APIReference/API_ListKeyRotations.html>. A new key behind the
+  alias, the old one kept enabled to decrypt what it encrypted:
+  <https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys-manually.html>. The pricing page
+  above bills an on-demand rotation as it bills an automatic one, and the rotation page dates a re-enabled
+  rotation from the new enable date.
 
 - `uv` in the `base` image — the five sources behind its layer (read 2026-08-21, to answer *"install
   the latest uv"*). The latest is `0.12.5`, published 2026-08-14, the version this repository's own
@@ -4952,6 +5065,19 @@
   v1.90.2 at `v6.73.0` and on `main`:
   <https://github.com/hashicorp/terraform-provider-aws/blob/v6.73.0/go.mod>. A draft PR documents the type
   and moves no dependency: <https://github.com/hashicorp/terraform-provider-aws/pull/50873>.
+- Amazon S3's data consistency model, which calls bucket configurations eventually consistent and gives a
+  wait figure for versioning alone, and the default-encryption page and the `PutBucketEncryption` API
+  reference, which state no delay after a change (read 2026-12-02, Stage 12 step 11.3.2, `SUP-494`):
+  <https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html#ConsistencyModel>,
+  <https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption.html> and
+  <https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketEncryption.html>.
+- AWS KMS's `DescribeKey` reference, which says AWS services use it to create AWS managed keys from a
+  predefined alias, and the concepts page on AWS managed keys (read 2026-12-03, Stage 12 step 11.3.2,
+  `SUP-495`): <https://docs.aws.amazon.com/kms/latest/APIReference/API_DescribeKey.html> and
+  <https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html>.
+- IAM's page on troubleshooting access denied error messages, which says that when several policy types
+  deny a request the message names one of them, without saying which (read 2026-12-03, Stage 12 step
+  11.3.2, `SUP-497`): <https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html>.
 
 ## Databricks
 

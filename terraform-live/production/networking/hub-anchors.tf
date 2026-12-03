@@ -667,59 +667,17 @@ resource "aws_ssm_parameter" "proxy_allowlist" {
   })
 }
 
-# --------------------------------------------------------- the proxy's access log, and its key
+# ---------------------------------------------------------------------- the proxy's access log
 #
 # [P] and not in the proxy slice (Stage 6c step 4.11). This log is the estate's record of what left
 # it, Stage 11's egress evidence, and evidence that dies with the host it describes is not
 # evidence. The [D] slice writes into this group, does not own it, and `make down` does not take
 # it.
 #
-# A CMK here, where the flow logs and the handshake log both declined one: those are debugging
-# logs, and this is an audit trail. The rate is measured, not estimated (docs/PRICING.md; Lesson
-# 6) - ~USD 1.00/key-month.
-module "proxy_log_key" {
-  # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/kms-key?ref=kms-key-v0.1.0"
-
-  alias_name  = "awsds-${var.env}-proxy-log"
-  description = "Squid access log - the estate's egress evidence (Stage 6c step 4.11, read by Stage 11)"
-
-  # CloudWatch Logs encrypts and decrypts on this account's behalf, so the service principal needs
-  # the key, scoped by `kms:EncryptionContext:aws:logs:arn` to this log group and no other. That is
-  # the condition AWS's documentation specifies, and it is what keeps the grant from reading "logs
-  # may use this key for anything in the account".
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid       = "AllowAccountIAM"
-        Effect    = "Allow"
-        Principal = { AWS = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root" }
-        Action    = "kms:*"
-        Resource  = "*"
-      },
-      {
-        Sid       = "AllowCloudWatchLogsForThisGroupOnly"
-        Effect    = "Allow"
-        Principal = { Service = "logs.${data.aws_region.current.region}.amazonaws.com" }
-        Action = [
-          "kms:Encrypt*",
-          "kms:Decrypt*",
-          "kms:ReEncrypt*",
-          "kms:GenerateDataKey*",
-          "kms:Describe*",
-        ]
-        Resource = "*"
-        Condition = {
-          ArnEquals = {
-            "kms:EncryptionContext:aws:logs:arn" = "arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/awsds/${var.env}/proxy"
-          }
-        }
-      },
-    ]
-  })
-}
-
+# CloudWatch Logs' own encryption, as for the flow logs and the handshake log (Stage 12 decision due
+# 6). A customer managed key here is used by the logs service alone, so the account's IAM decides
+# who reads the group with or without one, and the key bills USD 1.00 a month.
+#
 # Retention is 365 days, where every other log group in this repository is 30 days: the others are
 # diagnostics, and this one answers "what left the estate, from which device, and when", a question
 # asked after the fact and rarely within a month. Storage is USD 0.03/GB-month and a handful of
@@ -727,9 +685,9 @@ module "proxy_log_key" {
 # against the bill. Stage 11 reviews it against a real volume.
 resource "aws_cloudwatch_log_group" "proxy_access" {
   # checkov:skip=CKV_AWS_338:365 days is the deliberate value - see the paragraph above; the one-year default this check wants is what is written
+  # checkov:skip=CKV_AWS_158:CloudWatch Logs' own encryption by Stage 12 decision due 6 - a customer managed key here gates no reader and bills USD 1.00 a month
   name              = "/awsds/${var.env}/proxy"
   retention_in_days = 365
-  kms_key_id        = module.proxy_log_key.key_arn
 
   tags = merge(local.hub_anchor_tags, {
     Name = "awsds-${var.env}-proxy-access-log"

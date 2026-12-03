@@ -25,10 +25,13 @@
 #                               every [E] runner at boot. No value resource, for the same reason.
 #   awsds-prod-runner-test-token  the same for the test runner, the unprotected runner whose jobs
 #                               hold no AWS identity (Stage 8 decision 11).
-#   alias/awsds-prod-gitlab     the CMK under both buckets and the data volume. Its own key rather
-#                               than the registry's, for D14's option-preservation reason: if the
-#                               supply chain ever moves to a Shared Services account, GitLab leaves
-#                               with its buckets and its key, and the registry with its own.
+#   alias/awsds-prod-registry   the CMK under both buckets since Stage 12 decision due 6:
+#                               production/registry/'s key, read here by its alias, so that slice is
+#                               applied before this one. One key for the supply chain saves USD 1.00
+#                               a month; the price is D14's option: GitLab moved to another account
+#                               without the registry re-encrypts its buckets there.
+#   alias/awsds-prod-gitlab     the CMK under the data volume, its DLM snapshots and the objects
+#                               written before Stage 12 step 11.2, which leaves once none remains.
 #
 # The secrets carry a resource policy denying GetSecretValue to every principal but the one role
 # that consumes each and InfrastructureAccess - the shape production/networking/'s host-key
@@ -50,10 +53,14 @@ locals {
 
 module "gitlab_key" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/kms-key?ref=kms-key-v0.1.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/kms-key?ref=kms-key-v0.2.0"
 
   alias_name  = "awsds-${var.env}-gitlab"
   description = "GitLab's object storage, backups and data volume (Stage 7 step 1.1, D8, D14)"
+}
+
+data "aws_kms_alias" "registry" {
+  name = "alias/awsds-${var.env}-registry"
 }
 
 module "gitlab_objects" {
@@ -61,7 +68,7 @@ module "gitlab_objects" {
   source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/s3-bucket?ref=s3-bucket-v0.3.0"
 
   bucket_name = "awsds-${var.env}-gitlab-objects"
-  kms_key_arn = module.gitlab_key.key_arn
+  kms_key_arn = data.aws_kms_alias.registry.target_key_arn
 }
 
 module "gitlab_backup" {
@@ -69,7 +76,7 @@ module "gitlab_backup" {
   source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/s3-bucket?ref=s3-bucket-v0.3.0"
 
   bucket_name = "awsds-${var.env}-gitlab-backup"
-  kms_key_arn = module.gitlab_key.key_arn
+  kms_key_arn = data.aws_kms_alias.registry.target_key_arn
 
   # A backup is disposable by design: the data is on the host's volume and in its daily snapshot.
   # 30 days of daily backups is what a restore has to choose from; a superseded version lives a

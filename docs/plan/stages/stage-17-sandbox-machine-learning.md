@@ -331,8 +331,8 @@ pass 5, then verification xxiv's `Retrieve`, which day 2 left. 6e 6.4's window, 
 2026-11-22, the user's choice, and is owed to a later sitting. **Pass 4** was planned on §N.10's day 1 (§N.10.3
 step 7), after day 2's 3.2. Neither that day nor day 3, which was offered it, ran it: it waits for a later
 sitting, the user's word on 2026-11-22. Its endpoint and transform serve 3.2's version 1, `Approved`, beside
-pass 5's version 2, `PendingManualApproval`, and need no group, `sagemaker.runtime` being one of Sandbox's 18
-endpoints. `mlflow`
+pass 5's version 2, `PendingManualApproval`, and need the `sagemaker-runtime` group since `vpc-egress-v0.20.0`
+(2026-12-03), `sagemaker.runtime` one of Sandbox's 18 always-on endpoints until then. `mlflow`
 serves 1.6 and 9.6's `track`, `mwaa` the CLI's deploys and the workflows, `bedrock-base` 10.4's model and
 `guardrail` calls, and `bedrock-agent` pass 7 and day 3's `Retrieve`, as 7.1 raises it beside `bedrock-base`. A group
 lasts one apply, so each day's raise names every group its rows call: the later sitting of §N.6 item 7, dated
@@ -2342,7 +2342,7 @@ offers):
 | HyperPod (read only) | `Cluster:ml.m5.large` 0.115/hour per node, the smallest the offer prices; nothing billed |
 | Partner AI apps (read only) | standing stacks: Lakera Guard Small on `m5.2xlarge` 0.384/hour; Fiddler Small adds Aurora Serverless v2 at 0.12 per ACU-hour, `cache.m5.large` 0.156/hour and `mq.m5.large` 0.288/hour; Comet Small `m6i.2xlarge` 0.384/hour and `cache.r5.xlarge` 0.431/hour; DeepChecks Small `m5.2xlarge` 0.384/hour and a `g4dn.xlarge` 0.526/hour; nothing billed |
 | S3, CloudWatch | cents |
-| The session itself | 0.190/hour for Sandbox's 18 endpoints plus the `mlflow` one, plus 0.0260/hour for the hub's two hosts, the dominant line over a sitting |
+| The session itself | 0.120/hour for Sandbox's 11 endpoints plus the `mlflow` one since `vpc-egress-v0.20.0` (0.190 with the 18 before it), 0.010 more with `sagemaker-runtime`, plus 0.0260/hour for the hub's two hosts, the dominant line over a sitting |
 | Pass 9, one run of each workflow | in Sandbox, `app-ml-train`: processing `ml.t3.medium` at 0.050/hour and a training job on `ml.m5.large`, whose training rate `docs/PRICING.md` §8 does not hold yet and joins it with the first run's bill (Lesson 6), a few minutes each. In each account, `app-ml-score`: processing `ml.t3.medium` and transform `ml.m5.large` at 0.115/hour, a few minutes each. **Cents** in all. A model, a version, a chain and the archive's copies bill nothing at rest beyond their bytes in S3 |
 | Pass 9's sittings | the hub, GitLab and the egress slices of a promotion sitting, as [`promotion.md`](../runbooks/promotion.md) has them, with no endpoint group added in either target; in Sandbox, `mwaa` and `mlflow` for 9.6 in day 3's raise ([`promotion.md`](../runbooks/promotion.md) §N.9.2). `app-ml-dev`'s MLflow App has no SKU: Sandbox's bill of the training day is the reading (8.2). Sandbox's SageMaker bill from 2026-10-19 to 2026-11-18 holds no MLflow line while `ml-demo-mlflow` existed (Cost Explorer, read 2026-11-19) |
 | Pass 9's endpoint increment (9.8) | hosting `ml.m5.large` at 0.115/hour for the minutes between a run's create and its delete, in each account, and `sagemaker.runtime` at 0.010/hour while raised: **cents a run**. An endpoint a failed run leaves bills 2.76 a day until the next run's `clear` or a person deletes it |

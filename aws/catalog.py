@@ -240,11 +240,13 @@ CHAIN_DEV_PROJECTS = {"ceweti7jbiu1hs": "app-etl-dev", "dnl3l158mbhrio": "app-db
 # CT-7's finding; a project's own database is not.
 LAKE_DATABASES = ("raw", "curated", "dropbox")
 
-# The lake tables the lake-publishing pilot publishes (Stage 6f decision 1, step 11), as
+# The lake tables the catalog road publishes (Stage 6f decision 1, step 11), as
 # `<database>.<table>`: the same list as data-governance/data/publishing.tf's `published_tables`.
-# A SMUS grant on one of these is the catalog road's; a table published there and missing here
-# fails CT-7, which is the reading that keeps the two lists together (Lesson 14).
-PUBLISHED_LAKE_TABLES = ("curated.trades",)
+# Empty: the pilot that published `curated.trades` is rolled back (step 11.12), so every SMUS
+# grant on the lake fails CT-7 and every lake listing fails CT-12. A SMUS grant on one of these is
+# the catalog road's; a table published there and missing here fails CT-7, which is the reading
+# that keeps the two lists together (Lesson 14).
+PUBLISHED_LAKE_TABLES: tuple = ()
 
 # The classifications the catalog road admits on a published table and on each of its columns
 # (Stage 6f decision 2, CT-12): data/publishing.tf refuses the same at plan. CT-18 admits the same
@@ -2603,6 +2605,12 @@ def main(argv: list) -> int:
             "CT-12",
             "the lake publishes the declared list, public or internal throughout",
             f"not read: {', '.join(t for t in road_tables if t not in classifications)}",
+        )
+    elif not road_tables:
+        checks.ok(
+            "CT-12",
+            "the lake publishes the declared list, public or internal throughout",
+            "the declared list is empty and no lake table is listed",
         )
     else:
         checks.ok(

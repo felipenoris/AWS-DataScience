@@ -797,6 +797,11 @@ application slice `<env>/app/<app>/`, which declared each target's job on the jo
 workflow only its start (D41 item 9), retired at Stage 19 item 31, D41 item 2 being reopened by
 decision 6 (b).
 
+**The same task from a space** is [`examples/space-glue-job/`](../../../examples/space-glue-job/README.md):
+it sends a `GlueJobOperator` task's requests in the operator's order, with boto3 as the project role, so
+a refusal there is the one the workflow meets. [`examples/space-glue-interactive/`](../../../examples/space-glue-interactive/README.md)
+drives a Glue interactive session instead. Both are teaching examples, not applications.
+
 **The governed read** is the script's, and no workflow passes it: with `--SOURCE_TABLE`,
 `lake.<database>.<table>` on an Iceberg catalog `lake` over the lake account's Glue catalog with
 `glue.lakeformation-enabled=true` and the Lake Formation credential resolver in the job's `--conf`, the
@@ -1268,9 +1273,10 @@ Staging reads nothing of Production's outputs (`TM-25`).
    (§G). A `public` or `internal` table is readable by every consumer the moment it carries its tags;
    a `restricted` table, or a `restricted` column, stays out of the default share and is read through
    an explicit grant to enumerated principals, one register row each.
-4. After the first write, the table is published in the SageMaker Catalog with its business metadata by
+4. After the first write, the table was published in the SageMaker Catalog with its business metadata by
    `governed-lake`, the Governance Manager's project in Data Governance (Stage 6f decision 1, shape (b),
-   taken 2026-10-26; `curated.trades` published at 11.6 the same day).
+   taken 2026-10-26; `curated.trades` published at 11.6 the same day). The pilot is rolled back since
+   2026-12-02 (11.12): no project publishes a lake table, and the TBAC shares are the lake's one path.
 
 The authoritative lake product never lives in Production: the table is in the lake's catalog and the
 lake's bucket. Production's local outputs, the model artifacts among them, stay in Production. The

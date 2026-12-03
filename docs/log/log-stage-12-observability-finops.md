@@ -1281,3 +1281,498 @@ infrastructure user with `InfrastructureAccess`). A subagent read three Terrafor
   when calling the HeadObject operation: Not Found"*; `READ_TIMEOUT` at 0.05 s, all 22 in 0.20 s.
   `state_tree()` returns nothing for a read that is not JSON, `null`, a list, format 3, no version, exit 1
   and a silent exit 255; format 4 with no resource reads `down`.
+
+## 2026-11-30 — The KMS keys' bill, key by key
+
+*Claude's sitting, read-only, on the user's question in chat about KMS billing about 16 USD a month: in
+`us-west-2`, `kms list-keys`, `list-aliases`, `describe-key`, `get-key-rotation-status` and
+`list-key-rotations` in the five accounts with an infrastructure profile and in Policy Canary, one
+`ce get-cost-and-usage` per account in the five (0.01 USD each), and `logs describe-log-groups` in
+Production, as the `awsds-infra-*` profiles (the infrastructure user with `InfrastructureAccess`) and
+`awsds-policy-canary`. Management, Log Archive and Audit hold no profile and are unread. A subagent read
+six AWS pages (`docs/REFERENCES.md`). What the readings decide is decision due 5 in the stage file.*
+
+- **[Claude] The keys**: 17 customer managed keys, every one `Enabled`, none pending deletion, rotation on
+  at 365 days and no rotation performed. Identity 1 (`awsds-org-tfstate`); Data Governance, Sandbox and
+  Staging 3 each (`-tfstate`, `-data`, `-project`); Production 7 (`-tfstate`, `-tfstate-pki`, `-registry`,
+  `-proxy-log`, `-gitlab`, `-data`, `-project`); Policy Canary none. The other 14 keys in the five
+  accounts are AWS managed. The first rotations fall from 2027-08-15 (the four state keys and the PKI key
+  created 2026-08-15) to 2027-11-11 (`awsds-staging-project` and `awsds-prod-project`).
+- **[Claude] The bill**, `us-west-2-KMS-Keys`, USD, unblended:
+
+  | Account | August | September | October | November 1-29 |
+  |---|---|---|---|---|
+  | Production | 1.37 | 3.80 | 4.89 | 6.40 |
+  | Data Governance | 0.93 | 1.99 | 2.15 | 2.89 |
+  | Sandbox | 1.26 | 2.99 | 2.98 | 2.88 |
+  | Staging | 1.27 | 1.34 | 1.38 | 2.54 |
+  | Identity | 0.51 | 1.00 | 0.99 | 0.96 |
+  | **Total** | **5.34** | **11.12** | **12.39** | **15.67** |
+
+- **[Claude] The requests**: `us-west-2-KMS-Requests` read 0.00 in every account and month. 18,873
+  requests from 2026-11-01 to 29 (Sandbox 7,155, Production 6,519, Staging 3,478, Data Governance 1,211,
+  Identity 510) and 19,991 in October, against a free tier of 20,000 a month. `us-east-2-KMS-Requests`,
+  1 to 4 a month in four accounts, 0.00.
+- **[Claude] The proxy's log group** `/awsds/prod/proxy`, under `awsds-prod-proxy-log`: 5,698,184 stored
+  bytes, retention 365 days.
+- **[Claude] The pages**: 1.00 USD a key-month, prorated hourly; the first and the second rotation each add
+  1.00 a month, and later rotations add nothing; a key pending deletion bills nothing, and a cancelled
+  deletion bills as though it was never scheduled; AWS managed keys bill no monthly fee;
+  `RotationPeriodInDays` takes 90 to 2560 days, default 365. Config's `cmk-backing-key-rotation-enabled`,
+  the rule behind Security Hub's `KMS.4`, checks only that rotation is enabled and takes no parameter, and
+  checkov's `CKV_AWS_7` reads only `enable_key_rotation` (its source in checkov 3.3.11). No page says how a
+  change of period moves a key's next rotation date.
+
+## 2026-12-02 — Automatic rotation off, and the runbook for rotating a key by hand
+
+*Claude's sitting, on the user's request in chat, *"Peço desligar a rotação em todas as chaves. Crie um
+runbook com o procedimento para executar uma rotação manual das chaves. Registre isso como gap entre o lab e
+o ambiente produtivo."*, which takes decision due 5. As the `awsds-infra-*` profiles (the infrastructure
+user with `InfrastructureAccess`), Terraform 1.17.2, from the branch of pull request #416 at `c767d96f`,
+level with `origin/main` (`c8f13beb`). The seven other sessions on this machine were told the slices before
+the first apply (Lesson 79). Each plan was saved outside the repository, read with `show -json` and
+applied as saved.*
+
+- **[Claude] The code.** `kms-key` `v0.2.0` (`219dcf42`) makes `enable_key_rotation` a variable, default
+  `false`, its `aws_kms_key` skipping `CKV_AWS_7` inline. `consumer-data` `v0.7.0` and `sagemaker-prereqs`
+  `v0.17.0` (`e92cb4cc`) pin it. `c767d96f` moves the callers to those tags and sets
+  `enable_key_rotation = false`, with the same skip, on the six bootstrap keys. `data-governance/publishing/`
+  stays on `sagemaker-prereqs` `v0.8.0`.
+- **[Claude] Before**, read before the first apply: the 17 keys `Enabled` and `True 365`, the next rotations
+  from 2027-08-15 (`awsds-org-tfstate`, `awsds-data-tfstate`, `awsds-sandbox-tfstate`, `awsds-prod-tfstate`,
+  `awsds-prod-tfstate-pki`) to 2027-11-11 (`awsds-staging-project`, `awsds-prod-project`).
+  `awsds-staging-person-session-deny` and `awsds-prod-person-session-deny` at `v2`, updated 2026-11-12.
+- **[Claude] The plans**, saved from 19:26 to 19:33 UTC: `identity/bootstrap`, `data-governance/bootstrap`
+  and `data/`, `sandbox/bootstrap`, `data/` and `sagemaker/`, `staging/bootstrap` and `studio/`,
+  `production/bootstrap`, `networking/`, `foundation/`, `registry/` and `studio/`. Each read *"0 to add, 1
+  to change, 0 to destroy"* (`production/bootstrap/` 2), the one attribute `enable_key_rotation` `true` →
+  `false`. The two `studio/` slices read *"0 to add, 2 to change"*: `aws_iam_policy.person_session` with its
+  document `(known after apply)`, `data.aws_s3_bucket.projects` being read during the apply for its
+  `depends_on` on the module (`SUP-356`).
+- **[Claude] The applies**, each from its saved plan and re-planned `No changes` at once, by the time each
+  apply ended (UTC):
+
+  | Slice | Applied | Resources changed |
+  |---|---|---|
+  | `identity/bootstrap` | 19:37:04 | 1 |
+  | `production/bootstrap` | 19:37:04 | 2 |
+  | `data-governance/bootstrap` | 19:37:37 | 1 |
+  | `production/networking` | 19:37:38 | 1 |
+  | `data-governance/data` | 19:38:36 | 1 |
+  | `production/foundation` | 19:38:48 | 1 |
+  | `sandbox/bootstrap` | 19:40:38 | 1 |
+  | `production/registry` | 19:41:20 | 1 |
+  | `sandbox/data` | 19:41:51 | 1 |
+  | `production/studio` | 19:42:15 | 1 |
+  | `sandbox/sagemaker` | 19:42:30 | 1 |
+  | `staging/bootstrap` | 19:43:59 | 1 |
+  | `staging/studio` | 19:45:26 | 1 |
+
+  The `studio/` slices counted one change against two planned, and each person-session policy read `v2`,
+  updated 2026-11-12, after its apply.
+- **[Claude] After**, read after the last apply: 14 keys `False`; `awsds-staging-data` and `awsds-prod-data`
+  `True 365`, next rotation 2027-10-22, and `awsds-data-project` `True 365`, 2027-10-26. `list-key-rotations`
+  returns no rotation on any of the 17.
+- **[Claude] Left**: the targets' data keys turn off at the applies of `staging/data/` and `production/data/`
+  after R3, which carry `consumer-data` `v0.7.0` once #416 is merged (`waiting-on-the-user.md`, Stage 17
+  9.11's row); `awsds-data-project` leaves with 6f's 11.12. `docs/AWS_STATE.md` §C holds the three.
+- **[Claude] Written**: `docs/plan/runbooks/kms-rotation.md`, a rotation on demand (§R) and a replacement
+  (§M), neither run; the row "Encryption key rotation" in `institutional-delta.md`; `KMS.4`'s line in
+  `security-hub.md` §R; `PRICING.md` §2 and `cost-model.md` on the fee with rotation off.
+
+## 2026-12-02 — Decision due 6: the keys whose fee buys no control
+
+*Claude's sitting, on the user's request in chat, *"Liste as chaves KMS utilizadas pelo projeto, com a
+informação da função de cada uma. Vamos analisar reduzir o número de chaves"*, then *"Vamos implementar A, B,
+C, e D"*, which takes decision due 6, and the two answers on a card the decision quotes. As the
+`awsds-infra-*` profiles (the infrastructure user with `InfrastructureAccess`), reads only; nothing applied.
+C runs in Stage 6f's session (11.12).*
+
+- **[Claude] The inventory**, `list-keys`, `describe-key` and `list-aliases` in the five accounts with a
+  profile, read again at 21:57 UTC: 17 customer managed keys `Enabled`, 14 of them rotation `False`, and 13
+  AWS managed keys. `aws/s3` exists in Sandbox (created 2026-08-17), Staging (2026-10-19) and Production
+  (2026-10-24), and in neither Identity nor Data Governance, where S3 creates it at the first use.
+- **[Claude] `aws/s3`'s policy**, read in Production: `kms:Encrypt`, `Decrypt`, `ReEncrypt*`,
+  `GenerateDataKey*` and `DescribeKey` to every principal, on `kms:ViaService` `s3.us-west-2.amazonaws.com`
+  and `kms:CallerAccount` the account's own; `Describe*`, `Get*` and `List*` to the account root. No grant
+  in IAM is needed, so a bucket policy is what can narrow the readers of a bucket under it.
+- **[Claude] The state keys' readers**, CloudTrail's `Decrypt` and `GenerateDataKey` events looked up by
+  event name, at most 12000 each, filtered on the account's `awsds-<env>-tfstate` ARN. Every call came
+  through S3 (`fas.s3.amazonaws.com`):
+
+  | Account | Event | Events read, oldest (UTC) | On the state key, by role |
+  |---|---|---|---|
+  | Identity | `Decrypt` | 552, 2026-09-04 07:19 | `InfrastructureAccess` 266 |
+  | Identity | `GenerateDataKey` | 113, 2026-09-06 04:34 | `InfrastructureAccess` 113 |
+  | Data Governance | `Decrypt` | 1274, 2026-09-04 02:40 | `InfrastructureAccess` 711 |
+  | Data Governance | `GenerateDataKey` | 170, 2026-09-06 03:29 | `InfrastructureAccess` 153 |
+  | Sandbox | `Decrypt` | 12000, 2026-10-10 18:16 | `InfrastructureAccess` 2366, `awsds-deploy-devenv-sandbox` 5 |
+  | Sandbox | `GenerateDataKey` | 8217, 2026-09-06 15:13 | `InfrastructureAccess` 734, `awsds-deploy-devenv-sandbox` 3 |
+  | Staging | `Decrypt` | 4456, 2026-09-04 12:02 | `InfrastructureAccess` 1586, `awsds-deploy-staging` 242 |
+  | Staging | `GenerateDataKey` | 2721, 2026-09-06 03:41 | `InfrastructureAccess` 344, `awsds-deploy-staging` 41 |
+  | Production | `Decrypt` | 12000, 2026-11-22 04:17 | `InfrastructureAccess` 632, `awsds-deploy-prod` 10 |
+  | Production | `GenerateDataKey` | 12000, 2026-11-18 19:57 | `InfrastructureAccess` 123 |
+
+  Three of the ten lookups stopped at the cap, so their window is shorter than the 90 days. The deploy
+  runner's role, `awsds-prod-runner-deploy`, reads `production/registry/`'s state by Stage 8 decision 14
+  and appears in no window; the deny's list names it from the code.
+- **[Claude] A lookup by `ResourceName`** with a state key's ARN returned only the key's management events:
+  the `DisableKeyRotation` of 19:36 to 19:43 UTC and Config's `DescribeKey` in Identity, Sandbox and Production, and in Staging
+  also `CreateKey`, `EnableKeyRotation` and `CreateAlias` of 2026-09-06; Data Governance's lookup failed
+  on a closed connection. None of the calls above (`SUP-045`'s reading of this date).
+- **[Claude] The proxy log group**, `/awsds/prod/proxy`: 5,698,184 bytes stored, retention 365 days, created
+  2026-09-06, under `awsds-prod-proxy-log`.
+- **[Claude] The S3 backend's encryption**, read in Terraform v1.17.2's source
+  (`internal/backend/remote-state/s3/client.go`): `encrypt = true` without `kms_key_id` writes the state and
+  its lock file with `ServerSideEncryption` `AES256`, so the backend files write `encrypt = false` and the
+  bucket's default applies (`SUP-491`).
+- **[Claude] The code**, on this sitting's branch: 11.1's `hub-anchors.tf`; 11.2.1's `gitlab-anchors.tf`,
+  the output `gitlab_buckets_key_arn`, `tooling/main.tf` and `pki/publish.tf`; 11.3.1's five bootstrap
+  `main.tf` and `outputs.tf`, `scripts/tfhygiene/backend.py`, `scripts/slices.py`,
+  `scripts/gen-backend-hcl.py`, `scripts/check-gitlab-mirror.py` and `aws/tf-backends.py` (`BK-2`, `BK-8`).
+  `reconfigure_flag` was run on five saved configurations: the same location with other encryption settings
+  passes `-reconfigure`, and a different bucket, key or region, a missing file or a configuration already
+  current passes nothing.
+- **[Claude] Left to 11.3.3**, so that `main` reads true while the objects are still under the old keys:
+  `deploy-role` `v0.6.0`, `production/foundation/deploy-anchors.tf`'s `DecryptTheRegistryState`, the
+  bootstraps' key, alias and outputs, and the comments in `data-governance/data/data.tf` and
+  `sandbox/data/data.tf`, which Stage 6f's session holds.
+- **[Claude] Stage 6f's session** asked that `data-governance/data/`, `governance/` and `publishing/` be
+  neither planned nor applied until it reports done. The code here touches none of them.
+- **[Claude] The plans**, saved outside the repository from 22:11 to 22:17 UTC, read with `show -json`:
+  `production/networking/` *"0 to add, 1 to change, 2 to destroy"*, the log group in place and the key and
+  its alias destroyed; `production/foundation/` (with `secrets/alerts.auto.tfvars`) *"0 to add, 2 to
+  change"*, both GitLab buckets' default from `awsds-prod-gitlab` to `awsds-prod-registry`;
+  `staging/bootstrap/` first *"0 to add, 1 to change"*, the bucket policy alone, its encryption configuration
+  `no-op` with the old key's ARN in state: `kms_master_key_id` is optional and computed in `hashicorp/aws`
+  6.60.0, so leaving it out changes nothing (`SUP-492`). With `kms_master_key_id = "alias/aws/s3"` in the
+  five bootstraps the re-plan read *"0 to add, 2 to change"*, the policy adding
+  `DenyObjectsToAllButTheStateRoles` beside `DenyInsecureTransport`. `tooling/` and `pki/` read
+  `foundation/`'s new output, so they plan after its apply.
+- **[Claude] The deny's account**: every `Decrypt` and `GenerateDataKey` on a state key in the lookups above
+  was made by an assumed role of the key's own account, none from another account, so the deny's
+  same-account patterns refuse no reader seen.
+- **[Claude] 11.4 read.** Stage 6f's session reported the writes in Data Governance done and
+  `awsds-data-project` scheduled by `publishing/`'s destroy. `describe-key` at 22:02:54 UTC read
+  `PendingDeletion`, `DeletionDate` 2027-01-01 22:00:50 UTC, and `list-aliases` no
+  `alias/awsds-data-project`.
+
+## 2026-12-02 — Step 11.1 and 11.2.1 applied: the proxy log's key scheduled, GitLab's buckets on the registry key
+
+*Claude's sitting, on the user's authorization in chat. The first, *"Autorizo os applies"*, answered a
+question that put the applies after the merge of pull request #421; with the pull request still open, the
+auto-mode classifier refused the first apply (*"Destructive or Unwanted Actions"*). The second, *"Autorizo
+agora"*, answered a question naming the four slices, the branch and the key's deletion. As
+`awsds-infra-prod` (the infrastructure user with `InfrastructureAccess`), Terraform 1.17.2, from the branch of
+#421 at `8480719a`, which merges `origin/main` at `428fdf29`. The four Desktop sessions on this machine were
+told the slices before the first apply (Lesson 79). Each plan was saved outside the repository, read with
+`show -json` and applied as saved.*
+
+- **[Claude] Before**: `make status` read `production/tooling` stopped and a passive burn of 0.0000 USD/h.
+- **[Claude] 11.1.** `production/networking/` planned at 23:28 UTC: *"0 to add, 1 to change, 2 to destroy"*,
+  the log group's `kms_key_id` to null with its retention at 365, the key's `deletion_window_in_days` 30.
+  Applied from 23:31:19 to 23:31:32 UTC: *"Resources: 0 added, 1 changed, 2 destroyed"*. The alias and the
+  key reported their destruction before the group its modification (after 1 s, 0 s and 2 s), so the group
+  named a key pending deletion for about two seconds, with the proxy stopped. After: a re-plan `No
+  changes`; `describe-log-groups` retention 365 and no `kmsKeyId`; `describe-key` `PendingDeletion`,
+  `DeletionDate` 2027-01-01 23:31:28 UTC; no `alias/awsds-prod-proxy-log`.
+- **[Claude] 11.2.1**, each slice re-planned `No changes` after its apply (`-detailed-exitcode` 0):
+
+  | Slice | Planned (UTC) | Applied (UTC) | Changed |
+  |---|---|---|---|
+  | `production/foundation`, with `secrets/alerts.auto.tfvars` | 23:32:04 | 23:32:51 | 2: both buckets' encryption configuration, `awsds-prod-gitlab` to `awsds-prod-registry` |
+  | `production/tooling`, with `secrets/saml.auto.tfvars` | 23:32:59 | 23:33:47 | 2: the host role's `gitlab-buckets` policy, `UseTheGitLabKey` replaced by `UseTheBucketKeys` on both keys; `config/gitlab.rb`, its content and ETag unchanged. The instance, the volume and the attachment `no-op` |
+  | `production/pki` | 23:33:52 | 23:34:28 | 3: the published certificates. The 17 `tls_`, secret and parameter resources `no-op` |
+
+- **[Claude] After**: `get-bucket-encryption` on `awsds-prod-gitlab-objects` and `awsds-prod-gitlab-backup`,
+  and `head-object` on `config/gitlab.rb` and the three `pki/` certificates, name `awsds-prod-registry`'s
+  key; `get-role-policy` on `awsds-prod-gitlab` lists both keys in `UseTheBucketKeys`.
+- **[Claude] Left for 11.2.2**: 1,582 current objects in the objects bucket, 119,700,488 bytes, 1,578 of them
+  written before the apply (`artifacts/` 1,574, `pages/` 3, `uploads/` 1); one object of each prefix and the
+  newest backup read the GitLab key. The backup bucket holds six backups, 2026-11-10 to 2026-11-23. Both
+  buckets are versioned, and `config/gitlab.rb` keeps two noncurrent versions of 2026-11-10. Lifecycle:
+  noncurrent versions expire after 90 days in the objects bucket and 7 in the backup bucket, current
+  backups after 30.
+
+## 2026-12-02 — Step 11.3.2 in Staging: the state objects under `aws/s3`
+
+*Claude's sitting, on the user's authorization in chat, *"Autorizo agora o apply e a regravação"*, answering
+a question that named the apply of `staging/bootstrap/` (*"0 a adicionar, 2 a mudar"*) and the
+`copy-object` of the nine state objects of `awsds-staging-tfstate` under `aws/s3`. As `awsds-infra-staging`
+(the infrastructure user with `InfrastructureAccess`), Terraform 1.17.2, from `claude/kms-keys-state-pilot`
+at `origin/main` `2df2d14a`, which holds pull requests #421 and #422. The four Desktop sessions on this
+machine were told before the apply and asked to run no plan or apply in Staging until a second message,
+sent after the last re-plan.*
+
+- **[Claude] Before**: nine current objects, 763,909 bytes, each under `alias/awsds-staging-tfstate`'s key
+  `dcdb325b-…`; 663 noncurrent versions and 423 delete markers. `bootstrap/` planned from `main` at 23:48
+  UTC and saved outside the repository: *"0 to add, 2 to change, 0 to destroy"*, the encryption
+  configuration to `alias/aws/s3` and the bucket policy gaining `DenyObjectsToAllButTheStateRoles`.
+- **[Claude] (1) The apply**, from 23:57:25 to 23:57:35 UTC: *"Resources: 0 added, 2 changed, 0
+  destroyed"*. CloudTrail dates `PutBucketEncryption` and `PutBucketPolicy` 23:57:34 UTC.
+- **[Claude] The apply's own state write**, at 23:57:36 UTC, landed under the old key. The backend sends no
+  encryption header (`encrypt = false` and no `kms_key_id`, read in the slice's
+  `.terraform/terraform.tfstate`), and the bucket's new default had not reached a write two seconds after
+  `PutBucketEncryption`; the re-plan's lock file at 23:59:53 UTC took `aws/s3` (`SUP-494`).
+- **[Claude] (2) The rewrite**, from 23:58:11 UTC: no `.tflock` object in the bucket; for each object,
+  `head-object` read the old key and `copy-object --copy-source-if-match <its ETag>
+  --server-side-encryption aws:kms --metadata-directive COPY` wrote it onto itself. Nine copies from
+  23:58:14 to 23:58:31 UTC, each answering `aws/s3`'s key `3ab33a00-619b-4c6e-8625-8ef9aebef610`, the
+  bootstrap's own state among them.
+- **[Claude] (3) The readings**:
+  - `head-object` on the nine: `aws:kms` under `3ab33a00-…`, `BucketKeyEnabled` true.
+  - `get-bucket-encryption`: `KMSMasterKeyID` `alias/aws/s3` as sent, `BucketKeyEnabled` true,
+    `BlockedEncryptionTypes` `SSE-C`. `get-bucket-policy`: `DenyInsecureTransport` and
+    `DenyObjectsToAllButTheStateRoles`.
+  - `bootstrap/` re-planned at 23:59 UTC: *"No changes"* (`SUP-492`). `foundation/`, with
+    `secrets/alerts.auto.tfvars`, re-planned at 00:01 UTC: *"No changes"*, the infrastructure user reading
+    and locking a state under `aws/s3`.
+  - `./aws/tf-backends.py` at 00:02 UTC: on `awsds-staging-tfstate`, `BK-2` (*"key aws/s3, the AWS managed
+    key"*) and `BK-8` (*"3 role patterns"*) pass; both stay notes on the other four buckets; *"0 check(s)
+    FAILED"*.
+  - After, at 00:05 UTC: nine current objects, 676 noncurrent versions and 426 delete markers. The apply's
+    and the two re-plans' lock files account for three versions and three markers; the two written after
+    23:59 UTC read `aws/s3`, and every older version keeps the key it was written under.
+- **[Claude] Not measured**: the negative control, a `get-object` refused to a principal outside the list,
+  with no `DeploymentManagerAccess` login; the policy read back holds the deny. A deploy role's read, which
+  the laptop cannot make (`OnlyTheDeployRunner`), is owed to the next release's Staging leg (R3), before
+  Sandbox's and Production's 11.3.2. The old key stays, and bills, until 11.3.3.
+
+## 2026-12-03 — Step 11.3.2 in Identity and Data Governance: the state objects under `aws/s3`
+
+*Claude's sitting, on the user's instruction in chat, *"Siga com o 11.3.2 em Identity e Data Governance"*,
+after a message that said each plan would be applied only if it read `0 to add, 2 to change` on the
+encryption configuration and the bucket policy. The SSO token had expired at 00:22 UTC; the user signed in
+again at 00:42 UTC. As `awsds-infra-identity` and `awsds-infra-data` (the infrastructure user with
+`InfrastructureAccess`), Terraform 1.17.2, from `claude/kms-state-identity-data` at `origin/main`
+`960ee0ed`, which holds pull request #425. The three Desktop sessions on this machine were told before the
+apply and after the last re-plan; one answered that it runs nothing in either account.*
+
+- **[Claude] Before**, read at 00:40 UTC:
+
+  | Account | Bucket | Current objects | Noncurrent versions | Delete markers | Old key |
+  |---|---|---|---|---|---|
+  | Identity | `awsds-org-tfstate` | 3, 398,485 bytes | 159 | 130 | `c1e4329c-…` |
+  | Data Governance | `awsds-data-tfstate` | 4, 382,512 bytes, `publishing/`'s empty state among them | 232 | 187 | `b769c567-…` |
+
+  Every current object read its account's old key, and no `.tflock` object was live.
+- **[Claude] A reading that created a key**: `kms describe-key --key-id alias/aws/s3`, run to read whether
+  `aws/s3` existed, created it in both accounts. Its `CreationDate` equals the call's `eventTime`, 00:40:42
+  UTC in Identity and 00:40:50 UTC in Data Governance, and CloudTrail's KMS events of that minute are the
+  `DescribeKey` calls alone, `ok`, with no `CreateKey` (`SUP-495`). The key bills no monthly fee and the
+  rewrite would have created it; the measurement 11.3.2 planned, S3 creating the key at the first write, is
+  lost.
+- **[Claude] The plans**, from `main` at 00:43 UTC, saved outside the repository: each *"0 to add, 2 to
+  change, 0 to destroy"*, `kms_master_key_id` from the account's state key to `alias/aws/s3` and the bucket
+  policy gaining `DenyObjectsToAllButTheStateRoles` beside `DenyInsecureTransport`.
+- **[Claude] (1) The applies**, each *"Resources: 0 added, 2 changed, 0 destroyed"*: Identity from 00:44:15
+  to 00:44:24 UTC, `PutBucketEncryption` at 00:44:23; Data Governance from 00:44:24 to 00:44:34 UTC,
+  `PutBucketEncryption` at 00:44:32. Each apply's own state write, two seconds after the call (00:44:25 and
+  00:44:34 UTC), read the old key (`SUP-494`).
+- **[Claude] (2) The rewrite**, the Staging procedure (`kms-rotation.md` §M1) after a listing found no
+  `.tflock` object: Identity's three objects from 00:44:48 to 00:44:52 UTC under `aws/s3`'s
+  `6ac0fc08-3cd4-4a74-bc91-51b038a24bc6`, Data Governance's four from 00:44:55 to 00:45:02 UTC under
+  `de72e02d-1b4a-4562-b678-925193795f42`, each bootstrap's own state among them.
+- **[Claude] (3) The readings**:
+  - `head-object` on the seven: `aws:kms` under the account's `aws/s3`, `BucketKeyEnabled` true.
+  - `get-bucket-encryption` on both buckets: `alias/aws/s3` as sent, `BucketKeyEnabled` true;
+    `get-bucket-policy`: `DenyInsecureTransport` and `DenyObjectsToAllButTheStateRoles`.
+  - Re-plans from 00:45:46 to 00:47 UTC, each *"No changes"*: `identity/bootstrap`, `identity/sso`,
+    `data-governance/bootstrap` and `data-governance/governance`.
+  - `./aws/tf-backends.py` at 00:48 UTC: `BK-2` and `BK-8` pass on `awsds-org-tfstate`,
+    `awsds-data-tfstate` and `awsds-staging-tfstate`, and stay notes on `awsds-sandbox-tfstate` and
+    `awsds-prod-tfstate`; *"0 check(s) FAILED"*.
+  - After: Identity 3 current objects, 167 noncurrent versions and 134 delete markers; Data Governance 4,
+    241 and 191. The difference is the superseded versions, each apply's own state write, and the lock files
+    of the plans, the applies and the re-plans.
+- **[Claude] Not measured**: the negative control, as in Staging. No deploy role reads either account's
+  state, so neither waits on R3. The two old keys stay, and bill, until 11.3.3.
+
+## 2026-12-03 — Decision due 7: the interface endpoints no session calls
+
+*Claude's readings on 2026-12-01 from 01:46 to 02:14 UTC, on the user's request in chat to evaluate which
+VPC endpoints could go, *"Talvez você consiga avaliar com base nos logs da AWS quais poderiam ser
+eliminadas sem perda de funcionalidade"*, and the cut on 2026-12-03 from 00:05 to 01:00 UTC, on the user's
+*"Sim, faça o corte agora"*. Reads and plans only, as `awsds-infra-sandbox-1`, `awsds-infra-staging` and
+`awsds-infra-prod` (the infrastructure user with `InfrastructureAccess`), Terraform 1.17.2, from
+`claude/vpc-endpoints-elimination-1f0e8e`; nothing applied. Written on 2026-12-03, after pull request #426
+had left Stage 12's files.*
+
+### The readings, 2026-12-01
+
+- **[Claude] The instruments**: `AWS/PrivateLinkEndpoints` daily sums for every endpoint created from
+  2026-09-01 to 2026-11-30, 1,143 found by their `CreateVpcEndpoint` events; CloudTrail `lookup-events` by
+  event source over the trail's 90 days, 2026-09-02 to 2026-11-30, each event's `vpcEndpointId` read as
+  its door; and the last 30 days of each VPC's flow logs in Logs Insights (Sandbox 377,136 records,
+  VPC-SharedServices 122,380, VPC-Workloads 32,564, Staging 25,530).
+- **[Claude] `AWS/PrivateLinkEndpoints`**, per service: the sittings it stood in, those with a
+  connection, those with no datapoint, its bytes and new connections, and the sittings of its first and
+  last use. A daily datapoint is labelled in local time (UTC-3).
+
+  ```text
+  === prod-shared  (every endpoint created 2026-09-01..2026-11-30; CloudWatch AWS/PrivateLinkEndpoints, daily sums)
+    service                  sittings w/conn no-datapoints           bytes  new conns  used in sittings of
+    ecr.dkr                        27     20             7  56,855,598,331      1,730  2026-09-09..2026-11-23
+    ssmmessages                    27     27             0     462,498,426        335  2026-09-07..2026-11-23
+    ssm                            27     27             0      69,184,198      5,714  2026-09-07..2026-11-23
+    ecr.api                        27     15            12      54,383,225        528  2026-10-12..2026-11-23
+    logs                           27      6            21      32,271,876      2,646  2026-10-19..2026-11-23
+    sts                            27     14            13      14,619,568      1,143  2026-10-13..2026-11-23
+    ec2messages                    27     26             1       4,337,454        336  2026-09-07..2026-11-22
+    glue                           27      5            22         852,684         62  2026-10-24..2026-11-23
+    secretsmanager                 21     20             1         746,805         71  2026-10-12..2026-11-23
+    kms                            27      4            23         283,581         19  2026-10-21..2026-11-15
+    athena                         27      0            27               0          0  -..-
+    lakeformation                  27      0            27               0          0  -..-
+    sagemaker.api                  10      0            10               0          0  -..-
+    sagemaker.runtime              10      0            10               0          0  -..-
+
+  === prod-workloads  (every endpoint created 2026-09-01..2026-11-30; CloudWatch AWS/PrivateLinkEndpoints, daily sums)
+    service                  sittings w/conn no-datapoints           bytes  new conns  used in sittings of
+    logs                            8      5             3       4,691,324        260  2026-10-24..2026-11-23
+    glue                            8      6             2       3,297,612         96  2026-10-23..2026-11-23
+    kms                             8      5             3       2,270,093        204  2026-10-24..2026-11-23
+    sagemaker.api                   8      5             3       1,827,381         52  2026-10-24..2026-11-23
+    datazone                        3      3             0       1,474,691         15  2026-11-15..2026-11-23
+    bedrock-runtime                 1      1             0         564,701          2  2026-11-23..2026-11-23
+    athena                          2      1             1         237,724          6  2026-11-23..2026-11-23
+    lakeformation                   8      4             4         218,479         19  2026-10-23..2026-11-15
+    sts                             8      5             3         144,888         14  2026-10-23..2026-11-23
+    redshift-serverless             6      2             4          58,924          4  2026-10-25..2026-11-16
+    bedrock                         1      1             0          46,943          2  2026-11-23..2026-11-23
+    secretsmanager                  8      0             8               0          0  -..-
+
+  === sandbox  (every endpoint created 2026-09-01..2026-11-30; CloudWatch AWS/PrivateLinkEndpoints, daily sums)
+    service                  sittings w/conn no-datapoints           bytes  new conns  used in sittings of
+    ssmmessages                    33     12            21   3,573,709,836        184  2026-09-11..2026-11-21
+    datazone                       33     29             4      77,261,399      3,308  2026-09-07..2026-11-24
+    ssm                            33     27             6      24,549,771      2,046  2026-09-07..2026-11-24
+    sagemaker.api                  33     28             5      13,917,063        766  2026-09-07..2026-11-24
+    logs                           33     23            10      13,160,076        653  2026-09-09..2026-11-24
+    bedrock-runtime                 9      3             6       9,059,757         47  2026-09-12..2026-11-22
+    sts                            33     30             3       7,265,906        472  2026-09-07..2026-11-24
+    glue                           33     24             9       7,116,608        310  2026-09-19..2026-11-24
+    airflow-serverless              8      6             2       5,629,904        264  2026-10-26..2026-11-22
+    kms                            33     14            19       4,584,183        410  2026-09-19..2026-11-22
+    athena                         33     22            11       2,281,449        131  2026-09-19..2026-11-24
+    ec2messages                    33     12            21       1,762,300        143  2026-09-11..2026-11-21
+    bedrock                         9      5             4       1,735,095         29  2026-09-12..2026-11-22
+    redshift-serverless             6      5             1         710,484         57  2026-10-10..2026-11-24
+    sagemaker.mlflow                2      2             0         698,440         16  2026-11-21..2026-11-22
+    lakeformation                  33      2            31          86,899          8  2026-09-19..2026-11-14
+    s3tables                       33      1            32          72,948          6  2026-09-19..2026-09-19
+    ec2                            33      1            32          56,630          4  2026-09-09..2026-09-09
+    bedrock-agent-runtime           3      1             2          15,114          1  2026-11-22..2026-11-22
+    secretsmanager                 33      1            32          12,175          1  2026-11-22..2026-11-22
+    ecr.api                        33      0            33               0          0  -..-
+    sagemaker.studio               33      0            33               0          0  -..-
+    ecr.dkr                        33      0            33               0          0  -..-
+    sagemaker.runtime              33      0            33               0          0  -..-
+    bedrock-agent                   3      0             3               0          0  -..-
+
+  === staging  (every endpoint created 2026-09-01..2026-11-30; CloudWatch AWS/PrivateLinkEndpoints, daily sums)
+    service                  sittings w/conn no-datapoints           bytes  new conns  used in sittings of
+    logs                           12     12             0       7,524,347        391  2026-10-19..2026-11-23
+    kms                            12     12             0       2,933,991        264  2026-10-19..2026-11-23
+    glue                           12     12             0       2,869,160         88  2026-10-19..2026-11-23
+    sagemaker.api                  12     12             0       2,778,180         79  2026-10-19..2026-11-23
+    datazone                        6      5             1       1,244,175         10  2026-10-19..2026-11-23
+    bedrock-runtime                 1      1             0         291,164          2  2026-11-23..2026-11-23
+    sts                            12      5             7         134,383         13  2026-10-19..2026-11-23
+    athena                          4      1             3         123,852          4  2026-11-23..2026-11-23
+    lakeformation                  12      5             7         119,637         11  2026-10-24..2026-11-15
+    bedrock                         1      1             0          30,081          1  2026-11-23..2026-11-23
+    secretsmanager                 10      0            10               0          0  -..-
+    ecr.api                         2      0             2               0          0  -..-
+    ecr.dkr                         2      0             2               0          0  -..-
+    sagemaker.studio                2      0             2               0          0  -..-
+    sagemaker.runtime               2      0             2               0          0  -..-
+  ```
+
+- **[Claude] CloudTrail's doors**:
+  - Sandbox's ECR: 6,043 events, none through the account's VPC. 3,294 carried another account's
+    endpoint, 2,444 of them `GetDownloadUrlForLayer` as a project role in session `SageMaker` with user
+    agent `ecr.amazonaws.com`, and 2,749 none (`SUP-241`). Staging's ECR: 2,079 events, none through an
+    endpoint.
+  - Secrets Manager: Sandbox 1,100 events, one through the endpoint, a project role's `GetSecretValue`
+    from `aws-cli/2.37.0`, refused; Staging 227, none through it.
+  - S3 Tables: Sandbox 192 events, six through the endpoint, a project role's `ListTableBuckets`.
+  - Lake Formation through an endpoint: Sandbox 8 of 1,398, six `ListResources` by a project role and two
+    `GetDataAccess` by a project role's `GlueJobRunnerSession`; Staging 22 of 1,068 and VPC-Workloads 48 of
+    Production's 1,020, each `GetDataAccess` by the job role's `GlueJobRunnerSession` (`SUP-096`).
+  - `ec2`'s four connections came between 00:00 and 04:29 UTC on 2026-09-10, in the session raised at
+    21:25 UTC on 2026-09-09; no `ec2.amazonaws.com` event of that window carries the endpoint, so their
+    caller is unread.
+  - The SSM agents in the `ssm` events' user agents: 3.3.4624.0 (2026-09), 3.3.5226.0 and 3.3.5390.0
+    (2026-10), 3.3.5828.0 (2026-11).
+- **[Claude] The flow logs**: `ec2messages` carries about four records, 17 to 23 KB, per host at each
+  agent's start, and nothing after (`SUP-496`).
+- **[Claude] The hours**: the endpoints decision due 7 (a) removes or groups held 1,750 of the period's
+  5,783 endpoint-hours, 17.50 USD.
+
+### The change and the plans, 2026-12-03
+
+- **[Claude] `vpc-egress-v0.20.0`**: the core without `ecr.api` and `ecr.dkr`, and the groups
+  `sagemaker-runtime` and `s3tables`. `sandbox/egress` was planned against the local module first, then
+  the module committed alone and tagged at `72dd818e`, the tag read on `origin` before the callers'
+  commit.
+- **[Claude] The callers**: `sandbox/egress` on the tag, without `sagemaker.studio`, `ec2`,
+  `secretsmanager`, `sagemaker.runtime` and `s3tables`, and with `sagemaker.aws` off the DNS Firewall's
+  list; `production/egress`'s core overridden without `athena` and `lakeformation`; `staging/egress` and
+  `production/workloads-egress` without `secretsmanager`, on `v0.17.0`.
+- **[Claude] The plans**, each slice down, saved outside the repository:
+
+  | Slice | Plan | Interface endpoints |
+  |---|---|---|
+  | `sandbox/egress`, no group | 20 to add, against the local module and again against the tag at 00:52 UTC | 11: `athena`, `datazone`, `ec2messages`, `glue`, `kms`, `lakeformation`, `logs`, `sagemaker.api`, `ssm`, `ssmmessages`, `sts` |
+  | `sandbox/egress`, every group | 36 to add, against the local module | 27, the DNS Firewall's coverage precondition passing |
+  | `staging/egress` | 17 to add | 8: `athena`, `datazone`, `glue`, `kms`, `lakeformation`, `logs`, `sagemaker.api`, `sts` |
+  | `production/egress` | 10 to add | 10: `ec2messages`, `ecr.api`, `ecr.dkr`, `glue`, `kms`, `logs`, `secretsmanager`, `ssm`, `ssmmessages`, `sts` |
+  | `production/workloads-egress` | 17 to add | 8, Staging's set |
+
+- **[Claude] The bypass lists**: `sandbox/egress`'s `no_proxy_all_groups` reads 60 names,
+  `9593e5bfb3694beb`, in both plans: `vpc-egress-v0.19.0`'s 73 less the 13 of `ecr.api`, `ecr.dkr`,
+  `sagemaker.studio`, `ec2` and `secretsmanager`. `production/egress`'s loses
+  `athena.<region>.amazonaws.com`, `athena.<region>.api.aws`, `lakeformation.<region>.amazonaws.com` and
+  `lakeformation.<region>.api.aws`, which `production/tooling/`'s literal keeps.
+- **[Claude] The instruments**: `./aws/sandbox-ml.py` `ML-9` reads `sagemaker.runtime` as the
+  `sagemaker-runtime` group, a note when it is absent; `./aws/remote-ide.py` `RI-1` reads `sts`, `ssm`,
+  `ssmmessages`, `sagemaker.api` and `datazone`. `make check` and `./scripts/check-aws-supplement.py` pass
+  on the branch synced with `main` at `73563b33`. `DE-3`, `DE-5` and `GM-4` read red in a Sandbox session
+  until the house image's next release carries the 60, and `SC-11` in a GitLab session until the literal
+  drops the four (`docs/AWS_STATE.md`).
+
+## 2026-12-03 — Step 11.3.2's negative control in Staging: the bucket deny refuses a persona
+
+*Claude's sitting, on the user's instruction in chat, *"Sim, vamos testar"*, answering a question that named
+the test, the Deployment Manager User, Staging and `DeploymentManagerAccess`. The positive control ran as
+`awsds-infra-staging` (the infrastructure user with `InfrastructureAccess`), the refused read as
+`awsds-deploy-staging` (the Deployment Manager User with `DeploymentManagerAccess`). The user signed in to
+its sso-session, `awsds-deploy`, at 19:19 UTC; a first attempt had left no token in the cache. Nothing was
+written to AWS. The output below is verbatim except for two substitutions: the account id becomes
+`<Staging Account>`, and the user's e-mail inside the ARN becomes `<deployment manager user>`.*
+
+- **[Claude] The bucket policy**, read at 19:07:56 UTC: `DenyInsecureTransport`, on `aws:SecureTransport`
+  `false`, and `DenyObjectsToAllButTheStateRoles`, a deny on `s3:PutObject*`, `s3:GetObject*` and
+  `s3:DeleteObject*` to every `aws:PrincipalArn` outside the three role patterns.
+- **[Claude] The positive control**, at 19:08:05 UTC: `get-object` of `staging/egress/terraform.tfstate` to
+  `/dev/null` as the infrastructure user, exit 0, 1506 bytes, `aws:kms` under `3ab33a00-…`, the target of
+  `alias/aws/s3`.
+- **[Claude] The refused read**, at 19:19:25 UTC, `get-caller-identity` having named
+  `AWSReservedSSO_DeploymentManagerAccess_284ceedc4ee6111b` two seconds before; exit 254, nothing written:
+
+  ```
+  aws s3api get-object --bucket awsds-staging-tfstate --key staging/egress/terraform.tfstate /dev/null --profile awsds-deploy-staging
+
+  aws: [ERROR]: An error occurred (AccessDenied) when calling the GetObject operation: User: arn:aws:sts::<Staging Account>:assumed-role/AWSReservedSSO_DeploymentManagerAccess_284ceedc4ee6111b/<deployment manager user> is not authorized to perform: s3:GetObject on resource: "arn:aws:s3:::awsds-staging-tfstate/staging/egress/terraform.tfstate" with an explicit deny in a resource-based policy
+  ```
+
+- **[Claude] The attribution**: the refusing statement is `DenyObjectsToAllButTheStateRoles`, since
+  `DenyInsecureTransport` let the infrastructure user's read through over the same CLI. The persona also
+  carries `DenyTerraformStateAccess`, `s3:*` on `awsds-*-tfstate` and its objects, in the inline fragment
+  the six persona sets share (`terraform-live/identity/sso/policies-shared.tf`), so two policy types denied
+  the call. IAM's troubleshooting page says the message then names one of them, without saying which; S3
+  named the resource-based policy (`SUP-497`). An identity-based wording would have left the bucket's deny
+  unproven (Lesson 20).
+- **[Claude] Not measured**: the same statement in Identity and Data Governance, which `BK-8` reads and no
+  call attempted; the deploy role's read, owed to R3's Staging leg before Sandbox's and Production's 11.3.2.

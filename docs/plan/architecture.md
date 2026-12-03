@@ -78,9 +78,9 @@ AWS Organization (Management account - console only)                        [P]
 │       │     blueprints (`Tooling` + the enabled set - docs/SMUS.md), account
 │       │     associations, SageMaker Catalog            <- D26            [P]
 │       │     A registry, not a runtime: blueprints provision compute
-│       │     into the Sandbox accounts; one publishing project here,
-│       │     governed-lake, Tooling with spaces off (6f step 11), and one
-│       │     deployment project in Staging and in Production since 2026-11-11
+│       │     into the Sandbox accounts, and one deployment project in
+│       │     Staging and in Production since 2026-11-11; no project here
+│       │     since 6f step 11.12 deleted governed-lake (2026-12-02)
 │       ├── Glue Crawlers (raw + drop-box) under the maintenance role,
 │       │     event-driven; Iceberg optimizers           <- D27            [P] cfg
 │       ├── ingestion drop-box prefix (PutObject-only, dated, D18)          [P]
@@ -553,8 +553,9 @@ A mental model, not a status. Every old habit contradicts some part of it.
   **Data Governance** because a domain is a registry of projects and data products — ownership axis, not
   lifecycle axis. **It holds no compute:** the
   `experimentation` project profile provisions into the Sandboxes (6b removed `engineering` with
-  Development), and the domain account holds one publishing project, `governed-lake`, a `Tooling`
-  environment with spaces off (6f decision 1, 2026-10-26), running no user compute.
+  Development), and the domain account holds no project: `governed-lake`, the publishing pilot's
+  `Tooling` with spaces off (6f decision 1, 2026-10-26), was deleted by its rollback on 2026-12-02
+  (6f step 11.12).
   Where a person's work runs is therefore a property of the project, never of the URL they open.
   Lakehouse blueprint in its Glue/Athena form only — **never** the Redshift Serverless variant, and that
   still holds since [D40](decisions/D40-redshift-warehouse.md) (2026-09-19): the warehouse that decision
