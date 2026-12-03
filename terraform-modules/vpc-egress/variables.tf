@@ -42,10 +42,19 @@ variable "endpoint_security_group_id" {
   nullable    = false
 }
 
+# The core is what a VPC running a SageMaker app, a job or a workflow worker calls, read from
+# CloudTrail's vpcEndpointId and AWS/PrivateLinkEndpoints on 2026-12-01 over 2026-09-07 to
+# 2026-11-24. `ecr.api` and `ecr.dkr` are not in it: SageMaker pulls a space's and a job's image
+# from AWS's side, and none of Sandbox's 6,043 ECR events or Staging's 2,079 passed an endpoint of
+# the VPC. `lakeformation` is: a Glue job on a project's VPC connection vends its credentials
+# through it (`GetDataAccess`: Sandbox on 2026-11-14, Staging 22 calls, VPC-Workloads 48).
+#
+# A caller whose role differs overrides the list: production/egress, whose GitLab host and runners
+# pull images through `ecr.*` and call no data plane.
 variable "core_services" {
-  description = "Step 8.2's common core, in every account: identity, logging, keys, images, and the data-plane three - under design B a missing athena/glue means no query executes at all (D13). lakeformation is the least certain entry and is included at a cent an hour rather than discovered at Stage 6; verification (ii) decides whether it stays. Overridden never - the per-role differences go in extra_services."
+  description = "The common core: identity, logging, keys and the data plane - without athena or glue no query executes (D13), and a Glue job on a VPC connection vends its Lake Formation credentials through lakeformation. A caller whose role differs overrides it."
   type        = list(string)
-  default     = ["sts", "logs", "kms", "ecr.api", "ecr.dkr", "athena", "glue", "lakeformation"]
+  default     = ["sts", "logs", "kms", "athena", "glue", "lakeformation"]
 }
 
 variable "extra_services" {
@@ -82,8 +91,8 @@ variable "optional_service_groups" {
     # A closed list, because the failure of an unknown name is silent: a group nobody defined
     # contributes no endpoints, the apply succeeds, and the blueprint fails on first use exactly
     # as it would have with no flag at all. `make up GROUPS=bedrok` must be a plan error.
-    condition     = alltrue([for g in var.optional_service_groups : contains(["bedrock-base", "bedrock-agent", "emr", "mlflow", "mwaa", "redshift"], g)])
-    error_message = "optional_service_groups admits only: bedrock-base, bedrock-agent, emr, mlflow, mwaa, redshift. An unknown name would contribute nothing and fail silently at first use."
+    condition     = alltrue([for g in var.optional_service_groups : contains(["bedrock-base", "bedrock-agent", "emr", "mlflow", "mwaa", "redshift", "s3tables", "sagemaker-runtime"], g)])
+    error_message = "optional_service_groups admits only: bedrock-base, bedrock-agent, emr, mlflow, mwaa, redshift, s3tables, sagemaker-runtime. An unknown name would contribute nothing and fail silently at first use."
   }
 
 }
