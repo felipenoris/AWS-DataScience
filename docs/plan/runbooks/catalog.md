@@ -685,6 +685,10 @@ fulfilment of `my-data-product`'s one item read `COMPLETED` 17.5 s after it.
 
 ## L. Lineage
 
+The engines' side of lineage is [`glue-dbt-lineage.md`](glue-dbt-lineage.md): a Glue job's and dbt's
+OpenLineage settings one by one, dbt as a task of a workflow, the graph their events build and each failure
+by its symptom.
+
 ### The capture mechanisms
 
 AWS's lineage pages (read 2026-11-16) describe five ways an event reaches the domain (Stage 20 question 1):
