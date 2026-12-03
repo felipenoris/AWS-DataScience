@@ -5057,6 +5057,9 @@
   predefined alias, and the concepts page on AWS managed keys (read 2026-12-03, Stage 12 step 11.3.2,
   `SUP-495`): <https://docs.aws.amazon.com/kms/latest/APIReference/API_DescribeKey.html> and
   <https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html>.
+- IAM's page on troubleshooting access denied error messages, which says that when several policy types
+  deny a request the message names one of them, without saying which (read 2026-12-03, Stage 12 step
+  11.3.2, `SUP-497`): <https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html>.
 
 ## Databricks
 

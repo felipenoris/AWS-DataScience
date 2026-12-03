@@ -592,7 +592,9 @@ window is [`kms-rotation.md`](../runbooks/kms-rotation.md) §X step 3.
     half), `BK-2` and `BK-8` pass, a slice re-plans `No changes`, and a principal outside the list is
     refused by the bucket policy, the negative control: a `get-object` as the `DeploymentManagerAccess`
     persona (profile `awsds-deploy-staging`, a login of its own) names *"an explicit deny in a
-    resource-based policy"*. Identity and Data Governance hold no `aws/s3` yet: S3 creates it at the first
+    resource-based policy"*. The persona's own `DenyTerraformStateAccess` denies the call too, and AWS names
+    one policy type, so only that wording proves the bucket's deny (`SUP-497`, Lesson 20). Identity and Data
+    Governance hold no `aws/s3` yet: S3 creates it at the first
     write, so their rewrite is the measurement. A deploy role's read is a reading from the laptop, which
     cannot assume the role (`OnlyTheDeployRunner`): no ceiling denies a KMS action, `aws/s3`'s policy admits
     every principal of the account through S3, and the identity policy grants `s3:GetObject` on
@@ -603,7 +605,10 @@ window is [`kms-rotation.md`](../runbooks/kms-rotation.md) §X step 3.
     nine objects copied from 23:58:14 to 23:58:31 UTC, each reading `aws/s3`; `get-bucket-encryption` reads
     `alias/aws/s3`, `bootstrap/` and `foundation/` re-plan `No changes`, `BK-2` and `BK-8` pass. The apply's
     own state write landed under the old key two seconds after `PutBucketEncryption` (`SUP-494`), and the
-    rewrite carried it. The negative control and the deploy role's read are owed. **Identity and Data
+    rewrite carried it. The deploy role's read is owed. The negative control ran 2026-12-03 at 19:19 UTC: the
+    persona's `get-object` of `staging/egress/terraform.tfstate` was refused *"with an explicit deny in a
+    resource-based policy"*, which only `DenyObjectsToAllButTheStateRoles` can be, the infrastructure user's
+    read of the same object having passed at 19:08 UTC. **Identity and Data
     Governance run 2026-12-03**: both `bootstrap/` applied at 00:44 UTC and the seven objects copied by
     00:45:02 UTC, each reading `aws/s3`; the bootstraps and a second slice in each account re-plan `No
     changes`, `BK-2` and `BK-8` pass. Both accounts' `aws/s3` was created at 00:40 UTC by a `describe-key` on
