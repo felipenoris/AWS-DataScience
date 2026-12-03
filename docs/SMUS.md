@@ -1335,6 +1335,15 @@ reached *from*, not where it runs — open question 12, Stage 6 step 1.6).
   that its own calls use**, and chasing the rest buys nothing — every name in the page's *public
   internet* tables is the browser's, which the page states three times (*"These endpoints are used by
   the Amazon SageMaker Unified Studio portal"*, and once *"...by the AWS console"*).
+  **The subset was read from the calls on 2026-12-01**, over Sandbox's 33 sessions from 2026-09-07 to
+  2026-11-24 (CloudTrail's `vpcEndpointId`, `AWS/PrivateLinkEndpoints`): `ec2` carried connections in
+  one session, `secretsmanager` one refused call, `sagemaker.runtime` and `sagemaker.studio` none, and
+  no ECR call passed `ecr.api` or `ecr.dkr`, since SageMaker pulls a space's image from AWS's side.
+  The SageMaker AI guide's page on Studio and internet access asks for the API and runtime endpoints
+  where there is no NAT; the runtime one carried nothing while those sessions' spaces ran.
+  `vpc-egress-v0.20.0` keeps eleven always on: the core's `sts`, `logs`, `kms`, `athena`, `glue` and
+  `lakeformation`, then `sagemaker.api`, `datazone` and the SSM trio, with `sagemaker.runtime` and
+  `s3tables` as optional groups (`NETWORK.md` §5).
 - **A space started while the endpoint set is down does not fail — it hangs** (measured 2026-09-07, 6c
   step 6.2). JupyterLab loads, the terminal works, the banner *"IDE configuration in progress"* never
   clears and a kernel never returns: the app's DataZone and SageMaker calls have **no path at all** under
@@ -1354,13 +1363,17 @@ reached *from*, not where it runs — open question 12, Stage 6 step 1.6).
   `emr-serverless`/`elasticmapreduce` family. With a NAT their absence was invisible; with **no default
   route** a project using either blueprint fails on first use. **The enabled-blueprint list and the
   endpoint list are one decision** — enabling a blueprint has an hourly price that is not the
-  blueprint's own (Stage 6c step 5).
+  blueprint's own (Stage 6c step 5). `S3TableCatalog`'s `s3tables` is a group too since
+  `vpc-egress-v0.20.0`: always on before, it carried six calls in Sandbox's 33 sessions, a project role's
+  `ListTableBuckets` refused on 2026-09-20 among them (CloudTrail, read 2026-12-01).
 - **`sagemaker.runtime` carries an AZ affinity the rest of the list does not** (SageMaker AI developer
   guide, read 2026-09-05): *"you must ensure that the VPC interface endpoint is activated in the
   Availability Zone of your client in order for private DNS resolution to work. Otherwise, you may see DNS
   failures when attempting to resolve the URL."* This collides with D9's single-AZ rule for metered
   resources whenever an app lands in the other AZ, and it fails as a **resolution error**, not as the
   cross-AZ data charge D9 weighed. Stage 6c step 5 carries the three ways out and the recommendation.
+  Since `vpc-egress-v0.20.0` the endpoint stands only in a session that names the `sagemaker-runtime`
+  group.
 - **The `s3` entry in that list is verified, not provisioned on faith** (Stage 5a pass 4d). Each account
   already carries a `[P]` **gateway** endpoint for S3, whose prefix-list route is more specific than
   any default — so where that route is on an app subnet's route table, S3 traffic takes the

@@ -1032,6 +1032,18 @@ entry is still true is the reading.
   `log-stage-07-gitlab-runners-ecr.md`, 2026-10-26 (three entries); `runbooks/gitlab.md` §U;
   `scripts/tfhygiene/layers.py`.
 
+- `SUP-496` **The SSM Agent, 3.3.4624.0 to 3.3.5828.0, still connects to `ec2messages` at its start in a
+  VPC where `ssmmessages` answers** (read 2026-12-01 in the flow logs and `AWS/PrivateLinkEndpoints`,
+  Stage 12 decision due 7). Systems Manager's page says that from SSM Agent 3.3.40.0 the agent uses
+  `ssmmessages:*` whenever it is available, and that `ec2messages:*` is served only in Regions launched
+  before 2024. The agents in this estate's `ssm` events read 3.3.4624.0 to 3.3.5828.0, and the
+  `ec2messages` endpoint carried connections in 26 of VPC-SharedServices' 27 sessions and 12 of
+  Sandbox's 33 (4,337,454 and 1,762,300 bytes, 2026-09-07 to 2026-11-24). The flow logs of the last 30
+  days show about four records, 17 to 23 KB, per host at each agent's start, and nothing after. A
+  Classmethod test on 3.3.4624.0 (2026-08-02) read the same. Whether the agent registers and opens a
+  session without the endpoint is unmeasured; decision due 7 (b) keeps it until a sitting reads that.
+  Where: `log-stage-12-observability-finops.md`, 2026-12-03; `docs/REFERENCES.md`.
+
 ## VPC and Route 53 Resolver
 
 - `SUP-074` **A NAT never carried S3 or DynamoDB traffic here, even under design A**: a prefix-list route is
@@ -4943,16 +4955,24 @@ entry is still true is the reading.
   image's. Where: `log-stage-06i-sandbox-orchestration.md`, 2026-10-11; `runbooks/serverless-workflows.md`
   §J.
 
-- `SUP-241` **A SageMaker processing job's image is pulled by the platform outside the job's VPC, as the
-  execution role's id with session name `SageMaker`** (read 2026-10-11 in Production's CloudTrail, Stage 6i
+- `SUP-241` **A SageMaker processing job's image, and a Unified Studio space's, is pulled by the platform
+  outside the VPC, as the execution role's id with session name `SageMaker`** (read 2026-10-11 in Production's CloudTrail, Stage 6i
   pass 2). For a network-isolated job in Sandbox on an image in Production's registry, Production's trail
   held three `BatchGetImage` by digest, each `userIdentity.type` `AWSAccount`, principal `<role
   id>:SageMaker`, none with a `vpcEndpointId`; the one at the job's start was invoked by
   `ecr.amazonaws.com`. The job session's `GetAuthorizationToken` and 42 `GetDownloadUrlForLayer` followed,
   and one more `BatchGetImage` was refused with `InvalidParameterException` on its `repositoryName` while
   the pull succeeded, again in Staging on 2026-10-19. An isolated job therefore needs no ECR endpoint. The
-  create itself came through Sandbox's `sagemaker.api` endpoint as session `AmazonMWAAServerless`. Where:
-  `log-stage-06i-sandbox-orchestration.md`, 2026-10-11.
+  create itself came through Sandbox's `sagemaker.api` endpoint as session `AmazonMWAAServerless`.
+  Read 2026-12-01 over Sandbox's trail from 2026-09-02 to 2026-11-30 (Stage 12 decision due 7): none of
+  6,043 ECR events carried an endpoint of the account's VPC. 3,294 carried another account's, 2,444 of
+  them `GetDownloadUrlForLayer` as a project role in session `SageMaker` with user agent
+  `ecr.amazonaws.com`, and 2,749 none; Staging's 2,079 carried none. `AWS/PrivateLinkEndpoints` read no
+  connection on Sandbox's `ecr.api` or `ecr.dkr` in the 33 sessions from 2026-09-07 to 2026-11-24, in
+  which spaces started on the house image, so a space needs no ECR endpoint either, and
+  `vpc-egress-v0.20.0` left both out of the module's core. Where:
+  `log-stage-06i-sandbox-orchestration.md`, 2026-10-11; `log-stage-12-observability-finops.md`,
+  2026-12-03.
 
 - `SUP-242` **A `CreateProcessingJob` with a volume key makes a direct `kms:CreateGrant` as the execution
   role in session `SageMaker`, and the job goes on when it is refused** (read 2026-10-11 in Sandbox's

@@ -62,7 +62,7 @@ What a session adds, from the same lines, with the rates the hours are counted a
 
 | Item | Invoice line | Rate (`docs/PRICING.md`) | Aug | Sep | Oct 1-17 | What the bill says about the hours |
 |---|---|---|---|---|---|---|
-| **Interface endpoints** | `USW2-VpcEndpoint-Hours`, `-Bytes` | 0.010 per endpoint-hour; Sandbox's 18 are 0.180/h, Staging's 8 0.080/h (11 and 0.110 until Stage 9 4.3a, 7 until Stage 19 4.4's `datazone`), `VPC-SharedServices`' 12 0.120/h, `VPC-Workloads`' 8 0.080/h (7 until the same step); an optional group 0.010-0.070/h when named | 10.16 | 19.92 | 9.70 | Sandbox 991, 1,945 and 506 endpoint-hours: about 108 hours of its set in September and 28 in October's first 17 days. Production 435 in October, about 36 hours of `VPC-SharedServices`' |
+| **Interface endpoints** | `USW2-VpcEndpoint-Hours`, `-Bytes` | 0.010 per endpoint-hour; Sandbox's 11 are 0.110/h (18 and 0.180 until 2026-12-03), Staging's 8 0.080/h (11 and 0.110 until Stage 9 4.3a, 7 until Stage 19 4.4's `datazone`, 9 from Stage 20's `athena` until `secretsmanager` left on 2026-12-03), `VPC-SharedServices`' 10 0.100/h (12 until 2026-12-03), `VPC-Workloads`' 8 0.080/h (7 until the same step, 9 over the same span as Staging's); an optional group 0.010-0.070/h when named | 10.16 | 19.92 | 9.70 | Sandbox 991, 1,945 and 506 endpoint-hours: about 108 hours of its set in September and 28 in October's first 17 days. Production 435 in October, about 36 hours of `VPC-SharedServices`' |
 | **AWS Config** | `USW2-ConfigurationItemRecorded` | 0.003 per item: 0.36-0.87 per Sandbox `[E]` cycle, 0.21-0.38 per GitLab cycle | 9.61 | 10.87 | 9.77 | a cycle costs the same whatever its length, so two short sessions cost twice one long one |
 | EC2 hosts | `USW2-BoxUsage:*` | proxy `t3.small` 0.0208, a `t3.micro` at 0.0104 in the months billed here; WireGuard `t3.nano` 0.0052, GitLab `t4g.large` 0.0672, build runner `m8i.xlarge` 0.2117, deploy and test runners `t3a.small` 0.0188 each, probes `t4g.nano` 0.0042 | 16.10 | 3.74 | 10.26 | August's 14.31 is the buildbox, 86 h of `t3.xlarge`; the hub ran 132 h in September and 64 h in October 1-17; October's build runner 27 h (5.76) and GitLab 38 h (2.54) |
 | SageMaker apps | `USW2-Studio:<app>-<type>` | `ml.t3.medium` 0.050, `ml.t3.large` 0.100, `ml.t3.xlarge` 0.200 | 0.23 | 4.74 | 3.44 | JupyterLab on `ml.t3.medium` billed 0 for 17.5 h and 26.9 h in August and September and 1.26 for 25.2 h in October (the SageMaker free tier's two months, inferred) |
@@ -127,8 +127,8 @@ ceiling holds about 49 such hours a month.
 
 The levers, in the order the bill ranks them:
 
-- **Endpoint hours.** A Sandbox session left up bills 0.18 USD an hour in endpoints alone, 4.32 for a
-  forgotten day; `make down` is the guard, and `make status` the meter.
+- **Endpoint hours.** A Sandbox session left up bills 0.11 USD an hour in endpoints alone, 2.64 for a
+  forgotten day (0.18 and 4.32 until 2026-12-03); `make down` is the guard, and `make status` the meter.
 - **The number of `[E]` cycles.** Each costs 0.36-0.87 of Config whatever its length.
 - **Spaces nobody deletes.** 0.112 per GB-month with every app stopped.
 - **Apps left running.** A space's app bills its instance until its idle timeout, which its member picks
@@ -143,8 +143,8 @@ Every row above is written for one Sandbox, and `Sandbox` is the one account tha
 **one account** (free at rest, but one slot against the organization quota), **one AWS Config recorder**,
 **three KMS CMKs** at ~USD 1.00 each (the `tfstate` key, the D31 account data key, and the project CMK
 `alias/awsds-<env>-project` that the unit's `sagemaker/` slice creates), and, dominating the hourly side,
-**one full set of interface VPC endpoints**: 18, at 0.010 per endpoint-hour, so USD 0.18 per hour that unit
-is working, plus its own Config cycles. A unit is roughly **+USD 3.5-5.5 on the floor** and **+~USD 0.23 per
+**one full set of interface VPC endpoints**: 11, at 0.010 per endpoint-hour, so USD 0.11 per hour that unit
+is working, plus its own Config cycles. A unit is roughly **+USD 3.5-5.5 on the floor** and **+~USD 0.16 per
 active hour** (endpoints plus one `ml.t3.medium` app), against a ceiling the bill already passes.
 
 Those figures are not measured: they are the measured rates in `docs/PRICING.md` re-summed for one more

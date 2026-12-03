@@ -1587,3 +1587,157 @@ apply and after the last re-plan; one answered that it runs nothing in either ac
     of the plans, the applies and the re-plans.
 - **[Claude] Not measured**: the negative control, as in Staging. No deploy role reads either account's
   state, so neither waits on R3. The two old keys stay, and bill, until 11.3.3.
+
+## 2026-12-03 — Decision due 7: the interface endpoints no session calls
+
+*Claude's readings on 2026-12-01 from 01:46 to 02:14 UTC, on the user's request in chat to evaluate which
+VPC endpoints could go, *"Talvez você consiga avaliar com base nos logs da AWS quais poderiam ser
+eliminadas sem perda de funcionalidade"*, and the cut on 2026-12-03 from 00:05 to 01:00 UTC, on the user's
+*"Sim, faça o corte agora"*. Reads and plans only, as `awsds-infra-sandbox-1`, `awsds-infra-staging` and
+`awsds-infra-prod` (the infrastructure user with `InfrastructureAccess`), Terraform 1.17.2, from
+`claude/vpc-endpoints-elimination-1f0e8e`; nothing applied. Written on 2026-12-03, after pull request #426
+had left Stage 12's files.*
+
+### The readings, 2026-12-01
+
+- **[Claude] The instruments**: `AWS/PrivateLinkEndpoints` daily sums for every endpoint created from
+  2026-09-01 to 2026-11-30, 1,143 found by their `CreateVpcEndpoint` events; CloudTrail `lookup-events` by
+  event source over the trail's 90 days, 2026-09-02 to 2026-11-30, each event's `vpcEndpointId` read as
+  its door; and the last 30 days of each VPC's flow logs in Logs Insights (Sandbox 377,136 records,
+  VPC-SharedServices 122,380, VPC-Workloads 32,564, Staging 25,530).
+- **[Claude] `AWS/PrivateLinkEndpoints`**, per service: the sittings it stood in, those with a
+  connection, those with no datapoint, its bytes and new connections, and the sittings of its first and
+  last use. A daily datapoint is labelled in local time (UTC-3).
+
+  ```text
+  === prod-shared  (every endpoint created 2026-09-01..2026-11-30; CloudWatch AWS/PrivateLinkEndpoints, daily sums)
+    service                  sittings w/conn no-datapoints           bytes  new conns  used in sittings of
+    ecr.dkr                        27     20             7  56,855,598,331      1,730  2026-09-09..2026-11-23
+    ssmmessages                    27     27             0     462,498,426        335  2026-09-07..2026-11-23
+    ssm                            27     27             0      69,184,198      5,714  2026-09-07..2026-11-23
+    ecr.api                        27     15            12      54,383,225        528  2026-10-12..2026-11-23
+    logs                           27      6            21      32,271,876      2,646  2026-10-19..2026-11-23
+    sts                            27     14            13      14,619,568      1,143  2026-10-13..2026-11-23
+    ec2messages                    27     26             1       4,337,454        336  2026-09-07..2026-11-22
+    glue                           27      5            22         852,684         62  2026-10-24..2026-11-23
+    secretsmanager                 21     20             1         746,805         71  2026-10-12..2026-11-23
+    kms                            27      4            23         283,581         19  2026-10-21..2026-11-15
+    athena                         27      0            27               0          0  -..-
+    lakeformation                  27      0            27               0          0  -..-
+    sagemaker.api                  10      0            10               0          0  -..-
+    sagemaker.runtime              10      0            10               0          0  -..-
+
+  === prod-workloads  (every endpoint created 2026-09-01..2026-11-30; CloudWatch AWS/PrivateLinkEndpoints, daily sums)
+    service                  sittings w/conn no-datapoints           bytes  new conns  used in sittings of
+    logs                            8      5             3       4,691,324        260  2026-10-24..2026-11-23
+    glue                            8      6             2       3,297,612         96  2026-10-23..2026-11-23
+    kms                             8      5             3       2,270,093        204  2026-10-24..2026-11-23
+    sagemaker.api                   8      5             3       1,827,381         52  2026-10-24..2026-11-23
+    datazone                        3      3             0       1,474,691         15  2026-11-15..2026-11-23
+    bedrock-runtime                 1      1             0         564,701          2  2026-11-23..2026-11-23
+    athena                          2      1             1         237,724          6  2026-11-23..2026-11-23
+    lakeformation                   8      4             4         218,479         19  2026-10-23..2026-11-15
+    sts                             8      5             3         144,888         14  2026-10-23..2026-11-23
+    redshift-serverless             6      2             4          58,924          4  2026-10-25..2026-11-16
+    bedrock                         1      1             0          46,943          2  2026-11-23..2026-11-23
+    secretsmanager                  8      0             8               0          0  -..-
+
+  === sandbox  (every endpoint created 2026-09-01..2026-11-30; CloudWatch AWS/PrivateLinkEndpoints, daily sums)
+    service                  sittings w/conn no-datapoints           bytes  new conns  used in sittings of
+    ssmmessages                    33     12            21   3,573,709,836        184  2026-09-11..2026-11-21
+    datazone                       33     29             4      77,261,399      3,308  2026-09-07..2026-11-24
+    ssm                            33     27             6      24,549,771      2,046  2026-09-07..2026-11-24
+    sagemaker.api                  33     28             5      13,917,063        766  2026-09-07..2026-11-24
+    logs                           33     23            10      13,160,076        653  2026-09-09..2026-11-24
+    bedrock-runtime                 9      3             6       9,059,757         47  2026-09-12..2026-11-22
+    sts                            33     30             3       7,265,906        472  2026-09-07..2026-11-24
+    glue                           33     24             9       7,116,608        310  2026-09-19..2026-11-24
+    airflow-serverless              8      6             2       5,629,904        264  2026-10-26..2026-11-22
+    kms                            33     14            19       4,584,183        410  2026-09-19..2026-11-22
+    athena                         33     22            11       2,281,449        131  2026-09-19..2026-11-24
+    ec2messages                    33     12            21       1,762,300        143  2026-09-11..2026-11-21
+    bedrock                         9      5             4       1,735,095         29  2026-09-12..2026-11-22
+    redshift-serverless             6      5             1         710,484         57  2026-10-10..2026-11-24
+    sagemaker.mlflow                2      2             0         698,440         16  2026-11-21..2026-11-22
+    lakeformation                  33      2            31          86,899          8  2026-09-19..2026-11-14
+    s3tables                       33      1            32          72,948          6  2026-09-19..2026-09-19
+    ec2                            33      1            32          56,630          4  2026-09-09..2026-09-09
+    bedrock-agent-runtime           3      1             2          15,114          1  2026-11-22..2026-11-22
+    secretsmanager                 33      1            32          12,175          1  2026-11-22..2026-11-22
+    ecr.api                        33      0            33               0          0  -..-
+    sagemaker.studio               33      0            33               0          0  -..-
+    ecr.dkr                        33      0            33               0          0  -..-
+    sagemaker.runtime              33      0            33               0          0  -..-
+    bedrock-agent                   3      0             3               0          0  -..-
+
+  === staging  (every endpoint created 2026-09-01..2026-11-30; CloudWatch AWS/PrivateLinkEndpoints, daily sums)
+    service                  sittings w/conn no-datapoints           bytes  new conns  used in sittings of
+    logs                           12     12             0       7,524,347        391  2026-10-19..2026-11-23
+    kms                            12     12             0       2,933,991        264  2026-10-19..2026-11-23
+    glue                           12     12             0       2,869,160         88  2026-10-19..2026-11-23
+    sagemaker.api                  12     12             0       2,778,180         79  2026-10-19..2026-11-23
+    datazone                        6      5             1       1,244,175         10  2026-10-19..2026-11-23
+    bedrock-runtime                 1      1             0         291,164          2  2026-11-23..2026-11-23
+    sts                            12      5             7         134,383         13  2026-10-19..2026-11-23
+    athena                          4      1             3         123,852          4  2026-11-23..2026-11-23
+    lakeformation                  12      5             7         119,637         11  2026-10-24..2026-11-15
+    bedrock                         1      1             0          30,081          1  2026-11-23..2026-11-23
+    secretsmanager                 10      0            10               0          0  -..-
+    ecr.api                         2      0             2               0          0  -..-
+    ecr.dkr                         2      0             2               0          0  -..-
+    sagemaker.studio                2      0             2               0          0  -..-
+    sagemaker.runtime               2      0             2               0          0  -..-
+  ```
+
+- **[Claude] CloudTrail's doors**:
+  - Sandbox's ECR: 6,043 events, none through the account's VPC. 3,294 carried another account's
+    endpoint, 2,444 of them `GetDownloadUrlForLayer` as a project role in session `SageMaker` with user
+    agent `ecr.amazonaws.com`, and 2,749 none (`SUP-241`). Staging's ECR: 2,079 events, none through an
+    endpoint.
+  - Secrets Manager: Sandbox 1,100 events, one through the endpoint, a project role's `GetSecretValue`
+    from `aws-cli/2.37.0`, refused; Staging 227, none through it.
+  - S3 Tables: Sandbox 192 events, six through the endpoint, a project role's `ListTableBuckets`.
+  - Lake Formation through an endpoint: Sandbox 8 of 1,398, six `ListResources` by a project role and two
+    `GetDataAccess` by a project role's `GlueJobRunnerSession`; Staging 22 of 1,068 and VPC-Workloads 48 of
+    Production's 1,020, each `GetDataAccess` by the job role's `GlueJobRunnerSession` (`SUP-096`).
+  - `ec2`'s four connections came between 00:00 and 04:29 UTC on 2026-09-10, in the session raised at
+    21:25 UTC on 2026-09-09; no `ec2.amazonaws.com` event of that window carries the endpoint, so their
+    caller is unread.
+  - The SSM agents in the `ssm` events' user agents: 3.3.4624.0 (2026-09), 3.3.5226.0 and 3.3.5390.0
+    (2026-10), 3.3.5828.0 (2026-11).
+- **[Claude] The flow logs**: `ec2messages` carries about four records, 17 to 23 KB, per host at each
+  agent's start, and nothing after (`SUP-496`).
+- **[Claude] The hours**: the endpoints decision due 7 (a) removes or groups held 1,750 of the period's
+  5,783 endpoint-hours, 17.50 USD.
+
+### The change and the plans, 2026-12-03
+
+- **[Claude] `vpc-egress-v0.20.0`**: the core without `ecr.api` and `ecr.dkr`, and the groups
+  `sagemaker-runtime` and `s3tables`. `sandbox/egress` was planned against the local module first, then
+  the module committed alone and tagged at `72dd818e`, the tag read on `origin` before the callers'
+  commit.
+- **[Claude] The callers**: `sandbox/egress` on the tag, without `sagemaker.studio`, `ec2`,
+  `secretsmanager`, `sagemaker.runtime` and `s3tables`, and with `sagemaker.aws` off the DNS Firewall's
+  list; `production/egress`'s core overridden without `athena` and `lakeformation`; `staging/egress` and
+  `production/workloads-egress` without `secretsmanager`, on `v0.17.0`.
+- **[Claude] The plans**, each slice down, saved outside the repository:
+
+  | Slice | Plan | Interface endpoints |
+  |---|---|---|
+  | `sandbox/egress`, no group | 20 to add, against the local module and again against the tag at 00:52 UTC | 11: `athena`, `datazone`, `ec2messages`, `glue`, `kms`, `lakeformation`, `logs`, `sagemaker.api`, `ssm`, `ssmmessages`, `sts` |
+  | `sandbox/egress`, every group | 36 to add, against the local module | 27, the DNS Firewall's coverage precondition passing |
+  | `staging/egress` | 17 to add | 8: `athena`, `datazone`, `glue`, `kms`, `lakeformation`, `logs`, `sagemaker.api`, `sts` |
+  | `production/egress` | 10 to add | 10: `ec2messages`, `ecr.api`, `ecr.dkr`, `glue`, `kms`, `logs`, `secretsmanager`, `ssm`, `ssmmessages`, `sts` |
+  | `production/workloads-egress` | 17 to add | 8, Staging's set |
+
+- **[Claude] The bypass lists**: `sandbox/egress`'s `no_proxy_all_groups` reads 60 names,
+  `9593e5bfb3694beb`, in both plans: `vpc-egress-v0.19.0`'s 73 less the 13 of `ecr.api`, `ecr.dkr`,
+  `sagemaker.studio`, `ec2` and `secretsmanager`. `production/egress`'s loses
+  `athena.<region>.amazonaws.com`, `athena.<region>.api.aws`, `lakeformation.<region>.amazonaws.com` and
+  `lakeformation.<region>.api.aws`, which `production/tooling/`'s literal keeps.
+- **[Claude] The instruments**: `./aws/sandbox-ml.py` `ML-9` reads `sagemaker.runtime` as the
+  `sagemaker-runtime` group, a note when it is absent; `./aws/remote-ide.py` `RI-1` reads `sts`, `ssm`,
+  `ssmmessages`, `sagemaker.api` and `datazone`. `make check` and `./scripts/check-aws-supplement.py` pass
+  on the branch synced with `main` at `73563b33`. `DE-3`, `DE-5` and `GM-4` read red in a Sandbox session
+  until the house image's next release carries the 60, and `SC-11` in a GitLab session until the literal
+  drops the four (`docs/AWS_STATE.md`).

@@ -24,7 +24,7 @@ exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 # both, because the day they diverge the scoping this estate relies on is the one it did not write.
 #
 # The checks:
-#   RI-1  the seven endpoints the space side needs (6d step 7.1) exist while sandbox/egress is up. A
+#   RI-1  the endpoints the space side needs (6d step 7.1) exist while sandbox/egress is up. A
 #         partial set is the failure; an empty one is the slice being down, reported as a note.
 #   RI-2  every space with RemoteAccess ENABLED is at least 8 GiB, the vendor's floor; its type, memory
 #         and the us-west-2 rate docs/PRICING.md records are printed. No ceiling is asserted on spaces.
@@ -61,15 +61,15 @@ PRODUCTION = "awsds-infra-prod"
 BEDROCK_VARIABLES = "terraform-live/sandbox/bedrock/variables.tf"
 PRICING = "docs/PRICING.md"
 
-# 6d step 7.1: the SMUS isolated-VPC table read against sandbox/egress. `sagemaker.studio` is the one
-# service whose name carries the `aws.` prefix rather than `com.amazonaws.`.
+# 6d step 7.1: the SMUS isolated-VPC table read against sandbox/egress. `sagemaker.runtime` and
+# `aws.sagemaker.<region>.studio` left it with vpc-egress-v0.20.0 (2026-12-03): neither carried a
+# connection in Sandbox's 33 sessions from 2026-09-07 to 2026-11-24, the remote-IDE sessions of
+# 2026-09-11 and 2026-11-21 among them. The channel is ssmmessages, whose URL StartSession answers.
 ENDPOINT_SERVICES = (
     "com.amazonaws.{r}.sts",
     "com.amazonaws.{r}.ssm",
     "com.amazonaws.{r}.ssmmessages",
     "com.amazonaws.{r}.sagemaker.api",
-    "com.amazonaws.{r}.sagemaker.runtime",
-    "aws.sagemaker.{r}.studio",
     "com.amazonaws.{r}.datazone",
 )
 MIN_MEMORY_MIB = 8 * 1024
@@ -172,20 +172,20 @@ def main(argv: list) -> int:
         if not endpoints:
             checks.note(
                 "RI-1",
-                "the seven endpoints the space side needs",
+                "the endpoints the space side needs",
                 "none exists - sandbox/egress is down, and no space can start or be reached",
             )
         elif len(available) == len(wanted):
-            checks.ok("RI-1", "the seven endpoints the space side needs", "all available")
+            checks.ok("RI-1", "the endpoints the space side needs", "all available")
         else:
             missing = [
-                s.split(".")[-1] if s.startswith("com.") else "sagemaker.studio"
+                s.removeprefix(f"com.amazonaws.{context.REGION}.")
                 for s in wanted
                 if s not in available
             ]
             checks.fail(
                 "RI-1",
-                "the seven endpoints the space side needs",
+                "the endpoints the space side needs",
                 f"missing or not available: {', '.join(missing)} - a partial set is a slice defect",
             )
 

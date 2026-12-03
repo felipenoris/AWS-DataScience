@@ -51,7 +51,7 @@ either. Steps 1-2 are read-and-check; 3-6 are the work; 7 is the proof.
 |---|---|---|
 | The image, built and pushed under a `<flavour>-v<semver>` tag | `aws ecr describe-images --repository-name awsds-prod-ecr-dev-env --profile awsds-infra-prod` | [`gitlab/awsds/dev-env/README.md`](../../../gitlab/awsds/dev-env/README.md) — the build runner's pipeline, about 16 minutes (2026-10-12) |
 | The repository's pull grant naming this account | `aws ecr get-repository-policy --repository-name awsds-prod-ecr-dev-env --profile awsds-infra-prod` — the `AllowConsumerAccountsToPull` statement | add the account to `REGISTRY_CONSUMERS` (`scripts/tfhygiene/backend.py`) and apply `production/registry/` |
-| `ecr.api` and `ecr.dkr` endpoints in the account's VPC | they are in `vpc-egress`'s `core_services`, so `make up ENV=<env>` is enough | there is no NAT anywhere (D38): without them a space cannot pull at all |
+| The session up, for the space's own calls once it starts; the pull itself takes no endpoint of the VPC | `make status`, or `./aws/egress.py` | the space starts and hangs on its DataZone and SageMaker calls ([`SMUS.md`](../../SMUS.md), *`VpcOnly` — where the traffic runs*). SageMaker pulls a space's image from AWS's side: none of Sandbox's 6,043 ECR events passed `ecr.api` or `ecr.dkr` (CloudTrail's `vpcEndpointId`, read 2026-12-01), and `vpc-egress-v0.20.0` builds neither there |
 | The SMUS domain for the project, and the account association | `./aws/studio.py` | [Stage 6a](../stages/stage-06a-unified-studio.md); an image cannot be attached to a domain that does not exist |
 
 ### 2. The image's own shape
@@ -220,8 +220,8 @@ property of BYOI.
 In the portal, as a data scientist: the project's *Compute* → *Spaces*, create a JupyterLab space, and the
 image appears under *Custom Images* beside the SageMaker Distribution versions, one option per version,
 `AWS-DataScience dev-env v<n>`, newest first. That the picker offers it is the whole of this section's
-proof; that a space **starts** on it is the endpoints' and the pull grant's proof, and it is where a
-missing `ecr.dkr` shows up as a start that never finishes. Opening the project's *Spaces* page also
+proof; that a space **starts** on it is the pull grant's proof, the pull taking no endpoint of the VPC
+(§C1). Opening the project's *Spaces* page also
 starts the project's default space (a `CreateApp` by the portal, read 2026-10-15), billed until its
 idle shutdown.
 
@@ -345,7 +345,9 @@ AWS_PROFILE=awsds-infra-sandbox-1 terraform -chdir=terraform-live/sandbox/egress
 
 Two different digests mean the image predates the current endpoint set, and the first symptom to expect
 is not a refusal but a **success without `aws:SourceVpce`** for a name added since the build — which
-CloudTrail shows and the space does not.
+CloudTrail shows and the space does not. A name removed since the build fails the other way: the space
+bypasses the proxy for it, finds no endpoint and times out, or fails to resolve under `sagemaker.aws`,
+as the 13 names `vpc-egress-v0.20.0` removed do on `default-v0.10.1` ([`NETWORK.md`](../../NETWORK.md) §5).
 
 ## B. A release, the retirement, and moving a space
 
@@ -620,7 +622,8 @@ Step 1 ran on 2026-09-11 and on 2026-10-15, as the detach half of the replace §
 | The image does not appear in the portal's picker | the attachment, not the registration | re-read §C7's `describe-domain`; if the entry is there, try the `DefaultSpaceSettings` block, which is §C6's unmeasured fallback |
 | The picker offers one version where the image holds several | the domain's entry carries an `ImageVersionNumber` | attach with no number (§C6) |
 | A space shows *outdated SageMaker Distribution images* in the portal | its spec names an alias: the portal reads any alias as the distribution's | move it to a version number (§B); nothing is wrong with the image |
-| A space stays in *starting* and never comes up | a pull that cannot complete: `ecr.dkr`, `ecr.api` or the S3 gateway endpoint absent, or the session down | `make up ENV=<env>`, then `./aws/egress.py` |
+| A space stays in *starting* and never comes up | a pull that cannot complete: the repository's pull grant (§C1). Not an endpoint: SageMaker pulls from AWS's side, through none of the VPC's | the grant's check in §C1 |
+| A space starts, and its banner *IDE configuration in progress* never clears | the session down: the app's DataZone and SageMaker calls find no endpoint and no route | `make up ENV=<env>`, then `./aws/egress.py`, and a stop/start of the space |
 | A space starts, and the terminal has no proxy | the space is on the stock image, or on `default-v0.1.1` or earlier — the environment arrived with `default-v0.2.0` | select the house image (§C7); on an older one, the by-hand export is [`sg-proxy.md`](sg-proxy.md) |
 | `sudo apt` fails to resolve a name that is on the plane | on `default-v0.1.1` or earlier, `sudo` resets the environment and `apt` runs with none of the six variables | the `-o Acquire::http::Proxy=` form in `sg-proxy.md`; `default-v0.2.0` carries the two image-side files that end it |
 | `update-domain` returns success and `CustomImages` is unchanged | the key was omitted rather than sent empty; an absent field reads as *unchanged* here | send `"CustomImages": []` — §X step 1's command |

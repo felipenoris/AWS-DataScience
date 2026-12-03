@@ -132,6 +132,18 @@ locals {
     # NO_PROXY lacks it reaches the proxy and gets a 403 naming the host (no-proxy.tf), group or no
     # group.
     mlflow = ["sagemaker.mlflow"]
+
+    # The SageMaker AI runtime: `InvokeEndpoint` on a real-time endpoint, whose control plane is
+    # `sagemaker.api`. A session that invokes a model names the group (Stage 17 pass 4, 9.8, 10.7).
+    # As an always-on entry in Sandbox it carried no connection in 33 sessions, 2026-09-07 to
+    # 2026-11-24 (`AWS/PrivateLinkEndpoints`, read 2026-12-01).
+    "sagemaker-runtime" = ["sagemaker.runtime"]
+
+    # S3 Tables' API, for the S3TableCatalog blueprint: the S3 gateway carries `s3` and `dynamodb`
+    # alone, and `s3tables` is its own service in the Region's catalog (measured 2026-09-06). As an
+    # always-on entry in Sandbox it carried six calls in the same 33 sessions, `ListTableBuckets`
+    # refused to a project role on 2026-09-20 (CloudTrail, read 2026-12-01).
+    s3tables = ["s3tables"]
   }
 
   services = distinct(concat(
