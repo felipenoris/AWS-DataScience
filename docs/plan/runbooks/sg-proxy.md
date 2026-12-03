@@ -35,13 +35,13 @@ export http_proxy=http://proxy.awsds.internal:3128 https_proxy=$http_proxy HTTP_
 `ecr.api`, `ecr.dkr`, `sagemaker.studio`, `ec2` and `secretsmanager`, and their 13 names
 ([`NETWORK.md`](../../NETWORK.md) §5).
 
-The house image's versions 11 and 12, `default-v0.10.0` (2026-10-26) and `default-v0.10.1` (2026-11-22,
-the same Dockerfile), bake the 73 entries of `vpc-egress-v0.19.0` (`61f1e1646df12c14`), those 13 names
-more: a space on either bypasses the proxy for them, finds no endpoint and times out, or fails to resolve
-under `sagemaker.aws`, until a release bakes the 60. Version 10, `default-v0.9.1`, baked the 72 of
-2026-10-18 (`6faf2e4761622508`), which lack `airflow-serverless.us-west-2.api.aws`; it was deleted with
-versions 7 to 9 on 2026-11-03, and Sandbox holds versions 11 and 12 since 2026-11-22
-([`dev-env.md`](dev-env.md) §B, *A hand cleanup*).
+The house image's version 13, `default-v0.11.0` (2026-12-03), bakes these 60. Versions 11 and 12,
+`default-v0.10.0` (2026-10-26) and `default-v0.10.1` (2026-11-22, the same Dockerfile), bake the 73
+entries of `vpc-egress-v0.19.0` (`61f1e1646df12c14`), those 13 names more: a space still on either
+bypasses the proxy for them, finds no endpoint and times out, or fails to resolve under `sagemaker.aws`.
+Version 10, `default-v0.9.1`, baked the 72 of 2026-10-18 (`6faf2e4761622508`), which lack
+`airflow-serverless.us-west-2.api.aws`; it was deleted with versions 7 to 9 on 2026-11-03, and Sandbox
+holds versions 11, 12 and 13 since 2026-12-03 ([`dev-env.md`](dev-env.md) §B, *A hand cleanup*).
 `no_proxy` names only the groups its last apply enabled — 51 entries under `GROUPS=mwaa` (2026-10-26) —
 so a copy of it drops a group's names, and the day that group is on, its `.amazonaws.com` calls leave
 through the proxy as public calls and its `.api.aws` and `.app.aws` calls are refused. It was 28 until

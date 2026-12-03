@@ -1810,3 +1810,107 @@ user signed in again before 19:32 UTC, the new token's `expiresAt` 20:31:59 UTC.
   owner's *Update project*, `production/tooling/`'s apply from `main` after `make gitlab-up` has applied
   `production/egress`, `sudo awsds-gitlab-refresh`, and `DE-3`, `DE-5`, `GM-4` and `SC-11` read. Until
   then `DE-5` and `SC-11`'s deployed-list row read red (`docs/AWS_STATE.md`).
+
+## 2026-12-03 — R3's GitLab sitting: decision due 7's acts, 2.4, 11.1's hub half, 11.2.2 and 11.3.2
+
+*Claude's sitting with the environment up, each act on the user's words in this session's chat naming it:
+*"Autorizo os quatro"*, before the environment rose, for the backup by hand, `production/tooling/`'s apply and
+`awsds-gitlab-refresh`; *"provocação de recusas; MR e merge do dev-env; tag do dev-env; release-gate do
+dev-env; apply do pin"*; and *"Autorizo applies do 11.3.2 em Sandbox e Production; applies de staging/data e
+production/data; cópia dos 1.578 objetos do awsds-prod-gitlab-objects para a chave do registry; set-alarm-state
+do 2.4"*. The user raised the hub, GitLab with `BUILD=1` and the tunnel, pushed the mirror, raised
+`staging/egress` and `production/workloads-egress` with `GROUPS=bedrock-base`, and signed in. As the
+infrastructure user with `InfrastructureAccess` (`awsds-infra-prod`, `-staging`, `-sandbox-1` and `-data`),
+Terraform 1.17.2, each apply from `claude/goofy-swanson-a8fd99`, whose Terraform is `origin/main`'s
+(`903eec8a`) but for the pin below (Lesson 79). GitLab's API was called from the user's signed-in tab. The
+two other Desktop sessions were told before the 11.3.2 applies. Times UTC. The application releases of the
+same sitting are in Stage 17's log.*
+
+- **[Claude] The environment** at 22:03: `make status` read the hub, `production/egress` (10 endpoints),
+  `tooling/` and `runners/` with the build runner up, 0.4475 USD/h passive; the runners on
+  `ami-0fd83bac0b1385118`; GitLab's sign-in page 200.
+- **[Claude] 11.1's hub half**: `/awsds/prod/proxy`, with no `kmsKeyId`, retention 365 and `storedBytes`
+  5,698,184, took new events from 21:59:31 on `i-071bcc561f75b51d7/access`. No read returned an event written
+  before the apply of 2026-12-02 23:31: `filter-log-events` from 2026-11-21 23:00 to 2026-12-02 23:31, and
+  `get-log-events --start-from-head` on `i-071bcc561f75b51d7/access` (first event declared 2026-11-21 23:54)
+  and `i-0d42d0393c39eefdb/access` (2026-09-18 to 2026-11-21), each exit code 0 with no older event.
+  CloudTrail holds no call on the old key `aad4b356-d1bf-44ae-add8-b5f0c99c911b` after `ScheduleKeyDeletion`
+  (2026-12-02 23:31:28) but AWS Config's `DescribeKey` at 23:33:24: no `Decrypt` was attempted. 11.1's
+  sentence that those events stay readable until the window ends does not hold (`SUP-498`).
+- **[Claude] A backup by hand**: `gitlab-backup create STRATEGY=copy` over SSM, 22:05:39 to 22:06:34,
+  `1796335573_2026_12_03_19.4.2_gitlab_backup.tar`, 22,876,160 bytes, in the bucket at 22:06:24 under the
+  registry key.
+- **[Claude] Decision due 7, GitLab's literal**: `production/tooling/` planned at 22:05 with the SAML var-file,
+  *"0 to add, 1 to change"* on `gitlab_rb` alone (the eight literals from 56 names to 52); applied 22:06:41
+  to 22:06:52, *"1 changed"*. `sudo awsds-gitlab-refresh` over SSM, 22:07:12 to 22:07:45: *"gitlab
+  Reconfigured!"*, exit 0; the API answered 502 until about 22:12. `./aws/supplychain.py` at 22:10: `SC-11`'s
+  six rows pass (GitLab's list 52 = `no_proxy_all_groups`, deployed 52 at `9d65cde658cfdf84`, the three
+  runners 32 = `no_proxy`), `SC-13` passes on the new backup.
+- **[Claude] 2.4, the refusal class, provoked**: 60 `CONNECT`s from the laptop through the proxy to
+  `10.255.255.254:443`, 22:20:13 to 22:20:41, each answered 403. `awsds-prod-proxy-refusals` (`AWSDS/Proxy`
+  `Refused`, Sum over 3,600 s, threshold 50) went to `ALARM` at 22:21:04.329 on *"1 datapoint [63.0
+  (03/12/26 21:21:00)]"*, and its action on `awsds-prod-alerts` ran at 22:21:04.382. The three other refusals
+  of the hour were `GET http://10.31.0.1/` from `10.30.0.117`, `10.30.53.139` and `10.30.48.68`, one per runner
+  boot.
+- **[Claude] 2.4, the other classes**, each alarm read first with SNS actions alone: `set-alarm-state` to
+  `ALARM` on `awsds-prod-gitlab-status-check` (23:04:35.934), `awsds-prod-quota-vpcs-per-region` (23:04:36.925),
+  `awsds-prod-warehouse-compute-capacity` (23:04:38.022) and `awsds-sandbox-quota-interface-endpoints-per-vpc`
+  (23:04:39.267), each followed within 0.1 s by *"Successfully executed action"* on `awsds-prod-alerts` or
+  `awsds-sandbox-alerts`, and each back at `OK` by 23:05:41 at its next evaluation.
+- **[Claude] Decision due 7, the house image** (`dev-env.md` §B):
+  - Merge request !18 on `awsds/dev-env` from `noproxy-60-names` (`1999145c`): `dev-env/Dockerfile`'s
+    `NO_PROXY_LIST` at the 60 names and the `uv.lock` of `4c778e34` (`mlflow`, `mlflow-skinny` and
+    `mlflow-tracing` 3.18.0). Pipeline #154 `success` in 112 s (`pip-audit` *"454 of 454 pinned package(s)
+    audited, 0 blocking"*); merged at 22:23:00 as `57140032`.
+  - Tag `default-v0.11.0` on `57140032` at 22:23, the tags read first (the last `default-v0.10.1`). Pipeline
+    #156: `build-images` 22:25:08 to 22:43:52 (1,124 s) pushed `awsds-prod-ecr-base:default-v0.11.0-57140032`
+    (3,754,752,600 bytes, `sha256:f118b147…58f0`) and `awsds-prod-ecr-dev-env:default-v0.11.0-57140032`
+    (6,688,880,994 bytes, `sha256:869c6d6a…7ea3`). The manifests: *"no_proxy entries: 60"*, sha256
+    `9593e5bfb3694beb`; `aws-smus-cicd-cli 1.0.9`; Python 3.12.14, uv 0.12.17, Julia 1.12.7, R 4.5.3, rustc
+    1.98.0; 454 packages in `/opt/awsds/venv`, 621 in conda; `trust.txt` 200 on curl, urllib and requests.
+    `scan-base` and `scan-dev-env` failed under `allow_failure` with `SUP-437`'s wording.
+  - `release-gate` played at 22:46:06. `register`: *"awsds-sandbox-dev-env version 13: CREATED, alias
+    0.11.0"*, created 22:47:36 on `awsds-prod-ecr-dev-env@sha256:869c6d6a…7ea3`. `retire` 22:56:11 to 22:56:49,
+    versions 13, 12 and 11 kept.
+  - The pin: `data-governance/governance/`'s `sandbox_dev_env_version` 12 to 13 (commit `2a85a3e8`), planned at
+    22:48 *"0 to add, 1 to change"* on `awscc_datazone_project_profile.this["experimentation"]`, applied 22:49:27
+    to 22:49:46, re-planned `No changes`.
+  - The copy: `./scripts/gitlab-mirror.py awsds/dev-env` at 22:55 found the 14 files of `57140032` already in
+    the repository; `gitlab/mirror.json` moves alone.
+- **[Claude] 11.2.2, GitLab's objects under the registry key**: the copy of each current object read under the
+  GitLab key onto itself with `--ssekms-key-id` the registry key and `--bucket-key-enabled`, `config/` and
+  `pki/` excepted. The first pass, 23:04:48 to about 23:11, listed 1,541 objects (GitLab had expired and
+  written artifacts since 2026-12-02's 1,578): 1,056 copied, 122 written after 11.2.1 already under the
+  registry key, 2 `pages/` deployments gone before their `head-object` (404), and 357 refused *"NoSuchKey"*,
+  every one an `artifacts/…/@final/…` key, the source encoded twice (`SUP-499`). One refused key was then
+  copied with the source passed raw, and the second pass, 23:12:55 to 23:17:21, copied the other 356 with no
+  failure. After it, every current object of `awsds-prod-gitlab-objects` reads the registry key
+  `13ca81ec-04a3-4884-86e8-958fb027a0b9` with the bucket key on: 1,535 under `artifacts/`, `pages/` and
+  `uploads/`, and `config/gitlab.rb` with the three `pki/` certificates since 11.2.1. In
+  `awsds-prod-gitlab-backup` the six backups of 2026-11-10 to 2026-11-23 keep the GitLab key until they
+  expire, the last on 2026-12-23; the new one reads the registry key. The data volume's move is owed.
+- **[Claude] 11.3.2, the Staging deploy role's state read** in R3's Staging leg: CloudTrail's `Decrypt` events in
+  Staging from 22:35 hold `awsds-deploy-staging` through `fas.s3.amazonaws.com` on Staging's `aws/s3`
+  (`3ab33a00-619b-4c6e-8625-8ef9aebef610`), encryption context `awsds-staging-tfstate`, at 22:42:59, 22:43:26
+  and 22:43:59, no error: the Staging legs' jobs, from 22:42:50, reading the state under `aws/s3`.
+- **[Claude] 11.3.2 in Sandbox**: `sandbox/bootstrap/` planned at 23:07, *"Plan: 0 to add, 2 to change, 0 to
+  destroy."* (`kms_master_key_id` from `8d629e4a-…` to `alias/aws/s3`, the policy gaining
+  `DenyObjectsToAllButTheStateRoles`), applied 23:07:44 to 23:07:54, *"Resources: 0 added, 2 changed, 0
+  destroyed."* The rewrite, 23:08:03 to 23:08:48, no `.tflock` present: 19 current objects, 820,006 bytes,
+  each copied under `aws/s3`'s `4abcdfd6-ff3b-48ce-a95d-5f8a8e5b8942`, the bootstrap's own state among them.
+  The readings: `head-object` on the 19, `aws:kms` under `4abcdfd6-…` with the bucket key on;
+  `get-bucket-encryption` `alias/aws/s3` as sent; `get-bucket-policy` `DenyInsecureTransport` and
+  `DenyObjectsToAllButTheStateRoles`; the bootstrap re-planned `No changes` at 23:09; `./aws/tf-backends.py` at
+  23:09:49, `BK-2` and `BK-8` pass on the Sandbox, Data Governance, Identity and Staging buckets and stay notes
+  on Production's, *"0 check(s) FAILED"*.
+- **[Claude] 11.3.2 in Production**, after both applications' Production legs had ended at 23:36:01: the
+  bucket's readers read first, `awsds-prod-runner` and `awsds-prod-runner-test` naming no `tfstate` in their
+  policies, so the deny's three patterns leave out no reader. `production/bootstrap/` planned at 23:19, *"Plan:
+  0 to add, 2 to change, 0 to destroy."* (`kms_master_key_id` from `1b5ddc35-…` to `alias/aws/s3`, the policy
+  gaining `DenyObjectsToAllButTheStateRoles`), applied 23:36:11 to 23:36:22, *"Resources: 0 added, 2 changed, 0
+  destroyed."* The rewrite, 23:36:25 to 23:37:17, no `.tflock` present: 23 current objects, 2,012,542 bytes, 22
+  copied under `aws/s3`'s `45fbf4c2-e19a-4c9d-9cc9-e0aba0399cee` and `production/pki/terraform.tfstate` left
+  under D36's key `88132f6d-…`. The readings: `head-object` on the 22, `aws:kms` under `45fbf4c2-…` with the
+  bucket key on, and `pki/`'s under `88132f6d-…`; `get-bucket-encryption` `alias/aws/s3`; the policy's two Sids;
+  the bootstrap re-planned `No changes` at 23:38; `./aws/tf-backends.py` at 23:38:26, `BK-2` and `BK-8` pass on
+  the five state buckets, *"0 check(s) FAILED"*. Every account's state is under `aws/s3`, and 11.3.3 is next.

@@ -869,6 +869,23 @@ entry is still true is the reading.
   same afternoon showed the same pair. A refusal of this shape is not a refused read. Where:
   `log-stage-10-orchestration-promotion.md` and `log-stage-09-deployment-targets.md`, 2026-10-26.
 
+- `SUP-498` **CloudWatch Logs returns none of a log group's events written under a KMS key once that key is
+  pending deletion, with no error and no call on the key** (measured 2026-12-03 in Production, Stage 12).
+  `/awsds/prod/proxy` lost its `kmsKeyId` on 2026-12-02 at 23:31:32 UTC, two seconds after its key
+  `aad4b356-d1bf-44ae-add8-b5f0c99c911b` was scheduled for deletion (step 11.1). At the next hub sitting the
+  group took new events from 21:59:31 UTC, and no read returned an older one: `filter-log-events` over
+  2026-11-21 23:00 to 2026-12-02 23:31 UTC, and `get-log-events --start-from-head` on
+  `i-071bcc561f75b51d7/access` (its first event declared 2026-11-21 23:54 UTC) and on
+  `i-0d42d0393c39eefdb/access` (2026-09-18 to 2026-11-21), each exit code 0, the first stream answering with
+  the day's events alone. The group read `storedBytes` 5,698,184 and a retention of 365 days. CloudTrail holds
+  no call on the key after `ScheduleKeyDeletion` but a `DescribeKey` by AWS Config at 23:33:24 UTC: unlike
+  `SUP-059`'s reads under a live key, no `Decrypt` was attempted. AWS's
+  pages say such events stay readable after the disassociation while CloudWatch Logs can use the key, and unreadable
+  once it is disabled or deleted; they name neither the pending deletion nor what a read returns. The events
+  are unreadable within the deletion window, not only after it, and an empty answer is all a read reports. Whether a
+  `CancelKeyDeletion` brings them back is unmeasured. Where: `log-stage-12-observability-finops.md`, 2026-12-03,
+  R3's GitLab sitting; Stage 12 step 11.1.
+
 ## EventBridge
 
 - `SUP-060` **EventBridge Scheduler does not substitute a context attribute whose angle brackets arrive
@@ -6859,6 +6876,21 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   too where it holds no role credentials, `awsds-scientist-sandbox` answering *"Error when retrieving token from
   sso: Token has expired and refresh failed"* at 19:01:48 and at 21:36. Where:
   `log-stage-06h-redshift-connection.md`, 2026-11-22.
+
+- `SUP-499` **The AWS CLI percent-encodes `s3api copy-object --copy-source` itself, so a value URL-encoded as
+  its reference asks is encoded twice, and a key holding `@` answers `NoSuchKey`** (measured 2026-12-03 with
+  aws-cli 2.37.12, Stage 12 step 11.2.2). The command reference (AWS CLI 2.43.2, read the same day) says of
+  `--copy-source` *"The value must be URL-encoded."* A copy of `awsds-prod-gitlab-objects`'s objects onto
+  themselves, the source written as the bucket, a slash and `urllib.parse.quote(key, safe="/~")`, copied 1,056
+  objects and was refused 357 times with *"An error occurred (NoSuchKey) when calling the CopyObject operation:
+  The specified key does not exist."*, each after a `head-object` on the same key had answered. The 357 were
+  exactly the keys `quote()` changes, every one under `artifacts/…/@final/…`, and no copied key was one it
+  changes. With the key passed raw, the first refused key was copied, then the other 356, with no failure.
+  botocore registers `handle_copy_source_param` on `before-parameter-build.s3.CopyObject` and
+  `UploadPartCopy`, and it percent-encodes a string source with `-._~` and `/` safe (read in botocore 1.43.114;
+  the copy inside the CLI v2's binary was not read), so `@` became `%40` and then `%2540`, a key the bucket does
+  not hold. A key of letters, digits, `-._~` and `/` reads the same either way. Where:
+  `log-stage-12-observability-finops.md`, 2026-12-03, R3's GitLab sitting.
 
 ## Clients and the egress proxy
 

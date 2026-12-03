@@ -59,6 +59,10 @@
   7.4's applies in the package's guide, lab notes and memory:
   <https://github.com/felipenoris/awsds-workflows/pull/31>.
 
+- `aws s3api copy-object` CLI reference, AWS CLI 2.43.2, read 2026-12-03 (Stage 12 step 11.2.2, `SUP-499`):
+  `--copy-source` *"The value must be URL-encoded."*, while the CLI encodes the value itself:
+  <https://docs.aws.amazon.com/cli/latest/reference/s3api/copy-object.html>.
+
 ## Organization and identity
 
 - AWS Control Tower: <https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html>.
@@ -5060,6 +5064,14 @@
 - IAM's page on troubleshooting access denied error messages, which says that when several policy types
   deny a request the message names one of them, without saying which (read 2026-12-03, Stage 12 step
   11.3.2, `SUP-497`): <https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html>.
+
+- CloudWatch Logs `DisassociateKmsKey` API reference (Stage 12 step 11.1, `SUP-498`): events written under
+  the disassociated key stay readable while CloudWatch Logs can use the key; the page names no pending
+  deletion: <https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_DisassociateKmsKey.html>.
+
+- Encrypting log data in CloudWatch Logs with AWS KMS (Stage 12 step 11.1, `SUP-498`): log data under a key
+  that is disabled or deleted cannot be read; the page says nothing of a key pending deletion:
+  <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html>.
 
 ## Databricks
 

@@ -6897,3 +6897,56 @@ Times UTC.*
 - The measured halves stay with the sittings (`promotion.md` §N.12.1): li's reads in `dev`,
   `CreateKnowledgeBase`'s authorization among them, xxxv's operator calls and Stage 9 xvii's cross-zone reach
   in SB2 and R4; liv's `Null` refusal, lvii's writer and door, and lxi's unchanged update in SB3 and R5.
+
+## 2026-12-03 — R3: `app-genai` `v0.1.1` and `app-etl` `v0.7.1` through both targets
+
+*Claude's hand, R3's GitLab sitting, on the user's words in this session's chat, *"staging e production estão
+no ar. Autorizo os atos: MR, merge e tag do app-genai; gates e chain do app-genai; MR, merge e tag do app-etl;
+gates do app-etl"*, after the user raised `staging/egress` and `production/workloads-egress` with
+`GROUPS=bedrock-base`. GitLab's API called from the user's signed-in tab; reads as `awsds-infra-staging` and
+`awsds-infra-prod` (the infrastructure user with `InfrastructureAccess`). The deploy runner takes one job at a
+time, so each application's jobs waited on the other's. Times UTC. The sitting's Stage 12 acts are in that
+stage's log.*
+
+- **[Claude] `app-genai` `v0.1.1`**, `parse_answer`'s fix of 2026-11-24 (#403):
+  - Merge request !1 from `parse-answer-raw-decode` (`af63a318`), pipeline #157 `success` (`test` *"108
+    passed"*, the lint *"ok: 3 arquivo(s)"*), merged at 22:34:36 as `be79066d`. Tag `v0.1.1` at 22:35,
+    lightweight where `v0.1.0` was annotated; no job reads the message.
+  - Pipeline #161: `test`, `build-task-code`, `bundle`, `store-bundle` (22:39:48 to 22:40:02) and `release`
+    (22:42:13 to 22:42:22), each `success`. `staging-gate` played at 22:42:45; `staging-check` 26 s;
+    `staging-deploy` 22:43:39 to 22:45:24, *"the bundle of v0.1.1: 4 file(s), no catalog export"*, *"Total files
+    deployed: 4"*; `staging-test` 22:47:39 to 22:56:11: the probe chain's execution
+    `v0-1-1-1062-app-genai-probe` `SUCCEEDED` at 22:50:53, `"outcome": "refused"` as `"expected"`, and the
+    triage chain's `v0-1-1-1062-app-genai-triage` `SUCCEEDED` at 22:56:03, accuracy 0.9737 against 0.8, 37 of
+    38 let through agreeing, 40 answers, 2 blocked, 12001 input and 952 output tokens, the guardrail
+    `ryvkg8t7mwb5` at version 1, `text_after_object` and `unexpected_blocks` empty, `"passed": true`.
+  - `production-check` 22:56:49 to 22:57:07; `production-gate` played at 22:57:27; `production-deploy` waited
+    for the runner until 23:14:48 and ended at 23:16:25, its 4 files deployed.
+  - The Production chain, started by hand as in R2: `awsds-prod-chain-app-genai-triage`, execution
+    `r3-v0-1-1-app-genai-triage`, input `{}`, 23:16:38 to 23:21:40 `SUCCEEDED`, the workflow run
+    `bwqqf0LAPA9f6YN` `SUCCESS`. The report `shared/app-genai/outbox/triage-report.json` of the deployment
+    project `d7qcazihvr3s7k`, written at 23:20:17 (1,566 bytes, SHA-256 `db3fb3a4…377d`): accuracy 0.9737
+    against 0.8, 37 of 38 agreeing (`m34` `account`, expected `feedback`), 2 blocked, no failure, 12001 input
+    and 951 output tokens, the guardrail `8fwsdhtioqe8` at version 1, `m25` anonymized, `m31` and `m36`
+    blocked, `text_after_object` and `unexpected_blocks` empty, `"passed": true`. The fix holds in both
+    targets: no answer failed on text after its object.
+- **[Claude] `app-etl` `v0.7.1`**, 9.11's tree without `--TRAIN_PATH` (#397):
+  - Merge request !19 from `drop-train-path` (`d75231ec`), pipeline #158 `success` (`test` *"92 passed, 1
+    skipped"*, the lint *"ok: 8 arquivo(s)"*, `pip-audit` 1 of 1, 0 blocking), merged at 22:34:37 as
+    `6c4ab636`. Tag `v0.7.1` at 22:35, lightweight.
+  - Pipeline #162: `build-image` 208 s, `awsds-prod-ecr-app-etl@sha256:d2bf05ed…f258`; `scan-gate` failed in
+    130 s under `allow_failure`, *"Number of vulnerabilities for this image exceeds the maximum supported with
+    Basic Scanning"* (`SUP-437`); `bundle`, `store-bundle` and `release` `success`.
+  - `staging-gate` played at 22:43:07; `staging-check` 22:43:17 to 22:43:39; `staging-deploy` 22:45:24 to
+    22:47:18, *"the bundle of v0.7.1: 10 file(s), a catalog export"*, *"Total files deployed: 9"*, the import
+    *"0 created, 1 updated, 2 skipped (extra in target), 0 failed, 0 published"*; `staging-test` 22:57:08 to 23:14:48: the execution `v0-7-1-1077-app-etl` of
+    `awsds-staging-chain-app-etl` `SUCCEEDED` from 22:57:18 to 23:14:22, the report 10 rows of `trades.csv`
+    (SHA-256 `a84e2ff3…2dac`), `notional` 49850.5, `quantity` 1530. `staging-catalog` 23:16:25 to 23:16:34.
+  - `production-check` 23:16:37 to 23:16:56; `production-gate` played at 23:17:04; `production-deploy` from
+    23:17:14 to 23:35:48, the same bundle and *"Total files deployed: 9"*, the import *"0 created, 1 updated,
+    3 skipped (extra in target), 0 failed, 0 published"* as in R2, and the bootstrap run `zlOmLtuH5YqzbL3` of
+    `app_etl_deploy_production_app_etl` `SUCCESS` from 23:19:35 to 23:34:51 (`transform`, `process`,
+    `summarize`, `write_result`); `production-catalog` 23:35:52 to 23:36:01. `production-warehouse-ddl` left
+    unplayed: the warehouse is down and no word named it.
+- **[Claude] Left by the releases**: 9.11's leftovers, the user's (`waiting-on-the-user.md`), `work/train/` among
+  them now that `v0.7.1` runs in both targets without `--TRAIN_PATH`; both `data/` slices' applies.

@@ -537,10 +537,13 @@ window is [`kms-rotation.md`](../runbooks/kms-rotation.md) §X step 3.
   [Claude⚡] One apply of `production/networking/`, expected `0 to add, 1 to change, 2 to destroy`: the log
   group disassociated in place, the key scheduled for deletion, its alias deleted. Readings:
   `describe-log-groups` names no `kmsKeyId`; `describe-key` reads `PendingDeletion` and its
-  `DeletionDate`; at the next hub sitting, the group takes new events, and the events written before the
-  apply stay readable only until the window ends. **Applied 2026-12-02 at 23:31:32 UTC** from the branch of
-  pull request #421, as planned: no `kmsKeyId` on the group, the key `PendingDeletion` until 2027-01-01
-  23:31:28 UTC, the alias gone, a re-plan `No changes`. The hub sitting's half is owed.
+  `DeletionDate`; at the next hub sitting, the group takes new events. **Applied 2026-12-02 at 23:31:32 UTC**
+  from the branch of pull request #421, as planned: no `kmsKeyId` on the group, the key `PendingDeletion`
+  until 2027-01-01 23:31:28 UTC, the alias gone, a re-plan `No changes`. **The hub sitting's half read in R3
+  on 2026-12-03**: new events from 21:59:31 UTC, and no read returns an event written before the apply, with
+  no error and no call on the key (`SUP-498`). Those events are unreadable now, not at the window's end;
+  whether a `CancelKeyDeletion` before 2027-01-01 23:31 UTC brings them back is unmeasured, the user's
+  question (`waiting-on-the-user.md`).
 - **11.2 — B, the GitLab key folded into the registry key**, in three parts.
   - **11.2.1** [Claude] `production/foundation/gitlab-anchors.tf` puts both buckets' default under the
     registry key, read by its alias, so `production/registry/` comes before `foundation/` in a rebuild from
