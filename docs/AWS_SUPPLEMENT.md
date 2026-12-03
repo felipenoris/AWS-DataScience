@@ -1355,6 +1355,18 @@ entry is still true is the reading.
   exists is read with `list-aliases` or `list-keys`, never with `describe-key` on its alias. Where:
   `log-stage-12-observability-finops.md`, 2026-12-03; `runbooks/kms-rotation.md` §V.
 
+- `SUP-497` **When an identity-based and a resource-based policy both explicitly deny an S3 `GetObject`, the
+  error named the resource-based policy** (measured 2026-12-03 in Staging, Stage 12 step 11.3.2). The
+  `DeploymentManagerAccess` persona carries `DenyTerraformStateAccess`, `s3:*` on `awsds-*-tfstate` and its
+  objects, in its permission set's inline policy, and the state bucket's policy denies `s3:GetObject*` to
+  every principal outside three role patterns. A `get-object` of an existing state object as the persona
+  was refused *"with an explicit deny in a resource-based policy"*. IAM's troubleshooting page says that
+  when several policy types deny a request the message names one of them, and does not say which. One
+  pairing was measured, in one account: an inline identity deny and a bucket-policy deny on the same
+  object. A refusal naming the resource-based policy attributes a bucket deny through a principal that
+  carries an identity deny of its own; one naming the identity-based policy decides nothing about the
+  bucket's (Lesson 20, `SUP-020`). Where: `log-stage-12-observability-finops.md`, 2026-12-03.
+
 ## Glue
 
 - `SUP-095` **`CreateCrawler` with a Glue security configuration attached fails unless the crawler's role
