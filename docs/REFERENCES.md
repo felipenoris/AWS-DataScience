@@ -5019,6 +5019,12 @@
   v1.90.2 at `v6.73.0` and on `main`:
   <https://github.com/hashicorp/terraform-provider-aws/blob/v6.73.0/go.mod>. A draft PR documents the type
   and moves no dependency: <https://github.com/hashicorp/terraform-provider-aws/pull/50873>.
+- Amazon S3's data consistency model, which calls bucket configurations eventually consistent and gives a
+  wait figure for versioning alone, and the default-encryption page and the `PutBucketEncryption` API
+  reference, which state no delay after a change (read 2026-12-02, Stage 12 step 11.3.2, `SUP-494`):
+  <https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html#ConsistencyModel>,
+  <https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption.html> and
+  <https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketEncryption.html>.
 
 ## Databricks
 

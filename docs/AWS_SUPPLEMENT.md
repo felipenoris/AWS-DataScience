@@ -1318,6 +1318,17 @@ entry is still true is the reading.
   `AccessDenied` code, or reads the trail. Where: `log-stage-06i-sandbox-orchestration.md`, 2026-10-11. The
   network activity events themselves are `SUP-047`.
 
+- `SUP-494` **An object written with no encryption header two seconds after `PutBucketEncryption` takes the
+  bucket's previous default key** (measured 2026-12-02, `awsds-staging-tfstate`, Stage 12 step 11.3.2).
+  CloudTrail dated `PutBucketEncryption`, from a customer managed key to `alias/aws/s3`, at 23:57:34 UTC.
+  The same apply's state write, which Terraform's S3 backend sends with no encryption header (`SUP-491`),
+  landed at 23:57:36 UTC under the old key; a lock file written the same way at 23:59:53 UTC took `aws/s3`.
+  The new default reached writes between 2 seconds and 2 minutes 19 seconds after the call. The S3 user
+  guide says only *"Bucket configurations have an eventual consistency model"*, with a wait figure for
+  versioning alone, and its default-encryption page states no delay. A change of a bucket's default
+  encryption is followed by a rewrite of what was written right after it, the bootstrap's own state among
+  them. Where: `log-stage-12-observability-finops.md`, 2026-12-02; `runbooks/kms-rotation.md` §M1.
+
 ## Glue
 
 - `SUP-095` **`CreateCrawler` with a Glue security configuration attached fails unless the crawler's role
@@ -6674,6 +6685,9 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   `kms_master_key_id = "alias/aws/s3"`; whether S3 stores the alias as given, so that the next plan reads
   `No changes`, is measured at Stage 12 step 11.3.2's Staging pilot. Where: `terraform-live/*/bootstrap/main.tf`;
   `log-stage-12-observability-finops.md`, 2026-12-02.
+  **2026-12-02**, Stage 12 step 11.3.2 in Staging: after the apply, `get-bucket-encryption` returned
+  `KMSMasterKeyID` `alias/aws/s3` as sent, and `bootstrap/` re-planned `No changes`. S3 stores the alias,
+  and the provider compares it equal. Where: `log-stage-12-observability-finops.md`, 2026-12-02.
 
 ### The `awscc` provider and Cloud Control
 

@@ -1493,3 +1493,47 @@ told the slices before the first apply (Lesson 79). Each plan was saved outside 
   buckets are versioned, and `config/gitlab.rb` keeps two noncurrent versions of 2026-11-10. Lifecycle:
   noncurrent versions expire after 90 days in the objects bucket and 7 in the backup bucket, current
   backups after 30.
+
+## 2026-12-02 — Step 11.3.2 in Staging: the state objects under `aws/s3`
+
+*Claude's sitting, on the user's authorization in chat, *"Autorizo agora o apply e a regravação"*, answering
+a question that named the apply of `staging/bootstrap/` (*"0 a adicionar, 2 a mudar"*) and the
+`copy-object` of the nine state objects of `awsds-staging-tfstate` under `aws/s3`. As `awsds-infra-staging`
+(the infrastructure user with `InfrastructureAccess`), Terraform 1.17.2, from `claude/kms-keys-state-pilot`
+at `origin/main` `2df2d14a`, which holds pull requests #421 and #422. The four Desktop sessions on this
+machine were told before the apply and asked to run no plan or apply in Staging until a second message,
+sent after the last re-plan.*
+
+- **[Claude] Before**: nine current objects, 763,909 bytes, each under `alias/awsds-staging-tfstate`'s key
+  `dcdb325b-…`; 663 noncurrent versions and 423 delete markers. `bootstrap/` planned from `main` at 23:48
+  UTC and saved outside the repository: *"0 to add, 2 to change, 0 to destroy"*, the encryption
+  configuration to `alias/aws/s3` and the bucket policy gaining `DenyObjectsToAllButTheStateRoles`.
+- **[Claude] (1) The apply**, from 23:57:25 to 23:57:35 UTC: *"Resources: 0 added, 2 changed, 0
+  destroyed"*. CloudTrail dates `PutBucketEncryption` and `PutBucketPolicy` 23:57:34 UTC.
+- **[Claude] The apply's own state write**, at 23:57:36 UTC, landed under the old key. The backend sends no
+  encryption header (`encrypt = false` and no `kms_key_id`, read in the slice's
+  `.terraform/terraform.tfstate`), and the bucket's new default had not reached a write two seconds after
+  `PutBucketEncryption`; the re-plan's lock file at 23:59:53 UTC took `aws/s3` (`SUP-494`).
+- **[Claude] (2) The rewrite**, from 23:58:11 UTC: no `.tflock` object in the bucket; for each object,
+  `head-object` read the old key and `copy-object --copy-source-if-match <its ETag>
+  --server-side-encryption aws:kms --metadata-directive COPY` wrote it onto itself. Nine copies from
+  23:58:14 to 23:58:31 UTC, each answering `aws/s3`'s key `3ab33a00-619b-4c6e-8625-8ef9aebef610`, the
+  bootstrap's own state among them.
+- **[Claude] (3) The readings**:
+  - `head-object` on the nine: `aws:kms` under `3ab33a00-…`, `BucketKeyEnabled` true.
+  - `get-bucket-encryption`: `KMSMasterKeyID` `alias/aws/s3` as sent, `BucketKeyEnabled` true,
+    `BlockedEncryptionTypes` `SSE-C`. `get-bucket-policy`: `DenyInsecureTransport` and
+    `DenyObjectsToAllButTheStateRoles`.
+  - `bootstrap/` re-planned at 23:59 UTC: *"No changes"* (`SUP-492`). `foundation/`, with
+    `secrets/alerts.auto.tfvars`, re-planned at 00:01 UTC: *"No changes"*, the infrastructure user reading
+    and locking a state under `aws/s3`.
+  - `./aws/tf-backends.py` at 00:02 UTC: on `awsds-staging-tfstate`, `BK-2` (*"key aws/s3, the AWS managed
+    key"*) and `BK-8` (*"3 role patterns"*) pass; both stay notes on the other four buckets; *"0 check(s)
+    FAILED"*.
+  - After, at 00:05 UTC: nine current objects, 676 noncurrent versions and 426 delete markers. The apply's
+    and the two re-plans' lock files account for three versions and three markers; the two written after
+    23:59 UTC read `aws/s3`, and every older version keeps the key it was written under.
+- **[Claude] Not measured**: the negative control, a `get-object` refused to a principal outside the list,
+  with no `DeploymentManagerAccess` login; the policy read back holds the deny. A deploy role's read, which
+  the laptop cannot make (`OnlyTheDeployRunner`), is owed to the next release's Staging leg (R3), before
+  Sandbox's and Production's 11.3.2. The old key stays, and bills, until 11.3.3.
