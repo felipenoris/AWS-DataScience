@@ -523,7 +523,7 @@ measured from `ComputeSeconds`. **The free trial absorbed it.** The Redshift Ser
 that day, which is how AWS says trial usage looks; the Management credits page that showed no credit on
 2026-09-20 does not carry this trial. 12.10 USD consumed against `ComputeSeconds`' 11.91 USD since
 2026-09-19, the rest storage (inferred). Every Redshift figure until 2026-12-19 is absorbed rather than
-billed ([Stage 5b](plan/stages/stage-05b-redshift-serverless.md) verification xiii). Read again by the user on 2026-10-25: Sandbox *"$287.51 out of $300.00"*, the same expiration; Production *"$299.71 out of $300.00"* and *"Free trial expiration January 21, 2027"*, 90 days after the namespace's creation on 2026-10-23, so the window opens with the namespace and not with the first workgroup (Stage 9's log). On 2026-10-26, before and after the warehouse sitting of §N.2: Production 299.71 then 299.69, 0.02 USD for two Data API statements and a `--sql` session whose `ComputeSeconds` read 79 RPU-seconds (0.0079 at the rate), the 60-second minimum per query being what the balance bills; Sandbox 287.51 unchanged, its 18 RPU-seconds not yet visible. The same evening, before and after Stage 9 xxiv's sitting: Production 299.66 then 299.54, 0.12 USD where `ComputeSeconds` read 78 RPU-seconds (0.0078). The 299.69 of 01:50 had become 299.66 with no workgroup in between, so a reading within the hour after a sitting can miss part of its bill. On 2026-10-30, with no workgroup since, Production read 299.50: xxiv's sitting cost 0.16 USD in all, 0.04 of it landing after the reading 38 minutes past its end. On 2026-11-21 Production read *"$299,18 com diferença de $300,00"*: release F's sitting of 2026-11-16, the only workgroup since 2026-10-30, cost 0.32 USD where `ComputeSeconds` read 139 RPU-seconds (0.0139).
+billed ([Stage 5b](plan/stages/stage-05b-redshift-serverless.md) verification xiii). Read again by the user on 2026-10-25: Sandbox *"$287.51 out of $300.00"*, the same expiration; Production *"$299.71 out of $300.00"* and *"Free trial expiration January 21, 2027"*, 90 days after the namespace's creation on 2026-10-23, so the window opens with the namespace and not with the first workgroup (Stage 9's log). On 2026-10-26, before and after the warehouse sitting of §N.2: Production 299.71 then 299.69, 0.02 USD for two Data API statements and a `--sql` session whose `ComputeSeconds` read 79 RPU-seconds (0.0079 at the rate), the 60-second minimum per query being what the balance bills; Sandbox 287.51 unchanged, its 18 RPU-seconds not yet visible. The same evening, before and after Stage 9 xxiv's sitting: Production 299.66 then 299.54, 0.12 USD where `ComputeSeconds` read 78 RPU-seconds (0.0078). The 299.69 of 01:50 had become 299.66 with no workgroup in between, so a reading within the hour after a sitting can miss part of its bill. On 2026-10-30, with no workgroup since, Production read 299.50: xxiv's sitting cost 0.16 USD in all, 0.04 of it landing after the reading 38 minutes past its end. On 2026-11-21 Production read *"$299,18 com diferença de $300,00"*: release F's sitting of 2026-11-16, the only workgroup since 2026-10-30, cost 0.32 USD where `ComputeSeconds` read 139 RPU-seconds (0.0139) and `ChargedSeconds` 3,120 (0.312, `SUP-143`).
 
 **Almost all of it was one forgotten query, and the number was recorded wrong twice before it settled.** A
 `count(*)` over a triple cross join ran **6 h 33 min** at base capacity after its client stopped polling — the
@@ -537,6 +537,13 @@ and they are about meters rather than about Redshift:
 - **A meter that is still accruing has not answered**, and *"I stopped watching"* is not *"it stopped"*. The
   instrument to run is `./aws/warehouse.py`, whose burn line would have shown 7,230 per interval at any point
   in those six hours.
+
+**A pass sharing the warehouse is priced by the minute.** `AWS/Redshift-Serverless` keeps one-minute sums for
+15 days, a minute's compute landing about one minute after its statement and its charge about two, and the
+trail's `ExecuteStatement` calls say whose each minute is. [Stage 19](plan/stages/stage-19-smus-native-data-product.md)'s
+pass 5 on 2026-11-22 and 23, read so on 2026-12-03: **2,880 `ChargedSeconds`, 0.288 USD, for 246
+`ComputeSeconds`**, of the warehouse's 17,396 and 2,400 over `promotion.md` §N.10's two days, 960 of them minutes
+it shared with Stage 21; absorbed by the trial ([log](log/log-stage-19-smus-native-data-product.md), 2026-12-03).
 
 **Cost Explorer cannot cross-check the same day.** It returned 0 for 2026-09-20 **for every service, with zero
 groups**, while a negative control on 2026-09-17 returned real figures — the data simply is not there yet, and
@@ -623,6 +630,19 @@ per-region entries — one price everywhere the service exists):
 | Compute units (ingestion, business-name generation, data quality) | 1.776 | per compute unit; 0.2 free a month, per completed job (pricing page, 2026-10-18) |
 | AI recommendations for descriptions — input / output | 0.015 / 0.075 | per 1 000 tokens |
 | A subscription, a data product, a listing | 0.00 | no charge listed; the free tiers are 20 MB of metadata and 4,000 requests a month per account (the pricing page, read 2026-10-28 for [Stage 19](plan/stages/stage-19-smus-native-data-product.md)) |
+
+**Measured 2026-12-03** (Stage 19 6.4, Cost Explorer by account and day against `list-data-source-runs`, the
+[log](log/log-stage-19-smus-native-data-product.md)):
+
+- **A source run's compute units** bill in the account the project's environment lives in, as
+  `Global-DataZoneCompute`: a Glue source's scheduled run over a one-table database consumes about 0.0005 units,
+  0.0009 USD at the rate, and over an empty one about 0.0004. November's 0.1157 units across Sandbox, Staging
+  and Production billed 0.00, under the 0.2 free.
+- **The 4,000 free requests are the organization's, not each account's.** The accounts read had used 3,887 by
+  2026-11-14 and billed requests from 2026-11-15, Sandbox with 856 of its own used. November's DataZone bill came
+  to 1.82 USD, 1.36 of it Data Governance's 16,712 requests.
+- **AI recommendations** billed once, in the domain account: `Global-DataZoneRecommendations`, 2,002 tokens for
+  0.0351 USD on 2026-11-22, the day a Redshift source ran with business-name generation on (inferred).
 
 At lab scale the domain itself is **cents per month**: a single user cannot produce 100k metadata requests
 by hand, and the metadata for a lake this size is megabytes. The cost of Unified Studio is what the
