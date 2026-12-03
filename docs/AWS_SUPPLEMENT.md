@@ -1328,6 +1328,20 @@ entry is still true is the reading.
   versioning alone, and its default-encryption page states no delay. A change of a bucket's default
   encryption is followed by a rewrite of what was written right after it, the bootstrap's own state among
   them. Where: `log-stage-12-observability-finops.md`, 2026-12-02; `runbooks/kms-rotation.md` §M1.
+  **2026-12-03**, Identity and Data Governance: the same in both. `PutBucketEncryption` at 00:44:23 and
+  00:44:32 UTC, and each apply's state write two seconds later, at 00:44:25 and 00:44:34 UTC, under the old
+  key. Where: `log-stage-12-observability-finops.md`, 2026-12-03.
+
+- `SUP-495` **`kms describe-key --key-id alias/aws/s3` creates the AWS managed key where none exists, and
+  CloudTrail records only the `DescribeKey`** (measured 2026-12-03 in Identity and Data Governance, Stage
+  12 step 11.3.2). Run as `InfrastructureAccess` to read whether `aws/s3` existed, the call answered with a
+  key whose `CreationDate` equals its `eventTime`, 00:40:42 UTC in Identity and 00:40:50 UTC in Data
+  Governance. The KMS events of that minute are the `DescribeKey` calls, each `ok`, and no `CreateKey`. The
+  inventory of 2026-12-02 at 21:57 UTC, `list-keys`, `list-aliases` and `describe-key` by key id, had found
+  no `aws/s3` in either account and created none. The `DescribeKey` reference says AWS services use it to
+  create AWS managed keys from a predefined alias, not that a caller's read does. Whether an AWS managed key
+  exists is read with `list-aliases` or `list-keys`, never with `describe-key` on its alias. Where:
+  `log-stage-12-observability-finops.md`, 2026-12-03; `runbooks/kms-rotation.md` §V.
 
 ## Glue
 

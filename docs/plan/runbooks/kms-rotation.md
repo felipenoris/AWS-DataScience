@@ -13,7 +13,7 @@ Each key's alias is `alias/awsds-<env>-<component>`, where `<env>` is `backend.p
 
 | Key | Account, slice | What it encrypts | §R today |
 |---|---|---|---|
-| `awsds-<env>-tfstate`, one per account | every account's `bootstrap/` | the state objects written before [Stage 12](../stages/stage-12-observability-finops.md) step 11.3, and their noncurrent versions; the bucket's default becomes `aws/s3` there, Staging's on 2026-12-02 with its current objects rewritten, and each key leaves at 11.3.3 | yes |
+| `awsds-<env>-tfstate`, one per account | every account's `bootstrap/` | the state objects written before [Stage 12](../stages/stage-12-observability-finops.md) step 11.3, and their noncurrent versions; the bucket's default becomes `aws/s3` there, with the current objects rewritten (Staging 2026-12-02, Identity and Data Governance 2026-12-03), and each key leaves at 11.3.3 | yes |
 | `awsds-prod-tfstate-pki` | Production, `bootstrap/` (`pki-key.tf`) | `production/pki/`'s state (D36) | yes |
 | `awsds-data-data` | Data Governance, `data/` | the lake buckets, Glue's security configuration (crawler logs, bookmarks) | yes |
 | `awsds-sandbox-data` | Sandbox, `data/` (`consumer-data`) | the sandbox lake, the warehouse namespace | no |
@@ -201,12 +201,17 @@ done
 - `list-key-rotations --key-id <id>`: the rotations that ran, each `AUTOMATIC` or `ON_DEMAND`, with its
   date and material id.
 - The bill: `us-west-2-KMS-Keys` in Cost Explorer, by account ([`docs/PRICING.md`](../../PRICING.md) §2).
+- Whether `aws/s3` exists in an account: `aws kms list-aliases --profile $P --query
+  "Aliases[?AliasName=='alias/aws/s3'].TargetKeyId" --output text`, or `list-keys`. A `describe-key` on the
+  alias creates the key where it is absent (`SUP-495`).
 
 ## U. What is unmeasured
 
 - No key in this estate has rotated, automatically or on demand (`list-key-rotations`, read 2026-12-02);
   the first automatic rotation was due 2027-08-15.
-- No replacement and no deletion of a key has run. The Terraform shape of §M's alias switch, the warehouse
+- No deletion of a key has completed: `awsds-prod-proxy-log` and `awsds-data-project` are pending until
+  2027-01-01. §M1's rewrite ran in Staging, Identity and Data Governance (Stage 12 step 11.3.2). The
+  Terraform shape of §M's alias switch, the warehouse
   namespaces' path (§M2), the blueprint resources' path (§M3) and GitLab's volume swap (§M5) are read from
   the documentation and the code only.
 - That a rotation enabled again is dated from the new enable date is AWS's page, not a reading.
