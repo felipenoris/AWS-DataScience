@@ -397,6 +397,16 @@
   <https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-mwaaserverless-workflow.html>,
   <https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-sagemaker-mlflowapp.html>.
 
+- The newest versions, read 2026-12-01 for `docs/plan/upstream-releases.md`: Terraform's releases through the
+  GitHub API, <https://api.github.com/repos/hashicorp/terraform/releases>; both providers in the registry's API,
+  <https://registry.terraform.io/v1/providers/hashicorp/aws>,
+  <https://registry.terraform.io/v1/providers/hashicorp/aws/versions>,
+  <https://registry.terraform.io/v1/providers/hashicorp/awscc>; the `aws` provider's module file,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/go.mod>; `awscc`'s changelog for
+  1.107.0 to 1.111.0, <https://github.com/hashicorp/terraform-provider-awscc/blob/main/CHANGELOG.md>; PyPI's JSON for
+  dbt-core, the parser, `dbt-athena`, `openlineage-dbt` and the CLI, <https://pypi.org/pypi/dbt-core/json> and
+  its siblings by name.
+
 - Terraform's `state pull`, `plan` and `apply` pages (read 2026-11-21, for the laptop's move to 1.17.2):
   `state pull` converts the state to the running binary's version before it prints it, and the `plan` and
   `apply` pages name no version for a saved plan file (`SUP-403`):
@@ -5037,6 +5047,12 @@
   v1.90.2 at `v6.73.0` and on `main`:
   <https://github.com/hashicorp/terraform-provider-aws/blob/v6.73.0/go.mod>. A draft PR documents the type
   and moves no dependency: <https://github.com/hashicorp/terraform-provider-aws/pull/50873>.
+- Amazon S3's data consistency model, which calls bucket configurations eventually consistent and gives a
+  wait figure for versioning alone, and the default-encryption page and the `PutBucketEncryption` API
+  reference, which state no delay after a change (read 2026-12-02, Stage 12 step 11.3.2, `SUP-494`):
+  <https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html#ConsistencyModel>,
+  <https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption.html> and
+  <https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketEncryption.html>.
 
 ## Databricks
 

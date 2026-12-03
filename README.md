@@ -71,7 +71,7 @@ Blueprint for using AWS as a Data Science infrastructure provider.
   and Production's `workloads-egress/`. The governed lake is
   `data-governance/data/`, its consumer half the three `data/` slices of Sandbox, Staging and Production
   on one module (`consumer-data`), and its catalog `data-governance/governance/` (the domain, the
-  profiles and both grant layers) and `publishing/`. SageMaker Unified Studio is `sandbox/sagemaker/`
+  profiles and both grant layers). SageMaker Unified Studio is `sandbox/sagemaker/`
   and, since Stage 19, each target's `studio/` and `chains/`; the supply chain is Production's
   `registry/`, `pki/`, `tooling/` (GitLab, `[D]`) and `[E]` `runners/`; the warehouses are Sandbox's and
   Production's `warehouse/` and `[E]` `warehouse-compute/`. The list with each slice's layer and contents
