@@ -629,7 +629,7 @@ per-region entries — one price everywhere the service exists):
 | Metadata storage | 0.40 | per GiB-month |
 | Compute units (ingestion, business-name generation, data quality) | 1.776 | per compute unit; 0.2 free a month, per completed job (pricing page, 2026-10-18) |
 | AI recommendations for descriptions — input / output | 0.015 / 0.075 | per 1 000 tokens |
-| A subscription, a data product, a listing | 0.00 | no charge listed; the free tiers are 20 MB of metadata and 4,000 requests a month per account (the pricing page, read 2026-10-28 for [Stage 19](plan/stages/stage-19-smus-native-data-product.md)) |
+| A subscription, a data product, a listing | 0.00 | no charge listed; the free tiers are 20 MB of metadata and 4,000 requests a month (the pricing page, read 2026-10-28 for [Stage 19](plan/stages/stage-19-smus-native-data-product.md)) |
 
 **Measured 2026-12-03** (Stage 19 6.4, Cost Explorer by account and day against `list-data-source-runs`, the
 [log](log/log-stage-19-smus-native-data-product.md)):
@@ -638,9 +638,9 @@ per-region entries — one price everywhere the service exists):
   `Global-DataZoneCompute`: a Glue source's scheduled run over a one-table database consumes about 0.0005 units,
   0.0009 USD at the rate, and over an empty one about 0.0004. November's 0.1157 units across Sandbox, Staging
   and Production billed 0.00, under the 0.2 free.
-- **The 4,000 free requests are the organization's, not each account's.** The accounts read had used 3,887 by
-  2026-11-14 and billed requests from 2026-11-15, Sandbox with 856 of its own used. November's DataZone bill came
-  to 1.82 USD, 1.36 of it Data Governance's 16,712 requests.
+- **The 4,000 free requests are the organization's, not each account's.** In November the accounts read went free
+  on 3,997 of their 21,881 requests, Data Governance on 3,071 of its 16,712 and Sandbox on 856, and billed
+  requests from 2026-11-15. November's DataZone bill came to 1.82 USD, 1.36 of it Data Governance's requests.
 - **AI recommendations** billed once, in the domain account: `Global-DataZoneRecommendations`, 2,002 tokens for
   0.0351 USD on 2026-11-22, the day a Redshift source ran with business-name generation on (inferred).
 

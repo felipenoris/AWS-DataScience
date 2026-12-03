@@ -5145,7 +5145,9 @@ Account), from 00:44 to 00:54, the `awsds` token's `expiresAt` read first, 01:42
 - **[Claude] DataZone's requests and recommendations**: the 4,000 free requests a month are shared by the
   organization's accounts. The four read had used 3,887 by 2026-11-14, Sandbox 755 of them, and on 2026-11-15
   billed 473 of their 583: all 416 of Data Governance's, 57 of Staging's 60, none of Sandbox's 101. Sandbox billed
-  its 22 of 2026-11-16 with 856 of its own used. November's DataZone bill is 1.82 USD: Data Governance 1.40
+  its 22 of 2026-11-16 with 856 of its own used. Over November the four went free on 3,997 of their 21,881
+  requests: Data Governance 3,071 of its 16,712, Sandbox 856 of 3,255, Production 37 of 959, Staging 33 of 955.
+  November's DataZone bill is 1.82 USD: Data Governance 1.40
   (16,712 requests and the recommendations), Sandbox 0.24, Staging 0.09, Production 0.09. Data Governance billed
   `Global-DataZoneRecommendations` on 2026-11-22 alone, 2,002 tokens for 0.0351 USD, the day step 6's source ran
   with business-name generation on and Stage 21's asset pages showed its suggestions [inferred]; no account's
