@@ -11,7 +11,9 @@ were read on 2026-11-17 from PyPI's JSON and dbt's changelogs. SageMaker Unified
 released 2026-11-20, were read that evening, the estate's reads dated 2026-11-21 in UTC. Glue's data quality
 monitoring of a catalog or a database, SageMaker Unified Studio's *Data profile*, was read 2026-11-21 from AWS's
 pages. The import of a SageMaker pipeline into a serverless workflow, released 2026-06-04, was read 2026-11-21
-from the user guide. Only changes that move something in the plan are listed.
+from the user guide. dbt, the CLI, Terraform and both providers' newest versions were read again on 2026-12-01
+from PyPI's JSON, the registry, GitHub's releases and the changelogs, with nothing up. Only changes that move
+something in the plan are listed.
 
 ## How to read this file
 
@@ -116,7 +118,7 @@ of `examples/analytic-workflow/data-notebooks/notebooks/requirements.txt` and th
 comparison lists. The `src/` tree is `27dafefa86` at both commits, so `main`'s code is 1.0.9's, and every
 reading of `docs/AWS_SUPPLEMENT.md`'s CLI section (`SUP-280` to `SUP-287`, `SUP-348`, `SUP-351`, `SUP-352`,
 `SUP-357`) stands on it. The repository's other branches, `cdk-support` and `feature/generate-config`, date
-from 2026-08-06 and change only its GitHub workflows. The unreleased work is the open PR #369, which has a row below.
+from 2026-08-06 and change only its GitHub workflows. The unreleased work is the open PR #369, which has a row below. **Read 2026-12-01** on PyPI's JSON: 1.0.9 is still the latest release.
 
 | Change | Plan items it moves | Verdict | Confirmed by |
 |---|---|---|---|
@@ -153,7 +155,7 @@ nothing was called.
 
 ## dbt and OpenLineage
 
-**Written against**: `examples/app-dbt/uv.lock`, cut 2026-11-17 under `exclude-newer = "2026-11-03T00:00:00Z"` from the ranges `dbt-core>=1.11,<1.12`, `dbt-athena>=1.11,<1.12` and `openlineage-dbt>=1.55,<2` ([Stage 20](stages/stage-20-dbt-lineage.md) step 1.2): dbt-core 1.11.16 (2026-10-14), `dbt-athena` 1.11.1 (2026-09-07), `dbt-adapters` 1.24.5, PyAthena 3.34.0 (2026-07-06), and `openlineage-dbt`, `-python`, `-sql` and `-integration-common` 1.55.0 (2026-10-29). **Read 2026-11-16** on PyPI (Stage 20 step 0.10): dbt-core 1.11.17 (2026-11-06) and 1.12.7 (2026-11-12). **Read 2026-11-17** from PyPI's JSON, 14:54 to 14:57 UTC: `dbt-athena` 1.11.2 and `dbt-adapters` 1.24.6, both uploaded that day; dbt-core 1.13.0b1 (2026-10-14), 1.13.0rc1 (2026-11-04, yanked) and 2.0.0rc10 (2026-11-03, a source distribution); OpenLineage's latest is still 1.55.0.
+**Written against**: `examples/app-dbt/uv.lock`, cut 2026-11-17 under `exclude-newer = "2026-11-03T00:00:00Z"` from the ranges `dbt-core>=1.11,<1.12`, `dbt-athena>=1.11,<1.12` and `openlineage-dbt>=1.55,<2` ([Stage 20](stages/stage-20-dbt-lineage.md) step 1.2): dbt-core 1.11.16 (2026-10-14), `dbt-athena` 1.11.1 (2026-09-07), `dbt-adapters` 1.24.5, PyAthena 3.34.0 (2026-07-06), and `openlineage-dbt`, `-python`, `-sql` and `-integration-common` 1.55.0 (2026-10-29). **Read 2026-11-16** on PyPI (Stage 20 step 0.10): dbt-core 1.11.17 (2026-11-06) and 1.12.7 (2026-11-12). **Read 2026-11-17** from PyPI's JSON, 14:54 to 14:57 UTC: `dbt-athena` 1.11.2 and `dbt-adapters` 1.24.6, both uploaded that day; dbt-core 1.13.0b1 (2026-10-14), 1.13.0rc1 (2026-11-04, yanked) and 2.0.0rc10 (2026-11-03, a source distribution); OpenLineage's latest is still 1.55.0. **Read 2026-12-01** from PyPI's JSON: dbt-core 1.12.7, `dbt-core-experimental-parser` 2.0.11 still a source distribution alone, `dbt-athena` 1.11.2 and `openlineage-dbt` 1.55.0, each still the newest.
 
 | Change | Plan items it moves | Verdict | Confirmed by |
 |---|---|---|---|
@@ -196,7 +198,7 @@ below), and the lab stays on 1.16.6. **Read 2026-10-30**: 1.17.1 (2026-10-28) is
 **Read 2026-11-13**: 1.17.2 (2026-11-11) is the latest release and 1.16.7 (2026-10-22) the 1.16 line's; the
 laptop's binary, the offline-gates job and the deploy image's Dockerfile name 1.16.6. **Read 2026-11-21**:
 the laptop runs 1.17.2, the user's install, and the offline-gates job moves with it; the Dockerfile still
-names 1.16.6.
+names 1.16.6. **Read 2026-12-01**: 1.17.2 is still the latest release.
 
 | Change | Plan items it moves | Verdict | Confirmed by |
 |---|---|---|---|
@@ -219,6 +221,8 @@ the two `chains/` slices; constraint `~> 6.60`. **Read 2026-10-18**: 6.69.1 (202
 unmerged on 2026-11-09. **Read 2026-11-19** for `RETENTION_POLICY` alone: 6.73.0 still the newest, its
 `go.mod` read at the tag and on `main`, and `internal/service/logs/account_policy.go` on `main`. **Read
 2026-11-20** for the same: 6.73.0 still the newest, `main`'s `go.mod` still on `service/cloudwatchlogs` v1.90.2.
+**Read 2026-12-01** for the same: 6.74.0 (2026-11-23) the newest, the provider's `go.mod` still on
+`service/cloudwatchlogs` v1.90.2.
 
 | Change | Plan items it moves | Verdict | Confirmed by |
 |---|---|---|---|
@@ -241,7 +245,10 @@ types only, so the attribute changes below come from the schema diff. **Read 202
 the 1.107.0 and 1.108.0 changelogs name no `awscc_sagemaker_mlflow_app` or DataZone change, and the schema diff
 is not re-run. **Read 2026-11-13**: 1.110.0 (2026-11-11). The 1.109.0 and 1.110.0 changelogs name new types
 alone, none of them DataZone's, an MLflow App's or a workflow's. The schema diff is not re-run: the attributes
-dated 1.110.0 below were read in the provider's generated documentation at the tag `v1.110.0`.
+dated 1.110.0 below were read in the provider's generated documentation at the tag `v1.110.0`. **Read
+2026-12-01**: 1.111.0 (2026-11-23). Its changelog names no Bedrock guardrail change, and its one provider-wide
+fix is the length validation of strings; Cloud Control's schema for `AWS::Bedrock::EnforcedGuardrailConfiguration`
+still requires both `IncludedModels` and `ExcludedModels` inside `ModelEnforcement`, so `SUP-466` holds.
 
 | Change | Plan items it moves | Verdict | Confirmed by |
 |---|---|---|---|
@@ -286,7 +293,8 @@ None is applied here; each is a change of its own, with the plan read first.
 
 ## Next reading
 
-The next reading is due 2026-11-27.
+The next reading is due 2026-12-15. On 2026-12-01 the items on dbt, `RETENTION_POLICY`, awscc, the CLI and
+Terraform were read for their newest versions alone, and none moved a step; the rest of this list was not read.
 
 - **The domain's RAM share**, at version 14 of `AWSRAMPermissionsAmazonDatazoneDomainExtendedServiceAccess`
   since 2026-11-21, the default: the permission's next version, which the share does not take by itself

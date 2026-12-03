@@ -439,6 +439,29 @@ data "aws_iam_policy_document" "project_access_portal" {
     }
   }
 
+  # The federated catalog Stage 21 step 4.1 registers this namespace as, read by Redshift in the
+  # producer's session (Stage 21 step 8.3). Redshift calls Glue as this role (SUP-139), and pass 4's
+  # trail read Redshift's catalog list with no statement here naming the catalog. The ARN forms are the
+  # data transfer role's statement plus the table form of step 4.4. Pass 4's trail held no
+  # `lakeformation:GetDataAccess` request, so none is granted. Lake Formation's grants of step 8.8
+  # decide which tables the role reaches.
+  dynamic "statement" {
+    for_each = var.federated_catalog_read_enabled && each.key == var.federated_catalog_reader ? [var.federated_catalog_name] : []
+
+    content {
+      sid     = "ReadTheFederatedCatalog"
+      effect  = "Allow"
+      actions = ["glue:GetCatalog", "glue:GetDatabase", "glue:GetDatabases", "glue:GetTable", "glue:GetTables"]
+      resources = [
+        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:catalog",
+        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:catalog/${statement.value}",
+        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:catalog/${statement.value}/*",
+        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:database/${statement.value}/*",
+        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:table/${statement.value}/*",
+      ]
+    }
+  }
+
   # The product's data is in S3 under a location Lake Formation holds, so Redshift asks Lake
   # Formation for credentials as this role. The governed share never needed it: its data is in a
   # Redshift datashare.

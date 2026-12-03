@@ -2852,3 +2852,25 @@ reads only, as the infrastructure user, `InfrastructureAccess`, through `awsds-i
 - **[Claude] Left**: Staging's `trades_notional` names Sandbox's table until its source's run at about 15:37:23.
   By `SUP-483`, that run re-points `cltnmsd8kfnn68` to Staging's `d4u98zmb2bfndc`; any later `catalog.py` reads
   whether it did.
+
+## 2026-12-01 — Staging's `trades_notional` node and dbt 1.12's parser, read with nothing up
+
+*Claude's hand, on the user's request of the evening of 2026-11-30 in the lab's time zone: "Vamos adiantar
+agora tudo o que pode ser feito sem o ambiente no ar." `./aws/catalog.py` as the infrastructure user with
+`InfrastructureAccess` in the four accounts, from 01:57 to 02:01, and PyPI's JSON read the same hour. Times
+UTC.*
+
+- **[Claude] The node the 2026-11-24 entry left on Sandbox's table**: `catalog.py`'s section 8 reads
+  `deploy-staging`'s `trades_notional` hanging from `staging:app_etl.trades_notional`, fed by
+  `default.app_etl_5ido8bej1zoeq8.atomic_replace_table_as_select.app_etl_trades_notional`, Staging's own run.
+  The re-pointing `SUP-483` predicted happened; which source run did it is not read. The run wrote
+  `aws/output/catalog.txt`, *"all checks passed"*: 15 pass and 10 notes. `CT-24` passes, the six deployment
+  assets each naming its own account's table. `CT-21` reads no lineage event since 2026-11-24T02:00:24Z, an
+  absence. `CT-23` reads three Glue table nodes carried by no asset: `consumer:app_dbt.trades_notional`,
+  `consumer:glue_db_4zojr4rr6bmnww.stage21_images` and `staging:glue_db_d6ogysnx78dguo.trades`.
+- **[Claude] dbt 1.12, decision 6's reading of 2026-11-27**: dbt-core's newest is still 1.12.7 (2026-11-12),
+  requiring `dbt-core-experimental-parser>=2.0.11,<3`. The parser's newest, 2.0.11 (2026-11-03), is still a
+  source distribution alone, and `package-task` installs wheels alone (0.10), so 1.12 does not build and the
+  lock stays on 1.11 (decision 6 (a)). `dbt-athena` 1.11.2 (2026-11-17) and `openlineage-dbt` 1.55.0
+  (2026-10-29) are the newest, as on 2026-11-17. dbt Core 1.11's critical support ends 2026-12-18; what the
+  stage does past it is the user's (`waiting-on-the-user.md`).
