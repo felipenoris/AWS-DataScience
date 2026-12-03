@@ -7,8 +7,8 @@
   },
   "awsds/dev-env": {
     "branch": "main",
-    "commit": "77b713e96f525085e82f55e7a5d0e9d9fc5abe47",
-    "committed": "2026-11-23T16:50:39Z",
-    "subject": "Merge branch 'readme-default-v0.10.1' into 'main'"
+    "commit": "bc19811fa2a9fcbc366c84ef95f7182da55218b4",
+    "committed": "2026-12-03T23:49:03Z",
+    "subject": "Merge branch 'readme-default-v0.11.0' into 'main'"
   }
 }
