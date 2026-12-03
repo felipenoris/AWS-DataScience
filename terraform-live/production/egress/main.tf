@@ -39,9 +39,14 @@ module "egress" {
   # No SageMaker endpoint (Stage 7 decision 9, 2026-10-12): nothing in this VPC calls SageMaker.
   # Stage 9 puts the job-facing set in VPC-Workloads, and the deploy runner's model-registry calls
   # (Stage 10) are control-plane calls the open build plane carries through the proxy; the stage
-  # that wants them private adds `sagemaker.api` here. lakeformation stays in the core: Production
-  # holds the LF read and governed write share (D22), so there it is load-bearing.
+  # that wants them private adds `sagemaker.api` here.
   #
+  # The core is overridden for this VPC's role: GitLab and its runners pull images through `ecr.*`
+  # (56.9 GB through `ecr.dkr`), and call no data plane. `athena` and `lakeformation` carried no
+  # connection in 27 sessions, 2026-09-07 to 2026-11-24 (`AWS/PrivateLinkEndpoints`, read
+  # 2026-12-01): Production's Lake Formation calls are its jobs', in VPC-Workloads.
+  core_services = ["sts", "logs", "kms", "ecr.api", "ecr.dkr", "glue"]
+
   # The Session Manager trio arrives at step 5.5 (2026-09-06). Session Manager does not work
   # through an HTTPS proxy listener, so with no default route in this VPC the shell is these three
   # endpoints or nothing - and the shell that reads the proxy's own access log must not depend on
@@ -59,8 +64,8 @@ module "egress" {
     # Stage 7 step 1.7. The GitLab host's first boot reads its two leaf keys and restores or
     # pushes gitlab-secrets.json (1.5), and every [E] runner reads its registration token (6.1):
     # Secrets Manager calls that must take an endpoint, since this VPC has no default route and
-    # a call that left by the proxy would be a public one. Sandbox has carried the same name
-    # since 6c 5.2.
+    # a call that left by the proxy would be a public one: 71 connections in 20 of the 21 sessions
+    # it stood in (`AWS/PrivateLinkEndpoints`, read 2026-12-01).
     "secretsmanager",
   ]
 }

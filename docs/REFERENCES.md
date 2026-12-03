@@ -426,6 +426,21 @@
 
 - AWS Systems Manager Session Manager (SSH-less access to EC2): <https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html>.
 
+- Systems Manager's interface endpoints, `ssm`, `ssmmessages` and `ec2messages`:
+  <https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html>; and the agent's
+  move from `ec2messages:*` to `ssmmessages:*` from SSM Agent 3.3.40.0, with `ec2messages:*` served only in
+  Regions launched before 2024:
+  <https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-setting-up-messageAPIs.html>.
+  Read 2026-12-01 through a search summary, for the endpoint evaluation that keeps `ec2messages` in
+  `sandbox/egress` until a sitting reads the agent's traffic without it.
+
+- Classmethod, two single-environment tests of that move, in Japanese:
+  <https://dev.classmethod.jp/articles/vpcendpoint-ec2messages-not-required/> (2024: agent 3.3.40.0 or
+  later needs no `ec2messages` endpoint) and
+  <https://dev.classmethod.jp/articles/ssm-agent-ec2messages-communication-timing/> (2026-08-02: flow logs
+  still showed traffic to the `ec2messages` endpoint on agent 3.3.4624.0, until the control channel moved
+  to `ssmmessages`). Read 2026-12-01 through the same search summary.
+
 - AWS Client VPN (documented alternative to WireGuard): <https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html>.
 
 - Amazon VPC pricing (NAT gateway, endpoints, public IPv4 addresses): <https://aws.amazon.com/vpc/pricing/>.
@@ -656,6 +671,9 @@
 ## SageMaker and shared storage
 
 - SageMaker Studio notebooks and internet access: <https://docs.aws.amazon.com/sagemaker/latest/dg/studio-notebooks-and-internet-access.html>.
+  Without a NAT, the page asks for interface endpoints to the SageMaker API and runtime; read 2026-12-01
+  through a search summary, against Sandbox's runtime endpoint carrying no connection while spaces ran
+  (`docs/SMUS.md`, *`VpcOnly` — where the traffic runs*).
 
 - SageMaker Studio custom images: <https://docs.aws.amazon.com/sagemaker/latest/dg/studio-byoi.html>.
 

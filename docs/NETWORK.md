@@ -212,6 +212,15 @@ reach the proxy and are refused, `403 TCP_DENIED` five times for the CI/CD CLI's
 name joins the image's literal (73 entries) with the next house image; until then the session exports it
 beside the image's list.
 
+**Sandbox's always-on set is eleven endpoints since `vpc-egress-v0.20.0`** (written 2026-12-02).
+`sagemaker.studio`, `ecr.api`, `ecr.dkr`, `ec2` and `secretsmanager` left it, idle in CloudTrail's
+`vpcEndpointId` and in `AWS/PrivateLinkEndpoints` over the 33 sessions from 2026-09-07 to 2026-11-24,
+and `sagemaker.runtime` and `s3tables` became the groups `sagemaker-runtime` and `s3tables`.
+`no_proxy_all_groups` loses the five services' 13 names, 60 entries where `default-v0.10.1`'s literal
+carries 73. Until the next house image, a space's call to one of the five bypasses the proxy and finds
+no endpoint: it times out, or fails to resolve under `sagemaker.aws`, which left the firewall's list
+with the endpoint. `DE-3`, `DE-5` and `GM-4` read the difference.
+
 **A missing entry fails two different ways and only one of them is visible:**
 
 | the missing name's family | what Squid does | what arrives |
@@ -356,13 +365,13 @@ names (Lessons 40-43).
 
 **The DNS Firewall** is in Sandbox's and Staging's VPCs and in VPC-Workloads (Stage 9 steps 3.3a and
 4.3a), and its job is **closing the recursive resolver as an exfiltration channel** rather than
-filtering the internet, which the proxy does. Sandbox's allow-list is **fourteen** entries — AWS's own
+filtering the internet, which the proxy does. Sandbox's allow-list is **twelve** entries — AWS's own
 namespaces and this estate's private zones. VPC-Workloads' and Staging's are **four**, AWS's namespaces
 only, so `gitlab`, `proxy` and every `prod.awsds.internal` or `staging.awsds.internal` name answer
 NXDOMAIN there: GitLab is in a VPC neither peers with, and the proxy refuses both planes everything.
 The two carry the same interface endpoints, the jobs' set: `sts`, `logs`, `kms`, `glue`,
-`lakeformation`, `sagemaker.api` and `secretsmanager`, Staging's since 4.3a's re-cut (written
-2026-10-22, the seven read `available` by the pipeline's `staging-check` on 2026-10-25) against the four
+`lakeformation` and `sagemaker.api`, Staging's since 4.3a's re-cut (written 2026-10-22, the seven with
+`secretsmanager` read `available` by the pipeline's `staging-check` on 2026-10-25) against the four
 a worker called there on 2026-10-19 (Stage 18 4.4), and `lakeformation` in both for decision 12 (a)'s
 jobs, which vend Lake Formation credentials from inside the VPC. Both slices also name `datazone` since
 2026-11-11 (Stage 19 step 4.4), an eighth endpoint at each one's next `make up`: a deployment project's
@@ -381,14 +390,18 @@ since Stage 17 step 10.5 (written 2026-11-23, created by 10.6's raises): without
 `make up` threads was ignored there. Both name `bedrock-base` for a sitting that runs `app-genai`, and
 `endpoint_action_scopes` narrows its two endpoints to the application's calls: `bedrock-runtime` to
 `bedrock:InvokeModel` and `bedrock:ApplyGuardrail`, `bedrock` to the `guardrail` task's seven. Each raise
-planned 20 to add where the plain `make up` plans 18 (2026-11-23, both slices down).
+planned 20 to add where the plain `make up` plans 18 (2026-11-23, both slices down). `secretsmanager`
+left both on 2026-12-02: it carried no connection in Staging's 10 sessions or VPC-Workloads' 8
+(`AWS/PrivateLinkEndpoints`, read 2026-12-01), so the plain `make up` plans 17.
 `VPC-Networking` carries none: the proxy has to resolve.
 
 **It was ten until 2026-09-09**, when the same reading that repaired `NO_PROXY` was pointed at this
 list and found two endpoints both compute VPCs pay for hourly answering on families it did not carry:
 `dkr-ecr.<region>.on.aws` (`ecr.dkr`) and `studio.sagemaker.<region>.app.aws` (`sagemaker.studio`).
 Both were NXDOMAIN. `app.aws` and `on.aws` joined the list with their apexes, on the argument that put
-`sagemaker.aws` there. One consequence: `on.aws` also makes `dzd-<id>.sagemaker.<region>.on.aws` — the
+`sagemaker.aws` there. `sagemaker.aws` left Sandbox's list on 2026-12-02 with the `sagemaker.studio`
+endpoint, whose name was its one use; `app.aws` and `on.aws` stay for the `mlflow` and `emr` groups'
+names. One consequence: `on.aws` also makes `dzd-<id>.sagemaker.<region>.on.aws` — the
 Unified Studio domain's own URL — resolvable, which is the DNS block 6d step 8.6 could attribute to
 nothing. **Resolving is not reaching**: that name has no endpoint, so it leaves as a proxy request and
 comes back a 403 naming the host. The user allowed it by its exact name on 2026-11-17 (6d decision 6); it

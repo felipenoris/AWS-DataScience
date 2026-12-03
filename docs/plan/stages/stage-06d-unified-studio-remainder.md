@@ -917,7 +917,8 @@ to get — and the reason neither of the estate's two controls is exercised by t
 project role's, made by the client from its own public address; the data channel is a
 `wss://ssmmessages.<region>.amazonaws.com/v1/data-channel/…` URL the client dials itself, so no proxy
 variable has to reach any process tree and Lesson 55's timeout never arises. **The space side is
-indifferent**: it needs 7.1's seven endpoints, which exist, and nothing else. D39 removed the requirement
+indifferent**: it needs 7.1's endpoints, which exist, and nothing else; five since `vpc-egress-v0.20.0`
+(2026-12-02) left `sagemaker.runtime` and `sagemaker.studio` out, neither having carried a connection. D39 removed the requirement
 that the channel carry a VPN term, so what is left to decide is the connection method and whether the
 file channel is acceptable (decision due 4). The *whose space* instrument needs no Identity Center
 *attributes for access control*: a condition on the **D13 boundary** keyed on `aws:SourceIdentity`, since

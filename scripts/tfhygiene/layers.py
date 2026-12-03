@@ -384,49 +384,56 @@ SLICES = [
     # cannot meter.
     #
     # None of the three includes 5.3's optional groups: `bedrock-base` and `bedrock-agent` add
-    # 0.020 each, `emr` 0.070, `mlflow` and `redshift` 0.010 each, only for an apply that names
-    # them. `make status` prices an up slice by the endpoints its state holds, so a group is
-    # billed while it is up and a session without one is not over-reported; a down line quotes
-    # the count here. The flag's cost is in `make help`.
+    # 0.020 each, `emr` 0.070, `mlflow`, `mwaa`, `redshift`, `s3tables` and `sagemaker-runtime`
+    # 0.010 each, only for an apply that names them. `make status` prices an up slice by the
+    # endpoints its state holds, so a group is billed while it is up and a session without one is
+    # not over-reported; a down line quotes the count here. The flag's cost is in `make help`.
+    #
+    # Sandbox's count is 11 since vpc-egress-v0.20.0 (2026-12-02): the core six, sagemaker.api,
+    # datazone and the SSM trio. 5.2 built 18.
     Slice(
         "sandbox",
         "egress",
         EPHEMERAL,
-        "18 interface endpoints (5.2) - no NAT",
-        endpoints=18,
+        "11 interface endpoints (vpc-egress-v0.20.0) - no NAT",
+        endpoints=11,
         per_use=ENDPOINT_GB,
     ),
     # Stage 9 step 4.3a re-cut it to VPC-Workloads' set (3.3a), the endpoints a job and a worker call;
-    # Stage 19 step 4.4 adds `datazone` for the deployment project.
+    # Stage 19 step 4.4 adds `datazone` for the deployment project, Stage 20 decision 15 (a) `athena`
+    # for app-dbt, and `secretsmanager` leaves on 2026-12-02, idle in every session it stood in.
     Slice(
         "staging",
         "egress",
         EPHEMERAL,
-        "8 interface endpoints (St.9 4.3a, St.19 4.4) + DNS Firewall - no NAT",
+        "8 interface endpoints (St.9 4.3a, St.19 4.4, St.20) + DNS Firewall - no NAT",
         endpoints=8,
         per_use=ENDPOINT_GB,
     ),
-    # 12 since Stage 7 (2026-10-12): 6c 5.5's 13 plus `secretsmanager` (step 1.7), which the GitLab
-    # host's bootstrap reads its leaf keys and gitlab-secrets.json through and the runner its
-    # registration token, minus the SageMaker pair nothing in this VPC calls (decision 9).
+    # 10 since 2026-12-02, when the slice overrode the core without `athena` and `lakeformation`,
+    # neither carrying a connection in 27 sessions. 12 from Stage 7 (2026-10-12): 6c 5.5's 13 plus
+    # `secretsmanager` (step 1.7), which the GitLab host's bootstrap reads its leaf keys and
+    # gitlab-secrets.json through and the runner its registration token, minus the SageMaker pair
+    # nothing in this VPC calls (decision 9).
     Slice(
         "production",
         "egress",
         EPHEMERAL,
-        "12 interface endpoints (5.5, 7 1.7, 7 dec 9) - no NAT",
-        endpoints=12,
+        "10 interface endpoints (5.5, 7 1.7, 7 dec 9, own core) - no NAT",
+        endpoints=10,
         per_use=ENDPOINT_GB,
     ),
     # Stage 6c step 1.3a - VPC-Workloads' endpoint slice, zero NAT (D38). Stage 9 step 3.3a names
     # seven of its endpoints: sts, logs, kms, glue and lakeformation of the core (decision 12),
-    # sagemaker.api and secretsmanager; Stage 19 step 4.4 adds datazone for the deployment project.
+    # sagemaker.api and secretsmanager; Stage 19 step 4.4 adds datazone for the deployment project,
+    # Stage 20 athena, and secretsmanager leaves on 2026-12-02.
     # The DNS Firewall bills per query and per domain list, never by the hour, so it adds nothing to
     # this column.
     Slice(
         "production",
         "workloads-egress",
         EPHEMERAL,
-        "8 interface endpoints (St.9 3.3a, St.19 4.4) + DNS Firewall - no NAT",
+        "8 interface endpoints (St.9 3.3a, St.19 4.4, St.20) + DNS Firewall - no NAT",
         endpoints=8,
         per_use=ENDPOINT_GB,
     ),

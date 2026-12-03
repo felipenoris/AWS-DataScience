@@ -2,8 +2,8 @@
 # interface endpoints of step 8's Sandbox list, step 9's org policy on every one of them, and the
 # DNS Firewall. The repository's first [E] slice: its lifecycle belongs to `make up ENV=sandbox` /
 # `make down ENV=sandbox` (D11), never to a by-hand apply (runbook, "What you never do"). A forgotten
-# session costs ~USD 3.84/day and no budget alert exists to say so (D12); `./aws/egress.py` 6 is the
-# burn meter that risk gets.
+# session costs ~USD 2.64/day in endpoints with no group raised, and no budget alert exists to say so
+# (D12); `./aws/egress.py` 6 is the burn meter that risk gets.
 #
 # foundation/'s [P] facts arrive through terraform_remote_state - the read its outputs.tf announces -
 # never pasted (Lesson 3) and never looked up by tag: a tag lookup answers "what matches", remote
@@ -21,7 +21,7 @@ data "terraform_remote_state" "foundation" {
 
 module "egress" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/vpc-egress?ref=vpc-egress-v0.19.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/vpc-egress?ref=vpc-egress-v0.20.0"
 
   env    = var.env
   vpc_id = data.terraform_remote_state.foundation.outputs.vpc_id
@@ -63,9 +63,23 @@ module "egress" {
     ]
   }
 
-  # Step 8.3, the Sandbox row: the three SageMaker endpoints (sagemaker.studio is what lets
-  # JupyterLab/Code Editor apps start in a VPC-only domain). elasticfilesystem sat here until
-  # 2026-08-17, when the NFS requirement was withdrawn (D24 with it).
+  # Step 8.3, the Sandbox row, beside the module's core of six. What a session calls, read from
+  # CloudTrail's vpcEndpointId and `AWS/PrivateLinkEndpoints` on 2026-12-01 over the 33 sessions
+  # from 2026-09-07 to 2026-11-24, decides the list:
+  #
+  #   sagemaker.studio   NOT here. No connection in 33 sessions: it serves the Studio UI to a browser
+  #                      inside the VPC, and this estate's browser is on the client plane. Spaces
+  #                      start and run without it.
+  #   ecr.api, ecr.dkr   NOT here (the module's core no longer carries them): SageMaker pulls a
+  #                      space's image from AWS's side, and none of 6,043 ECR events passed them.
+  #   ec2                NOT here: four connections in one session, 2026-09-09, and none since.
+  #   secretsmanager     NOT here: one call in 33 sessions, a refused `GetSecretValue`.
+  #   sagemaker.runtime  the `sagemaker-runtime` group, and `s3tables` the `s3tables` group.
+  #
+  # A call to a service with no endpoint here leaves through the proxy from a client that has one,
+  # as a public call the compute plane admits (`.amazonaws.com`), and fails from a job that has
+  # none. While a space's NO_PROXY still names the service it times out instead
+  # (docs/plan/runbooks/sg-proxy.md).
   #
   # An interface endpoint's private DNS zone is authoritative for the whole subtree, so no endpoint
   # whose zone shadows a name the client plane requires may live in the VPC the client resolves
@@ -93,16 +107,8 @@ module "egress" {
   # `describe-vpc-endpoint-services`, 569 entries - which is what step 5.2's "measure rather than
   # copy" asks for.
   extra_services = [
-    # The SMUS surface, unchanged since Stage 3.
+    # The SMUS control plane: the portal's calls from a space, and the space's own lifecycle.
     "sagemaker.api",
-    "sagemaker.runtime",
-    "sagemaker.studio",
-
-    # `S3TableCatalog` is one of category 1's blueprints and the S3 gateway endpoint does not
-    # cover it: a gateway carries `s3` and `dynamodb`, nothing else, while `s3tables` is its own
-    # service name in the Region's catalog (measured 2026-09-06). Always-on rather than behind 5.3's
-    # flag, by the user's decision: one endpoint at ~USD 0.010/h, and the blueprint is enabled.
-    "s3tables",
 
     # The tunnel is in VPC-Networking, which by decision carries no interface endpoint at all, so a
     # private zone here cannot reach the client plane (Lessons 40-43). What resolves this privately
@@ -116,11 +122,6 @@ module "egress" {
     "ssm",
     "ssmmessages",
     "ec2messages",
-
-    # `ec2` for the describe calls SageMaker and EMR make on the account's own network objects, and
-    # `secretsmanager` for a job reading a credential - both covered by the NAT until it went.
-    "ec2",
-    "secretsmanager",
   ]
 
   # The optional families, empty unless `make up ENV=sandbox GROUPS=...` names one. Wired here and
@@ -133,7 +134,8 @@ module "egress" {
   # 2026-10-09): a session in which a space runs Claude Code is `make up ENV=sandbox
   # GROUPS=bedrock-base`. Without the group the image's NO_PROXY literal still names both, so the
   # SDK bypasses the proxy for a name this VPC has no route to, and the call fails inside the VPC
-  # rather than leaving through the proxy.
+  # rather than leaving through the proxy. The same holds for `sagemaker-runtime` in a session that
+  # invokes a model endpoint, and for `s3tables` in one that uses the S3TableCatalog blueprint.
   optional_service_groups = var.optional_service_groups
 
   # The firewall's job is the resolver, not the route (6c step 5.7). Step 5.1 removed the last
@@ -142,8 +144,8 @@ module "egress" {
   # Squid does. Removing the route did not close the resolver: `curl https://evil.example` cannot
   # leave this VPC, but `dig secret-payload.evil.example` would have, one label at a time, through
   # the VPC's own recursive resolver. Closing that channel is this control's remaining job, which is
-  # why the list below is ten entries rather than sixty-three: names this VPC must resolve in order
-  # to function, and nothing else.
+  # why the list below holds AWS's namespaces and this estate's zones rather than sixty-three hosts:
+  # names this VPC must resolve in order to function, and nothing else.
   dns_firewall = true
 
   # Kept at TRUST. Squid matches the hostname the client requested, so no CNAME chain is evaluated
@@ -183,22 +185,15 @@ module "egress" {
     "amazonaws.com.", "*.amazonaws.com.",
     "api.aws.", "*.api.aws.",
 
-    # `sagemaker.aws` is covered by neither of the above, and omitting it is how this slice would pay
-    # hourly for an endpoint nothing can resolve: `sagemaker.studio` answers on
-    # `*.studio.<region>.sagemaker.aws`, a different TLD entirely. `vpc-egress-v0.8.0`'s precondition
-    # turns that from a silent NXDOMAIN into a plan-time failure naming the endpoint.
-    "sagemaker.aws.", "*.sagemaker.aws.",
-
-    # `app.aws` and `on.aws` are two more families of endpoints this VPC already pays for (6d step
-    # 8.8, 2026-09-09, the user's decision). An interface endpoint answers for several names and the
-    # module used to read only the service's canonical one, so two of them were invisible to the
-    # coverage check. Read from the endpoints themselves -
+    # `app.aws` and `on.aws` are two families of endpoint names neither entry above covers (6d step
+    # 8.8, 2026-09-09, the user's decision). The coverage precondition fails a plan whose endpoints
+    # answer on a name outside this list, and two optional groups answer here:
     #
-    #   ecr.dkr           dkr-ecr.<region>.on.aws            (and `*.dkr-ecr.<region>.on.aws`)
-    #   sagemaker.studio  studio.sagemaker.<region>.app.aws  (and its wildcard)
+    #   mlflow  mlflow.sagemaker.<region>.app.aws  (and its wildcard)
+    #   emr     emrappui.<region>.on.aws           (`emr-dashboard`, and its wildcard)
     #
-    # - both NXDOMAIN in this VPC until now: a paid endpoint unreachable by one of its names, which
-    # reads as a network fault rather than as a policy decision.
+    # `sagemaker.aws` is absent: its one name here was the `sagemaker.studio` endpoint's
+    # `*.studio.<region>.sagemaker.aws`, and this VPC builds no such endpoint.
     #
     # `on.aws` also makes `dzd-<id>.sagemaker.<region>.on.aws` resolvable - the Unified Studio
     # domain's own URL, which 6d step 8.6 recorded as a DNS BLOCK from every space address and could

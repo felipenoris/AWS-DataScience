@@ -45,8 +45,8 @@ module "egress" {
   # this account's own run of 2026-10-19 (Stage 18 4.4, CloudTrail): the worker called `glue`,
   # `sagemaker.api`, `kms` and `logs` through these endpoints, and the job's image pull (`ecr.*`) and
   # Glue's job runner called from AWS's own addresses, through none of them. So `ecr.api`, `ecr.dkr`,
-  # `athena`, `sagemaker.runtime` and `sagemaker.studio` leave the 2026-09-06 set, `secretsmanager`
-  # joins, and `lakeformation` stays for decision 12 (a): a Glue job runs on staging/sagemaker/'s
+  # `athena`, `sagemaker.runtime` and `sagemaker.studio` leave the 2026-09-06 set, and
+  # `lakeformation` stays for decision 12 (a): a Glue job runs on staging/sagemaker/'s
   # connection, inside this VPC, and vends its Lake Formation credentials from it. A change joins both
   # slices or carries its reason here:
   #   monitoring     when Stage 10's verification xvi reads the workers' metrics refused
@@ -57,8 +57,13 @@ module "egress" {
   # `datazone` is here for the deployment project (Stage 19 step 4.4): the publishing task's worker
   # and the Glue job's lineage posts call the domain from inside this VPC, and without the endpoint a
   # post read "Network is unreachable" (Stage 18 7.1, 2026-10-19).
+  #
+  # `secretsmanager` is not: in the 10 sessions it stood in, 2026-10-19 to 2026-11-23, it carried no
+  # connection, and none of the account's 227 Secrets Manager calls in 90 days passed it (CloudTrail
+  # and `AWS/PrivateLinkEndpoints`, read 2026-12-01). A job that reads a secret fails here, the plane
+  # refusing everything, until the name joins both slices.
   core_services  = ["sts", "logs", "kms", "glue", "lakeformation", "athena"]
-  extra_services = ["sagemaker.api", "secretsmanager", "datazone"]
+  extra_services = ["sagemaker.api", "datazone"]
 
   # Per apply, from `make up ENV=staging ONLY=egress GROUPS=…` (variables.tf): `bedrock-base` for a
   # sitting that runs app-genai (Stage 17 step 10.6), nothing otherwise.

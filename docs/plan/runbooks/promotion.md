@@ -2976,7 +2976,9 @@ step names the other's result. A trail or a log is read once per block, after it
 minutes starts before the step that does not need it.
 
 - **SB1** (2026-11-25): one raise, `make hub-up` then `make up ENV=sandbox GROUPS=bedrock-base,mwaa`,
-  `mwaa` for reading 6's two workflows (N.6 item 7). Pass 4's endpoint, minutes to create, starts first and
+  `mwaa` for reading 6's two workflows (N.6 item 7). From `vpc-egress-v0.20.0` (2026-12-02) the raise also
+  names `sagemaker-runtime`, the group that holds `sagemaker.runtime` since: without it pass 4's
+  `InvokeEndpoint` from a space times out. Pass 4's endpoint, minutes to create, starts first and
   stays up after the sitting (Stage 17 decision 6). 6e 6.4's hour admits no other Bedrock call in the
   account, so reading 6 follows it, after
   `sandbox/bedrock/`'s change is merged. 6d's remainder comes last, Stage 17's spaces stopped, so 7.5's
@@ -2992,7 +2994,8 @@ minutes starts before the step that does not need it.
   `app-ml-dev`, each application deployed from its tar before it runs (Lesson 90). A step that waits on a
   create, the endpoint's `InService`, the ingestion job or the runtime's `READY`, starts before the other
   project's step that does not need it. SB2's warehouse block, if xiv keeps its place, takes N.10's day 1
-  rule on the usage limit: on a breach its steps wait for the user's word while the loops run on.
+  rule on the usage limit: on a breach its steps wait for the user's word while the loops run on. SB2's
+  raise names `sagemaker-runtime` from `vpc-egress-v0.20.0`, for 9.8's invocation from `app-ml-dev`.
 
 The days that ran:
 
