@@ -219,7 +219,8 @@ and `sagemaker.runtime` and `s3tables` became the groups `sagemaker-runtime` and
 `no_proxy_all_groups` loses the five services' 13 names, 60 entries where `default-v0.10.1`'s literal
 carries 73. Until the next house image, a space's call to one of the five bypasses the proxy and finds
 no endpoint: it times out, or fails to resolve under `sagemaker.aws`, which left the firewall's list
-with the endpoint. `DE-3`, `DE-5` and `GM-4` read the difference.
+with the endpoint. `DE-5` reads the difference; the recipe's copy under `gitlab/` carries the 60, so
+`DE-3` and `GM-4` pass.
 
 **A missing entry fails two different ways and only one of them is visible:**
 
