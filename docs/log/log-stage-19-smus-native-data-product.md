@@ -5076,3 +5076,81 @@ logs. No AWS call. Times UTC.*
   *Step 6's access-role statement applied*, carry no provenance line. Their hand is Claude's, the session of
   §N.10's day 1 (pull request #382), on the user's words they quote. The apply of `sandbox/warehouse/` ran as
   the infrastructure user with `InfrastructureAccess`, through the slice's profile `awsds-infra-sandbox-1`.
+
+## 2026-12-03 — 6.4 and xvi with nothing up: the sittings' bill by service, pass 5's warehouse minutes, the source runs' compute units
+
+*Claude's hand, in a session the orchestrating session started for step 6.4 and verification xvi. Reads only, as
+the infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1` (Sandbox Account 1),
+`awsds-infra-staging` (Staging), `awsds-infra-prod` (Production) and `awsds-infra-data` (Data Governance
+Account), from 00:44 to 00:54, the `awsds` token's `expiresAt` read first, 01:42:49Z. Times UTC.*
+
+- **[Claude] The bill**: Cost Explorer `get-cost-and-usage` in each of the four accounts, daily from 2026-11-01
+  to 2026-12-02 by service and usage type, unblended: four requests, one page each, 0.04 USD. December's days are
+  estimated. No account carries an Amazon Redshift line, both trials absorbing their warehouses.
+- **[Claude] Each sitting against its accounts' days**, in USD, each figure the account's whole day. At rest,
+  read from the days around the sittings, Sandbox bills about 0.18 a day, Staging 0.10 and Production 0.70:
+
+  | Sitting, UTC | Accounts' days | The sitting's lines | Shared with |
+  |---|---|---|---|
+  | Pass 1's window, 2026-11-10 01:28 to 04:09 | Sandbox 1.93 | Config 0.82 (273 items), the endpoints 0.57 (57 endpoint-hours), JupyterLab on `ml.t3.large` 0.21 (2.1 h), MWAA Serverless 0.08 (0.88 task-hours), Glue 0.05 (0.17 DPU-hours), processing 0.02 | Production's hub, with Stage 12 step 5.3's GitLab sitting |
+  | Pass 2's Sandbox sitting, 2026-11-14 22:26 to 11-15 00:16 | Sandbox 1.46 on 11-14 | the Spark session's `GlueInteractiveSession-DPU-Hour` 0.40 (0.90 DPU-hours, `SUP-368`), Config 0.39 (130), the endpoints 0.38 (38), JupyterLab 0.04, Glue jobs 0.03, MWAA Serverless 0.01 | Sandbox's 1.02 of 11-15, with release T's step 13 |
+  | Releases T and F, 2026-11-15 19:43 to 11-16 about 05:45 | Production 3.52 and 4.76; Staging 0.96 and 0.99 | Production: the build runner `m8i.xlarge` 2.08 (9.8 h), the endpoints 1.86 (186), Config 1.36 (452), GitLab 0.66, its runners 0.37, Glue 0.11 (0.36 DPU-hours), MWAA Serverless 0.09 (0.98 task-hours), the hub 0.16, processing 0.02, DataZone 0.02. Staging: Config 1.08 (359), the endpoints 0.49 (49), MWAA Serverless 0.07, Glue 0.06, DataZone 0.03, SageMaker's jobs 0.02 | Stage 8's §N.8.2 steps |
+  | R1, release G, 2026-11-22 02:00 to 06:14 | Staging 0.73; Production 3.26 | Staging: Config 0.38 (127), the endpoints 0.18 (18), MWAA Serverless 0.03, Glue 0.02, DataZone 0.01, SageMaker's jobs 0.01. Production: the build runner 0.45 (2.1 h), the endpoints 0.45 (45), GitLab 0.23, its runners 0.13, Glue 0.03, MWAA Serverless 0.02, DataZone 0.01 | Stage 9's rotation reading; Production's Config (0.73) and the hub's 10.6 hours hold the evening's raise too |
+  | Pass 5, inside §N.10's days 1 and 2, 2026-11-22 18:16 to 11-23 02:27 | Sandbox 7.25 and 1.95 | the warehouse's minutes below, absorbed; step 6's run among the day's DataZone compute units, 0.00 | the raise, with 5b, 6h, Stage 17's §N.9 day 3, Stage 20's pass 5 and Stage 21's passes 2 to 4; Sandbox's 11-23 also holds Stage 21's pass 5 |
+  | Those days in the domain account | Data Governance 0.14, 0.11, 0.62 and 0.29 on 11-15, 16, 22 and 23 | DataZone's requests 0.04, 0.01, 0.48 and 0.19; recommendations 0.04 on 11-22 | every stage's portal and CLI acts on those days |
+
+- **[Claude] The warehouse's minutes**: `AWS/Redshift-Serverless` keeps one-minute sums for 15 days. `get-metric-data`
+  at 60 s on `awsds-sandbox-warehouse` returned 462 minutes from 2026-11-22 12:00 to 2026-11-23 06:00, summing to
+  the half-hour readings: 2,400 `ComputeSeconds` and 17,396 `ChargedSeconds`, 9,956 of them day 1's and 7,440 day
+  2's. Sandbox's trail over the same span, 904 `redshift-data` and 539 `redshift-serverless` events, places each
+  statement by its session. A minute's compute lands about one minute after its statement and its charge about
+  two: day 1's `sys_serverless_usage` read 11 compute-seconds and 240 charged in each of 19:41 and 19:42, which
+  CloudWatch publishes at 19:42 and 19:43 and at 19:43 and 19:44. The trail shows each `ExecuteStatement`'s `sql`
+  as `***OMITTED***`, so the logs' times say whose a statement was:
+
+  | Pass 5's block | Statements | `ComputeSeconds` | `ChargedSeconds` |
+  |---|---|---|---|
+  | Step 1, the `notebook` session and the admin's reads | 19:11 and 19:12 | 7 | 480 |
+  | Steps 2 to 5: the grant, the reads, the copy, the refused view, the admin's reads | 19:39 to 19:43 | 51 | 960 |
+  | The infrastructure user's one statement at 20:21:07, the window's last minute, which no other session's log names [inferred] | 20:21 | 67 | 480 |
+  | Step 6: the source's validation and refused run at 22:59, its run at 23:10:44, and 2.2's `sys_query_history` reads at 23:12 and 23:13 by Stage 21's session | 22:59 to 23:13 | 110 | 480 |
+  | 5.4, with Stage 21's rollback item 5 in the same minute | 01:57 | 11 | 480 |
+  | **Pass 5** | | **246** | **2,880** |
+
+  2,880 RPU-seconds is 0.288 USD at 0.0001 per RPU-second, absorbed by the trial; 960 of them are the two minutes
+  shared with Stage 21. The other 14,516 are 5b's and 6h's on day 1, 6h's 19:21 to 19:38 among them, and Stage
+  21's on day 2.
+- **[Claude] Production's warehouse**, the same meters: release F's of 2026-11-16, 3,120 `ChargedSeconds` and 139
+  `ComputeSeconds` in the 04:30 and 05:00 intervals; R1's of 2026-11-22, 240 and 0 in the 05:30 interval, as
+  `SUP-143` holds them against the balance.
+- **[Claude] The source runs' compute units**: `Global-DataZoneCompute` bills in the account the project's
+  environment lives in, Data Governance's bill carrying none, and `list-data-source-runs` gives each day's runs.
+  Each target holds `app_etl`'s source (`52f18khk7kdi4w` in Staging, `5zggi2lr2ezy4w` in Production, scheduled
+  daily since 2026-11-12) and, since 2026-11-20, Stage 20's `app_dbt` source (`495urkkg5c7fyo`,
+  `bjfmkla36ed3ps`):
+
+  | Days | Runs a day in each target | Staging, units a day | Production, units a day |
+  |---|---|---|---|
+  | 2026-11-12 to 15 | one scheduled run over an empty database | 0.000335 to 0.000400 | 0.000345 to 0.000380 |
+  | 2026-11-16, release F | Staging two, the first `added: 1` and the scheduled; Production five, the first, three more prioritized and the scheduled | 0.000939 | 0.003248 |
+  | 2026-11-17 to 19 | one over one table, `unchanged` | 0.000468 to 0.000508 | 0.000466 to 0.000496 |
+  | 2026-11-20 and 21 | `app_etl`'s, and `app_dbt`'s over an empty database | 0.000876, 0.000928 | 0.000953, 0.001037 |
+  | 2026-11-25 to 30 | both, over one and two tables | 0.001004 to 0.001115 | 0.000969 to 0.001072 |
+
+  A scheduled run over one table consumes about 0.0005 units, 0.0009 USD at 1.776 per unit, and over an empty
+  database about 0.0004; release F's five runs in Production averaged 0.00065. November's units across the three
+  accounts sum to 0.1157 (Sandbox 0.0809, Staging 0.0155, Production 0.0193), billed 0.00 under the 0.2 free a
+  month. Sandbox's units on the passes' days read 0.004297 (2026-11-10, against 0.001778 the day before),
+  0.002556 (11-14), 0.004874 (11-22) and 0.004965 (11-23), its other projects' sources running beside.
+- **[Claude] DataZone's requests and recommendations**: the 4,000 free requests a month are shared by the
+  organization's accounts. The four read had used 3,887 by 2026-11-14, Sandbox 755 of them, and on 2026-11-15
+  billed 473 of their 583: all 416 of Data Governance's, 57 of Staging's 60, none of Sandbox's 101. Sandbox billed
+  its 22 of 2026-11-16 with 856 of its own used. Over November the four went free on 3,997 of their 21,881
+  requests: Data Governance 3,071 of its 16,712, Sandbox 856 of 3,255, Production 37 of 959, Staging 33 of 955.
+  November's DataZone bill is 1.82 USD: Data Governance 1.40
+  (16,712 requests and the recommendations), Sandbox 0.24, Staging 0.09, Production 0.09. Data Governance billed
+  `Global-DataZoneRecommendations` on 2026-11-22 alone, 2,002 tokens for 0.0351 USD, the day step 6's source ran
+  with business-name generation on and Stage 21's asset pages showed its suggestions [inferred]; no account's
+  trail holds a `StartMetadataGenerationRun` in November.
+- **[Claude] Records**: xvi answered and 6.4 done in the stage file, its `Status` row; `docs/PRICING.md` §5's
+  Redshift Serverless and DataZone parts; `docs/plan/cost-model.md`'s table of what a sitting billed.

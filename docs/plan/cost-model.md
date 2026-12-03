@@ -77,6 +77,24 @@ September: the hub hosts and every endpoint set sit in `usw2-az1`, where peering
 the alternative and it is priced**: 5 attachments × 0.05/h ≈ USD 182/month standing before a byte
 (`docs/PRICING.md` §7).
 
+### What a sitting billed
+
+Each row is read from Cost Explorer by account, day and usage type. A figure is the account's whole day, so a
+day two sittings shared carries both; at rest in November a day bills about 0.18 in Sandbox, 0.10 in Staging
+and 0.70 in Production. USD.
+
+| Sitting | Days (UTC) | The accounts' days | Its lines |
+|---|---|---|---|
+| [Stage 19](stages/stage-19-smus-native-data-product.md) pass 1: the hub and Sandbox's `egress/`, 3 hours | 2026-11-10 | Sandbox 1.93 | Config 0.82, endpoints 0.57, a space on `ml.t3.large` 0.21, MWAA Serverless 0.08, Glue 0.05 |
+| Stage 19 pass 2: the same raise, 2 hours, a Spark session | 2026-11-14 | Sandbox 1.46 | the Spark session 0.40, Config 0.39, endpoints 0.38 |
+| Stage 19 releases T and F: the hub, GitLab with `BUILD=1`, both targets' egress, 10 hours | 2026-11-15 and 16 | Production 8.28, Staging 1.96 | Config 2.43, endpoints 2.35, the build runner 2.08, GitLab and its runners 1.03, the workflows' jobs 0.37 |
+| Stage 19 R1, release G: the same raises, 4 hours | 2026-11-22 | Staging 0.73; Production's day shared with the evening's raise | endpoints 0.63, the build runner 0.45, GitLab and its runners 0.36, Staging's Config 0.38 |
+| Stage 19 pass 5: 1.5 hours of an 8-hour warehouse raise shared with five stages | 2026-11-22 and 23 | Sandbox 9.21 | its warehouse minutes, 2,880 RPU-seconds, 0.29 against the trial |
+
+The release sittings' two days put Config and the endpoints at 4.78 of 10.24. What a stage leaves metering
+in a target can be a data source's daily run: about 0.0005 DataZone compute units, 0.00 under the free 0.2 a
+month (`docs/PRICING.md` §5).
+
 ### What the projection had wrong
 
 Each line names the invoice line that corrected it (Stage 12 validation 3).
