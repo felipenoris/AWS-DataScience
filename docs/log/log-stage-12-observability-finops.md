@@ -1741,3 +1741,38 @@ had left Stage 12's files.*
   on the branch synced with `main` at `73563b33`. `DE-3`, `DE-5` and `GM-4` read red in a Sandbox session
   until the house image's next release carries the 60, and `SC-11` in a GitLab session until the literal
   drops the four (`docs/AWS_STATE.md`).
+
+## 2026-12-03 — Step 11.3.2's negative control in Staging: the bucket deny refuses a persona
+
+*Claude's sitting, on the user's instruction in chat, *"Sim, vamos testar"*, answering a question that named
+the test, the Deployment Manager User, Staging and `DeploymentManagerAccess`. The positive control ran as
+`awsds-infra-staging` (the infrastructure user with `InfrastructureAccess`), the refused read as
+`awsds-deploy-staging` (the Deployment Manager User with `DeploymentManagerAccess`). The user signed in to
+its sso-session, `awsds-deploy`, at 19:19 UTC; a first attempt had left no token in the cache. Nothing was
+written to AWS. The output below is verbatim except for two substitutions: the account id becomes
+`<Staging Account>`, and the user's e-mail inside the ARN becomes `<deployment manager user>`.*
+
+- **[Claude] The bucket policy**, read at 19:07:56 UTC: `DenyInsecureTransport`, on `aws:SecureTransport`
+  `false`, and `DenyObjectsToAllButTheStateRoles`, a deny on `s3:PutObject*`, `s3:GetObject*` and
+  `s3:DeleteObject*` to every `aws:PrincipalArn` outside the three role patterns.
+- **[Claude] The positive control**, at 19:08:05 UTC: `get-object` of `staging/egress/terraform.tfstate` to
+  `/dev/null` as the infrastructure user, exit 0, 1506 bytes, `aws:kms` under `3ab33a00-…`, the target of
+  `alias/aws/s3`.
+- **[Claude] The refused read**, at 19:19:25 UTC, `get-caller-identity` having named
+  `AWSReservedSSO_DeploymentManagerAccess_284ceedc4ee6111b` two seconds before; exit 254, nothing written:
+
+  ```
+  aws s3api get-object --bucket awsds-staging-tfstate --key staging/egress/terraform.tfstate /dev/null --profile awsds-deploy-staging
+
+  aws: [ERROR]: An error occurred (AccessDenied) when calling the GetObject operation: User: arn:aws:sts::<Staging Account>:assumed-role/AWSReservedSSO_DeploymentManagerAccess_284ceedc4ee6111b/<deployment manager user> is not authorized to perform: s3:GetObject on resource: "arn:aws:s3:::awsds-staging-tfstate/staging/egress/terraform.tfstate" with an explicit deny in a resource-based policy
+  ```
+
+- **[Claude] The attribution**: the refusing statement is `DenyObjectsToAllButTheStateRoles`, since
+  `DenyInsecureTransport` let the infrastructure user's read through over the same CLI. The persona also
+  carries `DenyTerraformStateAccess`, `s3:*` on `awsds-*-tfstate` and its objects, in the inline fragment
+  the six persona sets share (`terraform-live/identity/sso/policies-shared.tf`), so two policy types denied
+  the call. IAM's troubleshooting page says the message then names one of them, without saying which; S3
+  named the resource-based policy (`SUP-497`). An identity-based wording would have left the bucket's deny
+  unproven (Lesson 20).
+- **[Claude] Not measured**: the same statement in Identity and Data Governance, which `BK-8` reads and no
+  call attempted; the deploy role's read, owed to R3's Staging leg before Sandbox's and Production's 11.3.2.
