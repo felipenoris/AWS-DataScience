@@ -2979,7 +2979,7 @@ minutes starts before the step that does not need it.
 - **SB1** (2026-11-25): one raise, `make hub-up` then
   `make up ENV=sandbox GROUPS=bedrock-base,mwaa,sagemaker-runtime`, `mwaa` for reading 6's two workflows
   (N.6 item 7) and `sagemaker-runtime` for pass 4's `InvokeEndpoint` from a space, which times out without
-  it since `vpc-egress-v0.20.0` moved `sagemaker.runtime` into that group (2026-12-02). Pass 4's
+  it since `vpc-egress-v0.20.0` moved `sagemaker.runtime` into that group (2026-12-03). Pass 4's
   endpoint, minutes to create, starts first and stays up after the sitting (Stage 17 decision 6). 6e
   6.4's hour admits no other Bedrock call in the account, so reading 6 follows it, after
   `sandbox/bedrock/`'s change is merged. 6d's remainder comes last, Stage 17's spaces stopped, so 7.5's

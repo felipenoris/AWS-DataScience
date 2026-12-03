@@ -290,8 +290,8 @@ the real bill.
 | Interface VPC endpoint (each, per AZ) | 0.021 + 0.01/GB | 0.010 + 0.01/GB | 2.10 |
 | — *(until 6c)* Sandbox, **11** endpoints, single AZ (D9), design A (12 until 2026-08-17 when `elasticfilesystem` left with the NFS requirement; 11 until 2026-08-21 when `datazone` joined at Stage 6 step 4.2; **11 again since 2026-08-25, when it left — issue #39**) | 0.231 | 0.110 | 2.10 |
 | — *(the 2026-08 projection)* Sandbox, 14 endpoints, design B — **11 + the two CodeArtifact + `datazone` back**, the one entry design B must re-add: with no NAT the app has no other path to DataZone (the 2026-08-25 removal is design A's, issue #39). B's own premise requires it; `VpcOnly` does not (Lesson 41), and the portal names it shadows belong to the client plane | 0.294 | 0.140 | (design B needs CodeArtifact — see §9) |
-| — Sandbox **11** endpoints **as built** since `vpc-egress-v0.20.0` (2026-12-02, counted from the slice's plan: the core 6, `sagemaker.api`, `datazone`, the SSM trio). 18 and 0.180 from 6c step 5.2 until then, with `ecr.api`, `ecr.dkr`, `sagemaker.studio`, `sagemaker.runtime`, `s3tables`, `ec2` and `secretsmanager`; `sagemaker.runtime` and `s3tables` are optional groups from that version | 0.231 | **0.110** | 2.10 |
-| — Staging **8** / `VPC-SharedServices` **10** / `VPC-Workloads` **8** since 2026-12-02, when `secretsmanager` left Staging and `VPC-Workloads` and `athena` and `lakeformation` left `VPC-SharedServices`, each idle in the sessions read on 2026-12-01; `athena` had joined Staging and `VPC-Workloads` on 2026-11-18 (Stage 20 decision 15 (a)), 9 each until then. Before that (6c step 5.5 counts; `VPC-SharedServices` 13 until Stage 7 step 1.7 added `secretsmanager` and decision 9 dropped the SageMaker pair; `VPC-Workloads` 0 until Stage 9 step 3.3a named the jobs' `sts`, `logs`, `kms`, `glue`, `sagemaker.api`, `secretsmanager`, and `lakeformation` joined both for decision 12 (a); Staging 11 until Stage 9 step 4.3a gave it the same set, written 2026-10-22 and applied by its next `make up`; `datazone` joined both on 2026-11-11 for the deployment projects, Stage 19 step 4.4, 7 and 0.070 until each slice's next `make up`) | 0.168 / 0.210 / 0.168 | **0.080 / 0.100 / 0.080** | 2.10 |
+| — Sandbox **11** endpoints **as built** since `vpc-egress-v0.20.0` (2026-12-03, counted from the slice's plan: the core 6, `sagemaker.api`, `datazone`, the SSM trio). 18 and 0.180 from 6c step 5.2 until then, with `ecr.api`, `ecr.dkr`, `sagemaker.studio`, `sagemaker.runtime`, `s3tables`, `ec2` and `secretsmanager`; `sagemaker.runtime` and `s3tables` are optional groups from that version | 0.231 | **0.110** | 2.10 |
+| — Staging **8** / `VPC-SharedServices` **10** / `VPC-Workloads` **8** since 2026-12-03, when `secretsmanager` left Staging and `VPC-Workloads` and `athena` and `lakeformation` left `VPC-SharedServices`, each idle in the sessions read on 2026-12-01; `athena` had joined Staging and `VPC-Workloads` on 2026-11-18 (Stage 20 decision 15 (a)), 9 each until then. Before that (6c step 5.5 counts; `VPC-SharedServices` 13 until Stage 7 step 1.7 added `secretsmanager` and decision 9 dropped the SageMaker pair; `VPC-Workloads` 0 until Stage 9 step 3.3a named the jobs' `sts`, `logs`, `kms`, `glue`, `sagemaker.api`, `secretsmanager`, and `lakeformation` joined both for decision 12 (a); Staging 11 until Stage 9 step 4.3a gave it the same set, written 2026-10-22 and applied by its next `make up`; `datazone` joined both on 2026-11-11 for the deployment projects, Stage 19 step 4.4, 7 and 0.070 until each slice's next `make up`) | 0.168 / 0.210 / 0.168 | **0.080 / 0.100 / 0.080** | 2.10 |
 | AWS Config per Sandbox `[E]` cycle — **not hourly**: one `make up` + `make down` of `sandbox/egress` records 120-290 items, whatever the time between, 63-90% of them the endpoints, their ENIs, and the subnets, VPC and security groups those ENIs relate to (eight cycles measured 2026-09-14..10-12, §2) | 0.36-0.87 per cycle | **0.36-0.87 per cycle** | **1.00** |
 | AWS Config per Staging `[E]` cycle — **not hourly**: one `make up` + `make down` of `staging/egress` about 200 items; 107 recorded in the 20:00 UTC hour of 2026-10-24 for one `staging-up` and two `staging-deploy` attempts (CloudWatch `AWS/Config` `ConfigurationItemsRecorded`, Staging). The user's cycle since Stage 8 decision 27, once per sitting, never per pipeline run | about 0.60 per cycle | **about 0.60 per cycle** | **1.00** |
 | AWS Config per GitLab cycle — **not hourly**: one `make gitlab-up` + `make gitlab-down` with the runners and a hub start/stop recorded 70 items on 2026-10-14, 35 up and 35 down (CloudWatch `AWS/Config` `ConfigurationItemsRecorded`, Production). The endpoints' ENIs were absent from both halves at 21:17 UTC; in the previous cycle 17 of them landed 2-3 h after the destroy. The 2026-10-13 billing day carried 125 items (0.375) for a session whose applies removed two endpoints, replaced a runner and added one. Without the runners about 40 items, read from the per-type split (the GitLab session below) | 0.21-0.38 per cycle | **0.21-0.38 per cycle** | **1.00** |
@@ -315,7 +315,7 @@ the real bill.
 | Internet data transfer out, first 10 TB (see §7 note) | 0.150/GB | 0.090/GB | 1.67 |
 | Inter-region transfer to the other region | 0.16/GB out of São Paulo | 0.02/GB into São Paulo | asymmetric |
 
-**Typical Sandbox hour, as built** (`us-west-2`): 11 endpoints 0.110 (`vpc-egress-v0.20.0`, 2026-12-02) +
+**Typical Sandbox hour, as built** (`us-west-2`): 11 endpoints 0.110 (`vpc-egress-v0.20.0`, 2026-12-03) +
 one `ml.t3.medium` app 0.050 + the hub's two hosts 0.0260, the VPN's `t3.nano` and the proxy's `t3.small`,
 ≈ **0.19/h**; ≈ 0.26/h with 6c's 18 endpoints (0.0624 and ≈ 0.29/h while the VPN ran `t3.medium`, #353 to
 #356), with no per-GB NAT
@@ -351,7 +351,7 @@ runner among them only with `BUILD=1` (Stage 7 decision 5). Read
 cell is rounded from the exact rate, so a subtotal can differ from the sum of its rounded cells by 0.0001.
 As built there is no ALB and no NAT, so the full-stack hour above does not describe it. GitLab's data volume
 is 20 GiB since 2026-11-10 (Stage 12 step 5.3); its 50 GiB before cost every column 0.0033 more. Its
-endpoints are 10 since 2026-12-02, when `athena` and `lakeformation` left; the 12 before cost every column but
+endpoints are 10 since 2026-12-03, when `athena` and `lakeformation` left; the 12 before cost every column but
 *Stopped* 0.0200 more.
 
 | Category | Item | Layer | `us-west-2` USD/h |
@@ -399,7 +399,7 @@ Readings of the table:
 - The build runner and its 64 GiB root are 50% of a `BUILD=1` session; the default leaves both out at
   0.2203, and `RUNNERS=0` takes the hour to 0.1761.
 - Without the runners the endpoints are 57% of the hour. `athena` and `lakeformation` (0.020/h) left on
-  2026-12-02, when the slice overrode the module's core: neither carried a connection in the 27 sessions
+  2026-12-03, when the slice overrode the module's core: neither carried a connection in the 27 sessions
   from 2026-09-07 to 2026-11-24 (`AWS/PrivateLinkEndpoints`, read 2026-12-01). `glue` stays, carrying
   connections in three of the five sessions from 2026-10-30 to 2026-11-30.
 - Always on, the session would bill 320.47/month with `BUILD=1`, 160.82 by default and 128.55 without

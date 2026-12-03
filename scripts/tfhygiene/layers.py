@@ -389,7 +389,7 @@ SLICES = [
     # endpoints its state holds, so a group is billed while it is up and a session without one is
     # not over-reported; a down line quotes the count here. The flag's cost is in `make help`.
     #
-    # Sandbox's count is 11 since vpc-egress-v0.20.0 (2026-12-02): the core six, sagemaker.api,
+    # Sandbox's count is 11 since vpc-egress-v0.20.0 (2026-12-03): the core six, sagemaker.api,
     # datazone and the SSM trio. 5.2 built 18.
     Slice(
         "sandbox",
@@ -401,7 +401,7 @@ SLICES = [
     ),
     # Stage 9 step 4.3a re-cut it to VPC-Workloads' set (3.3a), the endpoints a job and a worker call;
     # Stage 19 step 4.4 adds `datazone` for the deployment project, Stage 20 decision 15 (a) `athena`
-    # for app-dbt, and `secretsmanager` leaves on 2026-12-02, idle in every session it stood in.
+    # for app-dbt, and `secretsmanager` leaves on 2026-12-03, idle in every session it stood in.
     Slice(
         "staging",
         "egress",
@@ -410,7 +410,7 @@ SLICES = [
         endpoints=8,
         per_use=ENDPOINT_GB,
     ),
-    # 10 since 2026-12-02, when the slice overrode the core without `athena` and `lakeformation`,
+    # 10 since 2026-12-03, when the slice overrode the core without `athena` and `lakeformation`,
     # neither carrying a connection in 27 sessions. 12 from Stage 7 (2026-10-12): 6c 5.5's 13 plus
     # `secretsmanager` (step 1.7), which the GitLab host's bootstrap reads its leaf keys and
     # gitlab-secrets.json through and the runner its registration token, minus the SageMaker pair
@@ -426,7 +426,7 @@ SLICES = [
     # Stage 6c step 1.3a - VPC-Workloads' endpoint slice, zero NAT (D38). Stage 9 step 3.3a names
     # seven of its endpoints: sts, logs, kms, glue and lakeformation of the core (decision 12),
     # sagemaker.api and secretsmanager; Stage 19 step 4.4 adds datazone for the deployment project,
-    # Stage 20 athena, and secretsmanager leaves on 2026-12-02.
+    # Stage 20 athena, and secretsmanager leaves on 2026-12-03.
     # The DNS Firewall bills per query and per domain list, never by the hour, so it adds nothing to
     # this column.
     Slice(

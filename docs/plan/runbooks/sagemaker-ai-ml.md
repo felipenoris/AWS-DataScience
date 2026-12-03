@@ -262,7 +262,7 @@ An endpoint is three objects: a SageMaker model, an endpoint configuration (the 
 and the endpoint itself. *"Endpoint are locations where you send inference requests to your deployed
 machine learning models."* It bills each hour it exists, whether or not it answers, and its invocations
 travel through `sagemaker.runtime`. In Sandbox that endpoint is the optional group `sagemaker-runtime`
-since `vpc-egress-v0.20.0` (2026-12-02), so a sitting that invokes one names it,
+since `vpc-egress-v0.20.0` (2026-12-03), so a sitting that invokes one names it,
 `make up ENV=sandbox GROUPS=sagemaker-runtime`; without it a space's `InvokeEndpoint` bypasses the proxy
 and times out. In this estate the model's request carries a `VpcConfig`, the
 configuration's instance type is on the ceiling's list, which holds no GPU type, and serverless
@@ -493,8 +493,8 @@ a job leaves through an interface endpoint or does not leave.
 | Service | Sandbox | Staging and Production |
 |---|---|---|
 | `sagemaker.api`, `sts`, `logs`, `kms`, `glue`, `lakeformation`, `athena`, `datazone` | always | always, while the egress slice is up; `athena` since 2026-11-18 (Stage 20 decision 15 (a)) |
-| `sagemaker.runtime`, an endpoint's invocations | `GROUPS=sagemaker-runtime`, since `vpc-egress-v0.20.0` (2026-12-02); always before | none today; back in both sets for the sittings of `app-ml`'s endpoint increment (decision 18 (b), designed) |
-| `ecr.api`, `ecr.dkr`, `secretsmanager` | none since 2026-12-02: SageMaker pulls an image from AWS's side, and a space's Secrets Manager call times out until the house image drops the name, then leaves through the proxy as a public call ([`NETWORK.md`](../../NETWORK.md) §5) | none: `secretsmanager` left both sets on 2026-12-02, so a job that reads a secret fails |
+| `sagemaker.runtime`, an endpoint's invocations | `GROUPS=sagemaker-runtime`, since `vpc-egress-v0.20.0` (2026-12-03); always before | none today; back in both sets for the sittings of `app-ml`'s endpoint increment (decision 18 (b), designed) |
+| `ecr.api`, `ecr.dkr`, `secretsmanager` | none since 2026-12-03: SageMaker pulls an image from AWS's side, and a space's Secrets Manager call times out until the house image drops the name, then leaves through the proxy as a public call ([`NETWORK.md`](../../NETWORK.md) §5) | none: `secretsmanager` left both sets on 2026-12-03, so a job that reads a secret fails |
 | `aws.sagemaker.<region>.mlflow`, the tracking calls | `GROUPS=mlflow`, for the sittings that train or track | none: no target tracks a run (decision 17 (a), as decision 21 (b) left it) |
 | `airflow-serverless`, the CLI's calls from a space | `GROUPS=mwaa` | none |
 | `bedrock`, `bedrock-runtime` | `GROUPS=bedrock-base`; the runtime endpoint's policy admits `InvokeModel` and `InvokeModelWithResponseStream` alone | none today; the `bedrock-base` group for the sittings that run `app-genai`, each endpoint narrowed to what the tasks call, designed (10.5) |

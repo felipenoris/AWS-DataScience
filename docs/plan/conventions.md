@@ -371,7 +371,7 @@ terraform-live/
 │   │                     #     2026-11-15
 │   └── egress/           # [E] interface endpoints only (8: VPC-Workloads' set since Stage 9
 │                         #     step 4.3a and decision 12, datazone since Stage 19 step 4.4,
-│                         #     athena since Stage 20, secretsmanager gone since 2026-12-02)
+│                         #     athena since Stage 20, secretsmanager gone since 2026-12-03)
 │                         #     and the DNS Firewall - no NAT, no default route
 │                         #     (D38). Measured empty at the migration; D11 leaves it torn
 │                         #     down between sittings
@@ -425,7 +425,7 @@ terraform-live/
     │                     #     DNS Firewall on, AWS namespaces only; Stage 10 step 1.2's
     │                     #     workers need logs and kms, already there, so the mwaa group
     │                     #     stays empty; Stage 19 step 4.4 adds datazone and Stage 20
-    │                     #     athena; secretsmanager leaves on 2026-12-02, eight in all
+    │                     #     athena; secretsmanager leaves on 2026-12-03, eight in all
     ├── pki/              # [P] the internal root CA (D36). Own state file and own KMS key,
     │                     #     not foundation/'s: foundation is opened to change a CIDR or
     │                     #     accept a peering, and every such edit would otherwise decrypt
@@ -485,7 +485,7 @@ terraform-live/
     │                     #     the log group; the Tooling and DataLake configurations; the
     │                     #     workflows grant and the person-session deny on the project's
     │                     #     role. sagemaker/ above keeps Stage 9's job roles
-    ├── egress/           # [E] VPC-SharedServices' interface endpoints (10 since 2026-12-02,
+    ├── egress/           # [E] VPC-SharedServices' interface endpoints (10 since 2026-12-03,
     │                     #     without athena and lakeformation; 12 from Stage 7: 6c 5.5's 13
     │                     #     plus secretsmanager, step 1.7, minus the SageMaker pair,
     │                     #     decision 9) - no NAT anywhere (D38; the NAT

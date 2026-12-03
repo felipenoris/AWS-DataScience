@@ -62,7 +62,7 @@ BEDROCK_VARIABLES = "terraform-live/sandbox/bedrock/variables.tf"
 PRICING = "docs/PRICING.md"
 
 # 6d step 7.1: the SMUS isolated-VPC table read against sandbox/egress. `sagemaker.runtime` and
-# `aws.sagemaker.<region>.studio` left it with vpc-egress-v0.20.0 (2026-12-02): neither carried a
+# `aws.sagemaker.<region>.studio` left it with vpc-egress-v0.20.0 (2026-12-03): neither carried a
 # connection in Sandbox's 33 sessions from 2026-09-07 to 2026-11-24, the remote-IDE sessions of
 # 2026-09-11 and 2026-11-21 among them. The channel is ssmmessages, whose URL StartSession answers.
 ENDPOINT_SERVICES = (

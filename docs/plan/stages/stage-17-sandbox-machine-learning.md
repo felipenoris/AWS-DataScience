@@ -332,7 +332,7 @@ pass 5, then verification xxiv's `Retrieve`, which day 2 left. 6e 6.4's window, 
 step 7), after day 2's 3.2. Neither that day nor day 3, which was offered it, ran it: it waits for a later
 sitting, the user's word on 2026-11-22. Its endpoint and transform serve 3.2's version 1, `Approved`, beside
 pass 5's version 2, `PendingManualApproval`, and need the `sagemaker-runtime` group since `vpc-egress-v0.20.0`
-(2026-12-02), `sagemaker.runtime` one of Sandbox's 18 always-on endpoints until then. `mlflow`
+(2026-12-03), `sagemaker.runtime` one of Sandbox's 18 always-on endpoints until then. `mlflow`
 serves 1.6 and 9.6's `track`, `mwaa` the CLI's deploys and the workflows, `bedrock-base` 10.4's model and
 `guardrail` calls, and `bedrock-agent` pass 7 and day 3's `Retrieve`, as 7.1 raises it beside `bedrock-base`. A group
 lasts one apply, so each day's raise names every group its rows call: the later sitting of §N.6 item 7, dated

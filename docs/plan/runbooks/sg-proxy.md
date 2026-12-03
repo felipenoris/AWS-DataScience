@@ -30,7 +30,7 @@ export http_proxy=http://proxy.awsds.internal:3128 https_proxy=$http_proxy HTTP_
 ## Latest reading of `NO_PROXY`
 
 **60 entries**, sha256 `9593e5bfb3694beb`, the value of `no_proxy_all_groups` in the plan of
-`vpc-egress-v0.20.0` (2026-12-02): every optional group's names (`bedrock-base`, `bedrock-agent`, `emr`,
+`vpc-egress-v0.20.0` (2026-12-03): every optional group's names (`bedrock-base`, `bedrock-agent`, `emr`,
 `redshift`, `mlflow`, `mwaa`, `s3tables`, `sagemaker-runtime`). That version removed the endpoints of
 `ecr.api`, `ecr.dkr`, `sagemaker.studio`, `ec2` and `secretsmanager`, and their 13 names
 ([`NETWORK.md`](../../NETWORK.md) §5).

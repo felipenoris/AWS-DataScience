@@ -212,7 +212,7 @@ reach the proxy and are refused, `403 TCP_DENIED` five times for the CI/CD CLI's
 name joins the image's literal (73 entries) with the next house image; until then the session exports it
 beside the image's list.
 
-**Sandbox's always-on set is eleven endpoints since `vpc-egress-v0.20.0`** (written 2026-12-02).
+**Sandbox's always-on set is eleven endpoints since `vpc-egress-v0.20.0`** (written 2026-12-03).
 `sagemaker.studio`, `ecr.api`, `ecr.dkr`, `ec2` and `secretsmanager` left it, idle in CloudTrail's
 `vpcEndpointId` and in `AWS/PrivateLinkEndpoints` over the 33 sessions from 2026-09-07 to 2026-11-24,
 and `sagemaker.runtime` and `s3tables` became the groups `sagemaker-runtime` and `s3tables`.
@@ -391,7 +391,7 @@ since Stage 17 step 10.5 (written 2026-11-23, created by 10.6's raises): without
 `endpoint_action_scopes` narrows its two endpoints to the application's calls: `bedrock-runtime` to
 `bedrock:InvokeModel` and `bedrock:ApplyGuardrail`, `bedrock` to the `guardrail` task's seven. Each raise
 planned 20 to add where the plain `make up` plans 18 (2026-11-23, both slices down). `secretsmanager`
-left both on 2026-12-02: it carried no connection in Staging's 10 sessions or VPC-Workloads' 8
+left both on 2026-12-03: it carried no connection in Staging's 10 sessions or VPC-Workloads' 8
 (`AWS/PrivateLinkEndpoints`, read 2026-12-01), so the plain `make up` plans 17.
 `VPC-Networking` carries none: the proxy has to resolve.
 
@@ -399,7 +399,7 @@ left both on 2026-12-02: it carried no connection in Staging's 10 sessions or VP
 list and found two endpoints both compute VPCs pay for hourly answering on families it did not carry:
 `dkr-ecr.<region>.on.aws` (`ecr.dkr`) and `studio.sagemaker.<region>.app.aws` (`sagemaker.studio`).
 Both were NXDOMAIN. `app.aws` and `on.aws` joined the list with their apexes, on the argument that put
-`sagemaker.aws` there. `sagemaker.aws` left Sandbox's list on 2026-12-02 with the `sagemaker.studio`
+`sagemaker.aws` there. `sagemaker.aws` left Sandbox's list on 2026-12-03 with the `sagemaker.studio`
 endpoint, whose name was its one use; `app.aws` and `on.aws` stay for the `mlflow` and `emr` groups'
 names. One consequence: `on.aws` also makes `dzd-<id>.sagemaker.<region>.on.aws` — the
 Unified Studio domain's own URL — resolvable, which is the DNS block 6d step 8.6 could attribute to
