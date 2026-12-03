@@ -3865,6 +3865,47 @@
   <https://pypi.org/pypi/openlineage-sql/1.55.0/json>,
   <https://github.com/OpenLineage/OpenLineage>.
 
+- **OpenLineage's Spark integration and its Python client's configuration (read 2026-12-03, for
+  [`glue-dbt-lineage.md`](plan/runbooks/glue-dbt-lineage.md) §L).** Documentation version 1.55.0. The Spark
+  parameters: the transport's default type is `console`; `spark.openlineage.namespace`, *"The default
+  namespace to be applied for any jobs submitted"*; `spark.openlineage.appName`;
+  `spark.openlineage.columnLineage.datasetLineageEnabled`, default `false`, *"It is recommended to set it
+  to `true`"*; `spark.openlineage.facets.<facet name>.disabled`, with `debug`, `spark.logicalPlan` and
+  `spark_unknown` disabled by default; no `spark.openlineage.facets.custom_environment_variables`, the
+  nearest entry being `spark.openlineage.facets.variables`:
+  <https://openlineage.io/docs/integrations/spark/configuration/spark_conf>.
+  The transports, `amazon_datazone_api` among them, with `domainId`, `region` (*"If endpointOverride is
+  also provided, this value is not used."*) and `endpointOverride`; the page gives no Spark key for the
+  last two:
+  <https://openlineage.io/docs/integrations/spark/configuration/transport>.
+  The circuit breakers, from OpenLineage 1.9.0: `spark.openlineage.circuitBreaker.timeoutInSeconds`,
+  *"Timeout for OpenLineage execution"*, no default stated:
+  <https://openlineage.io/docs/integrations/spark/configuration/circuit_breaker>.
+  The Glue quickstart: the settings as one job parameter, `param1=value1 --conf param2=value2 ... --conf
+  paramN=valueN`; *"AWS Glue may ignore the properties if they are specified in the application source
+  code."*; no Glue version, no `spark.glue.accountId` and no word on the Glue Data Catalog's names:
+  <https://openlineage.io/docs/integrations/spark/quickstart/quickstart_glue>.
+  The Python client's configuration: the YAML file named in `OPENLINEAGE_CONFIG`, an `openlineage.yml` in
+  the working directory or `~/.openlineage/openlineage.yml`; the constructor's configuration before the
+  file's, the file's before the `OPENLINEAGE__` variables'; *"If no configuration is found,
+  `ConsoleTransport` is used by default, and events are printed to the console."*; `OPENLINEAGE_DISABLED`
+  and `OPENLINEAGE_CLIENT_LOGGING`; *"The `AmazonDataZoneTransport` requires `boto3` package to be
+  additionally installed."*, with no word on its credentials or a timeout; the `transform` transport's
+  `transformer_class` and `transformer_properties`, *"If transformation fails, event emission will be
+  skipped."*; the `composite` transport:
+  <https://openlineage.io/docs/client/python/configuration>.
+  The dbt integration's page read again: `dbt-ol` is *"a 1:1 drop-in replacement for the standard `dbt`
+  command"*; a `START` and a `COMPLETE` or `FAIL` *"for every executed dbt node (model, seed, snapshot, or
+  test)"*; `OPENLINEAGE_DBT_JOB_NAME` or `--openlineage-dbt-job-name`; `OPENLINEAGE_CONTEXT`, a JSON
+  payload naming a parent job (the URL above).
+  AWS's *Automate lineage capture from tools* read again, in its Markdown form, for a sentence per Spark
+  setting: `spark.glue.accountId`, *"This account id is used to construct Glue ARN in lineage event."*;
+  `spark.openlineage.transport.region` for a domain in another Region; a notebook's `%%configure --name
+  {COMPUTE_NAME} -f` cell on `project.spark.compatibility` or `project.spark.fineGrained`; a Visual ETL
+  job named `${projectId}.${pathToNotebook}`; EMR Serverless's `spark.jars` naming
+  `/usr/share/aws/datazone-openlineage-spark/lib/DataZoneOpenLineageSpark-1.0.jar` (its URL under
+  "SageMaker and shared storage").
+
 - **What the worker's archive of dbt can hold (PyPI's JSON and Airflow's constraint file, read 2026-11-16,
   for [Stage 20](plan/stages/stage-20-dbt-lineage.md) steps 0.10 and 0.13 and decisions 2 and 6).**
   dbt-core 1.11.17 (2026-11-06) and 1.12.7 (2026-11-12); `dbt-athena` 1.11.1 (2026-09-07), whose wheel was
