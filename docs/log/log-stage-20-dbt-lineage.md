@@ -2924,3 +2924,31 @@ reference and the `AWSGlue` offer files. Times UTC, of 2026-12-01.*
   and the catalogs' table; `promotion.md` §N.12.1's SB3 row; `waiting-on-the-user.md`; `CLAUDE.md`'s row,
   which leaves two facts to the Status row so that its section stands under 12 KB; `REFERENCES.md`;
   `PRICING.md`'s Graviton row.
+
+## 2026-12-03 — The engines' lineage runbook written, OpenLineage's pages read, nothing up
+
+*Claude's hand, on the user's request in chat: "Crie um runbook com uma base de conhecimento sobre o uso do
+Glue/Spark/DBT/DataZone, considerando os eventos de lineage. Inclua também as instruções para configuração
+do DBT em workflow e a configuração necessária para captura de eventos de lineage via OpenLineage." No AWS
+call was made: the file is written from Stage 10's, 18's, 19's and this stage's records and logs, from
+`examples/app-dbt/`, and from vendor pages read this day.*
+
+- **[Claude] The runbook**: [`glue-dbt-lineage.md`](../plan/runbooks/glue-dbt-lineage.md), routed from
+  `CLAUDE.md` and from `catalog.md` §L. It holds the engines' side of lineage: a Glue job's and dbt's
+  OpenLineage settings one by one, dbt as a task of a workflow, the graph their events build, each failure by
+  its symptom and the commands that read a run back. `catalog.md` §L keeps the catalog's side.
+- **[Claude] The pages read**, OpenLineage's documentation at version 1.55.0 and AWS's *Automate lineage
+  capture from tools* in its Markdown form (`REFERENCES.md`, the entry of this date):
+  - OpenLineage's Spark parameters page lists no `spark.openlineage.facets.custom_environment_variables`, the
+    setting AWS's page gives a Glue job; its nearest entry is `spark.openlineage.facets.variables`. No Glue
+    job's event was read here for its environment properties, so which name the Glue listener reads is
+    unmeasured.
+  - OpenLineage's dbt page gives a `START` and a `COMPLETE` or `FAIL` *"for every executed dbt node (model,
+    seed, snapshot, or test)"*, where 0.8's simulation read no event from a seed.
+  - The Python client's page: *"If no configuration is found, `ConsoleTransport` is used by default, and
+    events are printed to the console."* OpenLineage's transport page gives no Spark key for the DataZone
+    transport's `region`, which AWS's page gives as `spark.openlineage.transport.region`.
+- **[Claude] Read in passing and left as they are**: `sagemaker-application.md` §D gives a run's session
+  as eighteen endpoints and 0.180 USD/h, where Sandbox's always-on set is eleven and 0.110 USD/h since
+  `vpc-egress-v0.20.0` (`PRICING.md`, 2026-12-03); `serverless-workflows.md` §O gives the worker the Amazon
+  provider 9.32.0 and Python 3.12.14, where 2.2's probe of 2026-11-21 read 9.38.0 and 3.12.16.

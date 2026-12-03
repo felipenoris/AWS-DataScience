@@ -2064,9 +2064,11 @@ its id; an `EntityNotFoundException` is the reading of a node the graph does not
 
 - **9.8 [Claude] The records**: the log, each run with its readings; an
   [`AWS_SUPPLEMENT.md`](../../AWS_SUPPLEMENT.md) entry for each behaviour AWS's pages do not state;
-  [`catalog.md`](../runbooks/catalog.md) §L's subsection on the catalog's graph and the row of Glue 6.1 in
-  [`upstream-releases.md`](../upstream-releases.md) brought to the measurement; and decision 18's card,
-  with the readings beside each option. The tars and the scratch environment are deleted.
+  [`catalog.md`](../runbooks/catalog.md) §L's subsection on the catalog's graph,
+  [`glue-dbt-lineage.md`](../runbooks/glue-dbt-lineage.md) §G's bullet and §U's row on Glue 6.1 and the
+  row of Glue 6.1 in [`upstream-releases.md`](../upstream-releases.md) brought to the measurement; and
+  decision 18's card, with the readings beside each option. The tars and the scratch environment are
+  deleted.
 
 ### 6. The checks and the documents
 
