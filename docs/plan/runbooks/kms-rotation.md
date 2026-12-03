@@ -13,7 +13,7 @@ Each key's alias is `alias/awsds-<env>-<component>`, where `<env>` is `backend.p
 
 | Key | Account, slice | What it encrypts | §R today |
 |---|---|---|---|
-| `awsds-<env>-tfstate`, one per account | every account's `bootstrap/` | the state objects written before [Stage 12](../stages/stage-12-observability-finops.md) step 11.3, and their noncurrent versions; the bucket's default becomes `aws/s3` there, and each key leaves at 11.3.3 | yes |
+| `awsds-<env>-tfstate`, one per account | every account's `bootstrap/` | the state objects written before [Stage 12](../stages/stage-12-observability-finops.md) step 11.3, and their noncurrent versions; the bucket's default becomes `aws/s3` there, Staging's on 2026-12-02 with its current objects rewritten, and each key leaves at 11.3.3 | yes |
 | `awsds-prod-tfstate-pki` | Production, `bootstrap/` (`pki-key.tf`) | `production/pki/`'s state (D36) | yes |
 | `awsds-data-data` | Data Governance, `data/` | the lake buckets, Glue's security configuration (crawler logs, bookmarks) | yes |
 | `awsds-sandbox-data` | Sandbox, `data/` (`consumer-data`) | the sandbox lake, the warehouse namespace | no |
@@ -112,6 +112,12 @@ every other state object takes the bucket's default, `aws/s3`, and a replacement
 - Step 4 copies each state object onto itself under the new key, a new version with the same content:
   `aws s3 cp s3://awsds-<env>-tfstate/<key> s3://awsds-<env>-tfstate/<key> --sse aws:kms --sse-kms-key-id <new key ARN>`.
   The bootstrap slice's own state is one of them.
+- For `aws/s3`, step 11.3.2 in Staging ran `aws s3api copy-object --bucket <bucket> --key <key>
+  --copy-source <bucket>/<key> --copy-source-if-match <its ETag> --server-side-encryption aws:kms
+  --metadata-directive COPY` on each object whose `head-object` names the old key: no key id is `aws/s3`,
+  and the ETag refuses a copy of a version another writer replaced. It runs after a listing finds no
+  `.tflock` object, and after the bootstrap's apply, whose own state write lands under the old key
+  (`SUP-494`).
 - The noncurrent versions stay under the old key for `state_noncurrent_version_days`, 90 days. The old key
   is deleted after them, or the state's history before the copy is given up.
 
