@@ -68,7 +68,7 @@
 #
 # IDENTITY. Management holds no CLI profile by design (D33/D34) - the two
 # `awsds-ctadmin-orgfull-*` profiles of 2026-08-15 carry `AWSOrganizationsFullAccess` in
-# Identity and Development and reach Management not at all. So this is a CloudShell script
+# Identity and Staging and reach Management not at all. So this is a CloudShell script
 # like management-quotas.sh and audit-iam-analyser.sh: sign in to the access portal as
 # `AWS Control Tower Admin`, open CloudShell on the Management account with
 # `AWSAdministratorAccess`, paste or clone, run. It takes a profile argument in case one ever
@@ -97,7 +97,7 @@
 # events and re-baselines the moved account on its own; with the array empty, moving an account
 # by hand between two registered OUs leaves the source OU's baseline and controls attached and
 # raises inheritance drift. The feature needs landing zone 3.1 or later (this one is 4.0), and
-# turning it on is an `update-landing-zone` - a write, printed in section 6 and not performed.
+# changing it is an `update-landing-zone` - a write, printed in section 6 and not performed.
 #
 # No account ids are printed, in keeping with aws/INDEX.md rule 1: the report names the
 # management account only as `is Management: yes|no`, and the delegation's principal is shown
@@ -494,24 +494,16 @@ printf 'across four types and none of them raised drift, because a customer SCP 
 printf 'an object Control Tower owns. A resource policy on the organization is a newer object\n'
 printf 'class and the same argument is expected to hold - but "expected to hold" is a\n'
 printf 'prediction, and this report is what turns it into a dated reading.\n\n'
-printf 'WHEN TO RE-RUN: after any landing-zone update, after any Control Tower version\n'
-printf 'upgrade (compare the two version fields of section 2), and around Stage 6b`s rename\n'
-printf 'and OU move - which is an ACCOUNT UPDATE on that one account, and therefore the event\n'
-printf '1b verification (vi) has been waiting on. It is NOT 1d (iv) or 1d (xiv): those wait on\n'
-printf 'an update to LOG ARCHIVE and to the Security OU`s accounts respectively, and an update\n'
-printf 'to a member in Interactive re-baselines neither (corrected 2026-09-06 - the earlier\n'
-printf 'wording named all three, which is one account`s event borrowed for two others).\n'
-printf 'There is no `Staging` vend to re-run at: the quota was refused and Stage 6b makes the\n'
-printf 'account by renaming `Development` instead.\n\n'
-printf 'HOW AUTO-ENROLLMENT WOULD BE TURNED ON - NOT PERFORMED HERE, and the same line every\n'
-printf 'script in this folder draws. It is `update-landing-zone` with the manifest re-sent\n'
-printf 'unchanged and `--remediation-types INHERITANCE_DRIFT` added, which re-runs the landing\n'
-printf 'zone across every governed account: a write, slow, and the exact operation section 6\n'
-printf 'above declines to perform as a measurement. Stage 6b does NOT need it - step 3.4 takes\n'
-printf 'the Control Tower `Update account` path, which re-baselines the account whether or not\n'
-printf 'the switch is on. If it is ever wanted for its own sake, it is a decision with a\n'
-printf 'stage, not a line in a report; note that it does not resolve inheritance drift\n'
-printf 'retroactively - only accounts moved AFTER the opt-in are covered.\n'
+printf 'WHEN TO RE-RUN: after any landing-zone update and after any Control Tower version\n'
+printf 'upgrade (compare the two version fields of section 2). The second halves of 1d (iv)\n'
+printf 'and 1d (xiv) wait on an update to LOG ARCHIVE and to the Security OU`s accounts\n'
+printf 'respectively; an update to a member in Interactive re-baselines neither.\n\n'
+printf 'AUTO-ENROLLMENT reads ON in docs/AWS_STATE.md INV-17 (`remediationTypes`\n'
+printf '`INHERITANCE_DRIFT`, read 2026-08-16 and 2026-09-06), so OFF in section 2 is the\n'
+printf 'finding. Changing it is `update-landing-zone` with the manifest re-sent and\n'
+printf '`--remediation-types` changed, which re-runs the landing zone across every governed\n'
+printf 'account: a write, slow, and the exact operation this section declines to perform as\n'
+printf 'a measurement. Not performed here.\n'
 
 # ======================================================================================
 h1 "7. Calls that failed"

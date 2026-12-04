@@ -1920,10 +1920,10 @@ never a compliant one.
             else:
                 rep.line(f"workgroup {PROD_WG}: (absent)")
             rep.text("""
-The branches are PRESENCE, never sufficiency (vpce/ip/via - Stage 5a step 1.3's
-shape). One enforced result location, not one per principal: within-persona
-visibility of query output is the stage's stated limit (risk 6), and the CMK is
-what keeps it from the approvers and from Staging (D31).""")
+The branches are PRESENCE, never sufficiency (vpce/via/prin; an ip branch is
+DT-1's failure, D39). One enforced result location, not one per principal:
+within-persona visibility of query output is the stage's stated limit (risk 6),
+and the CMK is what keeps it from the approvers and from Staging (D31).""")
 
         # ==============================================================================
         rep.h1("3. The runtime: the job roles (D13), their log groups and the Model Registry (D28)")

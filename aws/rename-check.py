@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --quiet
-"""rename-check.py - Stage 6b's instrument: is the account that used to be `Development`
-a Workload account, and was anything left stranded on the way?
+"""rename-check.py - `Staging Account`, the account Stage 6b made of `Development`: its name
+and OU, its domain association, its lake share and its persona set.
 
 needs:    a live SSO session, the only prerequisite:
 
@@ -17,26 +17,17 @@ reads:    organizations:ListAccounts, ListParents, DescribeOrganizationalUnit,
 exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 """
 
-# Stage 6b converts one account from an Interactive member of the SageMaker Unified Studio
-# domain into the headless `Staging` deployment target: a rename, an OU move, an SMUS
-# unwind, a Lake Formation share revocation and a persona swap, in that order and across
-# four accounts. Each half is visible in some other instrument - studio.py sees the
-# blueprint configurations, datalake.py the grants, list-identities.py the assignments -
-# and none of them answers the question an operator has mid-conversion: which side of the
-# cut is this account on, and did anything fail to cross (Lesson 31)?
-#
-# The readings, of which the last is why the file exists:
-#
-#   Before   the roster still shows the old name in `Interactive`, the domain still has
-#            two associated accounts, the share still exists. Nothing has run. Every
-#            check `note`s; nothing fails.
-#   After    the new name in `Workloads`, no DataZone object, no share, no vending
-#            policy, the Staging persona set. Every check passes.
-#   Mixed    any combination of the two, which is a finding rather than a phase. The
-#            expensive one: an account already in `Workloads` that still holds blueprint
-#            configurations, which can no longer be deleted from inside it (the OU denies
-#            `datazone:*`). Stage 6b's step order exists to make that impossible, and this
-#            file proves the order was followed.
+# Stage 6b converted `Development`, an Interactive member of the SageMaker Unified Studio
+# domain, into the headless `Staging` deployment target on 2026-09-06: a rename, an OU move, an
+# SMUS unwind, a Lake Formation share revocation and a persona swap, across four accounts. Two
+# later stages gave back two of the surfaces it removed. Stage 9 decision 3 gave Staging a
+# read-only share of the lake. Stage 19 decision 6 (b) associated it with the domain again on
+# 2026-11-11 and gave it a deployment project, whose blueprint configurations the Workloads
+# document's DenyDataZoneEntirely lets `InfrastructureAccess` manage. Each half is visible in
+# another instrument - studio.py the association, deploytargets.py the grants,
+# list-identities.py the assignments - and this file reads them against each other from the
+# four accounts that hold them (Lesson 31). Each check passes on the state those stages left
+# and fails on its loss; the pre-6b name, OU or persona set is a regression.
 #
 # What it cannot see, since an empty listing and a missing read look alike:
 #   - The Account Factory provisioned product's parameters, visible only from Management,
@@ -227,11 +218,10 @@ def main(argv: list) -> int:
             tolerate="AccessDenied",
         )
         if dom.tolerated:
-            # The Workloads OU denies datazone:* outright, so a refusal here is the
-            # strongest evidence the move landed, and it flips RC-3 from "no
-            # configurations" to "cannot even ask", which are different facts
-            # (Lesson 13).
-            blueprints = "(datazone denied - the Workloads ceiling is in force)"
+            # DenyDataZoneEntirely excepts InfrastructureAccess (Stage 19 decision 6 (b)), so a
+            # refusal to the infrastructure profile is that exception gone: "cannot even ask",
+            # a different fact from "no configurations" (Lesson 13).
+            blueprints = "(datazone denied)"
         elif dom.ok:
             ids = json.loads(dom.stdout or "[]")
             if not ids:
@@ -256,7 +246,7 @@ def main(argv: list) -> int:
                     elif r.ok:
                         counts.append(f"{did}={r.stdout.strip()}")
                     else:
-                        counts.append(f"{did}=(call failed)")
+                        counts.append(f"{did}=failed")
                 blueprints = " ".join(counts)
         else:
             logerr(member_profile, "datazone list-domains", dom.stderr)
@@ -313,15 +303,19 @@ def main(argv: list) -> int:
 
     # -------------------------------------------------------------------------- the checks
     #
-    # Every check below reads three ways: the before state notes, the after state passes,
-    # and the combination that should not exist fails. A `note` here says the stage has not
-    # run, never that it does not apply.
+    # Each check passes on the state Stages 6b, 9 and 19 left and fails on its loss. A `note`
+    # is a reading this run could not take.
 
     # RC-1: the name.
-    if acct_name == OLD_NAME:
-        checks.note("RC-1", "the account's name", f"{OLD_NAME} - step 3 has not run")
-    elif acct_name == NEW_NAME:
+    if acct_name == NEW_NAME:
         checks.ok("RC-1", "the account's name", NEW_NAME)
+    elif acct_name == OLD_NAME:
+        checks.fail(
+            "RC-1",
+            "the account's name",
+            f"{OLD_NAME} - the name Stage 6b changed on 2026-09-06 is back, and two code "
+            f"sites resolve the account as '{NEW_NAME}'.",
+        )
     else:
         checks.fail(
             "RC-1",
@@ -332,87 +326,100 @@ def main(argv: list) -> int:
         )
 
     # RC-2: the OU, against the name. The pair is the check, not either alone.
-    if acct_ou == OLD_OU and acct_name == OLD_NAME:
-        checks.note("RC-2", "the account's OU", f"{OLD_OU} - the move has not run")
-    elif acct_ou == NEW_OU and acct_name == NEW_NAME:
+    if acct_ou == NEW_OU and acct_name == NEW_NAME:
         checks.ok("RC-2", "the account's OU", NEW_OU)
     elif acct_ou in (OLD_OU, NEW_OU):
         checks.fail(
             "RC-2",
             "the account's OU",
-            f"name={acct_name} but OU={acct_ou} - the rename and the move are one sitting "
-            "(step 3), and a half-done pair leaves the two name-keyed code sites planning "
-            "against a precondition that fails.",
+            f"name={acct_name}, OU={acct_ou} - Stage 6b step 3 left the pair {NEW_NAME} in "
+            f"{NEW_OU} on 2026-09-06, and the two name-keyed code sites plan against it.",
         )
     else:
         checks.note("RC-2", "the account's OU", acct_ou)
 
-    # RC-3: the ordering check. Blueprint configurations are deleted by the member, and the
-    # destination OU denies datazone:* on arrival.
-    in_workloads = acct_ou == NEW_OU
+    # RC-3: the SMUS surface. The account is associated with the domain and holds the deployment
+    # project's blueprint configurations (Stage 19 steps 4.2 and 4.4), which the infrastructure
+    # profile reaches through DenyDataZoneEntirely's exception (decision 6 (b)).
     if blueprints == "(not read)":
         checks.note("RC-3", "the SMUS surface", "no member profile authenticated")
-    elif blueprints.startswith("(datazone denied"):
-        checks.ok(
-            "RC-3",
-            "the SMUS surface",
-            "datazone is denied in this account - the Workloads ceiling is in force and "
-            "no DataZone object can be created here",
-        )
-    elif "no domain visible" in blueprints:
-        checks.ok("RC-3", "the SMUS surface", "no domain visible - the association is gone")
-    elif in_workloads:
+    elif blueprints == "(call failed)":
+        checks.note("RC-3", "the SMUS surface", "the domain listing failed - see section 5")
+    elif blueprints == "(datazone denied)":
         checks.fail(
             "RC-3",
             "the SMUS surface",
-            f"{blueprints} - blueprint configurations are visible from an account that is "
-            "ALREADY in Workloads. They are deleted by the member and the OU denies "
-            "datazone:*, so they are now stranded: move the account back to Interactive, "
-            "destroy them, and move it forward again (Stage 6b step 1, whose whole order "
-            "exists to prevent this).",
+            "datazone is denied to the infrastructure profile - DenyDataZoneEntirely's "
+            "exception for InfrastructureAccess (Stage 19 decision 6 (b)) is gone, and "
+            "staging/studio/ manages the deployment project through it.",
+        )
+    elif "no domain visible" in blueprints:
+        checks.fail(
+            "RC-3",
+            "the SMUS surface",
+            "no domain visible - the association of 2026-11-11 (Stage 19 step 4.2) is gone; "
+            "./aws/studio.py reads it.",
         )
     else:
-        checks.note("RC-3", "the SMUS surface", f"{blueprints} - step 1 has not run")
+        counts = dict(tok.split("=", 1) for tok in blueprints.split())
+        unread = sorted(d for d, n in counts.items() if not n.isdigit() and n != "denied")
+        empty = sorted(d for d, n in counts.items() if n in ("0", "denied"))
+        if unread:
+            checks.note("RC-3", "the SMUS surface", f"{blueprints} - see section 5")
+        elif empty:
+            checks.fail(
+                "RC-3",
+                "the SMUS surface",
+                f"{blueprints} - the domain answers with no configuration or a refusal, where "
+                "staging/studio/ holds Tooling and DataLake (Stage 19 step 4.4).",
+            )
+        else:
+            checks.ok(
+                "RC-3",
+                "the SMUS surface",
+                f"{blueprints} - the deployment project's configurations (Stage 19 step 4.4, "
+                "Tooling and DataLake); ./aws/studio.py judges them",
+            )
 
-    # RC-4: the RAM share the association rides on, which is not the only share this
-    # account holds (measured 2026-09-05: three, from two different steps). The `DataZone-*`
-    # share is the association's and goes at step 1; the two `LakeFormation-V4-*` shares are
-    # the lake's and go at step 2.3. Reporting them as one number would say "step 1 has not
-    # run" long after step 1 ran.
+    # RC-4: the RAM shares the account holds, by family. The `DataZone-*` share carries the
+    # domain's association (`ram associate-resource-share`, SUP-349); the `LakeFormation-V4-*`
+    # shares carry the lake's read-only share. Reporting them as one number would hide the loss
+    # of either.
     if ram_shares == "(not read)":
         checks.note("RC-4", "the domain's RAM share", "no member profile authenticated")
-    elif ram_shares == "(none)":
-        checks.ok("RC-4", "the domain's RAM share", "none held from other accounts")
-    elif ram_shares.startswith("("):
+    elif ram_shares.startswith("(") and ram_shares != "(none)":
         checks.note("RC-4", "the domain's RAM share", ram_shares)
     else:
-        names = [n.strip() for n in ram_shares.split(",")]
+        names = [] if ram_shares == "(none)" else [n.strip() for n in ram_shares.split(",")]
         datazone = [n for n in names if n.startswith("DataZone")]
         lake = [n for n in names if n.startswith("LakeFormation")]
         other = [n for n in names if n not in datazone and n not in lake]
         if datazone:
-            checks.note(
-                "RC-4",
-                "the domain's RAM share",
-                f"{', '.join(datazone)} - the console disassociation (step 1) has not run, or "
-                "the share outlived it. The documentation does not say the share is deleted, "
-                "so read this row rather than assuming either way.",
-            )
-        else:
             checks.ok(
                 "RC-4",
                 "the domain's RAM share",
-                "no DataZone share held - the disassociation (step 1) has landed",
-            )
-        if lake:
-            checks.note(
-                "RC-4b",
-                "the lake's RAM shares",
-                f"{', '.join(lake)} - step 2.3's revocation has not run. These are the "
-                "producer's TBAC shares and they are EXPECTED to survive step 1.",
+                f"{', '.join(datazone)} - the association since 2026-11-11 (Stage 19 step 4.2)",
             )
         else:
-            checks.ok("RC-4b", "the lake's RAM shares", "none held - step 2.3 has landed")
+            checks.fail(
+                "RC-4",
+                "the domain's RAM share",
+                "no DataZone share held - the association of 2026-11-11 (Stage 19 step 4.2) "
+                "is carried by one.",
+            )
+        if lake:
+            checks.ok(
+                "RC-4b",
+                "the lake's RAM shares",
+                f"{', '.join(lake)} - the lake's read-only share (Stage 9 decision 3)",
+            )
+        else:
+            checks.fail(
+                "RC-4b",
+                "the lake's RAM shares",
+                "no LakeFormation-V4 share held - Staging reads the governed lake through "
+                "them (Stage 9 decision 3).",
+            )
         if other:
             checks.note("RC-4c", "other RAM shares held", ", ".join(other))
 
@@ -425,55 +432,47 @@ def main(argv: list) -> int:
         held = set(sets_on_account)
         wrong = sorted(held & FORBIDDEN_SETS)
         missing = sorted(STAGING_SETS - held)
-        # The before state is not the mixed one. The two forbidden sets are the account's
-        # starting state, so holding them is a note while the account still carries its old
-        # name and OU. The same reading is a finding once the account has been renamed or
-        # moved and still holds them - the mixed state the fail branch below names.
-        converted = acct_name == NEW_NAME or acct_ou == NEW_OU
-        if wrong and not converted:
-            checks.note(
-                "RC-5",
-                "the permission sets",
-                f"{', '.join(wrong)} still provisioned - step 2 has not run. The account is "
-                f"still {acct_name} in {acct_ou}, so this is the BEFORE state and not a "
-                "half-done conversion.",
-            )
-        elif wrong:
+        if wrong:
             checks.fail(
                 "RC-5",
                 "the permission sets",
-                f"{', '.join(wrong)} still provisioned on an account that is already "
-                f"{acct_name} in {acct_ou} - D18 says Staging is read-only and nothing else, "
-                "and the assignment must be removed BEFORE the customer-managed vending "
-                "policy it references (Stage 6b step 2).",
+                f"{', '.join(wrong)} provisioned on {acct_name} in {acct_ou} - D18 gives "
+                "Staging read-only personas and nothing else, and the assignment is removed "
+                "BEFORE the customer-managed vending policy it references (Stage 6b step 2).",
             )
         elif missing:
-            checks.note(
+            checks.fail(
                 "RC-5",
                 "the permission sets",
-                f"holds {', '.join(sorted(held))}; still missing {', '.join(missing)}",
+                f"holds {', '.join(sorted(held))}; missing {', '.join(missing)} from D18's row "
+                "(applied 2026-09-06)",
             )
         else:
             checks.ok("RC-5", "the permission sets", ", ".join(sorted(held)))
 
-    # RC-6: the lake share. D20 says Staging is never on it.
+    # RC-6: the lake's grants naming the account. Staging reads the governed lake in place,
+    # read-only (Stage 9 decision 3, D20 amended); deploytargets.py DT-8 judges each grant.
     if lf_grants in ("(not read)", "(read denied)", "(call failed)", "(not read to its last page)"):
         checks.note("RC-6", "Lake Formation grants naming the account", lf_grants)
     elif lf_grants == "0":
-        checks.ok("RC-6", "Lake Formation grants naming the account", "none")
-    else:
-        checks.note(
+        checks.fail(
             "RC-6",
             "Lake Formation grants naming the account",
-            f"{lf_grants} - step 2's revocation has not run. Annotate the register rows in "
-            "docs/AWS_STATE.md as revoked with a date; never delete one.",
+            "none - Staging reads the governed lake through them since Stage 9 (decision 3).",
+        )
+    else:
+        checks.ok(
+            "RC-6",
+            "Lake Formation grants naming the account",
+            f"{lf_grants} - the read-only share (Stage 9 decision 3); ./aws/deploytargets.py "
+            "DT-8 judges each grant",
         )
 
     # --------------------------------------------------------------------------- the report
     with open(out_path, "w", encoding="utf-8") as stream:
         rep = Report(stream)
 
-        rep.banner("rename-check - is the account a Workload target yet, and is anything stranded?")
+        rep.banner("rename-check - Staging Account: name, OU, domain association, lake share")
         rep.text(f"""generated : {context.utc_stamp()}
 profiles  : {source}
 region    : {context.REGION}
@@ -481,17 +480,16 @@ produced  : aws/rename-check.py   (index: aws/INDEX.md)
 
 SECTIONS
   1. Which accounts were measured, and as whom
-  2. The account under conversion
-  3. The surfaces that must be gone
+  2. The account
+  3. The SMUS and lake surfaces
   4. CHECKS
   5. Calls that failed
 
 HOW TO READ THIS FILE
-  - "HAS NOT RUN" IS THE EXPECTED ANSWER UNTIL STAGE 6b RUNS. Every such reading
-    is a note. The stage is done when every check reads pass.
-  - A MIXED READING IS A FINDING, NOT A PHASE. The expensive one is RC-3: an
-    account already in Workloads that still holds blueprint configurations
-    cannot delete them from inside itself.
+  - Every check passes on the state Stages 6b, 9 and 19 left: Staging Account in
+    Workloads, associated with the domain and holding the deployment project's
+    blueprint configurations, reading the lake through a read-only share, with
+    D18's persona set. The pre-6b name, OU or persona set is a regression.
   - THIS FILE READS ORGANIZATIONS, NOT CONTROL TOWER. A "Moved member account"
     drift, and whether the Account Factory provisioned product's AccountName
     followed the rename, are visible only from Management.
@@ -505,7 +503,7 @@ Do not copy one into a tracked file.""")
             + [f"{c.profile}\t{c.account or '-'}\t{c.arn or '(failed)'}" for c in callers]
         )
 
-        rep.h1("2. The account under conversion")
+        rep.h1("2. The account")
         rep.tabulate(
             [
                 "FACT\tREADING",
@@ -522,13 +520,13 @@ Factory account carries an ' Account' suffix, and a SUSPENDED `Sandbox` that
 predates this project sits in the same list - which is why nothing here matches
 on a prefix.""")
 
-        rep.h1("3. The surfaces that must be gone")
+        rep.h1("3. The SMUS and lake surfaces")
         rep.tabulate(
             [
-                "SURFACE\tREADING\tOWNED BY",
-                f"blueprint configurations\t{blueprints}\tthe member (step 1)",
-                f"RAM shares from other accounts\t{ram_shares}\tthe domain account (step 1)",
-                f"Lake Formation grants\t{lf_grants}\tthe producer (step 2)",
+                "SURFACE\tREADING\tWRITTEN BY",
+                f"blueprint configurations\t{blueprints}\tstaging/studio/ (Stage 19 step 4.4)",
+                f"RAM shares from other accounts\t{ram_shares}\tthe domain account and the producer",
+                f"Lake Formation grants\t{lf_grants}\tthe producer (Stage 9 decision 3)",
             ]
         )
 
@@ -539,17 +537,17 @@ on a prefix.""")
         rep.line(f"{n_fail} check(s) FAILED.")
         rep.text("""
 What the checks are:
-  RC-1  the account's name is one of the two, exactly (step 3)
-  RC-2  name and OU agree - the pair is the check (step 3)
-  RC-3  the SMUS surface is gone, or still deletable. FAILS when the account is
-        in Workloads and configurations are still visible: the OU denies
-        datazone:* and only the member can delete them (step 1's order)
-  RC-4  no DataZone RAM share survives the disassociation (step 1); RC-4b is the
-        lake's two LakeFormation-V4-* shares, which go at step 2.3 instead, and
-        RC-4c is anything else the account is shared into
+  RC-1  the account's name is Staging Account, exactly (Stage 6b step 3)
+  RC-2  name and OU agree: Staging Account in Workloads (Stage 6b step 3)
+  RC-3  the domain is visible and holds the deployment project's blueprint
+        configurations (Stage 19 steps 4.2 and 4.4); fails when datazone is
+        denied to InfrastructureAccess, the exception of decision 6 (b)
+  RC-4  the DataZone RAM share that carries the domain's association (Stage 19
+        step 4.2); RC-4b the lake's LakeFormation-V4-* shares (Stage 9
+        decision 3), and RC-4c anything else the account is shared into
   RC-5  the persona set is D18's row, with no read-write and no image steward
-        (step 2, assignment before the policy object)
-  RC-6  no Lake Formation grant names the account (step 2)""")
+  RC-6  Lake Formation grants name the account: the read-only share (Stage 9
+        decision 3), each judged by ./aws/deploytargets.py DT-8""")
 
         rep.h1("5. Calls that failed")
         failed_calls_epilogue(rep, errors)
