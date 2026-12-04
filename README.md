@@ -20,22 +20,8 @@ Blueprint for using AWS as a Data Science infrastructure provider.
     with one word of state each.
   - `docs/plan/decisions/` — one file per decision, `D1` onwards, plus a one-line-per-decision `INDEX.md`. All
     are settled; `D30` was settled as a *revert* and keeps its file, so the record shows what was tried.
-  - `docs/plan/runbooks/` — a procedure followed in full and in order, rather than remembered:
-    `break-glass.md`, when the Management account root may be used, what to do with it, and what watches
-    its use; `scp-battery.md`, the probe battery run whenever a policy is attached or amended, with the two
-    distinguishable outcomes of each probe, so a deny is *measured* rather than assumed;
-    `terraform-changes.md`, the two-commit tag order for a Terraform change made by hand, and which commits
-    are blocked; `vpn.md`, the VPN surface in three parts — the system (components, topology, host
-    start/stop), the client (what a device may reach, and the failure modes WireGuard is silent about by
-    design), and the keys, where loss is recovery from the `[P]` secret and never rotation;
-    `client-vpn-proxy-configuration.md`, the one a device's owner follows (the session up and down, the
-    `.conf` with its four checks, the proxy on macOS and Linux); `sg-proxy.md`, the proxy inside a SageMaker
-    space; `log-debugging.md`, how the estate's logs are read when a call has to be attributed;
-    `security-hub.md`, pausing and restoring the standard that bills; and one runbook per recurring
-    subject, each routed by `CLAUDE.md`'s read map: `gitlab.md`, `sandbox-lake.md`, `dev-env.md`,
-    `remote-ide.md`, `redshift-connection.md`, `serverless-workflows.md`, `sagemaker-application.md`,
-    `sagemaker-ai-ml.md`, `catalog.md`, `claude-code-sagemaker.md` and `promotion.md`. `buildbox.md` records a retired
-    host.
+  - `docs/plan/runbooks/` — a procedure followed in full and in order, rather than remembered, one runbook
+    per recurring subject; `CLAUDE.md`'s read map routes each. `buildbox.md` records a retired host.
   - `docs/plan/architecture.md`, `docs/plan/conventions.md`, `docs/plan/integrations.md` (the `INT-nn` rows),
     `docs/plan/cost-model.md`, `docs/plan/open-questions.md`, `docs/plan/lessons.md`,
     `docs/plan/institutional-delta.md`, `docs/plan/threat-model.md` (the data-leakage channels and the
@@ -60,27 +46,20 @@ Blueprint for using AWS as a Data Science infrastructure provider.
   holds, and a log's dated headings are its outline, so finding a step never means reading a log whole.
 - `terraform-live/` — the deployed tree: one folder per controlled account, sliced into independently
   applied units, each slice carrying a `[P]`/`[D]`/`[E]` layer. `terraform-live/README.md` explains how it
-  is organised and what is in it today; the authoritative slice-by-slice layout is
-  `docs/plan/conventions.md` §6, so the two cannot drift. What lives here today, read with `make slices`
-  on 2026-11-17: forty-eight slices, thirty-six `[P]`, three `[D]` and nine `[E]`, in five account
-  folders. Every account has its `bootstrap/`; `identity/` holds `sso/`, the seven permission sets and
-  their assignments, and `org-policies/`, the ten organization policy documents (SCP, RCP, tag,
-  declarative EC2) with `POLICIES.md` indexing every statement and its reason. The network is the
-  `foundation/` VPCs, Production's hub (`networking/`, `workloads/`) and its two `[D]` hosts, `vpn/` and
-  `proxy/`, with the interface endpoints in the `[E]` `egress/` slices of Sandbox, Staging and Production
-  and Production's `workloads-egress/`. The governed lake is
-  `data-governance/data/`, its consumer half the three `data/` slices of Sandbox, Staging and Production
-  on one module (`consumer-data`), and its catalog `data-governance/governance/` (the domain, the
-  profiles and both grant layers). SageMaker Unified Studio is `sandbox/sagemaker/`
-  and, since Stage 19, each target's `studio/` and `chains/`; the supply chain is Production's
-  `registry/`, `pki/`, `tooling/` (GitLab, `[D]`) and `[E]` `runners/`; the warehouses are Sandbox's and
-  Production's `warehouse/` and `[E]` `warehouse-compute/`. The list with each slice's layer and contents
-  is `make slices`.
+  is organised; the authoritative slice-by-slice layout is `docs/plan/conventions.md` §6, and `make slices`
+  prints every slice with its layer and contents. Every account folder has its `bootstrap/`; `identity/`
+  holds `sso/`, the seven permission sets and their assignments, and `org-policies/`, the organization
+  policy documents (SCP, RCP, tag, declarative EC2) with `POLICIES.md` indexing every statement and its
+  reason. The network is the `foundation/` VPCs, Production's hub (`networking/`, `workloads/`) and its two
+  `[D]` hosts, `vpn/` and `proxy/`, with the interface endpoints in the `[E]` `egress/` slices of Sandbox,
+  Staging and Production and Production's `workloads-egress/`. The governed lake is
+  `data-governance/data/`, its consumer half the `data/` slices of Sandbox, Staging and Production on one
+  module (`consumer-data`), and its catalog `data-governance/governance/` (the domain, the profiles and
+  both grant layers). SageMaker Unified Studio is `sandbox/sagemaker/` and each target's `studio/` and
+  `chains/`; the supply chain is Production's `registry/`, `pki/`, `tooling/` (GitLab, `[D]`) and `[E]`
+  `runners/`; the warehouses are Sandbox's and Production's `warehouse/` and `[E]` `warehouse-compute/`.
 - `terraform-modules/` — the reusable modules, consumed **by git tag, never by branch**. `terraform-live/`
-  composes; it does not define. The first six arrived with Stages 3-4: `vpc`, `vpc-egress`, `s3-bucket`,
-  `kms-key`, `iam-role`, `wireguard`; `consumer-data` is Stage 5a's. `wireguard` has called `iam-role` by
-  tag since Stage 4, and `consumer-data` is the first module a *slice pair* applies twice. The current
-  roster is `terraform-modules/README.md`'s.
+  composes; it does not define. The roster is `terraform-modules/README.md`'s.
 - `gitlab/` — copies of the GitLab projects whose source of truth is the private GitLab (Stage 8
   decision 16). `awsds/dev-env` is the build code for the two container images the estate runs on:
   `base/`, the common ancestor every application image and the notebook image descend from (D17), and
@@ -92,24 +71,20 @@ Blueprint for using AWS as a Data Science infrastructure provider.
   the estate; `gitlab/README.md` is the procedure.
 - `s3-read-write/` — an independent Python library (`uv`, boto3 the only runtime dependency): a data
   scientist's laptop, from any network, reading, writing and listing the S3 storage of its SMUS project by
-  **vending the project role** through S3 Access Grants — the surface SMUS itself provisions (merged
-  2026-08-24). Its README carries the mechanism, the two prerequisites administered outside the library
-  (the vending policy, the per-project grant) and the accepted grain; the applied state is
-  `docs/AWS_STATE.md`'s vending row.
-- `examples/` — workloads that exercise the platform and are not part of it. `sandbox-orchestration/` is
-  [Stage 6i](docs/plan/stages/stage-06i-sandbox-orchestration.md)'s: the Python projects that MWAA Serverless
-  workflows run in a Sandbox project, one with no dependency and one whose dependencies the house image
-  lacks, the operator files of the worker variants, the processing job's
-  configuration, and each workflow's definition after each pass. Every account-scoped value is a
-  placeholder, which [`awsds-workflows`](https://github.com/felipenoris/awsds-workflows) `render` fills on
-  screen from read-only calls ([`serverless-workflows.md`](docs/plan/runbooks/serverless-workflows.md) §T).
-  `app-etl/` is [Stage 8](docs/plan/stages/stage-08-cicd-pipelines.md) step 2.2's: the application
-  template's first content, pushed to GitLab's `awsds/app-etl`, which holds it since. `sandbox-ml/` is
-  [Stage 17](docs/plan/stages/stage-17-sandbox-machine-learning.md)'s: the files its exercise runs from a
-  space, the data, the training job, the registry, the serving, the pipeline and the knowledge base's
-  documents. `space-glue-job/` and `space-glue-interactive/` drive AWS Glue from a Sandbox space through
-  boto3, on the house interpreter and the project role: the first creates and runs a workflow's Glue job
-  task by hand, the second opens an interactive session and runs statements in it.
+  **vending the project role** through S3 Access Grants — the surface SMUS itself provisions. Its README
+  carries the mechanism, the prerequisites administered outside the library (the vending policy, the
+  per-project grant) and the accepted grain; the applied state is `docs/AWS_STATE.md`'s vending row.
+- `examples/` — workloads that exercise the platform and are not part of it, each folder with a README of
+  its own. The applications are `app-etl/`, the template the others start from, which GitLab's
+  `awsds/app-etl` received at [Stage 8](docs/plan/stages/stage-08-cicd-pipelines.md) step 2.2 and holds
+  since, and `app-ml/`, `app-genai/` and `app-dbt/`. `sandbox-orchestration/` holds the files
+  [Stage 6i](docs/plan/stages/stage-06i-sandbox-orchestration.md) ran, every account-scoped value a
+  placeholder that [`awsds-workflows`](https://github.com/felipenoris/awsds-workflows) `render` fills on
+  screen from read-only calls ([`serverless-workflows.md`](docs/plan/runbooks/serverless-workflows.md) §T),
+  and `sandbox-ml/` the files [Stage 17](docs/plan/stages/stage-17-sandbox-machine-learning.md) runs from a
+  space. `space-glue-job/` and `space-glue-interactive/` drive AWS Glue from a Sandbox space through boto3,
+  on the house interpreter and the project role: the first creates and runs a workflow's Glue job task by
+  hand, the second opens an interactive session and runs statements in it.
 - `ci-gates/` — the security gates every GitLab pipeline includes (Stage 8 step 5, decision 10):
   Secret Detection, `pip-audit`, `checkov` and the ECR scan gate, with the baselines of accepted findings
   beside them. Reviewed here, pushed to the GitLab project `awsds/ci-gates`, included at a commit.
@@ -131,74 +106,65 @@ Blueprint for using AWS as a Data Science infrastructure provider.
   what a later stage will change. It carries no identifiers and no reasoning; those live in the snapshot
   and in `docs/plan/decisions/`.
 - `docs/REFERENCES.md` — external references used along the way.
-- `scripts/` — repository hygiene, not infrastructure. `check-plan-refs.py` validates the plan's internal
-  links and stable-ID references, and `gen-backend-hcl.py` / `gen-tfvars.py` write each slice's untracked
-  `backend.hcl` and `terraform.auto.tfvars`: a `backend` block interpolates nothing and a `.tf` file may not
-  carry a **Region** literal, so those values live in two generated files, neither a `.tf` and neither ever
-  committed, both written from one table so they cannot disagree. Four more are the checks over the
-  Terraform tree — no Region literal or index-selected AZ in a `.tf`, no
-  `aws_s3_account_public_access_block` in any slice, no wildcard-account ARN in an identity-plane policy,
-  no OU left out of the authored attachment map, and — `check-bootstrap-parity.py` — no drift between the
-  five `bootstrap/` slices, which are one slice copied five times because a module would have to be consumed
-  by a git tag that does not exist yet. `slices.py` is the sixth and is also a *target*: it owns D11's
-  layer table and the `up`/`down`/`status` machinery behind the `Makefile`, and as a check it fails when a
-  slice on disk declares no layer — the direction that costs money, since `make down` skips in silence what
-  it has never heard of. `check-index.py` is the seventh, and the only one whose two sides are a policy
-  document and the index that explains it: it fails when a statement in `policies/` has no row in
-  `POLICIES.md`, or a row no statement. It lived in `terraform-live/identity/org-policies/` until
-  2026-08-16; a gate suite split across two folders is one nobody can enumerate by looking.
-  `check-tfvars-shape.py` is the eighth (Stage 4): the WireGuard peers roster is the one *tracked* tfvars,
-  and a WireGuard private key is bare base64 that no scanner can tell from the public halves the roster
-  commits on purpose, so the gate checks **structure** instead of content — only allowlisted tfvars may be
-  tracked, the roster assigns nothing but public halves, and a `host-key.auto.tfvars` fails by name.
-  `check-identifiers.py` is the ninth, and it fails on a different kind of mistake: a real AWS account id
-  or a personal e-mail address reaching git, which is undone by rewriting history rather than by an edit.
-  `check-gitlab-ci.py` reads every tracked `*.gitlab-ci.yml` with its includes: a job named after a
-  GitLab CI global keyword fails, and so does a `needs:` or `dependencies:` entry naming no job of its
-  pipeline, mistakes GitLab otherwise reports only when it creates the pipeline, behind the VPN.
-  `check-sg-descriptions.py` reads every security group and rule description in the Terraform trees: a
-  character outside the set EC2 accepts fails it, a mistake `validate` catches only on inline rules and
-  EC2 otherwise reports at apply, after the resources ahead of it exist. `check-bedrock-descriptions.py`
-  holds every Bedrock inference profile and guardrail description to the rule its create takes, the
-  profile's pattern among them, which the `aws` provider's plan admits and Bedrock refuses at apply
-  (`SUP-477`). `check-gitlab-pins.py` reads the
-  two GitLab release pins, `production/tooling/`'s `gitlab_ce_version` and `production/runners/`'s
-  `gitlab_runner_version`, and fails when their major.minor differ: GitLab keeps a runner's major.minor
-  with the server's. `check-copies.py` compares the files one slice keeps as a copy of another's, the deploy
-  role's grants in Staging's and Production's `foundation/` among them, and fails when one has diverged.
-  `deploy-application.py` and `model-chain.py` are the promotion's tools: the first runs the CI/CD CLI's
-  deploy into a deployment target's project from the release's bundle (Stage 19 step 4.9), the second
-  registers, approves and serves `app-etl`'s model (Stage 10 steps 5.2 and 5.4) and approves another
-  application's version by the release's model hash (Stage 17 pass 9); each has an offline self-check in
-  `make check`.
+- `scripts/` — repository hygiene, not infrastructure. `make check` runs the offline checks: its recipe in
+  the `Makefile` is the list, and each script's header states its rule. The ones whose rule needs its
+  reason:
+  - `gen-backend-hcl.py` and `gen-tfvars.py` write each slice's untracked `backend.hcl` and
+    `terraform.auto.tfvars`: a `backend` block interpolates nothing and a `.tf` file may not carry a
+    **Region** literal, so those values live in two generated files, neither ever committed, both written
+    from one table so they cannot disagree.
+  - `slices.py` owns D11's layer table and the `up`/`down`/`status` machinery behind the `Makefile`; as a
+    check it fails when a slice on disk declares no layer, the direction that costs money, since
+    `make down` skips in silence what it has never heard of.
+  - `check-bootstrap-parity.py` holds the `bootstrap/` slices to one slice copied per account, and
+    `check-copies.py` fails when a file one slice keeps as a copy of another's has diverged, the deploy
+    role's grants in Staging's and Production's `foundation/` among them.
+  - `check-index.py` fails when a statement in `policies/` has no row in `POLICIES.md`, or a row no
+    statement. `check-plan-refs.py` validates the plan's relative links and stable-ID references.
+  - `check-tfvars-shape.py` holds the tracked tfvars to **structure**, never content ("Enrolment", below).
+  - `check-identifiers.py` fails on a real AWS account id or a personal e-mail address reaching git, which
+    is undone by rewriting history rather than by an edit.
+  - `check-gitlab-ci.py` reads every tracked `*.gitlab-ci.yml` with its includes: a job named after a
+    GitLab CI global keyword fails, and so does a `needs:` or `dependencies:` entry naming no job of its
+    pipeline, mistakes GitLab otherwise reports only when it creates the pipeline, behind the VPN.
+  - `check-sg-descriptions.py` fails on a security group or rule description with a character EC2
+    refuses, which `validate` catches only on inline rules and EC2 otherwise reports at apply, after the
+    resources ahead of it exist. `check-bedrock-descriptions.py` holds every Bedrock inference profile and
+    guardrail description to the rule its create takes, which the `aws` provider's plan admits and Bedrock
+    refuses at apply (`SUP-477`).
+  - `check-gitlab-pins.py` fails when `production/tooling/`'s `gitlab_ce_version` and
+    `production/runners/`'s `gitlab_runner_version` differ in major.minor: GitLab keeps a runner's
+    major.minor with the server's.
+  - `deploy-application.py` and `model-chain.py` are the promotion's tools: the first runs the CI/CD CLI's
+    deploy into a deployment target's project from the release's bundle (Stage 19 step 4.9), the second
+    registers, approves and serves `app-etl`'s model (Stage 10 steps 5.2 and 5.4) and approves another
+    application's version by the release's model hash (Stage 17 pass 9); each has an offline self-check in
+    `make check`.
 - `schedule/` — the schedule of what is left in the plan, an A4 report in Portuguese for the user. Its
   content is data inside `build.py`; `make schedule` renders `schedule/out/schedule.pdf`.
 - `Makefile` — how those checks are run: `make check` offline, `make check-ou` with an SSO session. The same
-  scripts sit behind the `pre-commit` hooks, so the commit gate and the target cannot disagree. `make`
-  itself is a convenience, not a dependency — every target is a direct call to scripts that also run
-  standalone — and `make clean` returns a clone to its just-cloned state: it removes `aws/output/`,
-  `.venv/` and the caches, by name, and never touches `secrets/`. The third caller is the CI,
-  [`.github/workflows/offline-gates.yml`](.github/workflows/offline-gates.yml) (Stage 8 step 6.2), which runs
-  every hook and `make check` on each pull request with no AWS credential. It also carries **D11's lifecycle** since Stage 2
-  step 8: `make slices` prints which slice is `[P]`, `[D]` or `[E]`; `make up ENV=<account-folder>` applies
-  the ephemeral ones and starts the dormant ones; `make down ENV=…` reverses it; `make status` says what is
-  up, the Studio apps included, and what it burns: per hour while up, and per unit of use. Stage 3 exercised the machinery twice: the three `egress/` `[E]` slices
-  built, measured and torn down to USD 0.0000/h, with `foundation/` re-planning byte-identical and every
-  `[E]` id new on the second `up`. The `[D]` rows — since 6c the two hub hosts, `production/vpn/` and
-  `production/proxy/`, and since Stage 7 GitLab's `production/tooling/` — are stopped rather than
-  destroyed, by **`make hub-down`** and **`make gitlab-down`**, and a spoke's `make up` refuses while
-  either hub host is stopped. The refusals stand: a `[P]` slice, a missing `ENV`, `production/pki/`
-  (D36) and `bootstrap/`, which holds its own state.
-- `pyproject.toml`, `.python-version`, `uv.lock` — every script in this repository but two is Python 3,
-  run through uv. The scripts keep their paths and carry the shebang `#!/usr/bin/env -S uv run --quiet`,
-  so `./scripts/<name>.py` and `./aws/<name>.py` resolve the pinned interpreter and the three shared
-  packages with no activation step: `aws/awslib` (the snapshot scripts' common plumbing),
-  `scripts/repohygiene` (project-file checks) and `scripts/tfhygiene` (Terraform-tree checks), the last two
-  independent of AWS and of each other. Runtime dependencies: none, standard library only, which is what
-  keeps the CloudShell fallback (`python3 aws/<name>.py -`) working where uv does not exist. The two
-  scripts that exist *only* for CloudShell — `aws/cloudshell/management-quotas.sh` and
-  `aws/cloudshell/audit-iam-analyser.sh`, the readings of the accounts no profile reaches — stay shell:
-  standalone single files, needing no environment, writing `aws/output/cloudshell/`. `ruff` (dev-only)
+  scripts sit behind the `pre-commit` hooks and the CI, so the commit gate, the target and the pull
+  request cannot disagree. `make` itself is a convenience, not a dependency — every target is a direct
+  call to scripts that also run standalone — and `make clean` returns a clone to its just-cloned state: it
+  removes `aws/output/`, `.venv/` and the caches, by name, and never touches `secrets/`. It also carries
+  **D11's lifecycle**: `make slices` prints which slice is `[P]`, `[D]` or `[E]`; `make up
+  ENV=<account-folder>` applies the ephemeral ones and starts the dormant ones; `make down ENV=…` reverses
+  it; `make status` says what is up, the Studio apps included, and what it burns: per hour while up, and
+  per unit of use. The `[D]` rows, the two hub hosts `production/vpn/` and `production/proxy/` and GitLab's
+  `production/tooling/`, are stopped rather than destroyed, by **`make hub-down`** and
+  **`make gitlab-down`**, and a spoke's `make up` refuses while the proxy is stopped. The refusals
+  stand: a `[P]` slice, a missing `ENV`, `production/pki/` (D36) and `bootstrap/`, which holds its own
+  state.
+- `pyproject.toml`, `.python-version`, `uv.lock` — every script under `aws/` and `scripts/` but the
+  CloudShell ones is Python 3, run through uv. The scripts carry the shebang
+  `#!/usr/bin/env -S uv run --quiet`, so `./scripts/<name>.py` and `./aws/<name>.py` resolve the pinned
+  interpreter and the three shared packages with no activation step: `aws/awslib` (the snapshot scripts'
+  common plumbing), `scripts/repohygiene` (project-file checks) and `scripts/tfhygiene` (Terraform-tree
+  checks), the last two independent of AWS and of each other. Runtime dependencies: none, standard library
+  only, which is what keeps the CloudShell fallback (`python3 aws/<name>.py -`) working where uv does not
+  exist. The scripts that exist only for CloudShell, under `aws/cloudshell/`, the readings of the accounts
+  no profile reaches, stay shell: standalone single files, needing no environment, writing
+  `aws/output/cloudshell/`. `ruff` (dev-only)
   lints and formats the tree through `pre-commit`, PyYAML (dev-only) parses the GitLab CI files for
   `check-gitlab-ci.py`, and pytest (dev-only) runs `aws/tests/`, which holds every `aws/` script to
   answering `--help` before any call. A fresh clone needs no setup step: the first script
@@ -216,17 +182,16 @@ network, and nothing else is conditioned on it ([D39](docs/plan/decisions/D39-ac
    public address at all. A laptop without the tunnel does not fail to reach them — for that laptop they
    do not exist.
 2. **The AWS APIs, the console and the Unified Studio portal, by identity, from any network.** No
-   permission set tests the caller's network: read back on 2026-09-17 on the nine provisioned persona
-   roles (Stage 6g step 1.3), and `./aws/vpn.py` `VP-7` fails if a network-origin condition returns.
-   An Identity Center session is the whole gate. The portal was never behind a network condition:
-   INT-16 measured on 2026-08-22 that its interactive surface, JupyterLab included, works with the
-   tunnel down, because `VpcOnly` governs the app's traffic and never the user's ingress. The governed
-   lake keeps a network deny of its own: it admits a consumer's gateway endpoint, a Data Governance
-   principal or a service acting for its caller, and the laptop's one direct path, the data scientist's
-   drop-box write, by principal. **The S3 console is a URL tool for the Production data scientist**
-   (read 2026-10-23, Stage 9 8.2): the bucket list and a bucket's root and settings pages refuse, and
-   the one page that works is the object listing under a prefix the persona is named for, reached by
-   its URL; everything else is the CLI.
+   permission set tests the caller's network (read back 2026-09-17, Stage 6g step 1.3), and
+   `./aws/vpn.py` `VP-7` fails if a network-origin condition returns. An Identity Center session is the
+   whole gate. The portal's interactive surface, JupyterLab included, works with the tunnel down,
+   because `VpcOnly` governs the app's traffic and never the user's ingress (INT-16, measured
+   2026-08-22). The governed lake keeps a network deny of its own: it admits a consumer's gateway
+   endpoint, a Data Governance principal or a service acting for its caller, and the laptop's one direct
+   path, the data scientist's drop-box write, by principal. For the **Production data scientist** the S3
+   console is a URL tool (read 2026-10-23, Stage 9 8.2): the bucket list and a bucket's root and settings
+   pages refuse, and the one page that works is the object listing under a prefix the persona is named
+   for, reached by its URL; everything else is the CLI.
 3. **The data-leakage circuit, by premise.** `docs/plan/objectives.md` grants an identity only on a
    laptop the institution monitors, carrying Microsoft 365 DLP, so what leaves through SageMaker, the
    console or the APIs lands on a managed device. The lab models that premise and does not enforce it,
@@ -255,13 +220,11 @@ file is held to **structure** by `./scripts/check-tfvars-shape.py` rather than t
 An **instance rebuild** changes nothing in any client config. Every config pins two things about the
 server: its **endpoint address** and its **public key**. The SSM-resolved AMI moves with each Amazon
 Linux release and the user data carries `user_data_replace_on_change`, so the host is replaced on a
-schedule nobody sets — and both pinned values survive it, because neither lives in the instance: the
-address is a `[P]` Elastic IP held in `production/networking/` — allocated in `sandbox/foundation/` until
-6c pass 4 transferred it between accounts, which is what kept every client's `Endpoint =` line unchanged —
-and the key is a `[P]` Secrets Manager secret the host fetches at first boot. A key generated on the host
-instead would have broken every client config at the first AMI drift, silently (Lesson 4). The same
-property is what makes `make down` safe: it *stops* the host, it does not destroy it, and it cannot reach
-`[P]` at all.
+schedule nobody sets, and both pinned values survive it because neither lives in the instance: the
+address is a `[P]` Elastic IP held in `production/networking/`, and the key a `[P]` Secrets Manager secret
+the host fetches at first boot. A key generated on the host would break every client config at the first
+AMI drift, silently (Lesson 4). The same property is what makes `make hub-down` safe: it *stops* the
+host, it does not destroy it, and it cannot reach `[P]` at all.
 
 ---
 
@@ -346,18 +309,16 @@ Two refinements:
 - **The boundary is the control plane, not the account.** Humans do use services hosted in Production —
   GitLab over the VPN, and read access to production data — but nobody changes Production *infrastructure*
   by hand.
-- **Interactive compute lives only in the Interactive OU.** Since D26 the interactive surface is
-  **SageMaker Unified Studio**: one DataZone V2 domain, *registered* in the Data Governance account
-  because a domain is a registry of projects and data products rather than a runtime, and whose project
-  blueprints *provision interactive compute* into Sandbox (`experimentation` profile) and nowhere else,
-  enforced by a Service Control Policy on the `Workloads` OU. *(There was a second target, `Development` with an
-  `engineering` profile; both went on 2026-09-06 — the profile destroyed at Stage 6b step 1.1, the account
-  converted into `Staging`, which the same SCP now covers.)* Where the domain is registered and where code
-  runs are two different questions, and only the second is an account-boundary question. SageMaker's
-  *runtime* APIs — training and processing jobs, Model Registry, endpoints — do exist in Staging and
-  Production, because that is where models are tested, retrained and served; the difference is that only a
-  pipeline submits to them. Since 2026-11-11 each target is associated with the domain and holds one
-  deployment project, where no person works and no space runs: the `Workloads` SCP still denies the
+- **Interactive compute lives only in the Interactive OU.** The interactive surface is **SageMaker
+  Unified Studio** (D26): one DataZone V2 domain, *registered* in the Data Governance account because a
+  domain is a registry of projects and data products rather than a runtime, and whose project blueprints
+  *provision interactive compute* into Sandbox (`experimentation` profile) and nowhere else, enforced by a
+  Service Control Policy on the `Workloads` OU. Where the domain is registered and where code runs are two
+  different questions, and only the second is an account-boundary question. SageMaker's *runtime* APIs —
+  training and processing jobs, Model Registry, endpoints — do exist in Staging and Production, because
+  that is where models are tested, retrained and served; the difference is that only a pipeline submits
+  to them. Each target is associated with the domain and holds one deployment project, where no person
+  works and no space runs: the `Workloads` SCP still denies the
   interactive surface and denies `datazone:*` to every person, and `<env>/studio/`'s person-session deny
   refuses a person's session the writes there (Stage 19 decisions 6 (b) and 13 (b); D17 as amended
   2026-11-17). What crosses is a fixed artifact set (D28: the container image, the workflow definitions,
@@ -378,22 +339,17 @@ integration tests against the governed lake, read in place and read-only; only t
 **Deployment Manager**'s approval release the same artifact to Production. A failure in Staging stops the
 chain, and Production is never touched. Staging keeps the release between promotions: the CLI-made
 workflows and the chains are `[P]`, and the user's `make down` destroys `staging/egress/` alone (Stage 8
-decision 27).
-Sandbox sits *before* the chain, not at its head: experimentation
-graduates into an **engineering repository** through git — a rewrite and a review, not an automated lift —
-and only what lands in such a repository can be promoted.
+decision 27). Sandbox sits *before* the chain, not at its head: experimentation graduates into an
+**engineering repository** through git — a rewrite and a review, not an automated lift — and only what
+lands in such a repository can be promoted.
 
-**There is no Development account, and there never will be one.** The chain used to read
-`Development → Staging → Production` with a fourth account at its head, where the unit of work was a
-pipeline rather than a notebook; on 2026-09-06 that account was renamed to `Staging` and lost its
-interactive surface ([Stage 6b](docs/plan/stages/stage-06b-development-becomes-staging.md), applied), so
-humans run code in **Sandbox only** (D17 sharpened, D21 superseded by its own larger branch). What is
-developed past the boundary is a **pipeline definition**, written in git and executed by the pipeline into
-Staging, so the account was paying for an environment nobody stood in. The account cap refused the Staging
-vend, which forced the question; the answer was to convert the Development account instead of adding a
-fifth.
+**There is no Development account, and there never will be one.** Humans run code in **Sandbox only**
+(D17; D21 superseded: [Stage 6b](docs/plan/stages/stage-06b-development-becomes-staging.md) converted
+the former Development account into `Staging`). What is developed past the boundary is a **pipeline
+definition**, written in git and executed by the pipeline into Staging, so an account at the head of the
+chain would be an environment nobody stands in.
 
-The same 2026-09-05 re-scope made the network a hub: three VPCs in Production — `VPC-Networking` (the
+The network is a hub: three VPCs in Production — `VPC-Networking` (the
 estate's only internet gateway, an explicit Squid proxy and the VPN endpoint), `VPC-SharedServices`
 (GitLab, Pages, runners) and `VPC-Workloads` (the production runtime) — with five peerings, **zero NAT
 gateways** and no default route in any spoke ([D38](docs/plan/decisions/D38-single-egress-hub.md),
@@ -405,8 +361,8 @@ tunnel with no browser grant (6c step 6.2).
 Data crosses in the other direction: the governed lake lives in the Data Governance account, and its catalog
 is shared read-only to Sandbox through Lake Formation, so that all interactive work happens
 against real data without making a copy of it. Production's job role holds the same share plus the *governed
-write* — production ETL is the lake's producer. Staging holds the share read-only since 2026-10-22: it
-reads the lake in place and keeps no copy (Stage 9 decision 3, D20 as amended, `TM-25`).
+write* — production ETL is the lake's producer. Staging holds the share read-only: it reads the lake in
+place and keeps no copy (Stage 9 decision 3, D20 as amended, `TM-25`).
 
 The two directions have two different approvers. The Deployment Manager approves what *moves along the
 chain*; the **Governance Manager** approves who may *read the data* — subscriptions in the SageMaker
@@ -500,13 +456,13 @@ reason this project has a `Workloads` OU rather than an `Environment=production`
 
 | The references recommend | This project | Verdict |
 |---|---|---|
-| Studio only in the development / data-science accounts | The interactive surface only in the **Interactive OU** — since D26, one SageMaker unified domain (DataZone V2) registered in **Data Governance**, whose project blueprints provision interactive compute into Sandbox and nowhere else since Development left at 6b (D17, D21, D26) — enforced by two SCPs (Stage 1c step 7): the `Workloads` OU denies `sagemaker:CreateDomain`, `CreateUserProfile`, `CreatePresignedDomainUrl` and `datazone:*` to every person, so a deployment target hosts no SageMaker AI domain and its deployment project, associated since 2026-11-11, runs no space (Stage 19 decisions 6 (b) and 13 (b)); and the organization root denies `datazone:CreateDomain` everywhere except the `Data` OU, so "one domain, and it lives in Data Governance" is a control rather than a convention | **Adopted**, and made preventive rather than conventional |
-| A staging / pre-production deployment target between development and production | The **Staging** account (D20) | **Adopted.** It was missing until 2026-08-08; the plan had tried to stand in for it with a Glue namespace inside Production, which shared an account and a blast radius with the thing it was meant to de-risk |
+| Studio only in the development / data-science accounts | The interactive surface only in the **Interactive OU** — one SageMaker unified domain (DataZone V2) registered in **Data Governance**, whose project blueprints provision interactive compute into Sandbox and nowhere else (D17, D21, D26) — enforced by two SCPs (Stage 1c step 7): the `Workloads` OU denies `sagemaker:CreateDomain`, `CreateUserProfile`, `CreatePresignedDomainUrl` and `datazone:*` to every person, so a deployment target hosts no SageMaker AI domain and its deployment project runs no space (Stage 19 decisions 6 (b) and 13 (b)); and the organization root denies `datazone:CreateDomain` everywhere except the `Data` OU, so "one domain, and it lives in Data Governance" is a control rather than a convention | **Adopted**, and made preventive rather than conventional |
+| A staging / pre-production deployment target between development and production | The **Staging** account (D20) | **Adopted.** A stand-in inside Production would share an account and a blast radius with what it de-risks (Lesson 2) |
 | Data scientists get read-only access in staging | `DataScientistStagingAccess` — read, no write of any kind (D18) | **Adopted verbatim.** A staging environment a person can write to stops being evidence of what the pipeline does |
-| Environments expressed as Organizations OUs | OUs named for their policy sets (D23): `Workloads` holds Staging and Production, `Interactive` holds only a nested `Sandboxes` for the per-unit Sandbox accounts since 2026-09-06 — no account sits directly in it, `Data` holds Data Governance, `Security` holds Log Archive and Audit, and `Identity` holds the identity plane | **Adopted.** One SCP set per policy set, written once and inherited. Two of the OUs came from execution rather than design: `Identity`, because a foundational `Security` OU would not take the account, and `Sandboxes`, which groups a cardinality class and carries no policy of its own |
-| Model Registry and ECR in a Tooling / shared-services account | Both in the **Production** account (D14) | **Departure**, the main one remaining. No separate tooling account, on cost. The consequence: there is no boundary between what builds and what runs, so a compromise of GitLab is a compromise of Production |
-| A separate data lake / data management account | The **Data Governance** account (D22): the lake, its catalog, Lake Formation and the classification scheme, reached from every environment through cross-account shares | **Adopted** on 2026-08-08. It had been a departure; the section below on Data Governance vs. Production records why it stopped being one |
-| Experimentation and development as distinct accounts | **Sandbox** (experimentation — the unit of work is a notebook) and, until 2026-09-06, **Development** (the unit of work is a pipeline) | **Adopted 2026-08-08, reversed 2026-09-06** — the one recommendation this project took and later gave back. The boundary was real; what did not survive was the claim that it needs an AWS **account**. What is developed past the boundary is a *pipeline definition*, developed in git and executed into Staging, so the account stood empty. The distinction is kept and now runs between **Sandbox and a repository**; the section below records what it buys either way |
+| Environments expressed as Organizations OUs | OUs named for their policy sets (D23): `Workloads` holds Staging and Production, `Interactive` holds only a nested `Sandboxes` for the per-unit Sandbox accounts — no account sits directly in it, `Data` holds Data Governance, `Security` holds Log Archive and Audit, and `Identity` holds the identity plane | **Adopted.** One SCP set per policy set, written once and inherited. Two of the OUs came from execution rather than design: `Identity`, because a foundational `Security` OU would not take the account, and `Sandboxes`, which groups a cardinality class and carries no policy of its own |
+| Model Registry and ECR in a Tooling / shared-services account | Both in the **Production** account (D14) | **Departure**, the main one. No separate tooling account, on cost. The consequence: there is no boundary between what builds and what runs, so a compromise of GitLab is a compromise of Production |
+| A separate data lake / data management account | The **Data Governance** account (D22): the lake, its catalog, Lake Formation and the classification scheme, reached from every environment through cross-account shares | **Adopted.** The section below on Data Governance vs. Production records why |
+| Experimentation and development as distinct accounts | **Sandbox** (experimentation — the unit of work is a notebook) and an engineering **repository** (the unit of work is a pipeline) | **Departure** in the account, not in the boundary: what is developed past the boundary is a *pipeline definition*, developed in git and executed into Staging, so a Development account would stand empty (D21 superseded, Stage 6b). The distinction runs between **Sandbox and a repository**; the section below records what it buys |
 | Staging holds data representative of production | Staging **reads the governed lake in place, read-only, and holds no copy** (D20 as amended 2026-10-22) | **Followed, with no copy.** Staging is a deployment target where data scientists have read access and unattended tests run, so a copy would make the less-defended of the two accounts the cheapest route to production data. The read in place is `TM-25`'s accepted residual, scoped by `classification` with `restricted` excluded or filtered, and audited by Stage 11's data events |
 
 ### What the shape rests on
@@ -535,7 +491,7 @@ account map. Each looks like a nuance and is a load-bearing design decision.
 
 The difference is the **unit of work** rather than code maturity, and everything else follows from it.
 
-| | Experimentation (Sandbox) | Engineering (a repository, since 2026-09-06 — an account before that) |
+| | Experimentation (Sandbox) | Engineering (a repository) |
 |---|---|---|
 | Unit of work | The notebook | The pipeline — a repository with tests, a SageMaker Pipeline |
 | Expectation | Nothing survives | "Run it again on Tuesday and get the same answer" |
@@ -548,17 +504,13 @@ only, and the development account appears when the MLOps practice matures enough
 engineering. In a large organization it is also a **people boundary** — data scientists on one side,
 ML engineers on the other, so that neither inherits the other's mess.
 
-This project has one user, so the people boundary is empty here. The boundary itself was kept and its
-second account given up on 2026-09-06: it buys three things that do not depend on headcount, and none of
-them needed an AWS account to hold them. The promotion chain gets an honest origin — what enters CI is
+This project has one user, so the people boundary is empty here. The boundary itself is kept without a
+second account: it buys three things that do not depend on headcount, and none of them needs an AWS
+account to hold it. The promotion chain gets an honest origin — what enters CI is
 already repository-shaped, so the pipeline never has to pretend a notebook is an artifact. The graduation
 step stays **visible**: moving work out of Sandbox is a deliberate git commit and a rewrite, and *the
 rewrite is the quality gate*. And cost attribution separates exploration from engineering, which the tags
 do. There is deliberately no automated path that lifts a notebook out of Sandbox.
-
-The second account was buying a place to stand, and nobody stood there: the pipeline definition is edited
-in git and executed by the pipeline into Staging. Paying for an interactive environment to hold a
-repository is what the account cap exposed.
 
 ### OU vs. Account
 
@@ -581,11 +533,11 @@ account it contains rather than for the policy it carries:
 | OU | Accounts | The policy set it carries |
 |---|---|---|
 | Security | Log Archive, Audit | Control Tower guardrails. **Foundational** — Control Tower owns it, and it will not accept an account it did not create there |
-| Identity | Identity | No user compute — `DenyUserCompute`, the same statement as `Data`'s and none of its neighbours (1c step 7.6): there is nothing to run in the identity plane, so a compromise of it cannot be turned into compute inside it. Split out of `Security` on 2026-08-09 because the vend into a foundational OU was refused (D23), so whatever guardrails `Security` carried by being foundational are attached here explicitly |
-| Interactive | **No account directly, since 2026-09-06** — only the nested `Sandboxes` OU. It held `Development` until Stage 6b moved that account to `Workloads`, so its permissive half is now measured through inheritance | Interactive compute **allowed**, minus one statement: no *classic* SageMaker notebook instance (1c step 7.6, 2026-08-13). The lightest set in the tree; why it is not heavier is below the table. What keeps the data scientist from changing infrastructure is `DataScientistAccess`, an *identity* policy, not this OU |
+| Identity | Identity | No user compute — `DenyUserCompute`, the same statement as `Data`'s and none of its neighbours (1c step 7.6): there is nothing to run in the identity plane, so a compromise of it cannot be turned into compute inside it. Whatever guardrails `Security` carries by being foundational are attached here explicitly (D23, below the table) |
+| Interactive | **No account directly**: only the nested `Sandboxes` OU, so its permissive half is measured through inheritance | Interactive compute **allowed**, minus one statement: no *classic* SageMaker notebook instance (1c step 7.6). The lightest set in the tree; why it is not heavier is below the table. What keeps the data scientist from changing infrastructure is `DataScientistAccess`, an *identity* policy, not this OU |
 | Interactive → Sandboxes | Sandbox, one per business unit (D35) | **None of its own, by rule** (D37): nothing is attached or enabled here unless it *differs* from `Interactive`, so what reaches a Sandbox is the organization-root set plus that one deny, inherited. It is a container for a *cardinality class*, not a policy boundary |
 | Data | Data Governance | No *user* compute (the DataZone control plane and the catalog-maintenance role are carved out by name); deletion denied |
-| Workloads | Staging, Production — and `Staging` is the account that used to sit in `Interactive` | No interactive compute; no human control plane |
+| Workloads | Staging, Production | No interactive compute; no human control plane |
 | Policy Test | Policy Canary | **None of this project's** — this is the OU a *candidate* policy is attached to and exercised against, before it reaches anything real (D29). It does carry the Control Tower controls every governed OU has (the `us-west-2` ceiling and the two root-user controls, 1c step 7.7), so a candidate is measured against the same floor as everything else |
 
 A per-environment OU tree (one OU per environment, one account each) was
@@ -610,7 +562,7 @@ permission set and a permission set does not survive a mistake in itself. The li
 because it would have to exempt the identity that *builds* all the infrastructure in these accounts, and a
 standing exemption for the builder is the shape D30 proposed and had reverted. So `Interactive` is the OU
 where the organization-root ceiling is very nearly the whole ceiling — interactive compute is allowed
-because nothing denies it — **plus one statement, adopted 2026-08-13**: no *classic* SageMaker notebook
+because nothing denies it — **plus one statement**: no *classic* SageMaker notebook
 instance. That candidate needs no exemption at all: Unified Studio's notebooks and VS Code editors are
 **spaces and apps**, a different API surface, so the deny removes an ungoverned way in — one that bypasses
 the domain, the VPC-only app configuration and the `dev-env` image gate in a single call — without costing
@@ -712,9 +664,7 @@ account is for experimentation; past it the unit of work is a pipeline and the p
 Experimentation is naturally per-business-unit — each unit explores its own data, with its own people, on
 its own schedule — while engineering is institutional: one discipline, one set of repositories, one chain.
 So the chain reads **N Sandboxes → one Staging → one Production**, and the multiplication sits entirely
-*upstream* of the approval gate, which is the cheapest place for it to be. N is 1 today. *(It read
-`→ one Development → one Staging →` until 2026-09-06; removing that account moved where the boundary is
-drawn — it now falls between a Sandbox and a repository — not whether it exists.)*
+*upstream* of the approval gate, which is the cheapest place for it to be. N is 1 today.
 
 Two consequences, both easy to assume wrongly:
 
@@ -732,25 +682,22 @@ by design (D33). That user is Control Tower's own creation rather than this proj
 wider than its name suggests**. `docs/ORGANIZATION.md` ("`AWS Control Tower Admin`") carries the group
 matrix, what it reaches in each account, and what permanently limits it.
 
-This was originally sized as a bootstrap credential with an end date. **D34 withdrew that retirement**, on a
-premise change rather than a change of mechanism: a sandbox for a new line of work, a second data domain, a
-per-workload staging account are ordinary requests, and each of them is an account. A capability that is
-exercised indefinitely gets a permanent owner instead of an end date — creating OUs, vending accounts,
-enrolling accounts and landing-zone updates, console only.
+That user owns account creation **permanently** (D34): a sandbox for a new line of work, a second data
+domain, a per-workload staging account are ordinary requests, and each of them is an account. The job is
+creating OUs, vending accounts, enrolling accounts and landing-zone updates, console only.
 
-The alternative was a narrower identity (`AWSServiceCatalogEndUserAccess`, vending only). It was rejected
-because **creating an OU is part of the stated job** and the Control Tower console is documented as reachable
-only by members of `AWSControlTowerAdmins`; splitting the work across two identities to avoid a permission
-one of them holds anyway buys nothing. The choice does buy that **the infrastructure user gains no
-*standing* reach into the Management account**, which keeps D32's shape intact. *Standing* is the precise
-word: that user administers the `Identity` account, and an Identity Center delegated administrator can edit
+A narrower identity (`AWSServiceCatalogEndUserAccess`, vending only) was rejected: **creating an OU is
+part of the job**, the Control Tower console is documented as reachable only by members of
+`AWSControlTowerAdmins`, and splitting the work across two identities to avoid a permission one of them
+holds anyway buys nothing. The choice buys that **the infrastructure user gains no *standing* reach into
+the Management account**, which keeps D32's shape intact. *Standing* is the precise word: that user
+administers the `Identity` account, and an Identity Center delegated administrator can edit
 `AWSControlTowerAdmins` membership. The assignment is absent; the path is watched rather than closed
 (`docs/ORGANIZATION.md`, "The limit of the separation of duties").
 
-Keeping that identity standing is paid for as three permanent controls rather than as a window that closes:
-MFA on the user, S3 Object Lock in *compliance* mode on the log archive, and the alarm on Control Tower
-group membership. Why none of the three is optional, and why compliance mode specifically, is in
-`docs/ORGANIZATION.md`.
+Keeping that identity standing is paid for as three permanent controls: MFA on the user, S3 Object Lock
+in *compliance* mode on the log archive, and the alarm on Control Tower group membership. Why none of the
+three is optional, and why compliance mode specifically, is in `docs/ORGANIZATION.md`.
 
 There is **no separation of duties**. The identity that creates accounts also administers the account
 holding the audit trail, and nobody approves a vend. One human, one lab — recorded in
@@ -843,8 +790,8 @@ Factory*, so Control Tower enrolment, guardrails and baseline are untouched; wha
 the form. The goal of that stage is that adding a business unit is a merge request whose single input is
 the unit's name.
 
-The structural accounts stay on rung 1 indefinitely: automating a form that is filled in nine times, once
-each, would be code written to be run once per account and read every time it is changed.
+The structural accounts stay on rung 1 indefinitely: automating a form filled in once per structural
+account would be code written to be run once per account and read every time it is changed.
 
 **When this is revisited.** Account creation becoming frequent enough that the post-vend baseline is run from
 memory rather than read, or a second human joining — at which point the ladder is walked from rung 1, not

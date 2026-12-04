@@ -35,8 +35,9 @@ administrative access to the account you're provisioning"*. Stage 1a step 4 name
 second was going to be answered by whoever was at the keyboard, at the moment they least wanted to think
 about identity design (Lesson 16). **The choice: the infrastructure user** — its address as registered in
 `secrets/emails.md`, first/last name `Infrastructure` / `User` — **and the same address on every vended
-account** (Sandbox, Development, Staging, Production, Data Governance, Identity, Policy Canary in Stage 1a,
-and every account vended after it; D34 makes vending a standing capability, so this value is chosen once and
+account** (Sandbox, Development, Production, Data Governance, Identity, Policy Canary in Stage 1a, where
+`Staging` was not vended and [Stage 6b](../stages/stage-06b-development-becomes-staging.md) later renamed
+`Development` to it, and every account vended after it; D34 makes vending a standing capability, so this value is chosen once and
 reused rather than being a list with an end). Account Factory recognises the existing Identity Center user
 and adds one more assignment rather than creating a second user, so the result is **one administrator, one
 MFA device, one credential to protect**, holding admin everywhere. Principle 2 says humans authenticate

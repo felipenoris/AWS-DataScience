@@ -285,7 +285,7 @@ in which a migration failure and an intended replacement look identical.
 
    | Renamed | Without `moved {}` |
    |---|---|
-   | `aws_vpc_peering_connection_accepter` | **the peering is deleted**, and comes back `pending-acceptance` with every route on both sides pointing at a dead id |
+   | `aws_vpc_peering_connection`, the requester | **the peering is deleted**, and a cross-account one comes back `pending-acceptance` with every route on both sides pointing at a dead id. An `aws_vpc_peering_connection_accepter` removed from the configuration only leaves the state, per the provider's documentation (unmeasured here) |
    | `aws_ssoadmin_account_assignment` | access is **revoked and re-granted** — including, once, the assignment the operator running the apply was signed in through |
    | a plain `aws_route` | re-created; cheap, and sometimes the right choice |
 
@@ -301,9 +301,12 @@ in which a migration failure and an intended replacement look identical.
    that are inputs to be replaced (security groups, log groups) and ids that are not to change in place
    (a VPC, its subnets, its gateway endpoints — which is what preserves any policy that names them,
    Lesson 3). An unexpected replacement stops the step.
-7. **Retire the old bucket last**, and only after every slice's step 5 has passed: migrate `bootstrap/`'s
-   own state, lift `prevent_destroy` in one commit, empty the versioned bucket by hand (object versions
-   **and** delete markers), and destroy it in the next — the two-commit rule of §3, applied to a bucket.
+7. **Retire the old bucket last**, and only after every slice's step 5 has passed. Stage 6b step 4.7 did
+   it in one commit of the end state: `bootstrap/` returned to local state (phase 1 of the bootstrap
+   pattern in reverse), `prevent_destroy` lifted, and `force_destroy` emptying the versioned bucket as a
+   reviewable line in the diff. The two-commit rule of §3 cannot apply to a bootstrap slice:
+   `check-bootstrap-parity.py` refuses a copy with `prevent_destroy` lifted and a folder dropped from its
+   lists.
 8. **Keep the old vocabulary rows alive until then** (`ENV_TOKENS`, `PROFILES`, `layers.py`): the
    generator still has to be able to emit the old backend while any slice is mid-move.
 

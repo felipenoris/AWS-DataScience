@@ -98,15 +98,13 @@ From `CLAUDE.md`; they constrain every stage:
    guardrail written after the thing it guards has been used arrives late. **The detective half is
    enabled when there is something to detect**, service by service, each naming the stage that turns it
    on: Security Hub at Stage 5a, with the first governed data; Macie at Stage 11; GuardDuty at **Stage 15**
-   — this principle overruled once, with its eyes open. GuardDuty's coupling to the first internet-facing
-   resource (Stage 4) was broken by the 2026-08-18 split, and the trade — an exposed host unwatched
+   — this principle overruled once, with its eyes open: the trade — an exposed host (Stage 4) unwatched
    through the build-out, against a free-trial window that opens over a populated estate — is argued in
    `docs/plan/institutional-delta.md`. Detection is metered, it observes rather than prevents, and turned
    on over empty accounts it buys nothing while spending the one free window in which its real cost could
    be measured. **Anything detective that is free follows the preventive rule instead**: IAM Access
    Analyzer's external-access findings, CloudTrail log file validation and S3 Object Lock are all in the
-   landing zone. Stage 1b once read the first half alone as licence to enable every detective service at
-   once; `docs/plan/institutional-delta.md` records what an institution does instead.
+   landing zone.
 10. **The lab is not the reference architecture.** Most decisions here are bent by a USD 50/month ceiling
     and a single operator. `docs/plan/institutional-delta.md` records, decision by decision, what a large
     institution would do instead, so that what is learned here is the pattern, not the compromise.

@@ -1,7 +1,6 @@
 # Reading the estate's logs — a debugging runbook
 
-*From the commands Stages 4, 5, 6a, 6c and 6d ran, rather than from what the APIs offer. Every format below
-was read off a live record on 2026-09-09; every trap carries the date it cost a measurement.*
+*Every format below was read off a live record on 2026-09-09.*
 
 **Pick the log from the question, never the question from the log.** Each log answers a different thing,
 and the one that looks closest to the symptom is often the one that cannot see it. The recurring shape of a
@@ -13,8 +12,8 @@ that succeeds.
 
 ## 1. The map of log groups — where each one is, and what it answers
 
-Measured 2026-09-09 with `aws logs describe-log-groups` in both accounts. Retention is in the row because
-it bounds every "this has never happened" claim below.
+Retention is in the row because it bounds every "this has never happened" claim below;
+`aws logs describe-log-groups` in the account reads the live value.
 
 | log group | account · profile | written by | answers |
 |---|---|---|---|
@@ -23,18 +22,18 @@ it bounds every "this has never happened" claim below.
 | `awsds-<env>-vpc-flow-logs` **30 d** | per account · same | the `vpc` module (`[P]` — always on) | ACCEPT/REJECT per flow: **addresses and ports, never names** |
 | `/awsds/prod/vpn` **30 d** | Production · `awsds-infra-prod` | the WireGuard host | the tunnel host's own output |
 | `/awsds/<env>/studio` **30 d** | the compute account · same | `sagemaker-prereqs` | Studio app output |
-| `/aws/mwaa-serverless/<domain id>-<project id>/<workflow>` **never expires** | Staging and Production · `awsds-infra-<env>` | the service, under the name the CI/CD CLI passes in `CreateWorkflow`, since release F (`EXC-25`, `SUP-254`). Release T's `/awsds/<env>/wf/<workflow>` (90 d, the `orchestration` module) left with `<env>/orchestration/`, destroyed in Production on 2026-11-16 (Stage 19 step 8) | a promoted workflow's task output, one stream per task attempt (`workflow_id=<workflow>/run_id=<id>/task_id=<task>/attempt=<n>.log`) |
+| `/aws/mwaa-serverless/<domain id>-<project id>/<workflow>` **never expires** | Staging and Production · `awsds-infra-<env>` | the service, under the name the CI/CD CLI passes in `CreateWorkflow` (`EXC-25`, `SUP-254`). Release T's `/awsds/<env>/wf/<workflow>` groups left with `<env>/orchestration/` (Stage 19 step 8) | a promoted workflow's task output, one stream per task attempt (`workflow_id=<workflow>/run_id=<id>/task_id=<task>/attempt=<n>.log`) |
 | `/aws/vendedlogs/states/awsds-<env>-chains` **90 d** | the same | the `orchestration` module's chain layer | every state of a chain's Step Functions execution, with its data: the run it started, its polls, its own error |
 | CloudTrail — no group; the `lookup-events` **API** | every account · any profile that can read it | the organization trail | which **principal** made which API call, and **by which door** |
 
 **Families this estate did not create and does not control**, so that none is mistaken for ours:
 
 - `datazone-<id>-dev` — one per DataZone project, service-created. **Retention is whatever the service
-  chose**: measured 3, 30 and **731** days in one account on one day. Nobody chose those numbers
+  chose**: 3, 30 and **731** days in one account on one day (`SUP-054`). Nobody chose those numbers
   ([Lesson 17](../lessons.md)), and 731 days is a cost line nobody priced.
 - `/aws/sagemaker/studio` and `/aws/mwaa-serverless/dzd-<domain>-<project>/<workflow>` — AWS's own,
-  retention `None` (**never expires**). The MWAA one carries the task's traceback; **§W** is why it is the
-  second instrument and not the first.
+  retention `None` (**never expires**, `SUP-054`). The MWAA one carries the task's traceback; **§W** is why
+  it is the second instrument and not the first.
 - `/aws/lambda/aws-controltower-NotificationForwarder` — Control Tower's.
 
 **`[E]` matters here.** The proxy and VPN groups are `[P]` and survive a teardown; what *writes* to them
@@ -73,8 +72,8 @@ aws logs describe-log-streams --log-group-name /awsds/prod/proxy \
 "my window is wrong" from "the writer is stopped". One stream per instance (`i-…/access` for Squid), so
 a host replacement shows up as a **new stream** and the old one simply stops.
 
-> **`storedBytes` reads `0` while streams are live** (measured 2026-09-08). The field lags by hours. A
-> listing of streams is the reading; `storedBytes` is not.
+> **`storedBytes` reads `0` while streams are live**: the field lags (`SUP-053`). A listing of streams is
+> the reading; `storedBytes` is not.
 
 ### 2.3 `cloudtrail lookup-events` — who, and by which door
 
@@ -87,17 +86,17 @@ aws cloudtrail lookup-events \
 
 - `AttributeKey` is one of `EventSource`, `EventName`, `Username`, `ResourceName`, … — **one attribute
   per call**, they do not combine.
-- **`--start-time` here takes an ISO timestamp, not milliseconds.** The two APIs disagree; this is the
-  single most common wasted call.
-- **Management events only, and 90 days.** `GetObject` and the other data events are not here — they are
-  [Stage 11](../stages/stage-11-dlp.md)'s to enable.
+- **`--start-time` here takes an ISO timestamp, not milliseconds.** The two APIs disagree.
+- **Management events only, and 90 days.** `GetObject` and the other data events are not here: no trail
+  selects them, and [Stage 11](../stages/stage-11-dlp.md) step 5 plans the data-event trails, delivering to
+  `awsds-data-logs`.
 - The payload is `CloudTrailEvent`, **a JSON string inside the JSON** — parse it. The fields that earn
   their keep: `sourceIPAddress`, `vpcEndpointId`, `userIdentity.arn`, `userAgent`, `errorCode`,
   **`errorMessage`** and `requestParameters`.
 
-> **`eventName` is not the IAM action, so a policy written from it grants nothing** (measured
-> 2026-10-10, 6h 3.5). The event `GetResources` authorized `sqlworkbench:CreateConnection` on one call
-> and `sqlworkbench:DriverExecute` on another: one event can authorize a differently-named action, and
+> **`eventName` is not the IAM action, so a policy written from it grants nothing** (`SUP-043`). The
+> event `GetResources` authorized `sqlworkbench:CreateConnection` on one call and
+> `sqlworkbench:DriverExecute` on another: one event can authorize a differently-named action, and
 > several events can authorize the same one. **`errorMessage` is the authority** — `is not authorized to
 > perform: <action>` names what to grant, and its tail distinguishes *"no identity-based policy allows"*
 > from an explicit deny. Writing the grant from `eventName` costs a full apply cycle and the second
@@ -106,18 +105,15 @@ aws cloudtrail lookup-events \
 > Two services give no action at all, and then the event name is all there is: **Glue** answered
 > `An unknown error occurred` for a refused `GetCatalogs`, and **Lake Formation** answered
 > *"Insufficient Lake Formation permission(s): Required Describe on raw"* — which is not an IAM failure,
-> and no IAM grant fixes it. The trail does not carry that sentence: a `DeleteTable` Lake Formation
-> refused for want of `DROP` reads `AccessDenied`, *"An unknown error occurred"* in CloudTrail, while the
-> client read *"Required Drop on trades_notional"* (2026-10-25, Staging's `make down`). The missing grant
-> comes from the client's output or from `lakeformation list-permissions`, never from the trail; on a
-> resource another account's catalog holds, list by resource, since a principal filter returns nothing
-> there even for a grant that works (2026-10-25).
+> and no IAM grant fixes it. The trail does not carry that sentence: a Lake Formation refusal reads
+> `AccessDenied`, *"An unknown error occurred"* in CloudTrail (`SUP-113`). The missing grant comes from
+> the client's output or from `lakeformation list-permissions`, never from the trail; on a resource another
+> account's catalog holds, list by resource, since a principal filter returns nothing there even for a
+> grant that works (`SUP-114`).
 
-> **An absence from `lookup-events` is not evidence until the instrument has shown a presence.** A
-> lookup by `EventName=GetResources` returned no events while a lookup by
-> `EventSource=sqlworkbench.amazonaws.com` two minutes later returned six, same window (2026-10-10).
-> **Sweep by source** before concluding a call was never made — Lesson 62, on the instrument that most
-> invites the mistake.
+> **An absence from `lookup-events` is not evidence until the instrument has shown a presence** (`SUP-045`):
+> a lookup by `EventName` can return nothing for events a lookup by `EventSource` returns in the same
+> window. **Sweep by source** before concluding a call was never made ([Lesson 62](../lessons.md)).
 
 ### 2.4 The idiom: build the window in the shell, and never pipe a command whose exit code matters
 
@@ -146,8 +142,7 @@ exactly like a finding.
 2026-09-08T03:49:44+0000 10.20.66.132  GET http://repo.anaconda.com/pkgs/main/noarch/repodata.json 403 TCP_DENIED
 ```
 
-**`%<st` is bytes from the upstream server** — divide by 2²⁰ before writing MiB anywhere. Got wrong in this
-repository on 2026-09-09, by reading raw counts as MiB.
+**`%<st` is bytes from the upstream server** — divide by 2²⁰ before writing MiB anywhere.
 
 ### What each shape means
 
@@ -159,34 +154,32 @@ repository on 2026-09-09, by reading raw counts as MiB.
 
 ### What this log will not tell you unless you already know it
 
-- **Squid matches the name the client requested, never a DNS answer** (measured 2026-09-08). A **CNAME is
+- **Squid matches the name the client requested, never a DNS answer** (`SUP-331`). A **CNAME is
   invisible**; an **HTTP redirect is a new name** (`github.com` → `codeload.github.com`, `public.ecr.aws`
   → its CloudFront); a **bare entry matches exactly**, so `github.com` covers neither `api.github.com`
   nor `raw.githubusercontent.com`. Read the new name out of this log and add *that*, never the namespace.
-- **A `403` over `https` reads `000` at the client.** The refusal is a `CONNECT` refusal, so
+- **A `403` over `https` reads `000` at the client** (`SUP-339`). The refusal is a `CONNECT` refusal, so
   `curl -w '%{http_code}'` shows `000` while this log shows a named `403`. Two views of one event — and
   the reason a probe that must be legible is run over `http://`.
-- **botocore reports a refused `CONNECT` as an unreachable proxy.** A boto3 call the plane refuses fails
-  at the client as *"Failed to connect to proxy URL: http://proxy.awsds.internal:3128"*, while this log
-  holds a named `403 TCP_DENIED` per retry: five for the CI/CD CLI's `CreateWorkflow` to
-  `airflow-serverless.us-west-2.api.aws` on 2026-10-26, the same client's other calls tunnelling through
+- **botocore reports a refused `CONNECT` as an unreachable proxy** (`SUP-263`). A boto3 call the plane
+  refuses fails at the client as *"Failed to connect to proxy URL: http://proxy.awsds.internal:3128"*,
+  while this log holds a named `403 TCP_DENIED` per retry, and the same client's other calls tunnel through
   the same proxy in the same minute. Read this log before suspecting the network.
 - **`.amazonaws.com` is on the compute plane**, so a missing bypass entry for an AWS name comes back
   **`200`**, not `403` — it succeeds, publicly, without `aws:SourceVpce`. **The loud failure is the lucky
   one**; see §7's second rule.
 - **An `open` plane emits no deny at all**, so this log cannot distinguish *refuses everything* from
   *does not exist*. `./aws/proxy.py` is the instrument for the plane's shape; this log is for its traffic.
-- **A non-`000` code at the client does not say the origin allowed it**, only that the tunnel opened.
-  A probe of the nine GitHub names on 2026-09-20 read `403` at the client for
-  `github-cloud.githubusercontent.com` while this log read `200 TCP_TUNNEL` for the same request: Squid
-  admitted the `CONNECT` and the origin answered `403` inside it, which Squid cannot see. **The client
-  distinguishes refused from allowed; only this log says which side refused.**
-- **`hostname -I` inside a Studio app is not the address this log records.** The same probe printed
-  `169.255.255.2` from the container while every one of its requests appears here from `10.20.126.1`.
-  Correlate a space to a line **by the window**, never by the address the container reports; the
-  addresses in this log are ENI addresses and they change at every app restart.
-- **A `Range` request is a request, not a ceiling.** The same probe asked `codeload.github.com` for the
-  first kilobyte of a tarball and got `200` rather than `206`: the endpoint builds the archive on the
+- **A non-`000` code at the client does not say the origin allowed it**, only that the tunnel opened: a
+  `403` at the client beside `200 TCP_TUNNEL` here is the origin refusing inside a tunnel Squid admitted,
+  which Squid cannot see (`SUP-339`). **The client distinguishes refused from allowed; only this log says
+  which side refused.**
+- **`hostname -I` inside a Studio app is not the address this log records** (`SUP-220`): the container
+  reports a link-local address, while this log records the app's ENI address. Correlate a space to a line
+  **by the window**, never by the address the container reports; the addresses in this log change at
+  every app restart.
+- **A `Range` request is a request, not a ceiling.** A probe on 2026-09-20 asked `codeload.github.com` for
+  the first kilobyte of a tarball and got `200` rather than `206`: the endpoint builds the archive on the
   fly and ignores `Range`, so **15,367,270 bytes** crossed the proxy for what was written as a 1 KB
   probe. Size a probe by what the endpoint will send, and read the byte column afterwards.
 
@@ -221,14 +214,14 @@ Records are **one JSON object per query**. The fields, read off a live record 20
  "firewall_domain_list_id": "rslvr-fdl-…", "answers": []}
 ```
 
-- **`firewall_rule_action` is absent when no firewall rule fired.** An allowed query simply has no such
-  field — do not read the absence as a rule that permitted it. `BLOCK` arrives with
+- **`firewall_rule_action` is absent when no firewall rule fired** (`SUP-076`). An allowed query simply
+  has no such field — do not read the absence as a rule that permitted it. `BLOCK` arrives with
   `rcode: NXDOMAIN`.
 - `query_name` is an **FQDN with a trailing dot**. Every comparison against a list has to normalise
   ([`EXC-04`](../../AWS_STATE.md) is what forgetting that costs).
 - `srcids.instance` names an EC2 instance. **A SageMaker app has none**, so space containers are named by
-  their **address** and identified by their **behaviour** — which names they asked for. That is how 8.2
-  told a Code Editor space from a JupyterLab one with both ENIs already gone.
+  their **address** and identified by their **behaviour** — which names they asked for, which tells a Code
+  Editor space from a JupyterLab one after both ENIs are gone.
 
 ### Why this log is not optional
 
@@ -238,7 +231,7 @@ which reads as a network fault. Two facts make the triage short:
 
 - **The hub carries no DNS Firewall**, so an `ENOTFOUND` can only come from a compute VPC.
 - A name that moved **from a `BLOCK` here to a `403` there** is the signature of a client that started
-  honouring the proxy — the exact reading that separated 6d's gallery defect from its neighbours.
+  honouring the proxy.
 
 ```bash
 python3 - <<'PY'
@@ -266,18 +259,18 @@ addresses; only CloudTrail carries `vpcEndpointId`.
 | `userAgent` | separates a person from a service: `Mozilla/…` is the console, `sagemaker.amazonaws.com` or an `AWSServiceRoleFor…` arn is the service acting on its own |
 | `requestParameters` | what was actually asked — which space, which app, which resource |
 
-**Two readings this estate keeps coming back to:**
+**Readings this estate keeps coming back to:**
 
 - **Two doors by service family** (6c, 2026-09-07): one command produced `GetCallerIdentity` arriving as
   the **proxy's public address** with no endpoint id, and `GetDataAccess` arriving as a **private address
   with a gateway endpoint id**. Same host, same second, different families.
-- **Who deleted it** (6d, 2026-09-09): `DeleteApp` from a browser `userAgent` is a person restarting a
+- **Who deleted it** (`SUP-221`): `DeleteApp` from a browser `userAgent` is a person restarting a
   space; the same call from `AWSServiceRoleForAmazonSageMakerNotebooks` is **idle shutdown**. The API
   cannot tell you, the `userAgent` and the identity can. The mirror case (2026-10-26): `CreateApp` from a
   browser `userAgent` under a project's role, minutes after `make down`'s hook deleted the apps, is the
   portal starting a space for an open project page, and `list-apps`' `CreationTime` is the app name's
-  first creation, never its latest start.
-- **A refusal with no `errorMessage`** (2026-10-26): DataZone's refusal of `ListDomains` to a project's
+  first creation, never its latest start (`SUP-229`).
+- **A refusal with no `errorMessage`** (`SUP-162`): DataZone's refusal of `ListDomains` to a project's
   role is recorded as `AccessDenied` with no message, while the client prints *"User is not permitted to
   perform operation: ListDomains"*; no IAM or SCP layer refused it, the role's policy allowing
   `datazone:List*`. The service's own authorization speaks only at the client.
@@ -301,7 +294,7 @@ PY
   Addresses and ports, `ACCEPT`/`REJECT`, **never names** — so they answer *did anything reach this ENI*
   and nothing about *what it was asking for*. **Gateway-endpoint traffic crosses no ENI at all**, so an
   S3 call through the gateway is invisible here; `vpcEndpointId` in CloudTrail is the instrument for
-  that one (Stage 5a, verification xix).
+  that one (Stage 6a, verification xix).
 - **`/awsds/prod/vpn`** carries the WireGuard host's own output. For what the *running interface* holds —
   peers, handshakes — the log is not enough: `./aws/vpn.py --on-host` reads inside the host, and
   [`vpn.md`](vpn.md) owns that procedure.
@@ -311,8 +304,8 @@ PY
 
 ### §W — an MWAA Serverless workflow: the log group is the second instrument, not the first
 
-From the run that debugged 6d step 4 (2026-09-10). `/aws/mwaa-serverless/<domain>-<project>/<workflow>`
-holds the task's stdout — the traceback — but **the service's own API holds the verdict**, and it is faster:
+`/aws/mwaa-serverless/<domain>-<project>/<workflow>` holds the task's stdout — the traceback — but **the
+service's own API holds the verdict**, and it is faster:
 
 ```bash
 WF=$(aws mwaa-serverless list-workflows --profile awsds-infra-sandbox-1        --query 'Workflows[0].WorkflowArn' --output text)
@@ -322,19 +315,18 @@ aws mwaa-serverless list-task-instances --workflow-arn "$WF" --run-id "$RUN"    
 
 - **`DurationInSeconds` is a first-cut diagnosis.** A task that dies before the AWS SDK, one that dies in
   the operator's own validation, and one that reaches the API and is refused sat at **7 s, 8 s and 12-17 s**
-  on the same workflow — three modes separated before a log line was opened.
-- **Read the task's duration, never the run's.** Every run here is **two attempts** (try 1 `UP_FOR_RETRY`,
-  try 2 `FAILED`) — the default retry — so a 7-second task sits inside a 6-minute run.
+  on the same workflow (6d step 4, 2026-09-10) — three modes separated before a log line was opened.
+- **Read the task's duration, never the run's.** A failed task with no `retries` key runs **twice** (try 1
+  `UP_FOR_RETRY`, try 2 `FAILED`, `SUP-266`), so a 7-second task sits inside a 6-minute run.
 - **`WorkflowVersion` on the run names the exact definition it used**, and every `update-workflow` mints a
-  new one. That is how a run is attributed to a definition without trusting memory.
+  new one (`SUP-266`). That is how a run is attributed to a definition without trusting memory.
 - **The log group can be the wrong one.** `LoggingConfiguration` is a field of the workflow, so an update
   that drops it silently re-points the logs at a service-default group — the symptom is *"the run produced
-  no logs"* while a second, orphan group fills up ([Lesson 60](../lessons.md)).
+  no logs"* while a second, orphan group fills up (`SUP-250`, [Lesson 60](../lessons.md)).
 
 **In Staging and Production a run starts from its chain**, the state machine `awsds-<env>-chain-<chain>`
-(Stage 10; read in Staging on 2026-10-23), so the execution holds the first verdict: a run that did not
-succeed ends it `FAILED` with the machine's own error, `WorkflowRunNotSucceeded`, naming the workflow. A
-run the schedule started reads `RunType` `ON_DEMAND` like any other, since the machine starts it; the
+(Stage 10), so the execution holds the first verdict: a run that did not succeed ends it `FAILED` with the
+machine's own error, `WorkflowRunNotSucceeded`, naming the workflow (read in Staging on 2026-10-23). A run the schedule started reads `RunType` `ON_DEMAND` like any other, since the machine starts it; the
 schedule's start is CloudTrail's, `scheduler.amazonaws.com` assuming `awsds-<env>-chain-scheduler` and
 `StartExecution` in that session (read 2026-10-25 in Production, Stage 10 6.1). The newest executions,
 then the last events of one, as the pipeline's `staging-test` reads them:
@@ -349,10 +341,9 @@ aws stepfunctions get-execution-history --execution-arn "<execution arn>" --reve
 
 Then the run's task instances, as above, and the failed task's stream in
 `/aws/mwaa-serverless/<domain id>-<project id>/<workflow>` (`EXC-25`).
-A task can fail after the work it started: on 2026-10-23 `transform` failed pushing its Glue run's
-details as an XCom, refused `kms:GenerateDataKey` by the key policy (*"Failed to encrypt XCom value"*),
-while the Glue run it had started `SUCCEEDED`. The job's own run is read apart, with `aws glue
-get-job-runs`.
+A task can fail after the work it started: a worker that cannot encrypt the task's XCom fails it
+(*"Failed to encrypt XCom value"*, `kms:GenerateDataKey` refused by the key policy) while the Glue run the
+task started `SUCCEEDED` (`SUP-276`). The job's own run is read apart, with `aws glue get-job-runs`.
 
 ---
 
@@ -375,34 +366,34 @@ get-job-runs`.
 
 ---
 
-## 8. Traps, each with what it cost
+## 8. Traps and their tells
 
 | trap | the tell |
 |---|---|
 | `--start-time` is **ms** for `logs`, **ISO** for `cloudtrail` | a silently empty result |
-| `storedBytes` reads `0` on a live group (2026-09-08) | list the **streams** instead |
-| `firewall_rule_action` **absent** ≠ allowed by a rule | it means no rule fired |
+| `storedBytes` reads `0` on a live group (`SUP-053`) | list the **streams** instead |
+| `firewall_rule_action` **absent** ≠ allowed by a rule (`SUP-076`) | it means no rule fired |
 | `%<st` is **bytes** (2026-09-09) | a figure ~5 % too large, labelled MiB |
-| a `403` over https is **`000`** at the client | the proxy log has the real code |
-| botocore's *"Failed to connect to proxy URL"* (2026-10-26) | a refused `CONNECT`: the proxy log names the host and the `403` |
-| a reader's `Decrypt` refused `invokedBy logs.amazonaws.com`, no encryption context (2026-10-26) | not a refused read: CloudWatch Logs tries the reader's identity, then decrypts through its own path (`fas.s3.amazonaws.com`) and returns the events |
-| CloudTrail has **no data events** yet | `GetObject` will never appear; that is Stage 11 |
+| a `403` over https is **`000`** at the client (`SUP-339`) | the proxy log has the real code |
+| botocore's *"Failed to connect to proxy URL"* (`SUP-263`) | a refused `CONNECT`: the proxy log names the host and the `403` |
+| a reader's `Decrypt` refused `invokedBy logs.amazonaws.com`, no encryption context (`SUP-059`) | not a refused read: CloudWatch Logs tries the reader's identity, then decrypts through its own path (`fas.s3.amazonaws.com`) and returns the events |
+| CloudTrail holds **no data events** | `GetObject` never appears until [Stage 11](../stages/stage-11-dlp.md) step 5's data-event trails (§2.3) |
 | a piped command's exit code ([Lesson 46](../lessons.md)) | a truncated read that looks like a finding |
 | a name searched with no `--start-time` is bounded by the group's **creation** | say *"never, since <date>"*, not *"never"* |
 | an SSO session expiring mid-session | every later call fails on a **missing token**, not on permissions |
-| an MWAA **run**'s duration read as its **task**'s (2026-09-10) | the retry delay, not the work — `list-task-instances` |
-| the proxy log **lags its own events by minutes** (2026-09-11) | read the newest line's timestamp before believing a silence; three `403`s landed at 16:02:19Z in a window whose last line was 16:00:20Z, and the absence had already been written down as a conclusion ([Lesson 62](../lessons.md)) |
+| an MWAA **run**'s duration read as its **task**'s (`SUP-266`) | the retry delay, not the work — `list-task-instances` |
+| the proxy log **lags its own events by minutes** (2026-09-11) | read the newest line's timestamp before believing a silence; three `403`s landed at 16:02:19Z in a window whose last line was 16:00:20Z ([Lesson 62](../lessons.md)) |
 
 ---
 
 ## 9. Which identity reads which log
 
 **One `aws sso login --sso-session awsds` covers all of these** — the choice is which identity to pick in
-the browser, not which profile to log in with.
+the browser (the infrastructure user), not which profile to log in with.
 
 | log | profile | permission set |
 |---|---|---|
-| `/awsds/prod/proxy`, `/awsds/prod/vpn`, the Production flow logs | `awsds-infra-prod` | `InfrastructureAccess` |
+| `/awsds/prod/proxy`, `/awsds/prod/vpn`, `/aws/vendedlogs/states/awsds-prod-chains`, `/aws/mwaa-serverless/*` and the `stepfunctions` and `mwaa-serverless` APIs in Production, the Production flow logs | `awsds-infra-prod` | `InfrastructureAccess` |
 | `/awsds/sandbox/*`, `/aws/mwaa-serverless/*` and the `mwaa-serverless` API, the Sandbox flow logs, CloudTrail in Sandbox | `awsds-infra-sandbox-1` | idem |
 | `/awsds/staging/*`, `/aws/vendedlogs/states/awsds-staging-chains`, the `stepfunctions` and `mwaa-serverless` APIs in Staging | `awsds-infra-staging` | idem |
 

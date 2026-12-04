@@ -64,8 +64,9 @@ hosts; it needs a spoke's `[E]` slices only when it uses them.
 3. **`make hub-down`** — last, and the easiest to forget. It stops both hub hosts; nothing is
    destroyed, and no client config moves: the addresses, the host key and the security groups are
    `[P]`.
-4. **`make status`** must show nothing running. What still bills is the monthly floor — two Elastic
-   IPs, the secret, two volumes — `docs/plan/cost-model.md`'s. On the laptop, proxy off (§4).
+4. **`make status`** must show nothing running. What still bills is the monthly floor — the tunnel's
+   Elastic IP, the host-key secret, the hub's two volumes — `docs/plan/cost-model.md`'s. On the laptop,
+   proxy off (§4).
 
 ---
 
@@ -154,7 +155,7 @@ different claim:
 |---|---|---|
 | 1 | `sudo wg show` — or, with the App Store app, its window: `wg` does not list a Network Extension tunnel (2026-09-08). `scutil --nc list` names each of the app's tunnels with its state and needs no `sudo` | `latest handshake` seconds ago and non-zero `transfer`; in the app, *Latest handshake* and *Data received / sent* under the peer; the interface is a `utun*` on macOS. `scutil` reads `(Connected)` on the profile in use: on 2026-10-26 it read every profile `(Disconnected)` while the tunnel was believed up, and `gitlab.awsds.internal` did not resolve |
 | 2 | `dig +short SOA prod.awsds.internal ; dig +short SOA sandbox.internal` | the first **answers**, the second is **empty** — the resolver in use is the hub's. Then `dig +short proxy.awsds.internal` → a **private** address in `10.31.160.0/24` |
-| 3 | `curl -sS --max-time 15 https://1.1.1.1` | **fails** — as `curl: (28)` timeout or as `curl: (7) … after 194 ms`, both measured 2026-09-07: the host refuses every time and rate-limits the ICMP that says so (Lesson 55). A `200` is the finding |
+| 3 | `curl -sS --max-time 15 https://1.1.1.1` | **fails** — as `curl: (28)` timeout or as `curl: (7) … after 194 ms`, both measured 2026-09-07: the host refuses every time and rate-limits the ICMP that says so (Lesson 55, `SUP-335`). A `200` is the finding |
 | 4 | `curl -s --max-time 20 -x http://proxy.awsds.internal:3128 https://checkip.amazonaws.com` | an address that is **not** the laptop's own — the proxy's current one, which `./aws/proxy.py` prints and which changes at every start (6g decision 1). The tunnel, the peering, the return route and the client plane, in one line |
 
 Under the split-tunnel profile the third reading inverts and the other three hold (measured
@@ -162,7 +163,8 @@ Under the split-tunnel profile the third reading inverts and the other three hol
 `curl -s https://checkip.amazonaws.com` prints the laptop's own uplink address; checks 1, 2 and 4 read
 the same, because the private space, the resolver and the proxy are all still through the tunnel. In
 `netstat -rn` the `utun`'s default carries the `I` flag in both families — interface-scoped, inert —
-and `en0` keeps the primary; under the monitored profile the tunnel's default has no `I`. A timeout on
+and `en0` keeps the primary; under the monitored profile the tunnel's default has no `I` (`SUP-337`). A
+timeout on
 check 3 under split-tunnel is the finding — a stale route, or the monitored tunnel still up.
 
 A 403 on check 4 is the proxy refusing a name; nothing at all is the path, or a stopped host (§1). When
@@ -202,12 +204,11 @@ logged — is `vpn.md` §C5a.
 
 ### 4.1 macOS
 
-**[a] The system proxy — leave it off** (measured 2026-09-07,
+**[a] The system proxy — leave it off** (measured 2026-09-07, `SUP-334`,
 [issue #67](https://github.com/felipenoris/AWS-DataScience/issues/67)). The setting is System Settings →
-Network → Wi-Fi → Details… → Proxies, *Web proxy* and *Secure web proxy* both `proxy.awsds.internal`
-port `3128`, bypass `*.awsds.internal, *.awsds-pages.internal, localhost, 127.0.0.1`; on the command
-line, `networksetup -setsecurewebproxy "Wi-Fi" proxy.awsds.internal 3128`. It fails in both
-directions. Tunnel up, it is not consulted: the WireGuard app's tunnel becomes the primary service and
+Network → Wi-Fi → Details… → Proxies, *Web proxy* and *Secure web proxy*; set to [c]'s host, port and
+bypass list (`networksetup -setsecurewebproxy "Wi-Fi" proxy.awsds.internal 3128` on the command line),
+it fails in both directions. Tunnel up, it is not consulted: the WireGuard app's tunnel becomes the primary service and
 carries no proxy of its own, so `scutil --proxy` — what applications are actually handed — returns an
 empty dictionary while `networksetup -getsecurewebproxy "Wi-Fi"` says `Enabled: Yes`; Safari, Chrome by
 default and every native application have no working path. Tunnel down, it is consulted again, now
