@@ -156,7 +156,7 @@ still governs that choice:
   Management, because AWS Config does not create the service-linked role in the management account by
   itself (`docs/REFERENCES.md`).
 - The rule and 1a's alarm answer different questions. `awsds-org-root-activity` (1a step 5) sees the act
-  of creating a root key, and only while the chain trail → S3 → Logs → filter → alarm is intact; the rule
+  of creating a root key, and only while the chain trail → Logs → filter → alarm is intact; the rule
   would report whether a key exists now.
 - The state read in its place is `aws iam get-account-summary --query 'SummaryMap.AccountAccessKeysPresent'`
   from Management, `0` on 2026-08-14, and step 4 of [`break-glass.md`](../runbooks/break-glass.md) §6.
