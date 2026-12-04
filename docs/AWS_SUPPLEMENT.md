@@ -39,10 +39,15 @@ refuses to converge. Add an entry in the sitting that measures a new behaviour.
 
 ## Searching this file
 
+- **By id**: `./scripts/kb.py SUP-129` prints the entry, and `./scripts/kb.py --cites SUP-129` every
+  tracked line that cites it.
+- **By words in a title**: `./scripts/kb.py --find 'access grant' --short` lists the entries whose title
+  matches, in every family the script reads, with their line and section; `--body` matches the whole entry.
 - **By service**: the sections below.
 - **By API, resource type or error text**: entries keep them verbatim, so
-  `grep -n -i 'PendingCheckout' docs/AWS_SUPPLEMENT.md` finds the entry.
-- **Every title**: ``grep -n -A1 '^- `SUP-' docs/AWS_SUPPLEMENT.md``.
+  `./scripts/kb.py --find 'PendingCheckout' --body` finds the entry, as does
+  `grep -n -i 'PendingCheckout' docs/AWS_SUPPLEMENT.md`.
+- **Every title**: `./scripts/kb.py --list SUP`, by section.
 
 `./scripts/check-aws-supplement.py` holds the mechanical half: the ids are unique, every `SUP-nnn`
 another file cites exists here, and the sections of this file are the ones `CLAUDE.md` indexes. Whether an
@@ -52,31 +57,31 @@ entry is still true is the reading.
 
 | Section | Its entries cover |
 |---|---|
-| [IAM and STS](#iam-and-sts) | The policy simulator's blind spots; validation before authorization, action by action; `sts:AssumeRole` refusals under an SCP; condition keys that do not populate; Access Analyzer's findings; revisions of AWS-managed policies |
-| [IAM Identity Center](#iam-identity-center) | SSO tokens and the CLI's cache; `GetRoleCredentials` *No access*; the reserved roles' trust policy under an RCP; calls the delegated administrator answers, and assignments it cannot change |
-| [Organizations and Control Tower](#organizations-and-control-tower) | Which SCP an error names; Control Tower's guardrail documents and its Region-deny control; delegation policies; declarative policies; reads from a member account; account updates and renames; the names of Control Tower's trail log group and bucket |
-| [Security Hub and Config](#security-hub-and-config) | Central configuration and its pause; the delegated administrator's side effects; the CSPM meter; the configuration items an endpoint cycle records |
-| [CloudTrail](#cloudtrail) | What an event names and omits; `lookup-events`' blind spots; the door a call took; cross-account and global-endpoint records; network activity events; CloudTrail Lake |
-| [CloudWatch and Service Quotas](#cloudwatch-and-service-quotas) | Aggregates and their windows; `AWS/Usage`; log groups under a customer key; log groups the services create; quotas applied, raised and refused |
+| [IAM and STS](#iam-and-sts) | The policy simulator's blind spots; validation before authorization, action by action; `sts:AssumeRole` refusals under an SCP; condition keys that do not populate; when an `aws:SourceIp` deny is evaluated; the authorization id behind a refusal; Access Analyzer's findings; revisions of AWS-managed policies |
+| [IAM Identity Center](#iam-identity-center) | SSO tokens and the CLI's cache; `aws sso logout` and the portal session a CLI sign-in ends; `GetRoleCredentials` *No access*; the reserved roles' trust policy under an RCP; calls the delegated administrator answers, and assignments it cannot change |
+| [Organizations and Control Tower](#organizations-and-control-tower) | Which SCP an error names; an SCP's propagation after attach and detach; `AttachPolicy` as an authorization probe; Organizations' refusal wording; `describe-effective-policy` and `describe-organization`; Control Tower's guardrail documents, its Region-deny control and the log buckets' guardrails; delegation policies; declarative policies; reads from a member account; account updates and renames; the names of Control Tower's trail log group and bucket |
+| [Security Hub and Config](#security-hub-and-config) | Central configuration and its pause; the delegated administrator's side effects; the CSPM meter; the Config rules a removed standard deletes; the configuration items an endpoint cycle records; the Glue databases Config's recorder cannot read |
+| [CloudTrail](#cloudtrail) | What an event names and omits; `lookup-events`' blind spots; the door a call took; cross-account and global-endpoint records; the credentials an `AssumeRole` record carries; network activity events; the organization trail's key prefix; EventBridge patterns over its records; CloudTrail Lake |
+| [CloudWatch and Service Quotas](#cloudwatch-and-service-quotas) | Aggregates and their windows; `AWS/Usage`; log groups under a customer key, and one whose key is pending deletion; log groups the services create; a log group's `storedBytes`; the Logs console's permissions and wording; quotas applied, raised and refused, and quotas with no usage metric |
 | [EventBridge](#eventbridge) | EventBridge Scheduler's context attributes under `jsonencode` |
 | [EC2](#ec2) | Elastic IP transfers; descriptions EC2 refuses; instance type changes and first boot; an instance profile at boot; AL2023's zram and a first boot's dnf memory |
-| [Systems Manager](#systems-manager) | State Manager associations; the agent's registration; Parameter Store's reserved and public names |
-| [VPC and Route 53 Resolver](#vpc-and-route-53-resolver) | Interface endpoints' DNS names, private zones and readiness; gateway endpoints and S3's names; DNS Firewall's CNAME chains; the Resolver query log |
-| [ECR](#ecr) | A pull through endpoints; the pull-through cache; ECR Public's redirect |
-| [S3](#s3) | S3 Access Grants: the request charge, the lag of a delete, the instance and the plugin SageMaker Unified Studio brings, a vended session's source identity; the wording of a refused read or delete; a put that KMS refuses before S3 decides it |
-| [Glue](#glue) | Resource policies; crawlers under a security configuration; a job's sessions; lineage without an endpoint; federated databases |
-| [Lake Formation](#lake-formation) | Data lake settings and who writes them; listings that omit grants; cross-account shares, vends and their flags; the creator's permissions; Athena writes through vended sessions; RAM; the sessions a DataZone project condition admits; grants to a deleted role |
-| [Athena](#athena) | Workgroup deletion; SCP refusals that name no policy; Athena Spark's network; an Iceberg table's rename |
-| [Redshift Serverless](#redshift-serverless) | Namespace, workgroup and usage limits; SQL, users and privileges; the Data API; datashares through Lake Formation; billing, metrics, the free trial and the audit export |
-| [DataZone and SageMaker Unified Studio](#datazone-and-sagemaker-unified-studio) | The domain and its account association; blueprints, profiles and policy grants; environments, and what a project creates and leaves; the project role's managed policies; the portal; catalog, data sources and subscriptions; connections; the native notebook's network and image; the Bedrock IDE's knowledge bases, guardrails, evaluations, chat agents and flows |
-| [SageMaker AI spaces and images](#sagemaker-ai-spaces-and-images) | Custom images and their versions; spaces, apps and their network identity; the Code Editor, the remote IDE, its clients and Amazon Q |
-| [SageMaker AI jobs and models](#sagemaker-ai-jobs-and-models) | Processing jobs: status, mounts, keys and image pulls; condition keys on the job creates; models and model packages |
-| [MWAA](#mwaa) | MWAA Serverless workflows, the portal's save, their API and KMS use; workers, templates, tasks, the Airflow operators and lineage; provisioned MWAA |
-| [The SMUS CI/CD CLI](#the-smus-cicd-cli) | `aws-smus-cicd-cli` 1.0.9: manifests and their variables, bundles, workflow names, the pre-deployment validation, what `deploy` reads and creates, what `destroy` deletes |
-| [Bedrock](#bedrock) | Inference profiles and their authorization; retention modes; agreements and the use-case form; CloudTrail and CloudWatch for invocations |
-| [Terraform](#terraform) | `validate`, `init`, locks and credentials; the `aws` provider's read-backs, drift, replacements and retries; `awscc` and Cloud Control; checkov |
-| [The AWS CLI](#the-aws-cli) | `--query` under pagination; a global flag that shadows a parameter; a `file://` document in a list parameter |
-| [Clients and the egress proxy](#clients-and-the-egress-proxy) | WireGuard on macOS and Linux; Chrome's Local Network Access; Squid's matching and refusals; VS Code and Open VSX behind a proxy |
+| [Systems Manager](#systems-manager) | State Manager associations; the agent's registration, its hibernation and the endpoints it connects to; Parameter Store's reserved and public names |
+| [VPC and Route 53 Resolver](#vpc-and-route-53-resolver) | Interface endpoints' DNS names, private zones and readiness; an endpoint service absent from a Region; gateway endpoints and S3's names; the VPC resolver's source addresses; DNS Firewall's CNAME chains, apex and wildcard; the Resolver query log |
+| [ECR](#ecr) | A pull through endpoints; the pull-through cache; ECR Public's redirect; basic scanning's failure on images with many findings |
+| [S3](#s3) | S3 Access Grants: the request charge, the lag of a delete, the door `GetDataAccess` takes, the instance and the plugin SageMaker Unified Studio brings, a vended session's source identity; the wording of a refused read or delete; a gateway endpoint policy's refusal; a put that KMS refuses before S3 decides it; a default-encryption change's lag; the `aws/s3` key a `describe-key` creates; S3 Vectors' reserved bucket names |
+| [Glue](#glue) | Resource policies; what the table reads return for a registered table and a resource link; crawlers under a security configuration; a job's sessions; an interactive session's `DPUSeconds` and its bill; lineage without an endpoint; federated databases; federated catalogs and the workgroup data lake access creates; Spark under fine-grained access on a federated catalog |
+| [Lake Formation](#lake-formation) | Data lake settings and who writes them, Terraform's `read_only_admins` among them; listings that omit grants; registrations `list-resources` omits; a missing table answered as a hidden one; a grant on a resource link; cross-account shares, vends and their flags; what the trail records of a refusal and of a cross-account read; the creator's permissions; Athena writes through vended sessions; Redshift's reads with no DataZone context; RAM; the sessions a DataZone project condition admits; grants to a deleted role |
+| [Athena](#athena) | Workgroup deletion; SCP refusals that name no policy; Athena Spark's network and the actions a Spark deny names; an Iceberg table's rename; an `INSERT` into a Redshift federated catalog's table |
+| [Redshift Serverless](#redshift-serverless) | Namespace, workgroup and usage limits; the managed admin secret; the workgroup's host name and endpoint; SQL, users and privileges; `SYS_CONNECTION_LOG`; a refused call's trail record; the Data API; datashares through Lake Formation; federated catalogs and the query editor's metadata reads; billing, metrics, the free trial and the audit export |
+| [DataZone and SageMaker Unified Studio](#datazone-and-sagemaker-unified-studio) | The domain, its account association and its RAM share's permission versions; blueprints, profiles and policy grants; memberships, designations and a role's DataZone profiles; environments, project updates, and what a project creates and leaves; the project and domain execution roles' managed policies; the portal's path, Query Editor, *Create database*, Bedrock models, MLflow and Generative AI entries, Data Agent and pipeline editor; assets, listings, data products and metadata forms; data sources and their runs; subscriptions and their revocation; lineage nodes and events; S3 and Redshift connections and their database users; a notebook's network, image and Glue session; the Bedrock IDE's knowledge bases, guardrails, evaluations, chat agents, flows and playground |
+| [SageMaker AI spaces and images](#sagemaker-ai-spaces-and-images) | Custom images and their versions; spaces and apps: what the portal starts and deletes, idle shutdown, `PendingCheckout`, `CreationTime`, their network identity and background calls; a space's shell: `PATH`, git credentials, `~/shared/`; the Code Editor, the remote IDE, its clients and Amazon Q |
+| [SageMaker AI jobs and models](#sagemaker-ai-jobs-and-models) | Processing and training jobs: status, mounts, keys, quotas and image pulls; condition keys and tags on the creates, a space's and a pipeline's; serverless endpoint configurations; SageMaker pipelines; AWS's algorithm images; models, model packages and their versions |
+| [MWAA](#mwaa) | MWAA Serverless workflows: the portal's save and editor, the API's updates, listings, authorization and `.api.aws` name, log groups, EventBridge events and the absent metrics, quotas and versions, KMS use; workers: network and code, templates, XCom, tasks and retries, the Airflow operators and lineage; provisioned MWAA |
+| [The SMUS CI/CD CLI](#the-smus-cicd-cli) | `aws-smus-cicd-cli` 1.0.9: manifests and their variables; bundles; exit statuses that hide a failure; workflow names; the pre-deployment validation; what `deploy` reads, creates and never deletes; project creation and memberships; the catalog import; `run`; what `destroy` deletes |
+| [Bedrock](#bedrock) | Inference profiles, their authorization and descriptions; retention modes; agreements, the use-case form and the commercial gate; guardrails: `bedrock:GuardrailIdentifier` and the account's enforced configuration; AgentCore's tool actions; CloudTrail and CloudWatch for invocations, the portal's and a knowledge base's included |
+| [Terraform](#terraform) | `validate`, `init`, locks, credentials and the S3 backend; runs with no terminal, saved plans, `show` and the plan's counts; the `aws` provider's read-backs, drift, replacements, retries and waits, user data, the calls a plan makes, and what it cannot write or import; `awscc` and Cloud Control; checkov |
+| [The AWS CLI](#the-aws-cli) | `--query` and `--max-items` under pagination; a global flag that shadows a parameter; a `file://` document in a list parameter; timestamps in the machine's time zone; cached role credentials past the SSO token's expiry; `--copy-source`'s encoding |
+| [Clients and the egress proxy](#clients-and-the-egress-proxy) | WireGuard on macOS and Linux; macOS's routes and system proxy; a host's ICMP refusals; Chrome's Local Network Access; Squid's matching, by name and by reverse lookup, and its refusals; VS Code, Open VSX and R behind a proxy; botocore's proxy choice and request validation |
 
 ## IAM and STS
 
@@ -187,8 +192,9 @@ entry is still true is the reading.
   organization condition and do not mention the analyzer. Where: `log-stage-11-dlp.md`, 2026-10-17,
   2026-10-18 and 2026-10-21; `threat-model.md` `TM-21`.
 
-- `SUP-008` **`iam simulate-principal-policy` reads the Control Tower Region ceiling as an explicit deny for
-  every regional action unless the context names `aws:RequestedRegion`** (measured at Stage 11 pass 0,
+- `SUP-008` **`iam simulate-principal-policy` populates none of `aws:RequestedRegion`, `aws:ResourceOrgID`,
+  `aws:PrincipalTag/*` and `kms:ResourceAliases`, so the Control Tower Region ceiling and any statement
+  conditioned on them read closed until the context names each key** (measured at Stage 11 pass 0,
   2026-10-18). Without the key, `sns:Publish` and `glue:GetDatabases` from a Sandbox project role return
   `explicitDeny` with `AllowedByOrganizations: false`, and `MissingContextValues` stays empty, since it
   lists the identity policies' keys and not the SCPs'. With `--context-entries
@@ -337,18 +343,18 @@ entry is still true is the reading.
   as long as nobody types `aws sso logout`, and the browser's portal session decides whose token a login
   mints (the `ForbiddenException` at `GetRoleCredentials`). Where: `aws/AWS-CLI.md`.
 
-- `SUP-016` **The portal's session ended twice right after another Identity Center user's CLI login** (seen
-  2026-10-11, Stage 6i). Each time the user had just signed in to the CLI as the infrastructure user while
-  Chrome held the Data Scientist User's portal session, and the next portal act landed on the sign-in page.
-  The shared browser is the inferred cause, not an isolated one. Where: `aws/AWS-CLI.md`, "Signing in". The
-  same shape reached the CLI on 2026-10-25: a minute after the Data Scientist User's CLI sign-in (19:45
-  UTC), answered in the shared browser, the infrastructure user's token no longer loaded, *"Error loading
-  SSO Token: Token for awsds does not exist"* (19:46:59), while the persona's token was untouched. On
-  2026-10-26 the persona signed in with `--no-browser` and answered the code outside the shared browser, and
-  the infrastructure user's token survived (`get-caller-identity` at 01:01:19). On 2026-10-24 a
-  `--no-browser` sign-in whose answering browser the log does not name was followed by the same error, so
-  the browser that answers the code is the variable, not the flag; each reading was seen once. Where:
-  `log-stage-09-deployment-targets.md`, 2026-10-24, 2026-10-25 and 2026-10-26.
+- `SUP-016` **A CLI sign-in answered in a browser that holds another Identity Center user's portal session can
+  end that user's portal session or CLI token** (seen 2026-10-11, Stage 6i). Each time the user had just
+  signed in to the CLI as the infrastructure user while Chrome held the Data Scientist User's portal session,
+  and the next portal act landed on the sign-in page. The shared browser is the inferred cause, not an
+  isolated one. Where: `aws/AWS-CLI.md`, "Signing in". The same shape reached the CLI on 2026-10-25: a minute
+  after the Data Scientist User's CLI sign-in (19:45 UTC), answered in the shared browser, the infrastructure
+  user's token no longer loaded, *"Error loading SSO Token: Token for awsds does not exist"* (19:46:59), while
+  the persona's token was untouched. On 2026-10-26 the persona signed in with `--no-browser` and answered the
+  code outside the shared browser, and the infrastructure user's token survived (`get-caller-identity` at
+  01:01:19). On 2026-10-24 a `--no-browser` sign-in whose answering browser the log does not name was followed
+  by the same error, so the browser that answers the code is the variable, not the flag; each reading was seen
+  once. Where: `log-stage-09-deployment-targets.md`, 2026-10-24, 2026-10-25 and 2026-10-26.
 
 - `SUP-017` **`sso-admin list-account-assignments-for-principal` answers from the Identity Center delegated
   administrator**, where its API reference says the action *"must be called from the management account"*
@@ -394,9 +400,9 @@ entry is still true is the reading.
   it does not arrive, so *"no policy in force"* and *"an empty policy in force"* are one reading. Any check
   written against this call needs a second signal.
 
-- `SUP-020` **When several attached SCPs deny the same call, the error names one of them, so a document can
-  be attached and never exercised** (measured 2026-08-13, Stage 1c steps 7.6 and 7.7). An SCP denial's CLI
-  error ends with *"with an explicit deny in a service control policy:
+- `SUP-020` **An SCP denial's error names one of the SCPs that deny the call, and none when no identity-based
+  policy allows it, so a document can be attached and never exercised** (measured 2026-08-13, Stage 1c steps
+  7.6 and 7.7). An SCP denial's CLI error ends with *"with an explicit deny in a service control policy:
   arn:aws:organizations::…/service_control_policy/p-…"*, readable with no CloudTrail lag. With four
   candidate documents on one account, `p-tgda7n58` decided no probe because other documents also denied its
   actions; moved to an OU where nothing else denied `CreateNotebookInstance`, it was proven in one call. In
@@ -1312,8 +1318,9 @@ entry is still true is the reading.
   leaves the instance. Where: `log-stage-06a-unified-studio.md`, 2026-08-23; `docs/AWS_STATE.md`, the
   vending row; `docs/SMUS.md` §1a.
 
-- `SUP-091` **S3 Access Grants' `GetDataAccess` rides the S3 gateway endpoint, because
-  `s3-control.<region>.amazonaws.com` resolves inside the `pl-s3` prefix list's ranges** (read 2026-08-24 in
+- `SUP-091` **S3 Access Grants' `GetDataAccess` rides an S3 gateway endpoint, because
+  `s3-control.<region>.amazonaws.com` resolves inside the `pl-s3` prefix list's ranges, and a proxied client
+  sends it through the proxy, its account-prefixed host matching no `NO_PROXY` entry** (read 2026-08-24 in
   Sandbox's trail, Stage 6). From a laptop on the tunnel, `GetDataAccess` (`eventSource` `s3.amazonaws.com`)
   carried the WireGuard host's private address `10.20.160.87` and the S3 gateway endpoint's `vpcEndpointId`,
   while `GetCallerIdentity` in the same session carried the same address and the STS interface endpoint's
@@ -1337,16 +1344,16 @@ entry is still true is the reading.
   door depends on the client's environment: the plugin's calls take the proxy, a terminal's the spoke's
   endpoint. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-11-23.
 
-- `SUP-092` **Deleting an S3 Access Grants grant leaves `GetDataAccess` answering for up to about 19
-  seconds, and credentials already vended work until their own expiry** (measured 2026-08-26 in Sandbox,
-  Stage 16 6.1, a single exercise). A sacrificial `READWRITE` grant was vended against at 20:14:07 (900 s,
-  the minimum; expiry 20:29:08) and deleted at 20:16:54. A re-vend at +1 s answered, minting a fresh 900 s
-  credential after the delete; at +19 s it was refused in the grant register's wording. The 20:14:07
-  credentials, 40 s past the delete, listed, read through KMS and ran `DeleteObject`. Twelve seconds past
-  their stated expiry they answered `ExpiredToken`, *"The provided token has expired."*, the only thing that
-  stopped them. The exposure after a revocation is therefore the delete plus propagation plus the
-  credential's duration, and a grantee holding a standing wider grant re-vends through it. Where:
-  `log-stage-16-sandbox-lake.md`, 2026-08-26, sitting 4.
+- `SUP-092` **Deleting an S3 Access Grants grant leaves `GetDataAccess` answering for up to about half a
+  minute, and credentials already vended work until their own expiry, 3600 s when the caller names no
+  duration** (measured 2026-08-26 in Sandbox, Stage 16 6.1, a single exercise). A sacrificial `READWRITE`
+  grant was vended against at 20:14:07 (900 s, the minimum; expiry 20:29:08) and deleted at 20:16:54. A
+  re-vend at +1 s answered, minting a fresh 900 s credential after the delete; at +19 s it was refused in the
+  grant register's wording. The 20:14:07 credentials, 40 s past the delete, listed, read through KMS and ran
+  `DeleteObject`. Twelve seconds past their stated expiry they answered `ExpiredToken`, *"The provided token
+  has expired."*, the only thing that stopped them. The exposure after a revocation is therefore the delete
+  plus propagation plus the credential's duration, and a grantee holding a standing wider grant re-vends
+  through it. Where: `log-stage-16-sandbox-lake.md`, 2026-08-26, sitting 4.
   **Read again 2026-11-23** (Stage 21 5.6 and 5.7, a SageMaker Unified Studio subscription to an S3 Object
   Collection): `RevokeSubscription` led to `DeleteAccessGrant` 62 s later (17:06:02, 17:07:04), and the
   vend was refused 31 s after the delete. At the second revocation the vend was refused from 17:11:01 to
@@ -1359,7 +1366,8 @@ entry is still true is the reading.
   `log-stage-21-redshift-s3-data-products.md`, 2026-11-23.
 
 - `SUP-093` **The SMUS JupyterLab image ships `aws_s3_access_grants_boto3_plugin`, which vends through S3
-  Access Grants under every boto3 S3 call, so a plain call from a notebook succeeds through a grant**
+  Access Grants under every boto3 S3 call and can fall back to the caller's own credentials when
+  `GetDataAccess` refuses, so a grant's refusal is read in the trail, not in the call's result**
   (measured 2026-08-26 in Sandbox, Stage 16 4.4). A notebook probe meant as an un-vended read of a granted
   prefix returned 200 with the objects. The kernel's credentials method was `container-role`, `pip list`
   carried `aws_s3_access_grants_boto3_plugin 1.3.0`, and a plain `get_object` returned `b'hello'` decrypted
@@ -1744,18 +1752,18 @@ entry is still true is the reading.
   is the ceiling for every governed read and write on its locations; the session name in the error is what
   points there. Where: `log-stage-05a-data-foundation.md`, 2026-08-20.
 
-- `SUP-106` **SMUS appoints itself a Lake Formation administrator** when the first project is created: two
-  service roles nobody chose, in an account whose `admins` list a later
-  `aws_lakeformation_data_lake_settings` would silently reset. Found 2026-08-26 by an unrelated plan, not by
-  a gate: `DL-5` measures `parameters`, not `admins`. The first project's provisioning also turns
-  `AllowFullTableExternalDataAccess` on (read in CloudTrail 2026-10-21, Staging, Stage 18). In Staging the
-  provisioning role's three `PutDataLakeSettings` at 2026-10-19 06:05:34Z set an admin list empty until then
-  to itself and the manage-access role, and one of them carried `allowFullTableExternalDataAccess` `true`,
-  the value the account then held; the infrastructure user's two earlier writes carried no such field.
-  Sandbox's first project, 2026-08-22, left the flag `true` beside the two seats as well. A second
-  environment provisioned in Staging on 2026-10-20 left the settings identical. The manage-access seat's
-  only identity policy, `AmazonDataZoneSageMakerManageAccessRolePolicy` v4, carries no `lakeformation:`
-  action, so its one call, `CreateLakeFormationOptIn`, was refused until
+- `SUP-106` **SMUS's first project in an account appoints its provisioning and manage-access roles Lake
+  Formation administrators and turns `AllowFullTableExternalDataAccess` on**: two service roles nobody chose,
+  in an account whose `admins` list a later `aws_lakeformation_data_lake_settings` would silently reset. Found
+  2026-08-26 by an unrelated plan, not by a gate: `DL-5` measures `parameters`, not `admins`. The first
+  project's provisioning also turns `AllowFullTableExternalDataAccess` on (read in CloudTrail 2026-10-21,
+  Staging, Stage 18). In Staging the provisioning role's three `PutDataLakeSettings` at 2026-10-19 06:05:34Z
+  set an admin list empty until then to itself and the manage-access role, and one of them carried
+  `allowFullTableExternalDataAccess` `true`, the value the account then held; the infrastructure user's two
+  earlier writes carried no such field. Sandbox's first project, 2026-08-22, left the flag `true` beside the
+  two seats as well. A second environment provisioned in Staging on 2026-10-20 left the settings identical.
+  The manage-access seat's only identity policy, `AmazonDataZoneSageMakerManageAccessRolePolicy` v4, carries
+  no `lakeformation:` action, so its one call, `CreateLakeFormationOptIn`, was refused until
   `AmazonDataZoneGlueManageAccessRolePolicy` v18 was attached (2026-10-20). Where:
   `log-stage-18-staging-deployment-project.md`, 2026-10-20 and 2026-10-21; `docs/plan/open-questions.md`,
   question 24; `terraform-modules/consumer-data/README.md`.
@@ -1877,11 +1885,12 @@ entry is still true is the reading.
   `***OMITTED***`. Where: `log-stage-06g-access-by-identity.md`, 2026-11-22.
 
 - `SUP-416` **A cross-account Athena read through Lake Formation leaves `Decrypt` events in the owner's
-  trail by the registration role, invoked by `glue.amazonaws.com`, and names the query only in the
-  consumer's `GetDataAccess` on the resource link** (read 2026-11-22 in Sandbox's and Data Governance's
-  trails, Stage 6g 2.4). The project role's query `c9f604ea-50f8-47b3-b171-caf3985b6692`, from the portal's
-  query editor through the link `glue_db_blerpkhn9nj7o0.trades` to `curated.trades`, left two
-  `GetDataAccess` in Sandbox at 02:15:34Z. The one invoked by `athena.amazonaws.com` on the link carries
+  trail by the registration role, invoked by `glue.amazonaws.com`, and names the query in the consumer's
+  `GetDataAccess` on the resource link and in the Glue reads the owner receives** (read 2026-11-22 in
+  Sandbox's and Data Governance's trails, Stage 6g 2.4). The project role's query
+  `c9f604ea-50f8-47b3-b171-caf3985b6692`, from the portal's query editor through the link
+  `glue_db_blerpkhn9nj7o0.trades` to `curated.trades`, left two `GetDataAccess` in Sandbox at 02:15:34Z. The
+  one invoked by `athena.amazonaws.com` on the link carries
   `requestParameters.auditContext.additionalAuditContext` `{queryId: c9f604ea-50f8-47b3-b171-caf3985b6692}`,
   a string rather than JSON, and the project role's ARN as `lakeFormationPrincipal`. The one invoked by
   `glue.amazonaws.com` on the lake's table carries `callType` `EXTERNAL` and no audit context. Both carry
@@ -2124,23 +2133,24 @@ entry is still true is the reading.
   `log-stage-05b-redshift-serverless.md`, 2026-09-20 (the limit lowered to 10; the environment raised);
   `docs/PRICING.md` §5.
 
-- `SUP-124` **A Redshift Serverless workgroup reads back with six `config_parameter` entries nobody set, and
-  a Terraform provider older than 6.66.0 plans to remove them forever** (measured 2026-09-20).
-  `config_parameter` is a set the provider owns whole: a workgroup created with three parameters returns
-  nine, because the service fills `auto_mv`, `datestyle`, `enable_case_sensitive_identifier`, `query_group`,
-  `search_path` and `use_fips_ssl`, and every subsequent plan is `1 to change` that never converges. The fix
-  is to declare them at their read-back values, which also discloses what a query actually runs under —
-  including that `auto_mv` is on by default, so the service builds and refreshes materialized views on a
-  1.44 USD/hour meter unasked. Where: `log-stage-05b` pass 3, `sandbox/warehouse-compute/main.tf`. The
-  read-back depends on the provider version (read 2026-10-11 and 2026-10-18, Stage 5b; the version
-  boundaries from the provider's issues, not measured here). Before 6.66.0 the provider validates
-  `parameter_key` against an allow-list and keeps every returned key, so a key the service adds plans a
-  removal forever and `UpdateWorkgroup` answers *"ValidationException: You didn't specify any changes to the
-  configuration parameters"*; 6.66.0 keeps only the declared keys and drops the allow-list; 6.68.0 reads the
-  whole list again when no `config_parameter` block is declared. An AWS Health notice re-introduced
-  `enable_large_strings_opt_in` on 2026-10-13: Sandbox's `CreateWorkgroup` responses of 2026-10-16 on 6.68.0
-  carry ten `configParameters`, the tenth that key with value `""`, where those of 2026-10-10 and 2026-10-11
-  on 6.64.0 carry nine. A plan on 6.68.0 read `No changes` on 2026-10-11 against a workgroup without the
+- `SUP-124` **A Redshift Serverless workgroup reads back with `config_parameter` entries nobody set,
+  `enable_large_strings_opt_in` among them since 2026-10-13, and a Terraform provider older than 6.66.0 plans
+  to remove them forever** (measured 2026-09-20). `config_parameter` is a set the provider owns whole: a
+  workgroup created with three parameters returns nine, because the service fills `auto_mv`, `datestyle`,
+  `enable_case_sensitive_identifier`, `query_group`, `search_path` and `use_fips_ssl`, and every subsequent
+  plan is `1 to change` that never converges. The fix is to declare them at their read-back values, which also
+  discloses what a query actually runs under — including that `auto_mv` is on by default, so the service
+  builds and refreshes materialized views on a 1.44 USD/hour meter unasked. Where: `log-stage-05b` pass 3,
+  `sandbox/warehouse-compute/main.tf`. The read-back depends on the provider version (read 2026-10-11 and
+  2026-10-18, Stage 5b; the version boundaries from the provider's issues, not measured here). Before 6.66.0
+  the provider validates `parameter_key` against an allow-list and keeps every returned key, so a key the
+  service adds plans a removal forever and `UpdateWorkgroup` answers *"ValidationException: You didn't specify
+  any changes to the configuration parameters"*; 6.66.0 keeps only the declared keys and drops the allow-list;
+  6.68.0 reads the whole list again when no `config_parameter` block is declared. An AWS Health notice
+  re-introduced `enable_large_strings_opt_in` on 2026-10-13: Sandbox's `CreateWorkgroup` responses of
+  2026-10-16 on 6.68.0 carry ten `configParameters`, the tenth that key with value `""`, where those of
+  2026-10-10 and 2026-10-11 on 6.64.0 carry nine. A plan on 6.68.0 read `No changes` on 2026-10-11 against a
+  workgroup without the
   key; the re-plan against one carrying it is unread. Where: `log-stage-05b-redshift-serverless.md`,
   2026-10-11 and 2026-10-18; `terraform-live/sandbox/warehouse-compute/versions.tf`;
   `docs/plan/upstream-releases.md`.
@@ -2409,9 +2419,9 @@ entry is still true is the reading.
   `AWS_STATE.md`'s Redshift register.
 
 - `SUP-475` **A federated catalog over a Redshift namespace is named `"<database>@<catalog>"`, which
-  `svv_redshift_databases` never lists, and resolves in the namespace that produced it and in its data lake access
-  workgroup once Lake Formation's read-only seat and the Glue caller's grants are in place, not before** (measured
-  2026-11-23 in Sandbox, Stage
+  `svv_redshift_databases` never lists, and resolves in the namespace that produced it and in its data lake
+  access workgroup only after Lake Formation's read-only seat, the Glue caller's grants and an *Update
+  project*, which no reading separates** (measured 2026-11-23 in Sandbox, Stage
   21's 4.1 to 4.6). After `RegisterNamespace` to the account's Data Catalog, the producer's `DescribeDataShares`
   holds an `INTERNAL` datashare `…/ds_internal_namespace` associated to `DataCatalog/<account>`, `AUTHORIZED`,
   while `DescribeDataSharesForConsumer` by the catalog's ARN lists nothing until `AssociateDataShareConsumer` makes
@@ -2458,8 +2468,9 @@ entry is still true is the reading.
 
 ### Billing, metrics and the audit export
 
-- `SUP-142` **`ComputeSeconds` lands per half-hour interval, so a Redshift cost read right after an
-  expensive query under-reads it** (measured 2026-09-20). The same metric answered 405, then 4,743, then
+- `SUP-142` **`ComputeSeconds` lands per half-hour interval and omits each query's 60-second minimum, so it
+  under-reads a Redshift cost, as do Cost Explorer for a day it holds in part and the free-trial balance read
+  within two hours** (measured 2026-09-20). The same metric answered 405, then 4,743, then
   94,767 RPU-seconds for the same workgroup within a few hours — the first two while a query was still
   running, and each was written into four tracked files as *the measured cost*. Cost Explorer cannot be used
   as the cross-check on the same day: it returned 0 for every service with zero groups for that date, while
@@ -2632,7 +2643,9 @@ entry is still true is the reading.
   152 actions against the default `AWSRAMDefaultPermissionAmazonDataZoneDomain`'s 111, a strict superset
   whose 41 extras are the V2 workbench surface (notebooks, cells, `StartCompute`/`StopCompute`, connections,
   `GetDomainExecutionRoleCredentials`, `StartAccountBootstrapAction`). `--permission-type CUSTOMER_MANAGED`
-  returns empty, so nothing narrower can be had. The association had no public API (read 2026-08-16). The
+  returns empty, so nothing narrower can be had. The DataZone API carries no call for the association (read
+  2026-08-16), which this entry took for the absence of a public API until `SUP-349` read the association as
+  one RAM call, `AssociateResourceShare` on the domain's share (2026-11-11). The
   designations guide, read 2026-11-13, gives minimum versions of the domain's RAM permissions for enabling or
   authorizing a blueprint from an associated account, v11 for this one. Measured 2026-11-14: the share still
   carries version 10, and what that withholds from an associated account is `SUP-360`. Where:
@@ -2662,8 +2675,10 @@ entry is still true is the reading.
   Terraform, takes only the API name. Where: `docs/SMUS.md` §Blueprints;
   `terraform-live/data-governance/governance/locals.tf`; `terraform-modules/sagemaker-prereqs/variables.tf`.
 
-- `SUP-150` **`EnvironmentRolePermissionBoundary` is write-only on a blueprint configuration**: the schema
-  accepts it and no read returns it (Stage 6a, 2026-08-22). Boundary drift can never appear in a `terraform
+- `SUP-150` **`EnvironmentRolePermissionBoundary` on a blueprint configuration is returned by DataZone's
+  `get-` and `list-environment-blueprint-configurations` and omitted by Cloud Control's `get-resource`, so its
+  drift never appears in a plan**. It was first recorded as write-only (Stage 6a, 2026-08-22): the schema
+  accepts it and no read made then returned it. Boundary drift can never appear in a `terraform
   plan`; the only door is `iam get-role` per role, since `list-roles` omits `PermissionsBoundary` by
   documented contract. A control that cannot be read back needs a sentinel, which is `US-8`. Read again
   2026-10-19 (Stage 18 2.5): DataZone's own `get-` and `list-environment-blueprint-configurations` return
@@ -2751,12 +2766,13 @@ entry is still true is the reading.
   schema, so moving it to another group replaces it. Where: `log-stage-06a-unified-studio.md`, 2026-08-22;
   `terraform-live/data-governance/governance/grants.tf`.
 
-- `SUP-157` **DataZone refuses connection operations to an identity that is not a project member, in its own
-  authorization layer rather than in IAM** (measured 2026-09-21). `datazone list-connections` as the
-  account's `InfrastructureAccess` role: *"User is not permitted to perform operation: ListConnections"* —
-  no IAM policy is involved and none can fix it. So the account's administrator cannot read, let alone
-  create, a project's connections; the act belongs to a project member in the portal. Lesson 28's
-  intersection, with the second permission system being the product's own. Where: `log-stage-06h`
+- `SUP-157` **DataZone's own authorization layer, not IAM, confines a project's connections and catalog to its
+  members and bounds a member's writes by designation: a contributor creates and updates connections and is
+  refused the project's update and delete and a membership's deletion** (measured 2026-09-21). `datazone
+  list-connections` as the account's `InfrastructureAccess` role: *"User is not permitted to perform
+  operation: ListConnections"* — no IAM policy is involved and none can fix it. So the account's administrator
+  cannot read, let alone create, a project's connections; the act belongs to a project member in the portal.
+  Lesson 28's intersection, with the second permission system being the product's own. Where: `log-stage-06h`
   (2026-09-21). The same layer refuses `CreateEnvironment` to an identity holding no designation on the
   project, *"User is not permitted to perform operation: CreateEnvironment DesignationPolicy does not allow
   access"* (measured 2026-10-30, the infrastructure user in Sandbox, Stage 6d 2.6 item 3), and refuses
@@ -2843,23 +2859,24 @@ entry is still true is the reading.
   it as `PROJECT_CONTRIBUTOR` in each of the five projects that hold a `Tooling` environment, the two
   created that day included. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-11.
 
-- `SUP-159` **A role's `IAM_ROLE_SESSION_GROUP` profile exists only after the role's first DataZone call,
-  and until a person makes it a project member the CI/CD CLI's deploy stops on `ListConnections`** (measured
-  2026-10-19 in Sandbox, Stage 8, and 2026-10-21 in Staging, Stage 18 4.3). Before the first run, Cloud
-  Control's `<domain>|<role ARN>` read answers `NotFound`, and `search-group-profiles --group-type
-  IAM_ROLE_SESSION_GROUP` lists SSO groups among its six profiles while `--search-text` with the role's name
-  answers nothing; a role's profile is found by its `rolePrincipalArn`. The first run creates the profile
-  (`ASSIGNED`) and a session-bound user profile, and fails as a non-member: *"User is not permitted to
-  perform operation: ListConnections"*, then *"No S3 URI found for connection unknown"* for each storage
-  item. A membership by `userIdentifier` with the role's ARN is refused, *"Group profile already exists for
-  the given User profile"*; `create-project-membership` with `groupIdentifier=<profile id>` works, and the
-  retried job succeeded. No IAM grant replaces the membership. The call that creates the profile is a
-  read of a project, not any call (measured 2026-11-11 on Production's `InfrastructureAccess`, Stage 19
-  step 4.5): `ListDomains`, `ListEnvironmentBlueprintConfigurations`, `ListProjects` and `GetDomain` were
-  each answered and left the role's group profile `NotFound`; four seconds after the role's first
-  `GetProject` it read `ASSIGNED`. A role that has only listed cannot be named in a policy grant. Where:
-  `log-stage-08-cicd-pipelines.md`, 2026-10-19; `log-stage-18-staging-deployment-project.md`, 2026-10-20
-  and 2026-10-21; `log-stage-19-smus-native-data-product.md`, 2026-11-11.
+- `SUP-159` **A role's `IAM_ROLE_SESSION_GROUP` profile is created by the role's first `GetProject`, not by
+  its listings or `GetDomain`, and until a person makes it a project member the CI/CD CLI's deploy stops on
+  `ListConnections`** (measured 2026-10-19 in Sandbox, Stage 8, and 2026-10-21 in Staging, Stage 18 4.3).
+  Before the first run, Cloud Control's `<domain>|<role ARN>` read answers `NotFound`, and
+  `search-group-profiles --group-type IAM_ROLE_SESSION_GROUP` lists SSO groups among its six profiles while
+  `--search-text` with the role's name answers nothing; a role's profile is found by its `rolePrincipalArn`.
+  The first run creates the profile (`ASSIGNED`) and a session-bound user profile, and fails as a non-member:
+  *"User is not permitted to perform operation: ListConnections"*, then *"No S3 URI found for connection
+  unknown"* for each storage item. A membership by `userIdentifier` with the role's ARN is refused, *"Group
+  profile already exists for the given User profile"*; `create-project-membership` with
+  `groupIdentifier=<profile id>` works, and the retried job succeeded. No IAM grant replaces the membership.
+  The call that creates the profile is a read of a project, not any call (measured 2026-11-11 on Production's
+  `InfrastructureAccess`, Stage 19 step 4.5): `ListDomains`, `ListEnvironmentBlueprintConfigurations`,
+  `ListProjects` and `GetDomain` were each answered and left the role's group profile `NotFound`; four seconds
+  after the role's first `GetProject` it read `ASSIGNED`. A role that has only listed cannot be named in a
+  policy grant. Where: `log-stage-08-cicd-pipelines.md`, 2026-10-19;
+  `log-stage-18-staging-deployment-project.md`, 2026-10-20 and 2026-10-21;
+  `log-stage-19-smus-native-data-product.md`, 2026-11-11.
 
 - `SUP-160` **A project profile's override of a blueprint parameter marked `isEditable` false reaches the
   deploy, and `Tooling` creates a SageMaker AI domain only when `enableSpaces` is `"true"`** (read
@@ -2990,7 +3007,8 @@ entry is still true is the reading.
   `log-stage-20-dbt-lineage.md`, 2026-11-21.
 
 - `SUP-361` **`list-environment-blueprints` and `get-environment-blueprint` date one managed blueprint
-  differently** (measured 2026-11-14 on `awsds-studio`, `upstream-releases.md`'s re-read). `datazone
+  differently, and neither dates an in-place rewrite of its template object, which only the object's `ETag`
+  shows** (measured 2026-11-14 on `awsds-studio`, `upstream-releases.md`'s re-read). `datazone
   list-environment-blueprints --managed` read `SageMakerAIDomain` with `createdAt` and `updatedAt` both
   2026-08-19T22:44:32Z, from Data Governance and from Sandbox alike. `get-environment-blueprint` on the same
   identifier read `createdAt` 2026-08-21T00:49:55Z and `updatedAt` 2026-10-22T22:46:51Z, the dates the reading
@@ -3933,7 +3951,9 @@ entry is still true is the reading.
   spares the second, the fulfilment's `glue:PutResourcePolicy` included. Where: `log-stage-18`'s 6.2, 4.3
   and 7.2 entries.
 
-- `SUP-195` **A subscription's fulfilment shares the producer's whole catalog** (measured 2026-10-22, Stage
+- `SUP-195` **A subscription's first fulfilment into another account shares the producer's whole catalog
+  through RAM and per-resource Glue policies, kept until that account's last subscription is revoked, and
+  inside one account the fulfilment writes neither** (measured 2026-10-22, Stage
   18 7.2). With Staging's `CROSS_ACCOUNT_VERSION` at 1, the grant DataZone wrote carried
   `CROSS_ACCOUNT_VERSION` 5 in its own parameters; the RAM share it created named Staging's `catalog`,
   `database/*` and `table/*/*` with the three ReadWrite Glue permissions, and three `glue:PutResourcePolicy`
@@ -4051,12 +4071,13 @@ entry is still true is the reading.
   (`"***"`). `GetFormType` answers Data Governance's `InfrastructureAccess`, no member of the owning project,
   where `GetAsset` refuses it. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-10.
 
-- `SUP-345` **`CreateListingChangeSet` answers a listing revision that stays `CREATING` while the service
-  writes the next revision `ACTIVE`** (read 2026-11-10 with `get-listing` and Sandbox's trail, Stage 19
-  pass 1). The project role's `PUBLISH` of asset `4j6p77v7dm2840` at 02:44:45 UTC, its first listing, was
-  answered `{"listingRevision": "1", "listingId": "ct5d0innrgw3v4"}`. Revision 1 still answered `CREATING`
-  six minutes on, its `updatedAt` its `createdAt`; revision 2 answered `ACTIVE`, updated 0.8 s after the
-  creation, carrying the asset's revision; `get-listing` without a revision answers revision 2, and
+- `SUP-345` **`CreateListingChangeSet` answers a listing revision that is not the publication: the next
+  revision carries the asset, while the answered one stays `CREATING` at a first publication and turns
+  `ACTIVE` with the previous content at a republication** (read 2026-11-10 with `get-listing` and Sandbox's
+  trail, Stage 19 pass 1). The project role's `PUBLISH` of asset `4j6p77v7dm2840` at 02:44:45 UTC, its first
+  listing, was answered `{"listingRevision": "1", "listingId": "ct5d0innrgw3v4"}`. Revision 1 still answered
+  `CREATING` six minutes on, its `updatedAt` its `createdAt`; revision 2 answered `ACTIVE`, updated 0.8 s
+  after the creation, carrying the asset's revision; `get-listing` without a revision answers revision 2, and
   `get-asset` the listing `ACTIVE`. Code that waits for the answered revision waits forever: Stage 19's
   rerun failed on it (*"listing ct5d0innrgw3v4 revision 1 not ACTIVE after 120 s"*) with the product
   listed. Read the latest revision, one at or past the answered one. A republication of a listed asset is
@@ -4268,23 +4289,24 @@ entry is still true is the reading.
   revoked producer as an input of every link that reuses the name. Where:
   `log-stage-06f-data-governance.md`, 2026-11-22.
 
-- `SUP-460` **A Redshift data source is validated at creation by the connection's access role, which needs
-  `redshift-data:ListDatabases`** (measured 2026-11-22 in Sandbox and Data Governance, Stage 19's 5.3). The
-  portal's *Create data source* on a project's Redshift connection wrote `CreateDataSource` by the domain
-  execution role in Data Governance at 19:47:23Z, with the project role as `dataAccessRole`. In Sandbox at
-  19:47:25Z the project role's session `SYSTEM@<Tooling environment id>` assumed the connection's access role
-  into a session of the same name, which called `redshift-data:ListDatabases` on the workgroup with
-  `requestParameters` `{}` and was refused. The source stands `FAILED_CREATION`, `errorType`
-  `VALIDATION_EXCEPTION`, IAM's wording in `errorDetail`, with no run. The access role's policy, written for
-  the Data page and the query editor, holds no `redshift-data:` action. Where:
-  `log-stage-19-smus-native-data-product.md`, 2026-11-22.
-  Read again 2026-11-22 at 22:59Z (Stage 21's 2.2), with `ListDatabases`, `ListSchemas`, `ListTables` and
-  `DescribeTable` on the access role: the creation passed, the access role calling `GetCredentials` twice,
-  `ListDatabases` and `ListSchemas` (`schemaPattern` `lab`), and the source stood `READY`. Its first run then
-  called `redshift-data:ExecuteStatement` in a second session of the same name, three attempts in 3 s,
-  `requestParameters` `{}`, each refused, and no `ListTables` or `DescribeTable` followed. The run failed
-  with `VALIDATION_EXCEPTION` and IAM's wording, nothing imported. With `ExecuteStatement` granted on the
-  workgroups and `DescribeStatement` and `GetStatementResult` on the session's own statements (23:09Z), the
+- `SUP-460` **A Redshift data source is validated at creation by the connection's access role, which calls
+  `redshift-data:ListDatabases` and `ListSchemas`, and each run imports through that role's
+  `ExecuteStatement`, `DescribeStatement` and `GetStatementResult`** (measured 2026-11-22 in Sandbox and Data
+  Governance, Stage 19's 5.3). The portal's *Create data source* on a project's Redshift connection wrote
+  `CreateDataSource` by the domain execution role in Data Governance at 19:47:23Z, with the project role as
+  `dataAccessRole`. In Sandbox at 19:47:25Z the project role's session `SYSTEM@<Tooling environment id>`
+  assumed the connection's access role into a session of the same name, which called
+  `redshift-data:ListDatabases` on the workgroup with `requestParameters` `{}` and was refused. The source
+  stands `FAILED_CREATION`, `errorType` `VALIDATION_EXCEPTION`, IAM's wording in `errorDetail`, with no run.
+  The access role's policy, written for the Data page and the query editor, holds no `redshift-data:` action.
+  Where: `log-stage-19-smus-native-data-product.md`, 2026-11-22. Read again 2026-11-22 at 22:59Z (Stage 21's
+  2.2), with `ListDatabases`, `ListSchemas`, `ListTables` and `DescribeTable` on the access role: the creation
+  passed, the access role calling `GetCredentials` twice, `ListDatabases` and `ListSchemas` (`schemaPattern`
+  `lab`), and the source stood `READY`. Its first run then called `redshift-data:ExecuteStatement` in a second
+  session of the same name, three attempts in 3 s, `requestParameters` `{}`, each refused, and no `ListTables`
+  or `DescribeTable` followed. The run failed with `VALIDATION_EXCEPTION` and IAM's wording, nothing imported.
+  With `ExecuteStatement` granted on the workgroups and `DescribeStatement` and `GetStatementResult` on the
+  session's own statements (23:09Z), the
   next run at 23:10:44Z added 3 assets in 9.4 s: two `ExecuteStatement` named `Console Query: <uuid>`,
   each polled with `DescribeStatement` and read with `GetStatementResult`, and no `ListTables` or
   `DescribeTable`. The second statement, run as the access role's database user, is a catalog query over
@@ -4592,23 +4614,24 @@ entry is still true is the reading.
   applies to the tag value, which is not a role at all, and a grant written for the unprefixed value reaches
   nobody. Where: `log-stage-06h` (2026-10-10), `runbooks/redshift.md` §P.
 
-- `SUP-207` **A Redshift connection made in the portal carries `lineageSync` enabled, and the form shows no
-  toggle** (read 2026-10-18, Stage 6h). The same-account form of 2026-09-21 offered no lineage field;
-  `get-connection` on the connection it wrote reads `lineageSync.enabled: true` on `cron(43 3 * * ? *)` with
-  a lineage job of its own, which ran daily from 2026-10-11 and failed eight times. A run that succeeds is a
-  scheduled query on the warehouse's meter. Where: `log-stage-06h`, 2026-10-18, and `./aws/warehouse.py`
-  `WH-9`. The Glue side carries the sync too (read 2026-10-18, Stage 6f 6.2): `ListConnections` in both
-  Sandbox projects returns `project.default_lakehouse` (`LAKEHOUSE`) and `project.iam` (`IAM`) with
-  `glueLineageSyncEnabled: true` and no `UpdateConnection` in 90 days of either trail, so the value is the
-  creation default, and the `DataLake` blueprint configuration carries no lineage field. The Redshift job's
-  runs carry no error text in `list-job-runs`; `get-job-run` first answered `ResourceNotFoundException` for
-  every run id, and a second reading the same day returned zero queries processed and a `RedshiftData`
-  status 400, *"Redshift endpoint doesn't exist in this region."*, the workgroup being down. CloudTrail
-  holds no `GetCredentials` at the run times, so the failed runs opened no database session. Where:
-  `log-stage-06f-data-governance.md` and `log-stage-06h-redshift-connection.md`, 2026-10-18. Read again
-  2026-11-19 (6h decision 3): `UpdateConnection` with `lineageSync` `enabled: false` and the same schedule
-  switched the sync off, the schedule and the `lineageJobId` kept on the object, and `list-job-runs` kept
-  the job's 39 runs, one a day from 2026-10-11 to 2026-11-18, each `FAILED`. Where:
+- `SUP-207` **A Redshift connection made in the portal or by the `RedshiftServerless` blueprint carries
+  `lineageSync` enabled unless it authenticates with a Secrets Manager secret, and the switch the portal shows
+  is a data source's *Import data lineage* box, which sets the connection's** (read 2026-10-18, Stage 6h). The
+  same-account form of 2026-09-21 offered no lineage field; `get-connection` on the connection it wrote reads
+  `lineageSync.enabled: true` on `cron(43 3 * * ? *)` with a lineage job of its own, which ran daily from
+  2026-10-11 and failed eight times. A run that succeeds is a scheduled query on the warehouse's meter. Where:
+  `log-stage-06h`, 2026-10-18, and `./aws/warehouse.py` `WH-9`. The Glue side carries the sync too (read
+  2026-10-18, Stage 6f 6.2): `ListConnections` in both Sandbox projects returns `project.default_lakehouse`
+  (`LAKEHOUSE`) and `project.iam` (`IAM`) with `glueLineageSyncEnabled: true` and no `UpdateConnection` in 90
+  days of either trail, so the value is the creation default, and the `DataLake` blueprint configuration
+  carries no lineage field. The Redshift job's runs carry no error text in `list-job-runs`; `get-job-run`
+  first answered `ResourceNotFoundException` for every run id, and a second reading the same day returned zero
+  queries processed and a `RedshiftData` status 400, *"Redshift endpoint doesn't exist in this region."*, the
+  workgroup being down. CloudTrail holds no `GetCredentials` at the run times, so the failed runs opened no
+  database session. Where: `log-stage-06f-data-governance.md` and `log-stage-06h-redshift-connection.md`,
+  2026-10-18. Read again 2026-11-19 (6h decision 3): `UpdateConnection` with `lineageSync` `enabled: false`
+  and the same schedule switched the sync off, the schedule and the `lineageJobId` kept on the object, and
+  `list-job-runs` kept the job's 39 runs, one a day from 2026-10-11 to 2026-11-18, each `FAILED`. Where:
   `log-stage-06h-redshift-connection.md`, 2026-11-19. Read again 2026-11-19 at 03:50 UTC: the job created
   no run at the schedule's time, where it had created one at 03:44:44 on each of the 39 days before, so
   `enabled: false` stops the runs while the schedule stays on the object. Where:
@@ -5009,8 +5032,9 @@ entry is still true is the reading.
   AWS's pages were not read for this behaviour. Where: `log-stage-19-smus-native-data-product.md`,
   2026-11-22.
 
-- `SUP-500` **DataZone accepts `UpdateProject` while the project is `UPDATING`, and the second deployment
-  refused a re-deploy of an `AmazonBedrockFlow` environment that the first had not refused.** Measured
+- `SUP-500` **DataZone accepts `UpdateProject` while the project is `UPDATING`, and a project update, single
+  or concurrent, fails on an `AmazonBedrockFlow` environment whose `flowDefinitionS3KeyName` and
+  `flowDefinitionS3BucketName` are empty, until the environment is deleted**. Measured
   2026-12-04 in Sandbox on `eighth-experimentation`. The owner's *Update project* at about 00:07, through the
   portal's role, put the project in `UPDATING`; the `UpdateStack` calls of that round ran from 00:07:29 to
   00:15:49, none refused but *"No updates are to be performed."*, and the project still read `UPDATING` at
@@ -5206,10 +5230,10 @@ entry is still true is the reading.
   `etc/conda/activate.d/*.sh` run after the activation exports `PATH`. Where:
   `log-stage-08-cicd-pipelines.md`, 2026-10-26.
 
-- `SUP-229` **An app's `CreationTime` is the first `CreateApp` under its name, kept across a restart and
-  across its space deleted and made again under the same name** (measured 2026-10-26 and 2026-11-21).
-  Both `default` spaces' apps read `CreationTime` 2026-10-25 05:40 UTC while CloudTrail's `CreateApp`
-  started them at 04:45 and 05:31 UTC on 2026-10-26: an app's age is read from `CreateApp`. Where:
+- `SUP-229` **An app's `CreationTime` is the first `CreateApp` under its name, kept across a restart within 24
+  hours of its shutdown and across its space deleted and made again under the same name** (measured 2026-10-26
+  and 2026-11-21). Both `default` spaces' apps read `CreationTime` 2026-10-25 05:40 UTC while CloudTrail's
+  `CreateApp` started them at 04:45 and 05:31 UTC on 2026-10-26: an app's age is read from `CreateApp`. Where:
   `log-stage-10-orchestration-promotion.md`, 2026-10-26. **2026-11-21**: `code` in `d-m8m0uefej9kb` was
   created at 03:54:10, shut down idle at 05:04:31, its space deleted at 18:34:05 and made again at 20:08:41,
   and its `CreateApp` ran at 20:08:46; `describe-app` and `list-apps` still read 03:54:10. Three restarts
@@ -5228,12 +5252,13 @@ entry is still true is the reading.
   [PendingCheckout] to [Deleting] is not allowed."*, until it went through at 06:26:12 with every tab
   closed. The Query editor's case is `SUP-225`. Where: `log-stage-07-gitlab-runners-ecr.md`, 2026-10-26.
 
-- `SUP-231` **The portal deletes a project's default JupyterLab space** (measured 2026-10-30). Sandbox's
-  trail holds `DeleteSpace` of `default-<user profile id>` in `eighth-experimentation`'s domain at 03:49:33
-  UTC, by the project role from a browser, with no error, while the code spaces page read the same day says
-  *"You cannot delete the default JupyterLab space"*. Opening that project's *Code spaces* page recreated
-  the space (`CreateSpace` by the project role from a browser, 06:44:45 UTC) and the service started its
-  app. Where: `log-stage-06d-unified-studio-remainder.md`, 2026-10-30.
+- `SUP-231` **The portal deletes a project's default JupyterLab space and creates it again when its *Code
+  spaces* page or *JupyterLab* link opens, the link's space on AWS's SageMaker Distribution, not the house
+  image** (measured 2026-10-30). Sandbox's trail holds `DeleteSpace` of `default-<user profile id>` in
+  `eighth-experimentation`'s domain at 03:49:33 UTC, by the project role from a browser, with no error, while
+  the code spaces page read the same day says *"You cannot delete the default JupyterLab space"*. Opening that
+  project's *Code spaces* page recreated the space (`CreateSpace` by the project role from a browser, 06:44:45
+  UTC) and the service started its app. Where: `log-stage-06d-unified-studio-remainder.md`, 2026-10-30.
   The portal's *JupyterLab* link under *IDEs* creates the space where none exists (measured 2026-11-22 in
   Sandbox, the warehouse sitting): a click at 18:55:52 UTC in `eighth-experimentation` created `default-<user
   id>` in its `Tooling` domain at 18:55:54 and its app at 18:55:59, `ml.t3.medium` on
@@ -5498,12 +5523,12 @@ entry is still true is the reading.
   account data key in Staging (2026-10-25 23:37 UTC) and Production (2026-10-26 00:27:20 UTC). Where:
   `log-stage-10-orchestration-promotion.md`, 2026-10-25; `AWS_STATE.md` `EXC-22`.
 
-- `SUP-408` **A `CreateTrainingJob` sent with no tags from a notebook in a SageMaker Unified Studio space
-  is recorded with the space's `sagemaker:*-arn` and `AmazonDataZone*` tags and admitted without the
-  caller's `sagemaker:AddTags`, while the same request naming `AmazonDataZoneProject` is refused as
-  `sagemaker:AddTags`** (measured 2026-11-21 in Sandbox, Stage
-  17 2.2). `train.py untagged` deleted `Tags` from its boto3 request; CloudTrail's event at 23:19:36 recorded
-  `requestParameters.tags` with `sagemaker:user-profile-arn`, `sagemaker:domain-arn`, `sagemaker:space-arn`,
+- `SUP-408` **A create sent from a notebook in a SageMaker Unified Studio space is recorded with the space's
+  `sagemaker:*-arn` and `AmazonDataZone*` tags, outside its authorization: a `CreateTrainingJob` naming no tag
+  is admitted without `sagemaker:AddTags`, one naming `AmazonDataZoneProject` is refused as
+  `sagemaker:AddTags`** (measured 2026-11-21 in Sandbox, Stage 17 2.2). `train.py untagged` deleted `Tags`
+  from its boto3 request; CloudTrail's event at 23:19:36 recorded `requestParameters.tags` with
+  `sagemaker:user-profile-arn`, `sagemaker:domain-arn`, `sagemaker:space-arn`,
   `AmazonDataZoneProject`, `AmazonDataZoneScopeName`, `AmazonDataZoneUser` and `AmazonDataZoneDomain`, and
   the job `ml-demo-xgb-untagged-20261121-231933` carried the same seven, though no policy on the project
   role allowed `AddTags`. Eight seconds later the request whose `Tags` named `AmazonDataZoneProject` read
@@ -5680,11 +5705,11 @@ entry is still true is the reading.
   one, the newest by `CreatedAt` here. Where: `log-stage-06i-sandbox-orchestration.md`, 2026-10-10;
   `aws/sandbox-orchestration.py`.
 
-- `SUP-254` **MWAA Serverless creates a workflow's log group,
-  `/aws/mwaa-serverless/<domain>-<project>/<workflow>`, at `CreateWorkflow` with no retention, and the
-  group outlives the workflow** (measured 2026-10-10 in Sandbox, Stage 6i, 2026-10-20 in Staging, Stage 18,
-  and 2026-11-16 in Production, Stage 19). Each workflow the CI/CD CLI 1.0.9 deployed in Staging got such a
-  group with no retention: `app_etl_deploy_staging_app_etl`, `dagid_copy_deploy_staging_app_etl` and
+- `SUP-254` **MWAA Serverless creates at `CreateWorkflow` the log group the caller names, such as the CI/CD
+  CLI's `/aws/mwaa-serverless/<domain>-<project>/<workflow>`, in the caller's session with no retention, and
+  the group outlives the workflow** (measured 2026-10-10 in Sandbox, Stage 6i, 2026-10-20 in Staging, Stage
+  18, and 2026-11-16 in Production, Stage 19). Each workflow the CI/CD CLI 1.0.9 deployed in Staging got such
+  a group with no retention: `app_etl_deploy_staging_app_etl`, `dagid_copy_deploy_staging_app_etl` and
   `orchestration_demo_deploy_staging_demo_python_operator`, read by `describe-log-groups` at 22:19:18Z, the
   last two after their workflows were deleted. That reading took the name for the service's default and
   recorded that the CLI passes no `LogGroupName`; the CLI passes it (below). In Sandbox, deleting four
@@ -5730,7 +5755,9 @@ entry is still true is the reading.
   the workflow's key for `airflow-serverless.us-west-2.amazonaws.com` (2026-10-16 and 2026-10-19), and the
   first release's create made no such call as the update's. Where: `log-stage-08-cicd-pipelines.md`,
   2026-10-19; `log-stage-18-staging-deployment-project.md`, 2026-10-19 (4.2);
-  `terraform-live/sandbox/workflows/deploy-role.tf`, `DescribeTheLogGroupsOnUpdate`.
+  `terraform-live/sandbox/workflows/deploy-role.tf`, `DescribeTheLogGroupsOnUpdate`. Read again 2026-12-04 in
+  the repository: `DescribeTheLogGroupsOnUpdate` moved on 2026-11-11 (#288) from
+  `sandbox/workflows/deploy-role.tf` to both targets' `foundation/deploy-project.tf`.
 
 - `SUP-258` **MWAA Serverless authorizes listing, reading and starting a SageMaker Unified Studio project's
   workflow by IAM alone, and the start decrypts with the workflow's key in the starter's session** (measured
@@ -5756,13 +5783,13 @@ entry is still true is the reading.
   same minute. An alert on the event trails the failure by about a minute (seen once). Where:
   `log-stage-10-orchestration-promotion.md`, 2026-10-22 and 2026-10-23.
 
-- `SUP-260` **MWAA Serverless calls `iam:CreateServiceLinkedRole` in the saver's session on a workflow
-  created through Cloud Control, with its service-linked role already in the account** (read 2026-10-24 in
-  Staging's trail of 2026-10-23). At Stage 8 3.8's apply the call came at 22:47:51, invoked by
-  `airflow-serverless.amazonaws.com`, answered `InvalidInputException`, and the creation went on; Stage 18's
-  later CLI creations of 2026-10-19 made no such call. Under a role without the grant the call is refused
-  before IAM reads whether the role exists, and how the service takes that refusal is unmeasured, so a grant
-  written "until the role exists" is written for both accounts. Where:
+- `SUP-260` **MWAA Serverless calls `iam:CreateServiceLinkedRole` in the caller's session at the first
+  `CreateWorkflow` of some sessions, through Cloud Control and the CI/CD CLI alike, with its service-linked
+  role already in the account** (read 2026-10-24 in Staging's trail of 2026-10-23). At Stage 8 3.8's apply the
+  call came at 22:47:51, invoked by `airflow-serverless.amazonaws.com`, answered `InvalidInputException`, and
+  the creation went on; Stage 18's later CLI creations of 2026-10-19 made no such call. Under a role without
+  the grant the call is refused before IAM reads whether the role exists, and how the service takes that
+  refusal is unmeasured, so a grant written "until the role exists" is written for both accounts. Where:
   `log-stage-10-orchestration-promotion.md`, 2026-10-24; Staging's `deploy-role.tf` and Production's
   `deploy-anchors.tf`, `CreateTheWorkflowServiceLinkedRole`. Read again 2026-11-17 in both deployment
   targets' trails (Stage 19): the call is not Cloud Control's. In Staging it came at 20:46:18 UTC on
@@ -5785,7 +5812,9 @@ entry is still true is the reading.
   set passes it unseen. The service's condition keys are `aws:RequestTag/*`, `aws:ResourceTag/*` and
   `aws:TagKeys`; held to `aws:RequestTag/Name`, the retried apply created the workflow in 5 s. Where:
   `log-stage-10-orchestration-promotion.md`, 2026-10-24; both `foundation/apply-orchestration.tf`,
-  `TagTheWorkflowsAtCreation`.
+  `TagTheWorkflowsAtCreation`. Read again 2026-12-04 in the repository: `TagTheWorkflowsAtCreation` left with
+  both `foundation/apply-orchestration.tf`, deleted 2026-11-16 by Stage 19 item 31 (#308); `git show
+  bcda72a7^:terraform-live/production/foundation/apply-orchestration.tf` reads it.
 
 - `SUP-262` **MWAA Serverless publishes no CloudWatch metric namespace, so a workflow's logs and EventBridge
   events are its whole signal** (read 2026-10-25 with `list-metrics` in Sandbox, Staging and Production,
@@ -5888,10 +5917,10 @@ entry is still true is the reading.
   and 3,600 s per task are not measured here. Where: `log-stage-06d-unified-studio-remainder.md`, 2026-09-10
   and 2026-10-10; `log-stage-18-staging-deployment-project.md`, 2026-10-19; Stage 8's verification xxiii.
 
-- `SUP-267` **The blueprint's project-role policies refuse a workflow's first SageMaker processing or
-  training job and its first Glue job, because the read before each create is scoped to a project tag that a
-  free name cannot carry** (measured 2026-10-10 and 2026-10-16 in Sandbox, Stage 6i; 2026-10-19 in Staging,
-  Stage 18 4.4; the training job 2026-11-16 in Staging, Stage 19).
+- `SUP-267` **The blueprint's project-role policies refuse the read of a free name before a create, so a
+  workflow's first SageMaker processing or training job, its first Glue job and a SageMaker pipeline's first
+  upsert fail on a project tag the name cannot carry** (measured 2026-10-10 and 2026-10-16 in Sandbox, Stage
+  6i; 2026-10-19 in Staging, Stage 18 4.4; the training job 2026-11-16 in Staging, Stage 19).
   `SageMakerStudioProjectRoleMachineLearningPolicy` grants `DescribeProcessingJob` only when
   `aws:ResourceTag/AmazonDataZoneProject` equals the caller's tag, so run `Pzs3TlvfHhqOK6M` failed on
   `DescribeProcessingJob`, *"no identity-based policy allows"*, before any job existed. With that read
@@ -5920,8 +5949,8 @@ entry is still true is the reading.
   `ListPipelines` on the principal tag alone, so the script looks the name up with `ListPipelines`. Where:
   `log-stage-17-sandbox-machine-learning.md`, 2026-11-22.
 
-- `SUP-268` **The Amazon provider 9.32.0's SageMaker and Glue operators read the job name before they create
-  the job, and count only one error code as absent** (read in the provider's code at
+- `SUP-268` **The Amazon provider's SageMaker and Glue operators, at 9.32.0 and 9.38.0, read the job name
+  before they create the job, and count only one error code as absent** (read in the provider's code at
   `providers-amazon/9.32.0` and measured 2026-10-10 and 2026-10-16, Stage 6i; the training operator read
   2026-10-20, Stage 10 1.3). `SageMakerProcessingOperator.execute()` always calls `_get_unique_job_name`:
   `DescribeProcessingJob` on the proposed name, a `ValidationException` the only absence, anything else
@@ -6045,7 +6074,9 @@ entry is still true is the reading.
   from *"no resource-based policy allows"* to *"no identity-based policy allows"*: one intent in two
   documents (Lesson 33), each needing the action. Where: `log-stage-10-orchestration-promotion.md`, the
   2026-10-23 entries; `staging/data/main.tf`'s `AllowTheWorkflowRolesForTheirWorkflows` and the
-  orchestration module's `UseTheKeyForItsWorkflow`.
+  orchestration module's `UseTheKeyForItsWorkflow`. Read again 2026-12-04 in the repository: the orchestration
+  module's `UseTheKeyForItsWorkflow` left with the module's workflows on 2026-11-12 (#291);
+  `AllowTheWorkflowRolesForTheirWorkflows` stands in both targets' `data/main.tf`.
 
 - `SUP-277` **The MWAA Serverless worker renders an XCom into a template as the JSON of its value**
   (measured 2026-10-25, `v0.4.1`'s train chain in Staging). `{{ ti.xcom_pull(task_ids='train')['Training']
@@ -6053,7 +6084,8 @@ entry is still true is the reading.
   as text, and `report.json`, written from `{{ ti.xcom_pull(task_ids='summarize') }}`, holds the JSON text
   of the report's string. A template indexes nothing; the callable decodes. Where:
   `log-stage-10-orchestration-promotion.md`, 2026-10-24; `examples/app-etl/code/app_etl_tasks.py`,
-  `training_job_name`.
+  `training_job_name`. Read again 2026-12-04 in the repository: `training_job_name` moved on 2026-11-23 (#390)
+  to `examples/app-ml/code/app_ml_tasks/training.py`.
 
 - `SUP-278` **A workflow created without `NetworkConfiguration` runs its worker in the service's own
   network, and a borrowed execution role fails it at environment preparation with a log line that names no
@@ -6358,11 +6390,11 @@ entry is still true is the reading.
   between projects of one domain reaches no target while the source holds it, and the summary counts the
   miss as an update. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-15; Stage 19 decision 26.
 
-- `SUP-374` **`bundle` reads a storage item that names a connection from the stage's project, with its
-  caller's credentials through the `aws` CLI, and neither `bundle` nor `deploy` fails where that item is
-  missing** (read 2026-11-17 in the released wheel of `aws-smus-cicd-cli` 1.0.9,
-  `aws_smus_cicd_cli-1.0.9-py3-none-any.whl`, whose SHA-256 `bd7258c0…4903` is the one the house image's
-  lock and the deploy image's requirements hold; no call made, Stage 17 pass 9). In
+- `SUP-374` **`bundle` reads a storage item that names a connection from the stage's project only when its
+  caller can resolve the domain with `ListDomains`, which a project role cannot, and neither `bundle` nor
+  `deploy` fails where that item is missing** (read 2026-11-17 in the released wheel of `aws-smus-cicd-cli`
+  1.0.9, `aws_smus_cicd_cli-1.0.9-py3-none-any.whl`, whose SHA-256 `bd7258c0…4903` is the one the house
+  image's lock and the deploy image's requirements hold; no call made, Stage 17 pass 9). In
   `commands/bundle.py`, an item whose `connectionName` is not among the stage's connections prints
   *"Warning: Connection '<name>' not found for storage item '<item>'"*, and one whose connection carries
   no `s3Uri` prints *"Warning: No S3 URI found for connection '<name>'"*; each skips the item. Otherwise
@@ -7213,7 +7245,10 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   state machine's ARN the simulator applied no statement, so only `Resource "*"` grants it. A role scoped to
   its state machines would stop at the plan of any definition change: inferred from the source and the
   simulator, not seen as a failed run. Where: `log-stage-10-orchestration-promotion.md`, 2026-10-24;
-  `terraform-live/production/foundation/apply-orchestration.tf`.
+  `terraform-live/production/foundation/apply-orchestration.tf`. Read again 2026-12-04 in the repository:
+  `ValidateTheChainDefinitions`, the statement that granted the action, left with
+  `production/foundation/apply-orchestration.tf`, deleted 2026-11-16 by Stage 19 item 31 (#308); `git show
+  bcda72a7^:terraform-live/production/foundation/apply-orchestration.tf` reads it.
 
 - `SUP-321` **`aws_lakeformation_resource` declares no importer, so a Lake Formation registration made
   outside Terraform cannot be adopted** (read 2026-10-25 in the provider's documentation and source, Stage 9
@@ -7344,16 +7379,16 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
 
 ## The AWS CLI
 
-- `SUP-327` **The AWS CLI prints a `--query` result once per page of a paginated call under `--output
-  text`** (measured 2026-10-09, Stage 5a pass 6, and 2026-10-14, Stage 8). `describe-config-rules` with a
-  `length()` query printed one number per page, so the counts were page sums; `--output json | jq length`
-  gave the total. `ecr describe-image-scan-findings --query imageScanStatus.status --output text` on an
-  image with 1,317 findings printed `COMPLETE` and then `None` for every later page, so a shell loop waiting
-  for the output to equal `COMPLETE` never exited; `jq` over the merged JSON was not affected. With
-  `--max-items 1`, `mwaa-serverless list-workflow-runs` printed the CLI's `None` pagination token after the
-  run id, and `get-workflow-run` refused the result as a run id (2026-10-26); `--max-results 1
-  --no-paginate` returns the id alone. Against a local stand-in for Athena holding ten ids, with no AWS
-  call (2026-11-17, aws-cli 1.46.3, Stage 20's review),
+- `SUP-327` **The AWS CLI prints a `--query` result once per page of a paginated call under `--output text`,
+  and under `--max-items` a line `None` for the pagination token** (measured 2026-10-09, Stage 5a pass 6, and
+  2026-10-14, Stage 8). `describe-config-rules` with a `length()` query printed one number per page, so the
+  counts were page sums; `--output json | jq length` gave the total. `ecr describe-image-scan-findings --query
+  imageScanStatus.status --output text` on an image with 1,317 findings printed `COMPLETE` and then `None` for
+  every later page, so a shell loop waiting for the output to equal `COMPLETE` never exited; `jq` over the
+  merged JSON was not affected. With `--max-items 1`, `mwaa-serverless list-workflow-runs` printed the CLI's
+  `None` pagination token after the run id, and `get-workflow-run` refused the result as a run id
+  (2026-10-26); `--max-results 1 --no-paginate` returns the id alone. Against a local stand-in for Athena
+  holding ten ids, with no AWS call (2026-11-17, aws-cli 1.46.3, Stage 20's review),
   `athena list-query-executions --max-items 4 --query QueryExecutionIds --output text` sent one request
   with no `MaxResults` and printed four ids and a line `None`, which a command substitution handed to
   `batch-get-query-execution` as a fifth id; `--max-results 4 --no-paginate` sent `MaxResults` 4 and
