@@ -37,15 +37,6 @@ resource "aws_sagemaker_image" "dev_env" {
 # names. A blueprint domain offers the version its profile pins; a `Tooling` domain attaches this image
 # with no version number, so its picker offers every version and a new space pins the one it is created
 # on (decision 7, dev-env.md §B).
-#
-# Version 7, the last one Terraform created, leaves the state and stays in the account.
-removed {
-  from = aws_sagemaker_image_version.dev_env
-
-  lifecycle {
-    destroy = false
-  }
-}
 
 # ---------------------------------------------------------------- how a space starts it
 #

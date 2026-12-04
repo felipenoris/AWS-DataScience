@@ -45,9 +45,8 @@
 
 
 locals {
-  # CostCenter per resource, as vpn-anchors.tf does: the slice's default_tags say stage-03, which is
-  # true of what Stage 3 built here and false of this. The other mandatory tags still arrive from
-  # default_tags, unrepeated.
+  # CostCenter per resource: the slice's default_tags say stage-03, which is true of what Stage 3
+  # built here and false of this. The other mandatory tags still arrive from default_tags, unrepeated.
   persona_vending_tags = {
     CostCenter = "stage-06"
   }
