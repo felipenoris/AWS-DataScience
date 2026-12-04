@@ -2156,3 +2156,37 @@ started this one, from Data Governance's trail as the infrastructure user (`awsd
   redeploy is a fourth change before it, besides the three `SUP-475` names (the seat, the access role's grants
   and its Glue reads); which of the four the read needed is not separated. The stage file's `Status` row and
   `SUP-475` carry it.
+
+## 2026-12-04 — Pass 8's sitting read again against its transcript: what its entry left out or put loosely
+
+*Claude's hand, in the same session, no AWS call, on an audit by the session that started this one, which
+compared the sitting's transcript (`efcce961`) and its side chat's with this log. Read again here in that
+transcript: the Glue sessions, the trail query's window, the admin's count, the riders and the user's request.
+The space's deletion and the hub's stop are that session's readings of the trails as the infrastructure user,
+relayed by message and not read again here. Times UTC. The sitting's entry stands as written, and this one
+corrects it.*
+
+- **[Claude] 8.12, the two Glue sessions that started**, which the entry says were stopped by hand: `a643b0f4`,
+  created 01:41:00, ended at 01:56:34, when the cell `%%configure --name project.spark.fineGrained -f` replaced
+  it with `dc5db9d7`, created 01:56:28. The sitting's session stopped `dc5db9d7`, `READY` until then, with
+  `aws glue stop-session` at 02:12:44, answered `rc=0`; its `CompletedOn` reads 02:13:57.
+- **[Claude] 8.12, the refused log pushes**, the entry's 97 `READ` and 89 `WRITE` from 01:41:46 to 02:04:54: the
+  counts come from a `lookup-events` whose window closed at 02:05:00, while `dc5db9d7` ran to 02:12:44. They
+  count the window, not the sessions, and 02:04:54 is the window's last refusal. `SUP-519` gives the same
+  window.
+- **[Claude] The admin's count after 8.12**, at 02:12:49: `source` `redshift`, `count` 3, given to the user at
+  02:19:44.
+- **[The auditing session, relayed] The space `jup` deleted**, not only stopped: `DeleteApp` at 02:24:45
+  and `DeleteSpace` at 02:24:50, by the project role `datazone_usr_role_avhvbqn37ty7m8_…` with a browser's
+  user agent, from the portal. The entry holds only `make status` at 02:36:09.
+- **[The auditing session, relayed] The hub stopped**: `StopInstances` at 02:35:27 and 02:35:30 in
+  Production, one instance each, by the infrastructure user through `aws-cli/2.37.12` from the laptop. The
+  entry names only the user's `make down ENV=sandbox`, which leaves the hub up; the trail does not say whether
+  the user or a session ran it.
+- **[Claude] The riders left out**: at 00:12:34 the sitting's session asked whether Stage 19's xiv (which table,
+  or moot) and 6h x (a project's unwiring, or moot) joined the sitting, *"Se você não disser nada, ficam de
+  fora."* The user's authorization of 00:34:54 named 8.4 to 8.14 alone, and neither ran.
+- **[user] The request behind `SUP-516` to `SUP-520`**, at 02:34:55: *"rodei o make down do sandbox e concluiu.
+  pode verificar. Sobre as falhas identificadas nesta sessão, algo saiu fora do previsto pelo plano? Alguma
+  funcionalidade foi perdida por conta da falha nos testes? Verifique se vale colocar algo no `AWS_SUPPLEMENT`
+  considerando o trabalho feito nesta sessão e faça as alterações necessárias."*
