@@ -750,8 +750,8 @@ probe("ou", "canary", "allow", "ResourceNotFoundException", "blocked",
        "--browser-identifier", _NO_TOOL, "--region", "us-west-2"])
 
 # The runtime stays open (Stage 17 10.11, decision 26 (a)): the control plane's read and the data plane's
-# invocation, on a runtime that does not exist. GetAgentRuntime answered ResourceNotFoundException
-# authorized on 2026-11-22; InvokeAgentRuntime's answer is unmeasured. Its response goes to /dev/null.
+# invocation, on a runtime that does not exist. Both reached authorization in the battery of
+# 2026-11-23, after TM-28's apply (Stage 11's log). The invocation's response goes to /dev/null.
 probe("ou", "sandbox1", "allow", "ResourceNotFoundException", "ro",
       "interactive (inherited): bedrock-agentcore:GetAgentRuntime still works (TM-28, 10.11)",
       ["bedrock-agentcore-control", "get-agent-runtime",

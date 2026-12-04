@@ -66,8 +66,8 @@ from awslib.report import Checks, Report, note
 
 OUT_NAME = "egress.txt"
 
-# Hourly rates, from the Stage 3 cost table (measured for docs/PRICING.md, not reasoned -
-# Lesson 6; re-measure there if these look stale). The NAT figure includes its public IPv4.
+# Hourly rates, docs/PRICING.md's (measured, not reasoned: Lesson 6; re-measure there if these
+# look stale). The NAT figure includes its public IPv4.
 RATE_IFEP = 0.010
 RATE_NAT = 0.050
 
