@@ -7046,3 +7046,30 @@ Nothing was created or applied in AWS. No account id is written. Times UTC.*
 - **[Claude] Written**: 10.7's amendment of `TM-36`, the knowledge base's service role as one more principal
   that calls a model, for the user's acceptance before any apply; the rows of `waiting-on-the-user.md`: the
   amendment, then each apply by name, and the push of the lint's branch.
+
+## 2026-12-04 — 10.4's reading 6 made moot by the user, recorded
+
+*Claude's hand, recording a decision the user took in the orchestrating session's chat and that session
+relayed. No AWS call. Times UTC.*
+
+- **[user] The decision**, in the orchestrating session's chat: *"Ok para a leitura 6 virar moot."* The
+  reasoning put to the user: decision 27's measurement in Sandbox existed to take the risk out of the targets'
+  floor before it was applied, and both targets hold the configuration with no model list since 2026-11-23,
+  under which R2 and R3 ran. The caveat put to the user: an account-level floor in Sandbox over Claude Code's
+  prompts would be a Stage 11 decision, measured in the every-model shape.
+- **[Claude] The evidence, re-read in this log** before verification l was written: xlii's 40 `Converse` in
+  Production, 2026-11-23 from 18:37 to 18:42, each answer naming the account-enforced `aml52z7rpznt` version 1
+  beside the application's `8fwsdhtioqe8`; Staging's configuration `dastwpv6xpqh`, created at 12:53:49.175 that
+  day with no `modelEnforcement`; `app-genai-probe` `refused` as expected under it, R2's
+  `v0-1-0-984-app-genai-probe` from 17:57:18 to 18:00:22 and R3's `v0-1-1-1062-app-genai-probe` at 22:50:53 on
+  2026-12-03.
+- **[Claude] Recorded**: 10.4 step 6 and verification l; `promotion.md`'s N.6 item 7, §N.12.1, §N.12.2 and
+  §N.12.4, where SB1 raises `bedrock-base,sagemaker-runtime`: `mwaa` served reading 6's two workflows alone,
+  since pass 4 runs from the SDK and the portal in `eighth-experimentation`, 6e 6.4 is a Claude Code session
+  and 6d's remainder runs on the base endpoint set; the note on `app-ml-dev`'s and `app-genai-dev`'s spaces
+  moved to SB2, which runs both loops; `sagemaker-ai-ml.md`; the waiting list's `SUP-466` row, removed, and its
+  Sandbox sitting row's groups; `CLAUDE.md`'s Stage 17 row. `sandbox/bedrock/`'s switch
+  `account_guardrail_enabled` and its `enforced_models` validation stay, at `false`: they create nothing, and
+  the stage returns the switch to `false` after its reading by design.
+- **[Claude] Owed**, read with nothing up from the targets' policies, trails and Cost Explorer: whether the
+  caller needs `bedrock:ApplyGuardrail` on the account's guardrail, and the second assessment's bill.
