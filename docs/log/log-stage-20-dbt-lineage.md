@@ -2952,3 +2952,59 @@ call was made: the file is written from Stage 10's, 18's, 19's and this stage's 
   as eighteen endpoints and 0.180 USD/h, where Sandbox's always-on set is eleven and 0.110 USD/h since
   `vpc-egress-v0.20.0` (`PRICING.md`, 2026-12-03); `serverless-workflows.md` §O gives the worker the Amazon
   provider 9.32.0 and Python 3.12.14, where 2.2's probe of 2026-11-21 read 9.38.0 and 3.12.16.
+
+## 2026-12-04 — Pass 9's baseline, tars and grant: 9.1 and 9.2 done with nothing up
+
+*Claude's hand, in a session the user opened with "Verifique tudo o que pode ser executado e toda a
+preparação para o que está pendente no plano, para todos os estágios exceto 11, 12, 13, 14, 15, e que não
+dependem de decisão minha, e que não conflita com as outras sessões em andamento, e execute aqui." Reads
+only, as the infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1` (Sandbox
+Account 1), with nothing up; the plan from the grant's branch, with no apply. Times UTC.*
+
+- **[Claude] The scratch environment**: boto3 and botocore 1.44.18 in `$HOME/tmp/stage20-9/venv` (Python
+  3.14), installed by `uv pip install --offline` from uv's cache; that botocore's Glue model carries
+  `GetLineageNode` and `PostLineageEvent`. The stage's command names 1.44.15, the version of 2026-12-01.
+- **[Claude] 9.1, the project role**, at 15:18:02: `datazone_usr_role_ceweti7jbiu1hs_6kvndq6t2757rk`
+  holds four managed policies and no inline one, under `awsds-sandbox-project-boundary`. Their default
+  versions' lineage actions: `SageMakerStudioBedrockKnowledgeBaseServiceRolePolicy` v9 none,
+  `SageMakerStudioProjectRoleMachineLearningPolicy` v48 `sagemaker:QueryLineage`,
+  `SageMakerStudioProjectUserRolePolicy` v77 `datazone:PostLineageEvent`, `awsds-sandbox-workflows` v7 none.
+  The simulation with `aws:RequestedRegion` read `implicitDeny` for `glue:PostLineageEvent` and for
+  `glue:GetLineageNode`, so 9.4 applies 9.2's grant.
+- **[Claude] 9.1, the job, the workflow, the table and the outputs**, at 15:18:22: `app-etl-ceweti7jbiu1hs`
+  on `6.0`, `G.1X`, 2 workers, its `--conf` carrying the listener's settings. Its runs:
+  `jr_635ebe3aacf5dd25af77cd1f51373ea1acc73a40ec2c3a69d099d7c7c37902a2` `SUCCEEDED` on 6.0, started
+  2026-11-15 22:27:03, 85 s, and `jr_dc740ff9f2a915a6cf69b9eb03275e87fe07f4381e6087e595fce093d88d5e33` started
+  2026-11-14 23:49:36, 147 s. The workflow `app_etl_app_etl_dev_app_etl` reads `READY`, `manual_only`,
+  `WorkflowVersion` `a9387b9d971d0bf29ed92aceb33fee26`, modified 2026-11-15 22:24:24, 2 of its 50 versions
+  spent. `app_etl.trades_notional` at version 1, updated 2026-11-15 22:28:31, metadata
+  `00001-8dfc9699-e840-4b83-ab0b-92b3daf0a6ea.metadata.json`, six columns: `trade_date` date, `desk` and
+  `instrument` string, `quantity` int, `price` and `notional` double. `work/glue/trades.csv` 436 bytes,
+  newest 2026-11-15 22:28:22; `outbox/report.json` 332 bytes, newest 2026-11-15 22:39:22.
+- **[Claude] 9.1, the domain's graph**, at 15:18:34 to 15:18:45: the asset `c6z3pbg3drrs0g`
+  (`trades_notional`, its external id the table's ARN with `.ceweti7jbiu1hs`) has the node `4n1m4yx1u2kbo0`
+  (`DatasetLineageNodeType`, 2026-11-15 23:34:10), which hangs from the table's node `d0m1zl6r8q3uvk`
+  (2026-11-15 22:28:31, upstream `566xkwfn1pop74`, 3 nodes downstream). The table node's history holds 10
+  versions, from 2026-11-10 02:01:27 to 2026-11-15 22:28:31.
+- **[Claude] 9.1, the catalog's node**, at 15:18:56: Glue's `GetLineageNode` on the table's ARN answered
+  `EntityNotFoundException` with an empty message. The catalog's graph holds no node for the table before
+  a 6.1 run.
+- **[Claude] 9.2, the tars**, at 15:19:10, from `origin/main` at `d9bbcc20`, whose last change to
+  `examples/app-etl/` is `7a3f4e37` (2026-11-23 21:59:17): the script's counts held, the first `diff` read
+  line 24 alone (`GlueVersion`) and the second line 38 alone (`--conf`), as on 2026-12-01; built with the
+  macOS flags, each tar holds 37 members, 27 of them files, none `._`. SHA-256, under `$HOME/tmp/stage20-9/`:
+  - `app-etl-a.tar` `491463b580928baa9437cd768db610ab7ea673268cefe56ce2696caf786b585d`
+  - `app-etl-c.tar` `f933a96ceaff1f127ddd41bb6caaa9aa6c2da0a5819986bc7e12b87902d09759`
+  - `app-etl-restore.tar` `9c8ef74eadcf802c1965f7b365f984f18805dbd2228558868444520afef30d03`
+- **[Claude] 9.2, the grant**: the statement `PostTheGlueJobsLineageToTheCatalog` committed as `7af1bdce`
+  on `claude/stage20-pass9-grant`, planned from it at 15:12:25 with *"Plan: 0 to add, 1 to change, 0 to
+  destroy."*, `aws_iam_policy.workflows`'s document alone, and opened as
+  [pull request #451](https://github.com/felipenoris/AWS-DataScience/pull/451) at 15:23:46, ready and
+  titled to stay unmerged until 9.4. The branch took `origin/main` at `2c036514` by merge (`a75daeb6`),
+  its diff against `main` the statement's nine lines. At 15:33 the session "Redução de chaves KMS" held an
+  uncommitted change to the same slice's `deploy-role.tf`, and was told: 9.4's plan from `main` reads the
+  policy's document alone, or the apply waits. It answered that its branch plans `sandbox/workflows/` as
+  *"No changes"*, `deploy-role` v0.6.0 rendering the same document there, so it applies nothing there.
+- **[Claude] Left**: the sitting, 9.3 to 9.7. The pass's text is on `main` and 9.1 and 9.2 are done, so it
+  rides SB2 under `promotion.md` §N.12.1's rule; the calendar's SB2 and SB3 rows are edited by pull
+  request #450 and are left to the sync after its merge. Then 9.8 and decision 18.
