@@ -4245,6 +4245,12 @@ missing there.
   producer's role revoked the grant (`BatchRevokePermissions`) 39 s after and the consumer's role deleted the
   link (`DeleteTable`) 49 s after, and the query run again answered *"TABLE_NOT_FOUND"*. Where:
   `log-stage-06f-data-governance.md`, 2026-11-22.
+  **Read again 2026-12-04** (6f 10.2, inside Sandbox's account): `test-experimentation`'s `bgma38ycnwdvkg`,
+  revoked by the CLI with `retainPermissions` `false` at 17:49:38Z, read its grant `IN_PROGRESS` and the asset
+  `REVOKE_IN_PROGRESS` 6 s later; at 34 s the subscription held no grant and the consumer's database no table;
+  at 48 s `GetSubscriptionGrant` answered *"subscriptionGrant entity not found"*, and Lake Formation's
+  permissions on the table named the owner's project role alone. Where: `log-stage-06f-data-governance.md`,
+  2026-12-04.
 
 - `SUP-366` **`DeleteDataSource` is refused with an empty `ValidationException` while an asset the source
   imported exists** (read 2026-11-14 from Data Governance's trail, Stage 19 item 20; the cause inferred from
@@ -7024,6 +7030,34 @@ deployed by each test). `SUP-426`, below, is the endpoint id its knowledge base'
   `SUP-064`'s check does for EC2.
 
   Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-23; `terraform-live/staging/studio/genai.tf`.
+
+- `SUP-523` **An account-enforced guardrail bills its own assessment of each call under the same usage types as
+  the request's guardrail, and the trail holds neither an `ApplyGuardrail` nor its name** (read 2026-12-04 in
+  Staging and Production, Stage 17 verification l, from Cost Explorer by usage type and CloudTrail, as the
+  infrastructure user).
+  - The guardrails, Production's by `get-guardrail`: the account's `awsds-prod-account-guardrail`
+    (`aml52z7rpznt`, version 1) holds one denied topic, `Legal advice`, and no other policy; the application's
+    `app-genai-d7qcazihvr3s7k` (`8fwsdhtioqe8`, version 1) a denied topic, six content filters and five PII
+    entities anonymized.
+  - The bill, daily by usage type: each target's run of `app-genai`'s triage, 40 guarded `Converse`, counted 69
+    or 70 text units under `USW2-Guardrail-ContentPolicyUnitsConsumed` and
+    `USW2-Guardrail-SensitiveInformationPolicyPaidUnitsConsumed`, and 187 or 188 under
+    `USW2-Guardrail-TopicPolicyUnitsConsumed`, on 2026-11-23 and 2026-12-03; Production's 2026-11-23 read 144
+    and 380. A usage type names a policy type and no guardrail, so the account's assessment is the topic line's
+    excess, 118 text units and 0.0177 USD a run, beside the application's 0.028 USD.
+  - On the same calls the account's guardrail counted 118 units where each policy of the application's counted
+    69 or 70. Its configuration assesses `system` and `messages` (`selectiveContentGuarding` `COMPREHENSIVE`,
+    `SUP-466`); which text makes the difference is unread.
+  - The trail: Production's holds no `ApplyGuardrail` from 2026-11-20 to 2026-12-04 at 19:00 UTC, and R3's 40
+    `Converse` of 2026-12-03, 23:18:32 to 23:19:23 UTC, by `deploy-production`'s project role, none refused,
+    name the application's guardrail alone in `guardrailConfig`. The enforced guardrail shows in each answer
+    (`SUP-466`) and in the bill. Whether the caller needs `bedrock:ApplyGuardrail` on it is unread: every layer
+    grants it on the account's guardrails, and only a guarded call with one layer's grant withdrawn answers it.
+  - The enforcement page says *"Charges apply to each enforced guardrail according to its configured
+    safeguards"* (`REFERENCES.md`, read 2026-11-16 and 2026-11-17), and names no usage type and no trail record.
+
+  Where: `log-stage-17-sandbox-machine-learning.md`, 2026-12-04 (verification l's owed halves); `PRICING.md`,
+  *Guardrails as billed*.
 
 ## Terraform
 
