@@ -19,7 +19,7 @@ from botocore.response import StreamingBody
 from botocore.stub import ANY, Stubber
 
 import app_ml_tasks
-from app_ml_tasks import common, registry, scoring, training
+from app_ml_tasks import common, endpoint, registry, scoring, training
 
 ROOT = Path(__file__).resolve().parents[1]
 BUCKET = "projects-bucket"
@@ -371,7 +371,7 @@ def test_register_proposes_no_second_version_for_a_hash_the_group_holds(aws, cap
 
 
 def test_no_task_holds_a_path_to_another_status():
-    source = "".join(inspect.getsource(m) for m in (common, registry, scoring, training))
+    source = "".join(inspect.getsource(m) for m in (common, endpoint, registry, scoring, training))
     assert "update_model_package" not in source
     assert "create_model_package_group" not in source
     request = registry.package_request(GROUP, model_json(), "s3://b/k", "s3://b/e", PREFIX)
@@ -597,6 +597,265 @@ def test_check_refuses_an_output_that_is_not_one_probability_per_line(aws, predi
     assert not aws.written
 
 
+# -------------------------------------------------------------------------------- app-ml-endpoint
+
+ENDPOINT = "app-ml-endpoint-project"
+ARN_PREFIX = "arn:aws:sagemaker:us-west-2:000000000000:"
+PREDICTIONS = f"{SHARED}app-ml/predictions/20261117/endpoint.csv"
+ENDPOINT_REPORT = f"{SHARED}app-ml/outbox/endpoint-report.json"
+ROWS = [b"1,20.00,0,1,0", b"0,35.50,1,0,0", b"1,12.25,0,0,1", b"0,48.00,1,1,0"]
+CREATED = json.dumps(
+    json.dumps(
+        {
+            "EndpointConfig": {"EndpointConfigName": ENDPOINT},
+            "Endpoint": {
+                "EndpointName": ENDPOINT,
+                "EndpointArn": f"arn:aws:sagemaker:us-west-2:000000000000:endpoint/{ENDPOINT}",
+                "EndpointStatus": "InService",
+            },
+        }
+    )
+)
+
+
+def listed_endpoint(status: str | None) -> dict:
+    if status is None:
+        return {"Endpoints": []}
+    return {
+        "Endpoints": [
+            {
+                "EndpointName": ENDPOINT,
+                "EndpointArn": f"arn:aws:sagemaker:us-west-2:000000000000:endpoint/{ENDPOINT}",
+                "CreationTime": NOW,
+                "LastModifiedTime": NOW,
+                "EndpointStatus": status,
+            }
+        ]
+    }
+
+
+def listed_config(present: bool) -> dict:
+    items = [
+        {
+            "EndpointConfigName": ENDPOINT,
+            "EndpointConfigArn": f"{ARN_PREFIX}endpoint-config/{ENDPOINT}",
+            "CreationTime": NOW,
+        }
+    ]
+    return {"EndpointConfigs": items if present else []}
+
+
+def listed_model(present: bool) -> dict:
+    items = [
+        {
+            "ModelName": ENDPOINT,
+            "ModelArn": f"arn:aws:sagemaker:us-west-2:000000000000:model/{ENDPOINT}",
+            "CreationTime": NOW,
+        }
+    ]
+    return {"Models": items if present else []}
+
+
+NAMED = {"NameContains": ENDPOINT}
+
+
+def removal(aws, status: str | None = "InService", config: bool = True, model: bool = True):
+    """The calls `remove` makes: the endpoint listed, deleted and gone, then the other two."""
+    aws.call("list_endpoints", listed_endpoint(status), NAMED)
+    if status is not None:
+        aws.call("delete_endpoint", {}, {"EndpointName": ENDPOINT})
+        aws.call("list_endpoints", listed_endpoint("Deleting"), NAMED)
+        aws.call("list_endpoints", listed_endpoint(None), NAMED)
+    aws.call("list_endpoint_configs", listed_config(config), NAMED)
+    if config:
+        aws.call("delete_endpoint_config", {}, {"EndpointConfigName": ENDPOINT})
+    aws.call("list_models", listed_model(model), NAMED)
+    if model:
+        aws.call("delete_model", {}, {"ModelName": ENDPOINT})
+
+
+@pytest.fixture
+def no_sleep(monkeypatch):
+    slept = []
+    monkeypatch.setattr(endpoint.time, "sleep", slept.append)
+    return slept
+
+
+def test_clear_deletes_what_a_failed_run_left(aws, no_sleep):
+    aws.read(BATCH, b"\n".join(ROWS) + b"\n")
+    aws.read(LABELS, b"0\n0\n1\n1\n")
+    removal(aws, "Failed")
+    with aws:
+        cleared = endpoint.clear_leftovers(
+            aws.sagemaker, aws.s3, name=ENDPOINT, batch=BATCH, labels=LABELS
+        )
+    assert cleared == {
+        "name": ENDPOINT,
+        "rows": 4,
+        "removed": {"endpoint": "deleted", "endpoint_config": "deleted", "model": "deleted"},
+    }
+    assert no_sleep == [endpoint.POLL_SECONDS]
+
+
+def test_clear_with_nothing_left_deletes_nothing(aws):
+    aws.read(BATCH, b"\n".join(ROWS) + b"\n")
+    aws.read(LABELS, b"0\n0\n1\n1\n")
+    removal(aws, None, config=False, model=False)
+    with aws:
+        cleared = endpoint.clear_leftovers(
+            aws.sagemaker, aws.s3, name=ENDPOINT, batch=BATCH, labels=LABELS
+        )
+    assert set(cleared["removed"].values()) == {"absent"}
+
+
+def test_clear_fails_before_any_endpoint_call_where_the_labels_disagree(aws):
+    aws.read(BATCH, b"\n".join(ROWS) + b"\n")
+    aws.read(LABELS, b"0\n1\n1\n")
+    with aws, pytest.raises(RuntimeError, match="4 batch line"):
+        endpoint.clear_leftovers(aws.sagemaker, aws.s3, name=ENDPOINT, batch=BATCH, labels=LABELS)
+
+
+def test_a_creating_endpoint_is_waited_for_until_the_bound(aws):
+    for _ in range(3):
+        aws.call("list_endpoints", listed_endpoint("Creating"), NAMED)
+    with aws, pytest.raises(RuntimeError, match="still Creating after 30 s"):
+        endpoint.settled(aws.sagemaker, ENDPOINT, timeout=30, sleep=lambda _: None)
+
+
+def test_a_name_another_endpoint_contains_is_not_the_workflows(aws):
+    other = listed_endpoint("InService")
+    other["Endpoints"][0]["EndpointName"] = f"{ENDPOINT}-2"
+    aws.call("list_endpoints", other, NAMED)
+    with aws:
+        assert endpoint.settled(aws.sagemaker, ENDPOINT) is None
+
+
+class Invoked:
+    """The sagemaker-runtime client under its own Stubber, each line answered in turn."""
+
+    def __init__(self, answers):
+        self.runtime = client("sagemaker-runtime")
+        self.stub = Stubber(self.runtime)
+        for row, answer in zip(ROWS, answers, strict=False):
+            self.stub.add_response(
+                "invoke_endpoint",
+                {"Body": StreamingBody(io.BytesIO(answer), len(answer)), "ContentType": "text/csv"},
+                {
+                    "EndpointName": ENDPOINT,
+                    "ContentType": "text/csv",
+                    "Accept": "text/csv",
+                    "Body": row,
+                },
+            )
+
+
+def test_invoke_sends_each_line_and_writes_one_prediction_per_line(aws):
+    runtime = Invoked([b"0.1", b"0.4\n", b"0.35", b"0.8"])
+    aws.read(BATCH, b"\n".join(ROWS) + b"\n")
+    aws.write(PREDICTIONS, b"0.1\n0.4\n0.35\n0.8\n", content_type="text/csv")
+    with aws, runtime.stub:
+        sent = endpoint.invoke_endpoint(
+            aws.sagemaker,
+            runtime.runtime,
+            aws.s3,
+            created=CREATED,
+            name=ENDPOINT,
+            batch=BATCH,
+            predictions=PREDICTIONS,
+        )
+    runtime.stub.assert_no_pending_responses()
+    assert sent["rows"] == 4 and sent["predictions"] == PREDICTIONS
+    assert sent["endpoint_arn"].endswith(f"endpoint/{ENDPOINT}")
+    assert set(sent["latency_ms"]) == {"median", "max"}
+
+
+def test_a_failed_invoke_deletes_the_three_before_it_fails(aws, no_sleep):
+    runtime = Invoked([b"0.1\n0.2\n"])
+    aws.read(BATCH, b"\n".join(ROWS) + b"\n")
+    removal(aws)
+    with aws, runtime.stub, pytest.raises(RuntimeError, match="line 1: 2 prediction"):
+        endpoint.invoke_endpoint(
+            aws.sagemaker,
+            runtime.runtime,
+            aws.s3,
+            created=CREATED,
+            name=ENDPOINT,
+            batch=BATCH,
+            predictions=PREDICTIONS,
+        )
+    assert not aws.written
+
+
+def test_an_endpoint_not_in_service_is_never_invoked_and_is_deleted(aws, no_sleep):
+    failed = json.loads(json.loads(CREATED))
+    failed["Endpoint"]["EndpointStatus"] = "Failed"
+    removal(aws, "Failed")
+    with aws, pytest.raises(RuntimeError, match="is Failed, not InService"):
+        endpoint.invoke_endpoint(
+            aws.sagemaker,
+            Invoked([]).runtime,
+            aws.s3,
+            created=json.dumps(failed),
+            name=ENDPOINT,
+            batch=BATCH,
+            predictions=PREDICTIONS,
+        )
+
+
+def test_the_delete_task_requires_the_three(aws, monkeypatch, no_sleep):
+    removal(aws, model=False)
+    monkeypatch.setattr(boto3, "client", lambda service, **kwargs: aws.sagemaker)
+    with aws, pytest.raises(RuntimeError, match="no list names model"):
+        app_ml_tasks.delete(name=ENDPOINT)
+
+
+INVOKED = json.dumps(
+    {
+        "endpoint": ENDPOINT,
+        "rows": 4,
+        "predictions": PREDICTIONS,
+        "latency_ms": {"median": 6.1, "max": 9.4},
+    }
+)
+DELETED = {"endpoint": "deleted", "endpoint_config": "deleted", "model": "deleted"}
+
+
+def check_run(aws, deleted: dict, floor: str = "0.70"):
+    aws.read(PREDICTIONS, b"0.1\n0.4\n0.35\n0.8\n")
+    aws.read(LABELS, b"0\n0\n1\n1\n")
+    aws.write(ENDPOINT_REPORT, content_type="application/json")
+    return endpoint.check_endpoint_run(
+        aws.s3,
+        invoked=INVOKED,
+        removed=json.dumps({"name": ENDPOINT, "removed": deleted}),
+        resolved=RESOLVED,
+        labels=LABELS,
+        report=ENDPOINT_REPORT,
+        min_auc=floor,
+    )
+
+
+def test_check_endpoint_writes_the_report(aws):
+    with aws:
+        report = check_run(aws, DELETED)
+    assert json.loads(aws.written[ENDPOINT_REPORT]) == report
+    assert report["auc"] == 0.75 and report["sha256"] == DIGEST and report["deleted"] == DELETED
+    assert report["latency_ms"] == {"median": 6.1, "max": 9.4}
+
+
+@pytest.mark.parametrize(
+    ("deleted", "floor", "refusal"),
+    [
+        ({**DELETED, "endpoint": "absent"}, "0.70", "did not delete: endpoint"),
+        (DELETED, "0.80", "AUC 0.75 is under MIN_AUC 0.8"),
+    ],
+)
+def test_check_endpoint_writes_the_report_then_fails(aws, deleted, floor, refusal):
+    with aws, pytest.raises(RuntimeError, match=refusal):
+        check_run(aws, deleted, floor)
+    assert ENDPOINT_REPORT in aws.written
+
+
 # ------------------------------------------------------------------------------- the workflows
 
 
@@ -614,8 +873,44 @@ def test_the_task_functions_take_the_workflows_op_kwargs():
     blocks = re.findall(
         r"python_callable: app_ml_tasks\.(\w+)\n\s+op_kwargs:\n((?:\s{8}\w+: .+\n)+)", text
     )
-    assert {name for name, _ in blocks} == {"evaluate", "publish", "register", "resolve", "check"}
+    assert {name for name, _ in blocks} == {
+        "evaluate",
+        "publish",
+        "register",
+        "resolve",
+        "check",
+        "clear",
+        "invoke",
+        "delete",
+        "check_endpoint",
+    }
     for name, kwargs in blocks:
         given = set(re.findall(r"^\s{8}(\w+):", kwargs, flags=re.MULTILINE))
         parameters = set(inspect.signature(getattr(app_ml_tasks, name)).parameters) - {"context"}
         assert given == parameters, name
+
+
+def test_the_endpoint_workflow_creates_no_model_and_deletes_before_it_checks():
+    text = (ROOT / "workflows" / "app-ml-endpoint.yaml").read_text()
+    tasks = re.findall(r"^    (\w+):\n((?:      .*\n|\s*\n)+)", text, flags=re.MULTILINE)
+    order = {
+        name: re.findall(r"^      dependencies: \[(\w+)\]", body, flags=re.MULTILINE)
+        for name, body in tasks
+    }
+    assert order == {
+        "clear": [],
+        "resolve": ["clear"],
+        "create": ["resolve"],
+        "invoke": ["create"],
+        "delete": ["invoke"],
+        "check": ["delete"],
+    }
+    create = dict(tasks)["create"]
+    assert "operators.sagemaker.SageMakerEndpointOperator" in create
+    assert "      operation: create\n" in create
+    assert not re.search(r"^        Model:", create, flags=re.MULTILINE)
+    assert "InstanceType: ml.m5.large" in create and "InitialInstanceCount: 1" in create
+    assert 'KmsKeyId: "{env.PROJECT_KEY_ARN}"' in create
+    assert create.count("Key: AmazonDataZoneProject") == 2
+    names = re.findall(r"(?:Name|ModelName|name|model_name): \"(app-ml-endpoint[^\"]*)\"", text)
+    assert set(names) == {"app-ml-endpoint-{proj.id}"} and len(names) == 8

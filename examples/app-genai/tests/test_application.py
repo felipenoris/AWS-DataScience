@@ -1,10 +1,12 @@
 """The manifest and the workflows against the package: each callable a workflow names exists and
 takes the arguments the task passes; each stage creates the workflows and holds the variables
-Stage 17's step 10.2 gives it; the operator's probe stays outside every storage item."""
+Stage 17's steps 10.2 and 10.7 give it, every variable a workflow names among them; the operator's
+probe stays outside every storage item."""
 
 from __future__ import annotations
 
 import inspect
+import re
 from pathlib import Path
 
 import pytest
@@ -51,25 +53,32 @@ def test_the_workflows_are_the_manifests():
     assert build_archive.ROOT / item["code"] == ROOT / "code" / "app-genai.zip"
 
 
-def test_no_catalog_and_three_storage_items():
+def test_no_catalog_and_four_storage_items():
     content = MANIFEST["content"]
     assert "catalog" not in content
-    assert [item["name"] for item in content["storage"]] == ["code", "samples", "workflows"]
+    assert [item["name"] for item in content["storage"]] == [
+        "code",
+        "samples",
+        "docs",
+        "workflows",
+    ]
 
 
 @pytest.mark.parametrize(
-    ("stage", "project", "model", "expect", "created"),
+    ("stage", "project", "prefix", "expect", "created"),
     [
-        ("dev", "${DEV_PROJECT_NAME}", "${DEV_MODEL_ID}", "answered", ["triage", "probe"]),
-        ("staging", "deploy-staging", "${STAGING_MODEL_ID}", "refused", ["triage", "probe"]),
-        ("prod", "deploy-production", "${PROD_MODEL_ID}", "refused", ["triage"]),
+        ("dev", "${DEV_PROJECT_NAME}", "DEV", "answered", ["triage", "probe"]),
+        ("staging", "deploy-staging", "STAGING", "refused", ["triage", "probe"]),
+        ("prod", "deploy-production", "PROD", "refused", ["triage"]),
     ],
 )
-def test_each_stage(stage, project, model, expect, created):
+def test_each_stage(stage, project, prefix, expect, created):
     declared = MANIFEST["stages"][stage]
     assert declared["project"]["name"] == project
     assert declared["environment_variables"] == {
-        "MODEL_ID": model,
+        "MODEL_ID": f"${{{prefix}_MODEL_ID}}",
+        "KB_ROLE_ARN": f"${{{prefix}_KB_ROLE_ARN}}",
+        "VECTOR_INDEX_ARN": f"${{{prefix}_VECTOR_INDEX_ARN}}",
         "MIN_ACCURACY": "0.80",
         "EXPECT_UNGUARDED": expect,
     }
@@ -83,8 +92,17 @@ def test_each_stage(stage, project, model, expect, created):
     assert targets == {
         "code": "app-genai/code",
         "samples": "app-genai/inbox",
+        "docs": "app-genai/docs",
         "workflows": "app-genai/workflows",
     }
+
+
+def test_every_variable_a_workflow_names_is_a_variable_of_every_stage():
+    named = set()
+    for path in (ROOT / "workflows").glob("*.yaml"):
+        named.update(re.findall(r"\{env\.([A-Z_]+)\}", path.read_text(encoding="utf-8")))
+    for stage, declared in MANIFEST["stages"].items():
+        assert named <= set(declared["environment_variables"]), stage
 
 
 def test_the_operator_probe_is_outside_every_storage_item():

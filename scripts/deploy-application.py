@@ -18,7 +18,8 @@
 #             defines; the bundle, already downloaded by the runner's own role (Stage 8 decision 20);
 #             the deployment project and its Tooling environment, from DataZone; where the target
 #             stage reads the name, sagemaker/'s state for TRAINING_IMAGE_URI and studio/'s for
-#             <PREFIX>_MODEL_ID. Nothing with --self-check.
+#             <PREFIX>_MODEL_ID, <PREFIX>_KB_ROLE_ARN and <PREFIX>_VECTOR_INDEX_ARN. Nothing with
+#             --self-check.
 #   writes:   what the CLI's `deploy` writes: the bundle's files under the project's shared prefix,
 #             the bundle's catalog into the project, the stage's workflows, and the run its bootstrap
 #             starts; then the SSM parameter /datascience/<env>/applications/<app>/stage-variables, the
@@ -39,10 +40,11 @@
 # An application declares what the release and the account fill by the names its target stage reads,
 # and each is filled only where the stage reads it: ${JOB_IMAGE_URI}, the release's image, from
 # --image-uri, which such a stage requires; ${TRAINING_IMAGE_URI}, the account's training image, from
-# sagemaker/'s output training_image_uri; ${<PREFIX>_MODEL_ID}, the application's inference profile,
-# from studio/'s output <app>_inference_profile_arn, the application's name with `_` for `-`. A state
-# is read only for a name the stage reads, since the deploy role reads only the states its
-# state_read_keys list.
+# sagemaker/'s output training_image_uri; and from studio/'s outputs, each named after the application,
+# its name with `_` for `-` (STUDIO_OUTPUTS): ${<PREFIX>_MODEL_ID}, the application's inference profile,
+# <app>_inference_profile_arn, and ${<PREFIX>_KB_ROLE_ARN} and ${<PREFIX>_VECTOR_INDEX_ARN}, its
+# knowledge base's service role and index (Stage 17 step 10.7). A state is read only for a name the
+# stage reads, since the deploy role reads only the states its state_read_keys list.
 #
 # The CLI's exit status is not the whole verdict, so the log is read too: the workflows' network
 # named from the Tooling environment (without the line they run in the service's own, SUP-285); the
@@ -103,6 +105,13 @@ CLI = "aws-smus-cicd-cli"
 CATALOG_EXPORT = "catalog/catalog_export.json"
 # The manifest variable --image-uri fills.
 IMAGE_VARIABLE = "JOB_IMAGE_URI"
+# The manifest variables studio/'s outputs fill, <PREFIX>_<name>, each from the output
+# <app>_<suffix>, the application's name with `_` for `-`.
+STUDIO_OUTPUTS = {
+    "MODEL_ID": "inference_profile_arn",
+    "KB_ROLE_ARN": "knowledge_base_role_arn",
+    "VECTOR_INDEX_ARN": "vector_index_arn",
+}
 
 # The CLI's own pattern for a manifest variable (helpers/utils.py, 1.0.9): ${NAME} or ${NAME:default}.
 MANIFEST_VARIABLE = re.compile(r"\$\{([^${}:]+)(?::([^${}]*))?\}")
@@ -213,7 +222,7 @@ def release_exports(
 ) -> dict:
     """The names of `reads`, the stage's, that the release or a slice of the account fills, each
     only where the stage reads it: JOB_IMAGE_URI from --image-uri, TRAINING_IMAGE_URI from
-    sagemaker/'s output, <PREFIX>_MODEL_ID from studio/'s output <app>_inference_profile_arn.
+    sagemaker/'s output, and each name of STUDIO_OUTPUTS from studio/'s output for the application.
     `outputs` reads a slice's outputs: its state, or --self-check's stand-in."""
     exports = {}
     if IMAGE_VARIABLE in reads:
@@ -224,10 +233,11 @@ def release_exports(
         exports["TRAINING_IMAGE_URI"] = slice_output(
             account, "sagemaker", "training_image_uri", outputs
         )
-    model = f"{STAGE_PREFIX[account]}_MODEL_ID"
-    if model in reads:
-        profile = f"{app.replace('-', '_')}_inference_profile_arn"
-        exports[model] = slice_output(account, "studio", profile, outputs)
+    for name, suffix in STUDIO_OUTPUTS.items():
+        variable = f"{STAGE_PREFIX[account]}_{name}"
+        if variable in reads:
+            output = f"{app.replace('-', '_')}_{suffix}"
+            exports[variable] = slice_output(account, "studio", output, outputs)
     return exports
 
 
@@ -649,13 +659,16 @@ def deploy(args: argparse.Namespace, admit: bool) -> int:
 
 
 def stand_in_outputs(account: str, slice_name: str) -> dict:
-    """--self-check's outputs of the slices release_exports reads: studio/'s under the name Stage
-    17's table of pass 10 gives app-genai's inference profile."""
+    """--self-check's outputs of the slices release_exports reads: studio/'s under the names its
+    outputs.tf gives app-genai's inference profile, knowledge base role and vector index."""
     return {
         "sagemaker": {"training_image_uri": "x"},
         "studio": {
             "app_genai_inference_profile_arn": "arn:aws:bedrock:region:account:"
-            "application-inference-profile/stand-in"
+            "application-inference-profile/stand-in",
+            "app_genai_knowledge_base_role_arn": "arn:aws:iam::account:role/stand-in",
+            "app_genai_vector_index_arn": "arn:aws:s3vectors:region:account:"
+            "bucket/stand-in/index/stand-in",
         },
     }.get(slice_name, {})
 

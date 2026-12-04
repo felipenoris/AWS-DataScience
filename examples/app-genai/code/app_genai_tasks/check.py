@@ -14,14 +14,19 @@ The parse stops at the end of the object an answer begins with, so the text afte
 answer; the report names under `text_after_object` the answers that carry any besides a closing
 fence. The planted values are searched for in the whole answer, that text included.
 
+The retrieval is held to two rules: every message whose query the guardrail let through got at
+least one passage of the knowledge base, and the query of each message carrying a planted value was
+masked or blocked before Retrieve, as ApplyGuardrail's assessment says. How often the nearest
+passage's document is named after the message's label is recorded and asserts nothing.
+
 The model's answers are not fixed: `temperature` 0 narrows them, the sample's labels are unambiguous
 by construction and the threshold leaves a margin. The planted messages are judged by what the
 guardrail's trace says of them, never by what the model wrote.
 
-The report, `triage-report.json`, carries the model, the guardrail and its version, the counts, the
-accuracy, the tokens, the answers with text after their object and each failure, by message id and
-never with a message's or an answer's text. It is written before the task fails, so a failed run
-leaves its reading.
+The report, `triage-report.json`, carries the model, the guardrail and its version, the knowledge
+base, the counts, the accuracy, the retrieval, the tokens, the answers with text after their object
+and each failure, by message id and never with a message's, a passage's or an answer's text. It is
+written before the task fails, so a failed run leaves its reading.
 """
 
 from __future__ import annotations
@@ -41,6 +46,8 @@ OPENING_FENCE = re.compile(r"\A```(?:json)?\s*")
 CLOSING_FENCE = "```"
 DECODER = json.JSONDecoder()
 PHONE_LIKE = re.compile(r"\+?\d[\d\s().-]{5,}\d")
+# The documents of docs/ are named after a label of the prompt, `<label>.md`.
+DOCUMENT_SUFFIX = ".md"
 
 
 def labels(instructions: str) -> set[str]:
@@ -183,6 +190,11 @@ def evaluate(
                     failures.append(
                         f"{message_id}: the application guardrail's trace shows no {entity} masked"
                     )
+                query = record.get("retrieval") or {}
+                if query.get("query") != "blocked" and ["pii", entity, "ANONYMIZED"] not in (
+                    query.get("actions") or []
+                ):
+                    failures.append(f"{message_id}: the query sent to Retrieve kept its {entity}")
                 found = [
                     other_id
                     for other_id, other in sorted(answered.items())
@@ -194,6 +206,9 @@ def evaluate(
                         + ", ".join(found)
                     )
         planted[message_id] = reading
+
+    retrieval = retrieval_reading(expected, answered)
+    failures.extend(retrieval.pop("failures"))
 
     accuracy = agreed / let_through if let_through else 0.0
     if not let_through:
@@ -217,10 +232,51 @@ def evaluate(
         "unexpected_blocks": unexpected,
         "text_after_object": trailing,
         "planted": planted,
+        "retrieval": retrieval,
         "input_tokens": sum(int(record.get("input_tokens", 0)) for record in answered.values()),
         "output_tokens": sum(int(record.get("output_tokens", 0)) for record in answered.values()),
         "failures": failures,
         "passed": not failures,
+    }
+
+
+def retrieval_reading(expected: dict, answered: dict) -> dict:
+    """What the knowledge base gave the messages: the queries sent and those the guardrail blocked,
+    the messages with passages, and how often the nearest passage's document is named after the
+    message's label, among the messages whose label names a document any query retrieved. A sent
+    query that retrieved no passage is a failure."""
+    seen = {
+        document
+        for record in answered.values()
+        for document, _ in (record.get("retrieval") or {}).get("documents") or []
+    }
+    sent, blocked_queries, empty, comparable, agreeing = 0, [], [], 0, 0
+    for message_id, record in sorted(answered.items()):
+        message = expected.get(message_id)
+        if message is None:
+            continue
+        retrieval = record.get("retrieval") or {}
+        if retrieval.get("query") == "blocked":
+            blocked_queries.append(message_id)
+            continue
+        sent += 1
+        documents = retrieval.get("documents") or []
+        if not documents:
+            empty.append(message_id)
+            continue
+        named = f"{message['label']}{DOCUMENT_SUFFIX}"
+        if named in seen:
+            comparable += 1
+            agreeing += max(documents, key=lambda item: item[1])[0] == named
+    return {
+        "queries_sent": sent,
+        "queries_blocked": blocked_queries,
+        "with_passages": sent - len(empty),
+        "nearest_document_named_after_the_label": agreeing,
+        "comparable": comparable,
+        "failures": (
+            [f"{len(empty)} message(s) retrieved no passage: {', '.join(empty)}"] if empty else []
+        ),
     }
 
 
@@ -248,12 +304,14 @@ def check_answers(triage: str, sample: str, min_accuracy: str, report: str, **co
     topics = denied_topics(json.loads(bundled(DEFINITION).read_text(encoding="utf-8")))
     result = evaluate(messages, records, totals.get("guardrail") or {}, allowed, topics, minimum)
     result["model"] = totals.get("model")
+    result["knowledge_base"] = totals.get("knowledge_base")
     result["answers_uri"] = totals["answers"]
     text = json.dumps(result, indent=2, sort_keys=True) + "\n"
     write_text(s3, report, text, "application/json")
     print(
         f"{result['answers']} answer(s), {result['let_through']} let through, "
-        f"{result['blocked']} blocked; accuracy {result['accuracy']} against {minimum}; "
+        f"{result['blocked']} blocked; {result['retrieval']['with_passages']} with passages; "
+        f"accuracy {result['accuracy']} against {minimum}; "
         f"{len(result['failures'])} failure(s); the report in {report}"
     )
     if result["failures"]:

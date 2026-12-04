@@ -6983,3 +6983,131 @@ infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`.
   `AmazonBedrockFlowServiceRole-5er1gtql9ewbgw` read `NoSuchEntity`. `EXC-27` stays, since it is judged by the
   role's shape; this instance of it is gone.
 - **[Claude] Recorded**: `bedrock-generative-ai.md` §X and `EXC-27`'s row, pull request #435.
+
+## 2026-12-04 — 10.7 and 9.8 written and planned: `app-genai`'s knowledge base and `app-ml`'s endpoint, nothing applied
+
+*Claude's hand, in a session the orchestrating session started for the two increments SB2 and R4 wait on, as
+the infrastructure user with `InfrastructureAccess` through `awsds-infra-staging`, `awsds-infra-prod` and
+`awsds-infra-sandbox-1`: plans alone, saved outside the repository, on the readings of 2026-11-24 above.
+Nothing was created or applied in AWS. No account id is written. Times UTC.*
+
+- **[Claude] 10.7's code**: `app-genai` gains the storage item `docs` (four documents), the stage variables
+  `KB_ROLE_ARN` and `VECTOR_INDEX_ARN`, and the tasks `knowledge_base` and `sync` before `triage`.
+  `knowledge_base` finds the knowledge base and its data source by name and creates what is missing; `sync`
+  runs one ingestion job to its end and fails where it did not complete, a document failed, or the scan and
+  the prefix disagree; `triage` applies the application's guardrail to each message with `ApplyGuardrail`,
+  retrieves with the masked query, never a blocked one, and gives the passages to `Converse`; `check` fails a
+  message let through with no passage and a query sent to `Retrieve` that kept a planted value.
+  `scripts/deploy-application.py` fills the two variables from `studio/`'s outputs, and its `--self-check`
+  read `OK` at 01:01:48. 155 tests pass.
+- **[Claude] 9.8's code**: the workflow `app-ml-endpoint`, `clear`, `resolve`, `create`, `invoke`, `delete`,
+  `check`, with `delete` before `check` and `invoke` deleting the three on a failure of its own, since the
+  service runs no task after a failed one; the chain's definition in both `chains/`; Staging's test leg runs
+  the chain after `app-ml-score` and asks EC2 first for an available `sagemaker.runtime` endpoint. 113 tests
+  pass.
+- **[Claude] The module**: `sagemaker-prereqs` committed at 00:56:59 as `f84fd9c`, the exception's knowledge
+  base half (`AllowCreatingAndListingAKnowledgeBase`, `AllowKeepingAKnowledgeBaseOfTheAccount`,
+  `AllowTheKnowledgeBasesEmbeddingsModel`, by `aws:PrincipalArn`), the key statement
+  `AllowS3VectorsIndexingOfTheApplicationsVectorBuckets` for the buckets `s3vectors_bucket_names` names, and
+  the output `projects_bucket_arn`. The tag `sagemaker-prereqs-v0.18.0`, the next one `git ls-remote --tags
+  origin` read, was pushed at 00:57:14 and reads `f84fd9c` on origin. `staging/studio`, `production/studio`
+  and `sandbox/sagemaker` pin it.
+- **[Claude] The plans**, each `Plan:` line as Terraform printed it:
+  - `sandbox/bedrock`, 00:45: *"Plan: 6 to add, 0 to change, 0 to destroy."*: the vector bucket and its
+    index, the service role and its policy, the project role's policy and its attachment to `app-genai-dev`'s
+    role.
+  - `staging/studio` and `production/studio`, 00:59, at the tag: *"Plan: 8 to add, 3 to change, 2 to
+    destroy."* each, the numbers the 00:45 plans read from a copy of the tree with the module by path.
+    Created: the vector bucket, the index, the service role, its policy, the policy
+    `awsds-<env>-app-genai-knowledge-base` and its attachment. Replaced: the `workflows` policy, whose
+    description now names the endpoint's two `AddTags` statements, and its attachment; the file's comment
+    accepts the replacement. Updated in place: the boundary, the project key's policy, and the person
+    session's policy, whose document is read during apply through its data source's `depends_on`.
+  - `sandbox/sagemaker`, 00:59, at the tag: *"Plan: 0 to add, 1 to change, 0 to destroy."*, the project key's
+    policy.
+  - `staging/chains` and `production/chains`, 00:52: *"Plan: 6 to add, 1 to change, 0 to destroy."* each: the
+    chain `app-ml-endpoint`'s state machine and schedule, the two failure rules and their targets, and the
+    chain role's inline policy.
+  - `staging/egress`, 00:56, and `production/workloads-egress`, 00:54, both up with `bedrock-base` since R3's
+    sitting, planned with `optional_service_groups` `bedrock-base`, `bedrock-agent` and `sagemaker-runtime`:
+    *"Plan: 3 to add, 0 to change, 0 to destroy."* each, the interface endpoints `bedrock-agent`,
+    `bedrock-agent-runtime` and `sagemaker.runtime`, each policy narrowed by `endpoint_action_scopes` at
+    `vpc-egress-v0.20.0`.
+- **[Claude] The lint**, 01:01:16: `awsds-workflows` at `4401f91`, `app-ml`'s pin, refuses `app-ml-endpoint`'s
+  `create` (rule `operador`). The rule `endpoint`, written on the branch `claude/regra-endpoint-operator` off
+  `97b7aad` and committed locally as `30c67a3`, admits a `SageMakerEndpointOperator` that only creates,
+  carries no `Model`, names a listed instance type and a volume key and, in the authoring mode, the project
+  tag on both requests; its 200 lint tests pass, and the seven failures of `tests/test_prepare_offline.py` on
+  this laptop are in a module the commit does not touch. With it, at 01:05:57, `app-ml` reads *"ok: 7 arquivo(s)"* and `app-genai` *"ok: 3
+  arquivo(s)"*. It is pushed, and its pull request opened, on the user's word alone; `app-ml`'s pin moves to
+  its merge.
+- **[Claude] The branch**: `5238e68` committed at 01:02:59 and pushed; `origin/main` at `e69fa77` merged at
+  01:06:09 with no conflict. The `awsds` token expired at 01:08:23, and nothing after it called AWS.
+- **[Claude] Written**: 10.7's amendment of `TM-36`, the knowledge base's service role as one more principal
+  that calls a model, for the user's acceptance before any apply; the rows of `waiting-on-the-user.md`: the
+  amendment, then each apply by name, and the push of the lint's branch.
+
+## 2026-12-04 — 10.4's reading 6 made moot by the user, recorded
+
+*Claude's hand, recording a decision the user took in the orchestrating session's chat and that session
+relayed. No AWS call. Times UTC.*
+
+- **[user] The decision**, in the orchestrating session's chat: *"Ok para a leitura 6 virar moot."* The
+  reasoning put to the user: decision 27's measurement in Sandbox existed to take the risk out of the targets'
+  floor before it was applied, and both targets hold the configuration with no model list since 2026-11-23,
+  under which R2 and R3 ran. The caveat put to the user: an account-level floor in Sandbox over Claude Code's
+  prompts would be a Stage 11 decision, measured in the every-model shape.
+- **[Claude] The evidence, re-read in this log** before verification l was written: xlii's 40 `Converse` in
+  Production, 2026-11-23 from 18:37 to 18:42, each answer naming the account-enforced `aml52z7rpznt` version 1
+  beside the application's `8fwsdhtioqe8`; Staging's configuration `dastwpv6xpqh`, created at 12:53:49.175 that
+  day with no `modelEnforcement`; `app-genai-probe` `refused` as expected under it, R2's
+  `v0-1-0-984-app-genai-probe` from 17:57:18 to 18:00:22 and R3's `v0-1-1-1062-app-genai-probe` at 22:50:53 on
+  2026-12-03.
+- **[Claude] Recorded**: 10.4 step 6 and verification l; `promotion.md`'s N.6 item 7, §N.12.1, §N.12.2 and
+  §N.12.4, where SB1 raises `bedrock-base,sagemaker-runtime`: `mwaa` served reading 6's two workflows alone,
+  since pass 4 runs from the SDK and the portal in `eighth-experimentation`, 6e 6.4 is a Claude Code session
+  and 6d's remainder runs on the base endpoint set; the note on `app-ml-dev`'s and `app-genai-dev`'s spaces
+  moved to SB2, which runs both loops; `sagemaker-ai-ml.md`; the waiting list's `SUP-466` row, removed, and its
+  Sandbox sitting row's groups; `CLAUDE.md`'s Stage 17 row. `sandbox/bedrock/`'s switch
+  `account_guardrail_enabled` and its `enforced_models` validation stay, at `false`: they create nothing, and
+  the stage returns the switch to `false` after its reading by design.
+- **[Claude] Owed**, read with nothing up from the targets' policies, trails and Cost Explorer: whether the
+  caller needs `bedrock:ApplyGuardrail` on the account's guardrail, and the second assessment's bill.
+
+## 2026-12-04 — The lint's rule `endpoint` pushed to `awsds-workflows`, pull request #32
+
+*Claude's hand, on the user's *"Yes, push it"* in this session's chat, answering whether to push the
+`awsds-workflows` lint branch and open its pull request. No AWS call.*
+
+- **[Claude] Before the push**: the branch `claude/regra-endpoint-operator` contains `awsds-workflows`'
+  `origin/main`, still `97b7aad`, and carries one commit, `30c67a3`. `ruff check` and `ruff format --check`
+  read clean. The suite on this laptop: 435 passed, 2 skipped, 7 failed, each on `prepare_offline`'s platform
+  refusal (*"esta máquina é Darwin arm64, e a pasta só serve ao job preparada em Linux x86_64"*), six in
+  `tests/test_prepare_offline.py` and one in `tests/test_examples.py`; the commit touches neither.
+- **[Claude] The push and the pull request**: the branch pushed as new; [pull request
+  #32](https://github.com/felipenoris/awsds-workflows/pull/32), *"A regra endpoint admite o
+  SageMakerEndpointOperator que só cria"*, against `main`, read `MERGEABLE` and `CLEAN` with no check
+  reported at its opening. The user merges it; `app-ml`'s `AWSDS_WORKFLOWS` pin then moves to the merge
+  commit, in this repository's pull request #436 while it is open.
+
+## 2026-12-04 — `app-ml`'s lint pin moved to `awsds-workflows` `5ea7964`
+
+*Claude's hand, on the user's *"Merged, move the pin"* in this session's chat, answering whether to move
+`app-ml`'s lint pin once pull request #32 merged. No AWS call. Times UTC.*
+
+- **[Claude] The merge, read before the pin moved** (Lesson 86): `awsds-workflows` [pull request
+  #32](https://github.com/felipenoris/awsds-workflows/pull/32) reads `MERGED` at 01:28:51 as
+  `5ea79646e3868bd70a11ba66bcc596f2e86b0103`, `main`'s tip on `git ls-remote`. From `4401f91`, the previous
+  pin, it carries three commits: `8b14f6d` (pull request #30, the rules `treino` and `modelo` leave network
+  isolation to the task), `97b7aad` (#31, the guide, the notes and the memory) and `5ea7964` (#32).
+  `src/awsds_workflows/lint.py` is the one source file the three change. The user's checkout of
+  `awsds-workflows`, clean on `main`, fast-forwarded to `5ea7964`.
+- **[Claude] The lint over `app-ml`**, with the README's arguments: at `5ea7964`, `ok: 7 arquivo(s)`, exit 0;
+  at `4401f91`, exit 1 and *"workflows/app-ml-endpoint.yaml: operador: task create: SageMakerEndpointOperator:
+  cria o modelo e a configuração que o config traz sem conferir os nomes e, num endpoint que já existe, chama
+  UpdateEndpoint sem as etiquetas; o lint não lê o pedido dele"*. `app-ml`'s suite: 113 passed.
+- **[Claude] Changed**: `AWSDS_WORKFLOWS` in `examples/app-ml/.gitlab-ci.yml` and its comment; the README's
+  paragraph on the pin, which now names the processing jobs, the training job and the model `resolve` creates
+  as keeping `EnableNetworkIsolation: true`; `TM-38`, where `app-ml` leaves isolation to the task from
+  `5ea7964`; the stage's Status row and 9.8; `CLAUDE.md`'s Stage 17 row; the waiting list's row for #32's
+  merge, removed. `app-etl`, `app-genai` and `app-dbt` keep `4401f91`.

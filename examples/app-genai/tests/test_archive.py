@@ -15,7 +15,9 @@ EXPECTED = [
     "app_genai_tasks/check.py",
     "app_genai_tasks/common.py",
     "app_genai_tasks/guardrail.py",
+    "app_genai_tasks/knowledge_base.py",
     "app_genai_tasks/probe.py",
+    "app_genai_tasks/sync.py",
     "app_genai_tasks/triage.py",
     "guardrail/definition.json",
     "prompts/triage.md",
@@ -56,7 +58,8 @@ def test_the_archive_imports_as_the_worker_reads_it(tree, tmp_path):
     target = tmp_path / "app-genai.zip"
     build_archive.build(target, tree)
     printed = build_archive.verify(target)
-    assert "ensure_guardrail,triage_messages,check_answers,probe_unguarded" in printed
+    assert ",".join(build_archive.CALLABLES) in printed
+    assert "ensure_knowledge_base,sync_knowledge_base,triage_messages" in printed
     assert "prompts/triage.md,guardrail/definition.json" in printed
 
 

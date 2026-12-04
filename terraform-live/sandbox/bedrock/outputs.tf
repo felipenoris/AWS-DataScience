@@ -39,3 +39,13 @@ output "scoped_model_arns" {
     foundation_models  = sort(local.foundation_model_arns)
   }
 }
+
+output "app_genai_knowledge_base_role_arn" {
+  description = "app-genai's knowledge base service role in its dev project (knowledge-base.tf): the developer's DEV_KB_ROLE_ARN."
+  value       = aws_iam_role.app_genai_kb.arn
+}
+
+output "app_genai_vector_index_arn" {
+  description = "app-genai's S3 Vectors index in its dev project (knowledge-base.tf): the developer's DEV_VECTOR_INDEX_ARN."
+  value       = aws_s3vectors_index.app_genai.index_arn
+}

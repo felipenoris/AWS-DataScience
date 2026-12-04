@@ -23,7 +23,7 @@ data "terraform_remote_state" "workloads" {
 
 module "egress" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/vpc-egress?ref=vpc-egress-v0.17.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/vpc-egress?ref=vpc-egress-v0.20.0"
 
   env    = var.env
   vpc_id = data.terraform_remote_state.workloads.outputs.vpc_id
@@ -48,8 +48,7 @@ module "egress" {
   #
   # `lakeformation` is here for decision 12 (a), taken 2026-10-22: a Glue job runs on the connection
   # production/sagemaker/ declares, inside this VPC, and vends its Lake Formation credentials from it;
-  # the job's `vpcEndpointId` reading confirms it at step 2.4 (Stage 10 step 0.5). Stage 10 keeps its
-  # `mwaa` group empty, and no optional group is wired until a workload here names one.
+  # the job's `vpcEndpointId` reading confirms it at step 2.4 (Stage 10 step 0.5).
   #
   # `datazone` is here for the deployment project (Stage 19 step 4.4), as in staging/egress/: the
   # publishing task's worker and the Glue job's lineage posts call the domain from inside this VPC.
@@ -65,7 +64,8 @@ module "egress" {
 
   # Per apply, from `make up ENV=production GROUPS=…` (variables.tf): `redshift` for a job that calls
   # the governed warehouse's API from inside this VPC (Stage 9 step 9.1), `bedrock-base` for a sitting
-  # that runs app-genai (Stage 17 step 10.6), nothing otherwise.
+  # that runs app-genai (Stage 17 step 10.6), with `bedrock-agent` once it runs its knowledge base
+  # (step 10.7), `sagemaker-runtime` for app-ml's endpoint (step 9.8), nothing otherwise.
   optional_service_groups = var.optional_service_groups
 
   # The doors of the `bedrock-base` group, narrowed to what app-genai's tasks call (Stage 17 step 10.5),
@@ -89,6 +89,35 @@ module "egress" {
       "bedrock:ListTagsForResource",
       "bedrock:TagResource",
       "bedrock:UpdateGuardrail",
+    ]
+
+    # The `bedrock-agent` group's doors, for app-genai's knowledge base (Stage 17 step 10.7): the
+    # `knowledge_base` and `sync` tasks' eight calls through `bedrock-agent`, beside the three
+    # CreateKnowledgeBase is also authorized as (bedrock:TagResource for its tag,
+    # bedrock:AssociateThirdPartyKnowledgeBase and iam:PassRole), the set studio/'s genai.tf grants
+    # the role; and the `triage` task's Retrieve through `bedrock-agent-runtime`. Whether the service
+    # asks the endpoint policy for the three is unmeasured, so the list carries them.
+    "bedrock-agent" = [
+      "bedrock:AssociateThirdPartyKnowledgeBase",
+      "bedrock:CreateDataSource",
+      "bedrock:CreateKnowledgeBase",
+      "bedrock:GetDataSource",
+      "bedrock:GetIngestionJob",
+      "bedrock:GetKnowledgeBase",
+      "bedrock:ListDataSources",
+      "bedrock:ListKnowledgeBases",
+      "bedrock:StartIngestionJob",
+      "bedrock:TagResource",
+      "iam:PassRole",
+    ]
+    "bedrock-agent-runtime" = [
+      "bedrock:Retrieve",
+    ]
+
+    # The `sagemaker-runtime` group's door, for app-ml-endpoint's invoke task (Stage 17 step 9.8):
+    # the endpoint's control plane is `sagemaker.api`, which stays unscoped.
+    "sagemaker.runtime" = [
+      "sagemaker:InvokeEndpoint",
     ]
   }
 

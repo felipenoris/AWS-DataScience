@@ -15,9 +15,10 @@
 # Three stages, one account each (Stage 19 decisions 6 (b), 18 (d) and 19 (c)): `dev`, the Sandbox
 # project the model is trained in, which the developer deploys to from a space with scripts/dev-cli.sh
 # and the pipeline's `bundle` job names; `staging` and `prod`, each account's deployment project. The
-# `dev` stage alone creates app-ml-train; every stage creates app-ml-register and app-ml-score, which
-# differ between stages by their variables alone. `prod`'s bootstrap runs app-ml-register and follows
-# it, so a release ends in Production with its model proposed, PendingManualApproval.
+# `dev` stage alone creates app-ml-train; every stage creates app-ml-register, app-ml-score and
+# app-ml-endpoint (Stage 17 step 9.8), which differ between stages by their variables alone. `prod`'s
+# bootstrap runs app-ml-register and follows it, so a release ends in Production with its model
+# proposed, PendingManualApproval.
 #
 # A stage reads `${VAR}` from the shell, every stage's whatever the target, so a caller exports each
 # name: the pipeline's legs fill a target's from its project's Tooling environment and give the other
@@ -33,6 +34,7 @@ content:
         - code/app-ml-train.zip
         - code/app-ml-register.zip
         - code/app-ml-score.zip
+        - code/app-ml-endpoint.zip
     - name: src
       include:
         - "src/"
@@ -59,6 +61,9 @@ content:
     - workflowName: app-ml-score
       connectionName: default.workflow_serverless
       code: code/app-ml-score.zip
+    - workflowName: app-ml-endpoint
+      connectionName: default.workflow_serverless
+      code: code/app-ml-endpoint.zip
 
 stages:
   dev:
@@ -89,6 +94,8 @@ stages:
           workflowName: app-ml-register
         - type: workflow.create
           workflowName: app-ml-score
+        - type: workflow.create
+          workflowName: app-ml-endpoint
     deployment_configuration:
       storage:
         - name: code
@@ -130,6 +137,8 @@ stages:
           workflowName: app-ml-register
         - type: workflow.create
           workflowName: app-ml-score
+        - type: workflow.create
+          workflowName: app-ml-endpoint
     deployment_configuration:
       storage:
         - name: code
@@ -174,6 +183,8 @@ stages:
           workflowName: app-ml-register
         - type: workflow.create
           workflowName: app-ml-score
+        - type: workflow.create
+          workflowName: app-ml-endpoint
         - type: workflow.run
           workflowName: app-ml-register
           trailLogs: true
