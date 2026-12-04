@@ -1,11 +1,12 @@
-# The second state key, and the only file that is not shared by all five bootstrap slices -
-# Stage 2 step 3.4, D36.
+# The PKI slice's state key, and the only file that is not shared by all five bootstrap slices -
+# Stage 2 step 3.4, D36. Every other state object is under the AWS managed key aws/s3 (Stage 12
+# decision due 6).
 #
-# Production has two keys because D36 puts the internal CA's root private key in a Terraform state
-# file (terraform-live/production/pki/, Stage 7). If every Production slice shared one bucket
-# under one key, then "who can read Production state" and "who can mint a certificate for any
-# internal name" would be the same permission - the exact merge D36 exists to prevent. One
-# bucket, two keys, two answerable questions.
+# production/pki/'s state has a key of its own because D36 puts the internal CA's root private key
+# in a Terraform state file (terraform-live/production/pki/, Stage 7). If every Production slice
+# shared one bucket under one key, then "who can read Production state" and "who can mint a
+# certificate for any internal name" would be the same permission - the exact merge D36 exists to
+# prevent. One bucket, two keys, two answerable questions.
 #
 # The key is created here and not by the pki/ slice. A backend is configured at `init`, before
 # the slice has ever applied, so a key that pki/ creates does not exist at the moment its own
@@ -15,8 +16,8 @@
 # one slice.
 #
 # What makes this a control rather than a folder, since the key alone is not one: the key
-# policy below is the same IAM delegation as the account state key, so today
-# InfrastructureAccess reaches both. The separation buys two things that a shared key cannot
+# policy below delegates to the account's IAM, so today InfrastructureAccess reaches this state
+# and the rest. The separation buys two things that a shared key cannot
 # offer at any price - a kms:Decrypt alarm that is meaningful (D36; an alarm on a key that also
 # encrypts the state somebody reads to change a subnet is pure noise), and a single condition
 # key to scope later, when Stage 7 knows who the CA operator is. Lesson 5 applies until then:
