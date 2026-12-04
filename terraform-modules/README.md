@@ -75,7 +75,7 @@ and answers no question.
 
 **Here:** what more than one slice instantiates, or a design several accounts must not spell differently.
 **`consumer-data` is a whole slice's design rather than one resource shape**: its callers differ only in
-which account they name, and D35 adds one per business unit.
+which account they name, and a second business unit's Sandbox (D35) would be one more.
 
 **Not here:** anything applied against a specific account. That is a *slice*, and it lives in
 [`terraform-live/`](../terraform-live/README.md). A module has no state, no backend and no account; a slice

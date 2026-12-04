@@ -275,8 +275,8 @@ RFC1918_CIDRS = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
 # Where the tunnel is built: the slice that owns the WireGuard anchors and needs the tunnel's
 # address range.
 #
-# A single tuple and not a list on purpose: the estate terminates one tunnel. When a second
-# business unit terminates its own (D35), this becomes a list.
+# A single tuple and not a list on purpose: the estate terminates one tunnel, in the hub (D38),
+# and the tunnel does not multiply with the Sandboxes (D35).
 VPN_HOST_SLICE = ("production", "networking")
 
 # The lake's consumers and its pickup producer (Stage 5a pass 1), authored rather than derived:
