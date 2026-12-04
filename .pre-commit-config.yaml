@@ -305,13 +305,15 @@ repos:
       # The plan's relative links, its D- and INT- references, and the size budgets of the memory files:
       # CLAUDE.md and its Current position, docs/GENERAL_PLAN.md and the two INDEX files. Every session
       # edits CLAUDE.md's Current position, which runs a few bytes under its budget, so a commit that
-      # crosses it fails here rather than in the pull request.
+      # crosses it fails here rather than in the pull request. A link breaks when its target moves,
+      # whatever the target's kind, and a deleted file is in no hook's file list, so the hook runs on
+      # every commit (0.75 s, 2026-12-04).
       - id: check-plan-refs
         name: the plan's links and stable ids resolve, and the memory files keep their budgets
         entry: ./scripts/check-plan-refs.py
         language: system
         pass_filenames: false
-        files: (\.md|^scripts/check-plan-refs\.py|^scripts/repohygiene/.*\.py)$
+        always_run: true
 
       # Each family of stable ids is defined once, and every TM, EXC, INV, Lesson and OQ number a tracked
       # text file cites is defined. A citation arrives through the citing file, so the hook fires on every

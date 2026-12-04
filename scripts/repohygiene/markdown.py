@@ -6,8 +6,11 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-# A relative markdown link target: `](path.md` up to the closing paren, no fragment, no whitespace.
-_MD_LINK = re.compile(r"\]\(([^)#\s]+\.md)")
+# A markdown link target: `](target` up to the closing paren or the fragment, no whitespace. A target
+# of any kind, since a link to a script, a directory or a `.tf` file breaks the same way when the file
+# moves; one with a scheme (`https:`, `mailto:`) is not relative and is left out.
+_LINK = re.compile(r"\]\(([^)#\s]+)")
+_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 
 # Stable-ID references. D-numbers are 1-2 digits; INT rows are always two.
 _D_REF = re.compile(r"\bD([0-9]{1,2})\b")
@@ -50,10 +53,11 @@ def iter_md_files(root: Path) -> Iterator[Path]:
 
 
 def relative_links(path: Path) -> Iterator[tuple[Path, str]]:
-    """Every relative ``.md`` link in ``path`` as ``(source, target)`` pairs."""
+    """Every relative link in ``path`` as ``(source, target)`` pairs, the fragment dropped."""
     text = path.read_text(encoding="utf-8", errors="replace")
-    for m in _MD_LINK.finditer(text):
-        yield path, m.group(1)
+    for m in _LINK.finditer(text):
+        if not _SCHEME.match(m.group(1)):
+            yield path, m.group(1)
 
 
 def d_references(text: str) -> set:
