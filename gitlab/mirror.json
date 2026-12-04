@@ -1,9 +1,9 @@
 {
   "awsds/deploy-image": {
     "branch": "main",
-    "commit": "e502078bfdf9e369b0d34f9719e78150893342b5",
-    "committed": "2026-10-25T20:29:27Z",
-    "subject": "Merge branch 'terraform-1-16-6' into 'main'"
+    "commit": "9a5c73396df08a1e91eebbfa88c351404de4d989",
+    "committed": "2026-10-25T20:38:09Z",
+    "subject": "v0.3.0. release notes"
   },
   "awsds/dev-env": {
     "branch": "main",
