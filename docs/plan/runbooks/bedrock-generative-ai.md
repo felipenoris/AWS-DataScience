@@ -248,6 +248,22 @@ connections created."* and takes `confirm`. The row then offers *Delete*, which 
 file. Both acts ran for the knowledge base (01:25 and 01:30 UTC) and the guardrail (02:41:22 and 02:42:55),
 whose environment `get-environment` then read `ResourceNotFoundException`.
 
+**A flow app blocks its project's *Update project*.** The `AmazonBedrockFlow` environment keeps
+`flowDefinitionS3BucketName` and `flowDefinitionS3KeyName` empty, so the redeploy an *Update project* runs
+fails at CloudFormation: *"Parameters: [flowDefinitionS3KeyName, flowDefinitionS3BucketName] must have
+values"*. The environment reads `UPDATE_FAILED`, and the portal then opens no menu of the project. Measured
+2026-12-04 in `eighth-experimentation` on `5er1gtql9ewbgw`, the 7.4b flow of 2026-11-22. A flow app is
+deleted before an *Update project*, or after it as the way out, by the environment:
+
+```bash
+aws datazone delete-environment --domain-identifier dzd-d8yrvx1ko7im6o --identifier <environment id> \
+  --profile awsds-infra-sandbox-1 --region us-west-2
+```
+
+On 2026-12-04 the call ran at 00:52:58 UTC, and by 00:53:35 `get-environment` read
+`ResourceNotFoundException`, the stack `DataZone-Env-5er1gtql9ewbgw` was gone and so was the role
+`AmazonBedrockFlowServiceRole-5er1gtql9ewbgw`, which ends `EXC-27`'s instance.
+
 **What survives the deletes**, read 2026-11-22:
 
 - The knowledge base's vector bucket: the first attempt's `amazon-bedrock-ide-<project id>-cie8747bea6mxc`
