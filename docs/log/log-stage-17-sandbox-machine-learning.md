@@ -7111,3 +7111,51 @@ relayed. No AWS call. Times UTC.*
   as keeping `EnableNetworkIsolation: true`; `TM-38`, where `app-ml` leaves isolation to the task from
   `5ea7964`; the stage's Status row and 9.8; `CLAUDE.md`'s Stage 17 row; the waiting list's row for #32's
   merge, removed. `app-etl`, `app-genai` and `app-dbt` keep `4401f91`.
+
+## 2026-12-04 — 10.7 and 9.8 applied in part: `sandbox/bedrock`'s vector bucket name refused as reserved
+
+*Claude's hand, on the user's message in this session's chat, *"Merged #436. Aceito a emenda do TM-36.
+Autorizo o apply do item 2."*, item 2 of the session's previous answer naming `sandbox/sagemaker` before
+`sandbox/bedrock`, then both `studio/` and both `chains/`. Times UTC.*
+
+- **[user] The acceptance and the authorization**, verbatim above: `TM-36`'s amendment, the knowledge base's
+  service role, is accepted.
+- **[Claude] Before the applies**: pull request #436 reads `MERGED` at 01:36:36 as `8ff2539`, `origin/main`'s
+  tip, whose tree is the merged branch's; the applies ran from it, on a branch
+  `claude/distracted-galileo-6861ec-applies` cut there. The `awsds` token's `expiresAt` read 02:37:21;
+  `awsds-infra-sandbox-1`, `awsds-infra-staging` and `awsds-infra-prod` answered as `InfrastructureAccess`.
+  Told before the first write: Stage 21 pass 8's session, which holds Sandbox's warehouse and named neither
+  Sandbox slice here, the documentation review's session and the orchestrating session.
+- **[Claude] Re-planned from `main`**, 01:39:44 to 01:41:00, each count the plans' of the night before:
+  `sandbox/sagemaker` 0 to add, 1 to change, 0 to destroy; `sandbox/bedrock` 6, 0, 0; `staging/studio` and
+  `production/studio` 8, 3, 2 each; `staging/chains` and `production/chains` 6, 1, 0 each, each new schedule
+  `DISABLED`.
+- **[Claude] Applied**:
+  - `sandbox/sagemaker`, 01:41:20 to 01:41:39: *"Apply complete! Resources: 0 added, 1 changed, 0
+    destroyed."*, the project key's statement `AllowS3VectorsIndexingOfTheApplicationsVectorBuckets` naming
+    `awsds-sandbox-app-genai-vectors`.
+  - `sandbox/bedrock`, 01:41:41 to 01:41:53, exit 1. Created: the role `awsds-sandbox-app-genai-kb`, the
+    policy `awsds-sandbox-app-genai-knowledge-base` and its attachment to `app-genai-dev`'s project role.
+    Then *"Error: creating S3 Vectors Vector Bucket (awsds-sandbox-app-genai-vectors)"*, *"operation error
+    S3Vectors: CreateVectorBucket, https response error StatusCode: 400, RequestID: , ValidationException: The
+    requested bucket name is reserved"*. The index and the role's inline policy, which read the bucket, were
+    not created.
+  - `staging/chains`, 01:43:59 to 01:44:13, and `production/chains`, 01:44:20 to 01:44:33: *"Apply complete!
+    Resources: 6 added, 1 changed, 0 destroyed."* each.
+  - Not applied: `staging/studio` and `production/studio`, whose plans create a vector bucket of the same
+    form, `awsds-<env>-app-genai-vectors`.
+- **[Claude] The refusal, read**: S3 Vectors' naming page lists no reserved prefix; S3 Tables' page reserves
+  `aws`, and Parameter Store refuses a name beginning with `aws` (`conventions.md`, "Naming"). Recorded as
+  `SUP-501`, the prefix inferred. Sandbox's one vector bucket, `list-vector-buckets` read after the refusal,
+  is the Bedrock IDE's `amazon-bedrock-ide-…`.
+- **[Claude] The rename**: `datascience-<env>-app-genai-vectors`, the project name spelled out as in
+  Parameter Store's paths, in `sandbox/sagemaker/main.tf`, `sandbox/bedrock/knowledge-base.tf` and both
+  `studio/genai.tf`; `conventions.md`'s naming paragraph, `examples/app-genai`'s test and README, `TM-36` and
+  the stage's 10.7 follow. `app-genai`'s suite: 155 passed. Planned from the branch, 01:46:07 to 01:47:05:
+  `sandbox/sagemaker` 0, 1, 0, the key statement's two ARNs moving to the new name; `sandbox/bedrock` 3, 0, 0,
+  the bucket, the index and the role's inline policy; `staging/studio` and `production/studio` 8, 3, 2 each.
+- **[Claude] What Sandbox holds until the re-apply**: the role `awsds-sandbox-app-genai-kb` under the project
+  boundary with no policy of its own; the project role's policy, attached; the key statement naming the
+  refused bucket. No store exists, so nothing is embedded or kept.
+- **[Claude] Owed**: the rename's merge; then, each named by the user and re-planned from `main`,
+  `sandbox/sagemaker`, `sandbox/bedrock`, `staging/studio` and `production/studio`.

@@ -153,7 +153,7 @@ file equal to the script's output.
 |---|---|---|---|
 | `MODEL_ID` | `${DEV_MODEL_ID}`: the ARN of the `dev` project's application inference profile, exported by the developer | `${STAGING_MODEL_ID}`: `awsds-staging-app-genai`'s ARN, from `staging/studio/`'s output | `${PROD_MODEL_ID}`: `awsds-prod-app-genai`'s ARN, from `production/studio/`'s output |
 | `KB_ROLE_ARN` | `${DEV_KB_ROLE_ARN}`: `sandbox/bedrock/`'s output `app_genai_knowledge_base_role_arn`, exported by the developer | `${STAGING_KB_ROLE_ARN}`: `awsds-staging-app-genai-kb`, from `staging/studio/`'s output | `${PROD_KB_ROLE_ARN}`: `awsds-prod-app-genai-kb`, from `production/studio/`'s output |
-| `VECTOR_INDEX_ARN` | `${DEV_VECTOR_INDEX_ARN}`: `sandbox/bedrock/`'s output `app_genai_vector_index_arn` | `${STAGING_VECTOR_INDEX_ARN}`: the index `app-genai-docs` of `awsds-staging-app-genai-vectors`, from `staging/studio/`'s output | `${PROD_VECTOR_INDEX_ARN}`: the index of `awsds-prod-app-genai-vectors`, from `production/studio/`'s output |
+| `VECTOR_INDEX_ARN` | `${DEV_VECTOR_INDEX_ARN}`: `sandbox/bedrock/`'s output `app_genai_vector_index_arn` | `${STAGING_VECTOR_INDEX_ARN}`: the index `app-genai-docs` of `datascience-staging-app-genai-vectors`, from `staging/studio/`'s output | `${PROD_VECTOR_INDEX_ARN}`: the index of `datascience-prod-app-genai-vectors`, from `production/studio/`'s output |
 | `MIN_ACCURACY` | `0.80` | `0.80` | `0.80` |
 | `EXPECT_UNGUARDED` | `answered`, then `refused` once Sandbox's deny of an unguarded call is applied (Stage 17 step 10.4) | `refused` | `refused`, which no workflow reads there |
 
