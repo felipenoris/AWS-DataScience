@@ -5122,3 +5122,21 @@ Nothing written in AWS. Times UTC.*
   moved the default. Unmeasured: a plain `%%pyspark` cell in a blueprint domain's space, every session of
   2026-12-04 having passed through `%%configure`. The fix is the user's decision, its options in
   `waiting-on-the-user.md`; `SUP-519` and `SUP-379` carry the reading.
+
+## 2026-12-04 — 2.8 and decision 18: SageMaker Unified Studio's standard Spark path, written
+
+*Claude's hand, in the session of the entry above, with no AWS call: the user's request in that session's chat and
+the repository's texts. Times UTC.*
+
+- **[user]**, verbatim, in the session's chat: *"vc entende que o (a) é o caminho padrão de uso do SMUS?"*, on the
+  `%%configure` cell the session's row in `waiting-on-the-user.md` recommended, then *"Peço replanejar para
+  exercitar o caminho padrão do SMUS"*.
+- **[Claude] The answer**: the cell is not the standard path. The standard path is a cell on the project's compute
+  connection with no `%%configure`, which held on 2026-11-14 in `test-experimentation`'s `Tooling` domain; the cell
+  is a deviation, each notebook carrying its project's ids.
+- **[Claude] Written** at about 15:15: 2.8, the library's inputs read first, the standard path and the deviation
+  side by side in `test-experimentation`'s two domains, the tag's repair on one domain read against an *Update
+  project*, and the record; decision due 18, recommended: 2.8's readings, then (a), the blueprint domains repaired
+  by the mechanism 2.8 names, if it survives an *Update project*, otherwise (b), spaces back in the `Tooling`
+  domain, with (c), the cell, as the interim alone. The row in `waiting-on-the-user.md` points at decision 18, and
+  the Sandbox sitting's row carries 2.8.
