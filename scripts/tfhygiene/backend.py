@@ -78,8 +78,8 @@ PROFILES = {
 # The address allocation (Stage 3 decision 1), keyed by account folder like the other
 # vocabularies and reaching each network slice through the generated terraform.auto.tfvars. No
 # second file: this module is already the one place a slice's generated files are built from
-# (Stage 2 step 2.6), and Stage 14 reads this table to allocate the next Sandbox unit, which is
-# why it is tracked Python and not a generated file.
+# (Stage 2 step 2.6), and ./scripts/check-network-doc.py and ./aws/networking.py read this table,
+# which is why it is tracked Python and not a generated file.
 #
 # Entries are authored, never computed. The rule for whoever adds a Sandbox unit: the lowest
 # free /16 in the 10.16.0.0/13 supernet, so unit 2 is 10.16.0.0/16, not 10.21 (10.20 is the
@@ -100,7 +100,7 @@ SANDBOX_SUPERNET = "10.16.0.0/13"  # room for 8 business units; avoids 10.30/10.
 # stops being expressible - `CIDRS["production"]` has no single answer - and two tables carrying
 # the same numbers is Lesson 33 with nothing bought.
 #
-# Stage 14 is the one human reader and it still works: "the lowest free /16 in 10.16.0.0/13" is a
+# The allocation of a second unit still reads it: "the lowest free /16 in 10.16.0.0/13" is a
 # question about the values, and they are all here. So unit 2 is 10.16.0.0/16, not 10.21.
 #
 # Entries are authored, never computed: a CIDR computed at vend time is a [P] value that can
@@ -286,7 +286,7 @@ VPN_HOST_SLICE = ("production", "networking")
 # a terraform_remote_state read (the [P] gateway-endpoint ids) or an aliased-provider identity read (the account ids the drop-box statements are built
 # from, which aws/INDEX.md rule 1 keeps out of tracked files) - and by the `lake` map to each
 # consumer's own data/ slice (pass 4). No emission reaches identity/sso from this list (D19
-# revised). A vended Sandbox unit joins at Stage 14.
+# revised). A Sandbox unit vended later joins this list.
 #
 # Three consumers since Stage 9: Sandbox; Staging, read-only by Stage 9 decision 3, the share 6b step
 # 2.3 revoked returning for the read alone; and Production, whose read rides beside the governed write.
@@ -410,7 +410,7 @@ REGISTRY_HOME = ["production"]
 # never the other way round. The tell is a plan showing `awscc_datazone_project_profile`
 # destroyed, which is why a by-hand change reads the add/change/destroy counts before applying
 # (docs/plan/runbooks/terraform-changes.md, Recipe A step 5). The ordering itself is not this
-# file's to carry: the stage that performs it is Stage 14 step 4, for a vended unit.
+# file's to carry: it belongs to the sitting that associates a vended unit.
 
 SMUS_DOMAIN = ["data-governance"]
 # The sagemaker/ and studio/ slices take `blueprints_enabled` from SMUS_ASSOCIATED, so removing an
@@ -873,8 +873,8 @@ def tfvars_values(account: str, slice_name: str, pipeline: bool = False) -> dict
     # The consumer side of the lake (Stage 5a pass 4). Emitted for `data` in any account that
     # consumes the lake, never for data-governance itself, which owns it and whose own `data`
     # slice takes the three maps above instead. The guard is DATA_CONSUMERS rather than "not
-    # data-governance", so a new consumer arrives by being written down (Stage 9 adds
-    # production, Stage 14 a vended unit) rather than by having a folder.
+    # data-governance", so a new consumer arrives by being written down (Stage 9 added
+    # production) rather than by having a folder.
     if slice_name == "data" and account in DATA_CONSUMERS:
         values["lake"] = {
             acct: {"profile": PROFILES[acct], "env": ENV_TOKENS[acct]} for acct in DATA_LAKE

@@ -92,7 +92,7 @@ and this is not that.
 - **What it costs: the token carries no meaning.** `sandbox-2` does not say whose it is, so the
   **ordinal→business-unit mapping is written where a human reads it — `docs/ORGANIZATION.md`, at the
   vend** — or the ordinal is an index into a table that does not exist.
-  [Stage 14](stages/stage-14-sandbox-vending.md) owns that duty; until N is 2 there is nothing to record.
+  The vend of the second unit owes that row; until N is 2 there is nothing to record.
 
 **The `Environment` tag value is not the ordinal** (user, 2026-08-13). Every Sandbox account, at any N,
 tags `Environment=sandbox`, and 1c step 7.8's tag policy enumerates it with no ordinal anywhere. An
@@ -100,8 +100,8 @@ enumerated value that does not admit a future unit turns the first apply in a fr
 an `AccessDenied` (Lesson 14), and per-unit cost attribution is already available by **account** without
 an organization-policy edit at every vend.
 
-**Left to [Stage 14](stages/stage-14-sandbox-vending.md)**, alongside the CIDR allocation table (Stage 3):
-the directory shape and the `sandbox-unit` module's interface; the VPN topology is D38's. Which of the
+**Left to a second unit** (D35), alongside the CIDR allocation table (Stage 3): the directory shape of its
+slices, and whether a module composes them; the VPN topology is D38's. Which of the
 other per-unit tokens carry the ordinal is open (`open-questions.md` item 10).
 
 **The `<env>` list and the tag policy's `Environment` values both enumerate `sandbox`**, and the forcing
@@ -145,10 +145,10 @@ terraform-live/
 │                         #     Not the region restriction: that is a Control Tower control,
 │                         #     not a hand-written document (Stage 2 step 5.4)
 ├── sandbox/              # Experimentation (D21): the unit of work is a notebook.
-│   │                     # One per business unit (D35) - the subtree below is what
-│   │                     # Stage 14's sandbox-unit module composes from a single
-│   │                     # input. N is 1 today; the naming is settled there, not
-│   │                     # here (see the D35 note above)
+│   │                     # One per business unit (D35) and N is 1: no stage
+│   │                     # vends a second, and a second unit repeats the
+│   │                     # subtree below; its naming is open question 10's
+│   │                     # (see the D35 note above)
 │   ├── bootstrap/        # [P] state bucket for this account
 │   ├── foundation/       # [P] VPC, subnets, route tables, IGW, security groups, the
 │   │                     #     sandbox.awsds.internal zone, KMS keys, IAM roles, the peering
@@ -490,7 +490,7 @@ terraform-modules/        # reusable modules (the roster and its tags: terraform
 instances; `make up ENV=sandbox` starts the `[D]` instances and applies the `[E]` slices, `warehouse-compute/`
 only with `GROUPS=redshift` (`slices.py` refusal 11); `make status`
 reports what is running, its passive burn per hour and its active rates per unit of use. **`ENV` names a business unit's sandbox, not *the*
-sandbox** (D35): Stage 14 step 6 makes the same `up`/`down` pair work against a generated unit, which is
+sandbox** (D35): a second unit's slices take the same `up`/`down` pair, which is
 what makes a unit disposable rather than merely creatable. `[P]` slices are never touched by any of them;
 they are applied by hand. One `[E]` resource lives outside any slice: the running **apps inside a Unified
 Studio project** are created by users, not by Terraform, so `make down` deletes them through the API
@@ -536,7 +536,7 @@ same bug as one that only works by hand.
   business units, kept in a `.tfvars`, is still enumeration — a unit acquires its assignment because
   somebody wrote its name down, not because an account appeared. What the rule forbids is `for_each` over
   a *data source*: an assignment keyed on `data.aws_organizations_organization.accounts` grants by
-  discovery. Stage 14 generates a unit's group and assignment from that same map.
+  discovery. A second unit's group and assignment come from that same map.
 - Modules are referenced by **git tag**, never by branch, so a module change cannot silently alter an
   existing deployment.
 
@@ -558,7 +558,7 @@ Each rule below has a silent failure mode:
 - **An Identity Center group is named `sso-group-<persona>`:** `sso-group-infrastructure`,
   `sso-group-data-scientists`, `sso-group-deployment-managers`, `sso-group-governance-managers`,
   `sso-group-dev-env-stewards`; a per-business-unit Sandbox group is `sso-group-data-scientists-<bu>`
-  (D35, Stage 14). The prefix separates two sets of same-named objects: Control Tower's own groups
+  (D35). The prefix separates two sets of same-named objects: Control Tower's own groups
   (`AWSControlTowerAdmins`, `AWSAccountFactory`, the auditor and per-account groups — never to be joined
   or repurposed), and GitLab groups that mirror these personas 1:1 and do *not* carry the prefix —
   `deployment-managers` and `dev-env-stewards` in GitLab hold the approval gates. A bare

@@ -405,7 +405,7 @@ Readings of the table:
 - Always on, the session would bill 320.47/month with `BUILD=1`, 160.82 by default and 128.55 without
   runners, all above D12's 50.
 
-### A Sandbox unit (Stage 14)
+### A Sandbox unit
 
 What one more business unit's Sandbox adds (D35), the quantities counted in the hand-built unit on
 2026-10-18 with the environment down: its customer-managed keys from `kms list-aliases` and
@@ -423,14 +423,13 @@ list-hosted-zones`, and the endpoint set from this section's as-built row. Every
 
 What the row leaves out, and why:
 
-- **The account** bills nothing (§10); what it costs is one slot of the account quota, the reason the
-  stage is blocked.
+- **The account** bills nothing (§10); what it costs is one slot of the account quota.
 - **The hub** serves every unit, so a unit adds nothing to its 0.0310/h (the GitLab session's hub line
   above); the peering
   and zone rows a vend adds there are free.
 - **What the unit's people run**: a space at 0.050/h on `ml.t3.medium` (above) and its volume at 0.112
-  per GB-month with every app stopped (§8). Unit 1 also carries Stage 5b's warehouse, which step 1's
-  composition does not: 0.40/month for its admin secret (§6) and 1.44 per query-hour at 4 RPU (§5).
+  per GB-month with every app stopped (§8). Unit 1 also carries Stage 5b's warehouse, which a second
+  unit's slices would not: 0.40/month for its admin secret (§6) and 1.44 per query-hour at 4 RPU (§5).
 - **Stage 12's `observability/`**, if a unit gets its own: 0.10 per alarm-month and 3.00 per
   dashboard-month past a free tier counted once per bill (§6, inferred there).
 - **Config at rest**: Sandbox records 0-4 items a day without a session (§2), at most 0.36/month.

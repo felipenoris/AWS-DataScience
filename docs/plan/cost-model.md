@@ -148,8 +148,8 @@ is working, plus its own Config cycles. A unit is roughly **+USD 3.5-5.5 on the 
 active hour** (endpoints plus one `ml.t3.medium` app), against a ceiling the bill already passes.
 
 Those figures are not measured: they are the measured rates in `docs/PRICING.md` re-summed for one more
-account. The per-unit total is measured at [Stage 14](stages/stage-14-sandbox-vending.md), before the first
-vended unit rather than after it (Lesson 6). Watch the endpoint row there: it decides whether **centralized
+account. The per-unit total is measured in [`docs/PRICING.md`](../PRICING.md) §3, *A Sandbox unit*, from
+the hand-built unit's counts of 2026-10-18 (Lesson 6). Watch the endpoint row there: it decides whether **centralized
 interface endpoints shared by RAM** stop being the institutional answer
 (`docs/plan/institutional-delta.md`) and become the arithmetic one.
 

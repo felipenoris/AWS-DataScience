@@ -1508,8 +1508,8 @@ What the checks are, and where each comes from:
   - `Staging` (profile awsds-infra-staging) is deliberately NOT measured: it is
     not in the consumer map (decision 7), and pulls images through the
     pipeline's roles (INT-07, Stage 8), not through a standing grant.
-  - Every Sandbox beyond unit 1 has no profile until Stage 14 - re-run after
-    each vend: the consumer map and section 7 must both grow with N (D35).
+  - A Sandbox vended after unit 1 has no profile until one is added - re-run
+    after a vend: the consumer map and section 7 must both grow with N (D35).
   - GitLab's own objects (groups, protected tags, mirrors) live behind
     gitlab.awsds.internal - no AWS API reads them; the stage log does.""")
 

@@ -738,7 +738,6 @@ def page4():
             "o 2.4, as provocações dos alarmes, em qualquer sessão com o hub; a decisão due 3; o gatilho do D12 (teto de 50 USD; 53,31 em agosto, 74,48 em setembro); 4.1, 4.2, 7.1; 8.4, os testes de RTO; 8.5, a raiz da CA rotacionada",
         ),
         ("13 · Web tier público", "o nome de domínio"),
-        ("14 · Vending do Sandbox", "a cota de contas e o degrau do D34"),
         ("15 · GuardDuty", "as decisões 1 a 4"),
         (
             "Adiados por você",
@@ -764,7 +763,7 @@ def page4():
   <h3 style="margin-top:3.4mm">Fora do calendário: decisões e atos só seus, sem data</h3>
   <table class="left-table"><tbody>{t2}</tbody></table>
   <p class="sub" style="margin-top:2.4mm">Stages feitos: 0, 1a a 1d, 2, 3, 4, 5a, 6a, 6b, 6c, 6g, 6i, 7, 16 e 18. Não iniciados: 13 e 15.
-  O 14 está bloqueado pela cota de contas. Os demais estão em andamento.</p>
+  O 14 foi retirado do plano. Os demais estão em andamento.</p>
   {FOOT.format(p=4)}
 </section>"""
 

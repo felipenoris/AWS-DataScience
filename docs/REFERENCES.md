@@ -145,7 +145,7 @@
 
 - Disabling an IAM Identity Center user (the mechanism D33 cited; D34 withdrew the retirement of `AWS Control Tower Admin`, so no user in this design is scheduled for disabling): <https://docs.aws.amazon.com/singlesignon/latest/userguide/disableuser.html>.
 
-- `ListAccountAssignmentsForPrincipal` — every assignment of one user or group in one call, the reading `./aws/vending.py` `VN-6` takes; the page says it *"must be called from the management account"*, and it answered from the Identity Center delegated administrator on 2026-10-18 (Stage 14): <https://docs.aws.amazon.com/singlesignon/latest/APIReference/API_ListAccountAssignmentsForPrincipal.html>.
+- `ListAccountAssignmentsForPrincipal` — every assignment of one user or group in one call, the reading behind `SUP-017`; the page says it *"must be called from the management account"*, and it answered from the Identity Center delegated administrator on 2026-10-18 (Stage 14): <https://docs.aws.amazon.com/singlesignon/latest/APIReference/API_ListAccountAssignmentsForPrincipal.html>.
 
 - IAM OIDC identity providers (the issuer's discovery/JWKS URL must be publicly reachable — relevant to Stage 8 with a private GitLab): <https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html>.
 
@@ -253,7 +253,8 @@
   <https://docs.aws.amazon.com/controltower/latest/userguide/configure-auto-enroll.html> and
   <https://docs.aws.amazon.com/controltower/latest/APIReference/API_GetLandingZone.html>.
 
-- The Account Factory and account-closure readings behind Stage 14 steps 2 and 6 (read 2026-10-20):
+- The Account Factory and account-closure readings behind D34's ladder and its item 4 (read 2026-10-20, for
+  Stage 14):
   - *The product and its keys*: `ProvisionProduct`'s sample input names `AccountEmail`, `AccountName`,
     `ManagedOrganizationalUnit`, `SSOUserEmail`, `SSOUserFirstName` and `SSOUserLastName`, the OU's value
     now `OU_NAME (OU_ID)` where it was `OU_NAME`:
@@ -4859,8 +4860,8 @@
     6 step 1.1): <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/manage-users-idc-based-domains.html>.
   - *Disabling the JupyterLab download UI* — the official, bypassable lifecycle-configuration
     mitigation open question 6 records: <https://github.com/aws-samples/sample-disable-sagemaker-jupyterlab-download>.
-  - *Account pools* — CLI-only, account-agnostic project profiles; noted for Stage 14, not adopted at
-    N=1: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/account-pools-create.html>.
+  - *Account pools* — CLI-only, account-agnostic project profiles; noted for a second business unit (D35),
+    not adopted at N=1: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/account-pools-create.html>.
 
 - Athena Spark and AWS PrivateLink (2026-04-21) — the announcement that does not retire Stage 6
   decision 3 (read 2026-08-19, before the deny was written). It moves the client → session path:

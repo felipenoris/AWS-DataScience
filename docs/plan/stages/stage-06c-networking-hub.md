@@ -107,8 +107,8 @@ are account-unique, a create-time conflict no `plan` shows.
   accepter's `Name`-tag lookup is built from the generated `name_suffix`, pulled forward to pass 2 after
   1.1's rename broke it.
 - **0.7** `scripts/check-network-doc.py` rules A and B read `VPC_CIDRS` per (account, slice), and
-  `docs/NETWORK.md` §2.1 names every network-bearing slice. Rule B's branch for an allocation with no
-  slice on disk is kept for Stage 14, which vends a CIDR row before its slices exist.
+  `docs/NETWORK.md` §2.1 names every network-bearing slice. Rule B keeps a branch for an allocation with no
+  slice on disk, a row written before its slices exist.
 
 ### 1. Build the Production VPCs
 

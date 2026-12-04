@@ -2,13 +2,15 @@
 
 **Status:** Decided (2026-08-09): `AWS Control Tower Admin` is kept enabled as the standing owner of Control Tower administration — OUs and accounts, from the console, never from Terraform. D33's retirement is withdrawn.
 
+**Amended 2026-12-04 (user):** Stage 14, the automated vending of a Sandbox per business unit, is removed from the plan, so every account, a second unit included, is vended on rung 1 below. The post-vend baseline gains account-level S3 Block Public Access (item 3), which that stage owed every vended account, and the vendor's readings of 2026-10-20 are cited from [`docs/REFERENCES.md`](../../REFERENCES.md) alone.
+
 **In one line:** The account list is not static, so the ability to create accounts and OUs gets a permanent owner instead of an end date — and the Organization staying outside Terraform is exactly why console vending cannot make any state inconsistent.
 
 **Related decisions:** [D16](D16-break-glass.md), [D23](D23-ou-structure.md), [D29](D29-policy-canary.md), [D32](D32-account-factory-sso-user.md), [D33](D33-control-tower-admin-user.md), [D35](D35-sandbox-cardinality.md)
 
-**Referenced by stages:** [Stage 1a](../stages/stage-01a-landing-zone.md), [Stage 1b](../stages/stage-01b-identity-and-controls.md), [Stage 1c](../stages/stage-01c-preventive-policies.md), [Stage 1d](../stages/stage-01d-org-wide-enablement.md), [Stage 2](../stages/stage-02-terraform-foundation.md), [Stage 14](../stages/stage-14-sandbox-vending.md)
+**Referenced by stages:** [Stage 1a](../stages/stage-01a-landing-zone.md), [Stage 1b](../stages/stage-01b-identity-and-controls.md), [Stage 1c](../stages/stage-01c-preventive-policies.md), [Stage 1d](../stages/stage-01d-org-wide-enablement.md), [Stage 2](../stages/stage-02-terraform-foundation.md)
 
-**Refined by [D35](D35-sandbox-cardinality.md):** this decision says the account list is not static; D35 says *which part* of it is not — everything structural keeps the console flow below, while `Sandbox` alone multiplies per business unit and gets an automated one (Stage 14).
+**Refined by [D35](D35-sandbox-cardinality.md):** this decision says the account list is not static; D35 says *which part* of it is not — everything structural keeps the console flow below, while `Sandbox` alone multiplies per business unit. The automated flow D35 gave it was removed from the plan on 2026-12-04, so a second unit takes the console flow too.
 
 ---
 
@@ -114,7 +116,11 @@ that the `for_each` key is stable enough that adding an OU does not re-create th
 3. **The post-vend baseline is code that already exists**, which is why account N+1 is cheap:
    `terraform-live/<env>/bootstrap/` for the state bucket, the identity slice for the assignments, OU
    membership for the policy set, `foundation/` if the account needs a VPC, an `awsds-infra-<env>` SSO profile,
-   and the mandatory tags. **For an interactive account, name what it pulls in** — Stage 3 (VPC, private
+   and the mandatory tags. **Account-level S3 Block Public Access is set by hand, from inside the account**:
+   the setting has no cross-account API, and the root SCP denies `s3:PutAccountPublicAccessBlock` to every
+   principal but the `InfrastructureAccess` Identity Center role (Stage 1c decision 7), so the new account's
+   own `awsds-infra-<env>` profile sets it, `./aws/account-bpa.py` reads it, and the vend's log records it.
+   **For an interactive account, name what it pulls in** — Stage 3 (VPC, private
    hosted zone associations), Stage 4 (peering and VPN reach), Stage 6 (domain association and a project
    profile). That list makes the real cost of "just one more sandbox" visible at the moment somebody asks
    for it, which is the point of the gate.
@@ -122,9 +128,9 @@ that the `for_each` key is stable enough that adding an OU does not re-create th
    to be retried; a closed account holds its slot until it is permanently closed, 90 days after the close,
    and spends its e-mail address: the address it holds at closure can never become another account's
    primary address, so one meant for a later vend is changed before the close, with `account
-   start-primary-email-update` (read 2026-10-20: [Stage 14](../stages/stage-14-sandbox-vending.md) step 6,
-   and [`docs/REFERENCES.md`](../../REFERENCES.md)'s Account Factory and account-closure readings);
-   addresses follow the `+alias` convention already in `secrets/emails.md`.
+   start-primary-email-update` (read 2026-10-20: [`docs/REFERENCES.md`](../../REFERENCES.md)'s Account
+   Factory and account-closure readings); addresses follow the `+alias` convention already in
+   `secrets/emails.md`.
 
 With no retirement there is no "vend the account before disabling the only identity that can vend", so
 **deferring an account is a scheduling choice with no structural cost**, which makes postponing `Staging`
@@ -138,7 +144,7 @@ resolves itself: on the day it fires, AFT looks expensive — probably correctly
 | Rung | What it is | What it costs |
 |---|---|---|
 | 1. **Today** | Account Factory from the console, by the owner above | nothing; the request has no diff and no review |
-| 2. **The middle** | `aws_servicecatalog_provisioned_product` against the **Account Factory product**, with `AccountEmail`, `AccountName`, `ManagedOrganizationalUnit` and the SSO fields as provisioning parameters | one slice; a principal **in Management** whose rights reach past Service Catalog to `organizations:CreateAccount` and Identity Center's directory, which reopens the ownership question above; and `prevent_destroy`, because terminating that resource **unenrolls the account** and moves it to the root without closing it, so a destroy leaves a running account outside every OU policy set (read 2026-10-20: [Stage 14](../stages/stage-14-sandbox-vending.md) step 2, and [`docs/REFERENCES.md`](../../REFERENCES.md)'s Account Factory and account-closure readings) |
+| 2. **The middle** | `aws_servicecatalog_provisioned_product` against the **Account Factory product**, with `AccountEmail`, `AccountName`, `ManagedOrganizationalUnit` and the SSO fields as provisioning parameters | one slice; a principal **in Management** whose rights reach past Service Catalog to `organizations:CreateAccount` and Identity Center's directory, which reopens the ownership question above; and `prevent_destroy`, because terminating that resource **unenrolls the account** and moves it to the root without closing it, so a destroy leaves a running account outside every OU policy set (read 2026-10-20: [`docs/REFERENCES.md`](../../REFERENCES.md)'s Account Factory and account-closure readings) |
 | 3. **AFT** | the full product: its own management account, pipelines, per-account customization repositories | a dedicated account slot plus metered services |
 
 > **A rung the ladder never had, whose premise is now measured false** (2026-09-06, Stage 6b step 0.5b).
@@ -151,22 +157,22 @@ resolves itself: on the day it fires, AFT looks expensive — probably correctly
 > no Service Catalog**. It still needs a principal in Management, because `CreateAccount` and `MoveAccount`
 > are callable from the management account alone: the ownership question rung 2 reopens stays, narrowed to
 > Organizations rights with no Service Catalog and no Identity Center directory writes (read 2026-10-20:
-> [Stage 14](../stages/stage-14-sandbox-vending.md) step 2, and [`docs/REFERENCES.md`](../../REFERENCES.md)'s
-> Account Factory and account-closure readings).
+> [`docs/REFERENCES.md`](../../REFERENCES.md)'s Account Factory and account-closure readings).
 > **What it costs, and the reason this is a note rather than a re-decision:** no provisioned product is ever
 > created, so the console's *Update account* flow has nothing to update, enrolling and unenrolling become
 > moves into and out of a registered OU, and Stage 6b step 3.5's "read the parameters back" has no analogue.
-> **Nothing is re-decided here** — Stage 14 is blocked on the account quota and this decision's revision
-> trigger is frequency, not mechanism. Stage 14 step 2 weighs this rung against rung 2 and recommends it;
-> which rung is this decision's revision, and the user's. It is written down so the next reading of this
+> **Nothing is re-decided here**: this decision's revision trigger is frequency, not mechanism. Stage 14,
+> removed from the plan on 2026-12-04, recommended this rung over rung 2, its principal in Management
+> holding no Service Catalog rights and no directory writes on `*`; which rung is this decision's
+> revision, and the user's. It is written down so the next reading of this
 > ladder starts from the measurement instead of from the premise (Lesson 7).
 
 Rung 2 keeps the account being created **by Account Factory**, so Control Tower enrolment, guardrails and
 baseline are untouched; it only moves who fills in the form. *To verify before writing it:* the product name
-and the exact parameter keys, which change between landing-zone versions. Stage 14 step 2 holds the vendor's
-reading of both (2026-10-20); the binding one, the product's own parameters read in Management, is the
-user's. **This is the rung [Stage 14](../stages/stage-14-sandbox-vending.md) uses**, because D35 puts the
-one recurring account (`Sandbox`, one per business unit) on a different footing from the structural ones.
+and the exact parameter keys, which change between landing-zone versions. [`docs/REFERENCES.md`](../../REFERENCES.md)
+holds the vendor's reading of both (2026-10-20); the binding one, the product's own parameters read in
+Management, is the user's. **No stage uses rung 2**: every account, a second Sandbox unit included, is
+vended on rung 1.
 
 **Revision trigger:** account creation becoming frequent enough that the post-vend baseline is run from memory
 rather than read, or a second human joining — at which point the **ladder above** is walked from rung 1, not

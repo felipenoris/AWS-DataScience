@@ -28,8 +28,8 @@ reads:    ec2:DescribeAvailabilityZones and sts:GetCallerIdentity. This script n
 # identity behind each block.
 #
 # What it cannot see, since an empty column and a missing account look alike:
-#   - An account with no profile in ~/.aws/config is invisible here, as every Sandbox vended
-#     under Stage 14 is until its profile exists.
+#   - An account with no profile in ~/.aws/config is invisible here, as a Sandbox vended after
+#     the first is until its profile exists.
 #   - A profile whose call failed is reported as `(failed)` and excluded from the agreement
 #     check in section 4. It is never counted as agreeing.
 #   - The default listing shows the zones available to the account. Opt-in-required zones
