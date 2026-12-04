@@ -652,9 +652,14 @@ SLICES = [
     # Stage 6e step 3 - one IAM policy and one attachment per SMUS project that may invoke the
     # scoped Claude models. Persistent and nearly free: a policy costs nothing and an attachment
     # is not a resource anybody pays for. What it is NOT is self-maintaining - `project_roles` is
-    # hand-written once per project, which decision 8 took deliberately.
+    # hand-written once per project, which decision 8 took deliberately. Since Stage 17 step 10.7 it
+    # also holds app-genai's knowledge base store, an S3 Vectors bucket billed by the bytes it holds,
+    # and its service role.
     Slice(
-        "sandbox", "bedrock", PERSISTENT, "the Bedrock grant: 1 policy + 1 attachment per project"
+        "sandbox",
+        "bedrock",
+        PERSISTENT,
+        "the Bedrock grants per project, app-genai's vector store + knowledge base role",
     ),
     # Stage 17 decision 13 - the model provisioning role, under the name the console adopts, and the
     # playground's model consumption role, both under the D13 boundary. IAM only, free at rest; the

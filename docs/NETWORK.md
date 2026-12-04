@@ -393,7 +393,13 @@ since Stage 17 step 10.5 (written 2026-11-23, created by 10.6's raises): without
 `bedrock:InvokeModel` and `bedrock:ApplyGuardrail`, `bedrock` to the `guardrail` task's seven. Each raise
 planned 20 to add where the plain `make up` plans 18 (2026-11-23, both slices down). `secretsmanager`
 left both on 2026-12-03: it carried no connection in Staging's 10 sessions or VPC-Workloads' 8
-(`AWS/PrivateLinkEndpoints`, read 2026-12-01), so the plain `make up` plans 17.
+(`AWS/PrivateLinkEndpoints`, read 2026-12-01), so the plain `make up` plans 17. Both move from
+`vpc-egress-v0.17.0` to `v0.20.0` for Stage 17 steps 10.7 and 9.8 (written 2026-12-04, unapplied), whose
+groups they take per sitting: `bedrock-agent` for `app-genai`'s knowledge base, its `bedrock-agent` door
+narrowed to the `knowledge_base` and `sync` tasks' eight calls and the three `CreateKnowledgeBase` is also
+authorized as, `bedrock-agent-runtime` to `bedrock:Retrieve`; `sagemaker-runtime` for `app-ml`'s endpoint,
+`sagemaker.runtime` narrowed to `sagemaker:InvokeEndpoint`. A raise naming `bedrock-base` and the two
+groups planned 3 to add on each slice, up with `bedrock-base` (2026-12-04).
 `VPC-Networking` carries none: the proxy has to resolve.
 
 **It was ten until 2026-09-09**, when the same reading that repaired `NO_PROXY` was pointed at this

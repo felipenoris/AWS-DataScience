@@ -51,7 +51,7 @@ variable "account_folder" {
 # value and a Staging `make up` created no optional endpoint. The one group a workload here names so
 # far is `bedrock-base`, for app-genai's model calls and its `guardrail` task (Stage 17 step 10.6).
 variable "optional_service_groups" {
-  description = "Optional endpoint families for this apply: bedrock-base (app-genai's model calls and guardrail task, Stage 17 step 10.6), and the module's others. Empty by default. Set with `make up ENV=staging ONLY=egress GROUPS=bedrock-base`; each endpoint is ~USD 0.010/h while the slice is up."
+  description = "Optional endpoint families for this apply: bedrock-base (app-genai's model calls and guardrail task, Stage 17 step 10.6), bedrock-agent (its knowledge base, step 10.7, beside bedrock-base), sagemaker-runtime (app-ml's endpoint, step 9.8), and the module's others. Empty by default. Set with `make up ENV=staging ONLY=egress GROUPS=bedrock-base,bedrock-agent`; each endpoint is ~USD 0.010/h while the slice is up."
   type        = list(string)
   default     = []
 }

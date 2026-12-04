@@ -1211,8 +1211,10 @@ fills the key for a call that names none (verification l). Read in Sandbox on 20
 guarded call through an application inference profile carries the condition key on both passes
 (verification xxxvii, `SUP-463`), and no guarded call asked the caller for `bedrock:ApplyGuardrail`
 through an endpoint that admits the two invoke actions alone (verification xxxviii). `awscc` 1.106.0
-carries the configuration but cannot name Nova Lite alone (`SUP-466`), so reading 6 waits for the user's
-decision on its shape, and the targets' configuration on every model is unmeasured (10.5).
+carries the configuration but cannot name Nova Lite alone (`SUP-466`). Reading 6 is moot since 2026-12-04,
+the user's word, and verification l is answered from the targets' configuration on every model: each of
+Production's answers on 2026-11-23 named the account's guardrail beside the application's (xlii), and a
+call naming none stayed refused in Staging in R2 and R3.
 
 **The knowledge base, one release after the first** (decision 25 (b), 10.7), designed. Retrieval over
 documents the bundle carries, in the three environments. As with the guardrail, the application creates

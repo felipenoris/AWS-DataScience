@@ -34,3 +34,13 @@ output "app_genai_inference_profile_arn" {
   description = "app-genai's model in this account, the application inference profile genai.tf declares (Stage 17 decision 23 (a)). scripts/deploy-application.py reads it as the deploy role and fills the application's MODEL_ID with it."
   value       = aws_bedrock_inference_profile.app_genai.arn
 }
+
+output "app_genai_knowledge_base_role_arn" {
+  description = "app-genai's knowledge base service role (Stage 17 step 10.7). scripts/deploy-application.py fills the application's KB_ROLE_ARN with it."
+  value       = aws_iam_role.app_genai_kb.arn
+}
+
+output "app_genai_vector_index_arn" {
+  description = "app-genai's S3 Vectors index (Stage 17 step 10.7). scripts/deploy-application.py fills the application's VECTOR_INDEX_ARN with it."
+  value       = aws_s3vectors_index.app_genai.index_arn
+}
