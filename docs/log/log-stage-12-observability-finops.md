@@ -2080,3 +2080,28 @@ the five `awsds-infra-*` profiles; reads only. Times UTC.*
   hold only `.terraform/`, `backend.hcl` and `terraform.auto.tfvars`. `scripts/slices.py` re-initialises a slice
   with `-reconfigure` before it acts. A bare `terraform` in one of the 24 still names the deleted alias for its
   state writes, which S3 cannot honour (unmeasured), until an `init -reconfigure` on the current `backend.hcl`.
+
+## 2026-12-04 — The project folder's backend caches re-initialised after 11.3.3
+
+*The user's run in the project folder, as the infrastructure user with `InfrastructureAccess` through the five
+`awsds-infra-*` profiles, of a script Claude wrote in the session "Redução de chaves KMS" and kept in its
+scratchpad, uncommitted; then Claude's reading of the folder's local files, no AWS call. Times UTC.*
+
+- **[user] The 24 slices re-initialised**, by `reinit-stale-backends.sh` run on the project folder without
+  arguments and then with `--run`, its output pasted in this session's chat. For each slice with `.tf` files
+  whose `.terraform/terraform.tfstate` names a key ending in `-tfstate`, the script runs
+  `./scripts/gen-backend-hcl.py <account> <slice>`, then
+  `terraform init -input=false -reconfigure -backend-config=backend.hcl` under that account's `awsds-infra-*`
+  profile; without `--run` it only lists. The dry run ended *"dry run: 24 to re-initialise, 4 leftover folders;
+  add --run to re-initialise"* and the run *"done: 24 re-initialised, 0 failed, 4 leftover folders untouched"*.
+  The 24 are: `data-governance/` `bootstrap`, `data`, `governance`; `identity/` `bootstrap`, `org-policies`,
+  `sso`; `production/` `bootstrap`, `foundation`, `networking`, `proxy`, `registry`, `vpn`, `workloads`;
+  `sandbox/` `bedrock`, `bootstrap`, `data`, `dev-env`, `foundation`, `lake`, `sagemaker`, `warehouse`,
+  `workflows`; `staging/` `bootstrap`, `foundation`.
+- **[Claude] The project folder after it**, `main` at `77fc15ff`, read at 17:36:46: its 33
+  `.terraform/terraform.tfstate` files all read `encrypt` `false` and no `kms_key_id`. The 24 were written from
+  17:04:41 to 17:11:03. The other nine, `[E]` slices, were written during R3's sittings, from 21:57:57 on
+  2026-12-03 to 01:05:01: `production/` `egress`, `runners`, `workloads-egress`, `probes`, `warehouse-compute`;
+  `staging/egress`; `sandbox/` `egress`, `warehouse-compute`, `probes`. `production/pki/` holds no `.terraform/`
+  there, the previous entry's four folders of retired slices no longer exist, and `git status` lists no changed
+  file. The previous entry's bare-`terraform` case no longer applies in that folder.
