@@ -133,7 +133,7 @@
 - AWS IAM Identity Center: <https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html>.
 
 - IAM Identity Center's delegated administrator and the ARN of a provisioned role (read 2026-12-03, for
-  `SUP-514` and the SCP battery's `aws:PrincipalArn` form): a permission set used for access to
+  `SUP-515` and the SCP battery's `aws:PrincipalArn` form): a permission set used for access to
   the management account is modified only from the management account, and the page says nothing of
   that set's assignments in other accounts; a provisioned role's ARN is
   `arn:aws:iam::<account>:role/aws-reserved/sso.amazonaws.com/<region>/AWSReservedSSO_<set>_<suffix>`,
@@ -446,7 +446,7 @@
   <https://github.com/hashicorp/terraform-provider-aws/blob/v6.60.0/website/docs/r/instance.html.markdown>.
 
 - `hashicorp/aws`'s provider page and its `aws_instance` page at `main` (read 2026-12-03, for
-  `SUP-513`): `max_retries`, 25 by default, retries throttled requests and transient failures with
+  `SUP-514`): `max_retries`, 25 by default, retries throttled requests and transient failures with
   exponentially growing delays, and neither page names a capacity error; `aws_instance`'s `create`
   timeout defaults to 10 minutes:
   <https://github.com/hashicorp/terraform-provider-aws/blob/main/website/docs/index.html.markdown>,
@@ -4438,10 +4438,10 @@
 
 - Logging and monitoring in AWS Control Tower (what the landing zone logs and where): <https://docs.aws.amazon.com/controltower/latest/userguide/logging-and-monitoring.html>, and about logging: <https://docs.aws.amazon.com/controltower/latest/userguide/about-logging.html>.
 
-- Resources not removed when a landing zone is decommissioned — names the CloudWatch log group `aws-controltower/CloudTrailLogs`, whose name in this landing zone carries a suffix (`SUP-502`), and its blueprint `AWSControlTowerBP-BASELINE-CLOUDTRAIL-MASTER`; from landing zone 3.0 it is created only in the management account, which is the log group the break-glass metric filter attaches to: <https://docs.aws.amazon.com/controltower/latest/userguide/resources-not-removed.html>.
+- Resources not removed when a landing zone is decommissioned — names the CloudWatch log group `aws-controltower/CloudTrailLogs`, whose name in this landing zone carries a suffix (`SUP-503`), and its blueprint `AWSControlTowerBP-BASELINE-CLOUDTRAIL-MASTER`; from landing zone 3.0 it is created only in the management account, which is the log group the break-glass metric filter attaches to: <https://docs.aws.amazon.com/controltower/latest/userguide/resources-not-removed.html>.
 
 - Control Tower's landing-zone API, its 2025 and 2026 release notes, the 4.0 migration guide and its key
-  changes (read 2026-12-03, for `SUP-502`): none names the organization trail's bucket or log group or
+  changes (read 2026-12-03, for `SUP-503`): none names the organization trail's bucket or log group or
   shows a suffix, and the 4.0 entry of 2025-11-17 announces separate S3 buckets for CloudTrail and Config
   without names: <https://docs.aws.amazon.com/controltower/latest/userguide/lz-api-launch.html>,
   <https://docs.aws.amazon.com/controltower/latest/userguide/2025-all.html>,

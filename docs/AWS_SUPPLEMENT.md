@@ -99,7 +99,7 @@ entry is still true is the reading.
   `log-stage-03-networking.md`, 2026-08-16; `log-stage-05a-data-foundation.md`, 2026-08-19;
   `log-stage-09-deployment-targets.md`, 2026-10-23 and 2026-10-26;
   `log-stage-10-orchestration-promotion.md`, 2026-10-23; `aws/probes/probes.py`; `POLICIES.md`. Readings of
-  single actions: `SUP-279`, `SUP-243`, `SUP-298` and `SUP-508`.
+  single actions: `SUP-279`, `SUP-243`, `SUP-298` and `SUP-509`.
 
 - `SUP-002` **AWS's machine-readable service reference maps `aws:RequestTag` to none of EC2's 793 actions,
   though EC2 declares the key and `ec2:RunInstances` honours it on `instance/*`** (read 2026-08-13 in the
@@ -350,7 +350,7 @@ entry is still true is the reading.
   that check fails on a refused call, never on an empty list. Where: `log-stage-14-sandbox-vending.md`,
   2026-10-18.
 
-- `SUP-514` **The Identity Center delegated administrator cannot remove a member account's assignment of a
+- `SUP-515` **The Identity Center delegated administrator cannot remove a member account's assignment of a
   permission set that is provisioned into the management account** (measured 2026-08-12, Stage 1b step 5.1).
   As the infrastructure user through `AWSAdministratorAccess` in Identity, the delegated administrator, the
   console's *Remove access* on the Data Governance Account's direct user assignment of `AWSAdministratorAccess`,
@@ -574,7 +574,7 @@ entry is still true is the reading.
   amendment can read the previous document, so the battery's rows for a changed statement are read a
   minute or more after the apply. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-11.
 
-- `SUP-502` **Control Tower's organization trail delivers to a log group and a bucket whose names end in a
+- `SUP-503` **Control Tower's organization trail delivers to a log group and a bucket whose names end in a
   suffix AWS's pages do not show, `-gcs-gsx` in this landing zone** (read by the user in Stage 1a step 5.1,
   and on 2026-08-14 in Stage 1d and 2026-10-18 in Stage 12). The Management account's CloudWatch Logs holds
   `aws-controltower/CloudTrailLogs-gcs-gsx`, and `describe-trails` names the bucket of
@@ -1438,7 +1438,7 @@ entry is still true is the reading.
   token alone, and Staging's and Production's at 01:57:45 and 01:58:18. Where:
   `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
-- `SUP-503` **S3 asks KMS for a put's data key before it decides the put, so a key that refuses
+- `SUP-504` **S3 asks KMS for a put's data key before it decides the put, so a key that refuses
   `GenerateDataKey` answers ahead of the bucket's and the caller's explicit denies** (measured 2026-10-22 and
   2026-10-23 in Production and Staging, Stage 9 6.3, 8.4 and 2.4). Three puts into buckets whose default
   encryption is a customer managed key were refused in KMS's words:
@@ -1463,7 +1463,7 @@ entry is still true is the reading.
   `SUP-481` name the same order as unread from their own refusals. Where:
   `log-stage-09-deployment-targets.md`, 2026-10-22 (6.3) and 2026-10-23 (2.4, 8.1, 8.4).
 
-- `SUP-504` **S3 Access Grants' assume of a location role carries the requester's source identity, and a
+- `SUP-505` **S3 Access Grants' assume of a location role carries the requester's source identity, and a
   portal S3 connection's direct assume of the same role carries none** (measured 2026-08-26 in Sandbox,
   Stage 16 4.3 and 4.4, verification iv). Through the connection `sandbox-lake`, each answered
   `GetDataAccess` by the project role was followed by an `AssumeRole` of `awsds-sandbox-lake-access` invoked
@@ -1862,7 +1862,7 @@ entry is still true is the reading.
   mean the grant failed; `list-permissions` reads it. Where: `log-stage-19-smus-native-data-product.md`,
   2026-11-22.
 
-- `SUP-505` **A Lake Formation grant conditioned on `context.datazone.projectId` admits the project role's
+- `SUP-506` **A Lake Formation grant conditioned on `context.datazone.projectId` admits the project role's
   sessions that carry no source identity and no session tag** (measured 2026-10-22 in Staging, Stage 18 7.2).
   The provisioning role grants `CREATE_TABLE`, `DESCRIBE` and `DROP` on the project's Glue database, and six
   permissions on its tables, to `<account>:IAMPrincipals` and `arn:aws:identitystore:::user/*` under
@@ -1877,7 +1877,7 @@ entry is still true is the reading.
   role, a job's as well as a person's. Where: `log-stage-18-staging-deployment-project.md`, the entries of
   2026-10-20 and 2026-10-21, 7.2 step 1 under "the sitting begins: B1".
 
-- `SUP-506` **A consumer account's Lake Formation grants to a deleted Identity Center role were gone before
+- `SUP-507` **A consumer account's Lake Formation grants to a deleted Identity Center role were gone before
   the resources they sat on, and Terraform's refresh dropped them from state** (measured 2026-09-05 and
   2026-09-06 in Development, now Staging, Stage 6b 0.2b to 2.4). Pass 0 read six grants in the account,
   four to `AWSReservedSSO_DataScientistAccess_<id>`: `DESCRIBE` on the two resource links and `DESCRIBE` on
@@ -5563,7 +5563,7 @@ entry is still true is the reading.
   `--max-results` returns the newest runs in no order. Where: `log-stage-19-smus-native-data-product.md`,
   2026-11-22.
 
-- `SUP-507` **The portal's save writes the workflow's definition to `dev/workflows/<name>.yaml`, deletes it a
+- `SUP-508` **The portal's save writes the workflow's definition to `dev/workflows/<name>.yaml`, deletes it a
   second after a refused `CreateWorkflow`, and sends seven environment variables that `get-workflow` did not
   return** (measured 2026-10-10 and 2026-10-11 in Sandbox, Stage 6i pass 2 and 5.0). Two saves of 2026-10-10
   were `CreateWorkflow` calls by the project role in the portal's session, at 00:50:47Z and 00:51:27Z,
@@ -5580,7 +5580,7 @@ entry is still true is the reading.
   `CreateWorkflow` in the trail or from inside a task. Where: `log-stage-06i-sandbox-orchestration.md`,
   2026-10-10 (pass 2) and 2026-10-11 (5.0).
 
-- `SUP-508` **`airflow-serverless:StartWorkflowRun` authorizes the caller on a workflow ARN before it resolves
+- `SUP-509` **`airflow-serverless:StartWorkflowRun` authorizes the caller on a workflow ARN before it resolves
   it** (measured 2026-10-23 in Production, Stage 10 6.2). The Data Scientist User through
   `DataScientistProdAccess`, whose set names no `airflow-serverless:` action, started a run of
   `workflow/awsds-prod-wf-app-etl-0000000000`, an ARN no workflow carries, and was refused *"is not authorized
@@ -5870,7 +5870,7 @@ entry is still true is the reading.
   response: {…}"*. With `SUP-463`'s deny applied, both later runs failed on that call's `AccessDeniedException`.
   Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-22.
 
-- `SUP-509` **The Amazon provider's SageMaker training and processing operators never stop the job they
+- `SUP-510` **The Amazon provider's SageMaker training and processing operators never stop the job they
   created, so a task that fails while it waits leaves the job running** (read 2026-10-20 in the provider's
   code at `providers-amazon/9.32.0`, Stage 10 1.3; not measured on a worker). No code in
   `SageMakerTrainingOperator`, `SageMakerProcessingOperator` or `SageMakerHook` (`operators/sagemaker.py`,
@@ -5880,7 +5880,7 @@ entry is still true is the reading.
   Where: `log-stage-10-orchestration-promotion.md`, 2026-10-20; `stage-10-orchestration-promotion.md`, step
   1.3.
 
-- `SUP-510` **MWAA Serverless posts no lineage event of its own for a workflow run** (read 2026-10-25 in the
+- `SUP-511` **MWAA Serverless posts no lineage event of its own for a workflow run** (read 2026-10-25 in the
   domain, Stage 10 verification xix). `list-lineage-events` at 19:32:58 and 19:35:29 UTC returned the same 44
   events, every one from Stage 18's Staging Glue job `app_etl_<project>` of 2026-10-19 and 2026-10-21, which
   carried the OpenLineage settings, and none from the `test` project's nine workflow runs of 2026-10-24 and
@@ -6270,7 +6270,7 @@ entry is still true is the reading.
   `log-stage-19-smus-native-data-product.md`, 2026-11-10; `log-stage-20-dbt-lineage.md`, 2026-11-21;
   `log-stage-17-sandbox-machine-learning.md`, 2026-11-22.
 
-- `SUP-511` **`aws-smus-cicd-cli` 1.0.9's `bundle` copies a storage item that names no connection from the
+- `SUP-512` **`aws-smus-cicd-cli` 1.0.9's `bundle` copies a storage item that names no connection from the
   manifest's folder byte for byte, its CLI variables unresolved, and needs no AWS credential for it**
   (measured 2026-10-18 on the laptop, Stage 10 verification xxvii). Over a copy of `examples/app-etl/` with no
   credential (`AWS_CONFIG_FILE` and `AWS_SHARED_CREDENTIALS_FILE` on missing paths, the proxy variables on a
@@ -6288,7 +6288,7 @@ entry is still true is the reading.
   `workflow.create` resolves the variables in each target. Where: `log-stage-10-orchestration-promotion.md`,
   2026-10-18.
 
-- `SUP-512` **`aws-smus-cicd-cli` 1.0.9's `destroy` deletes every catalog object the stage's project owns,
+- `SUP-513` **`aws-smus-cicd-cli` 1.0.9's `destroy` deletes every catalog object the stage's project owns,
   manual ones included, unless the stage declares its catalog `disable: true`** (read 2026-10-18 in the
   CLI's code, Stage 18 0.1; the skip measured 2026-10-19 in Staging, 5.3). `helpers/destroy_validator.py`
   adds the project's catalog objects to the plan when the stage declares `deployment_configuration.catalog`
@@ -7002,7 +7002,7 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   `KMSMasterKeyID` `alias/aws/s3` as sent, and `bootstrap/` re-planned `No changes`. S3 stores the alias,
   and the provider compares it equal. Where: `log-stage-12-observability-finops.md`, 2026-12-02.
 
-- `SUP-513` **`hashicorp/aws` 6.60.0 retries an instance's `RunInstances` through
+- `SUP-514` **`hashicorp/aws` 6.60.0 retries an instance's `RunInstances` through
   `Server.InsufficientInstanceCapacity` refusals for longer than `aws_instance`'s 10-minute create timeout,
   and the apply waits** (measured 2026-08-16 and 2026-08-17 in Sandbox, Stage 3's probes and Stage 4 1.4). On
   `sandbox/vpn/` the instance took 11m13s: the trail held 13 `RunInstances` for `t4g.nano` refused
