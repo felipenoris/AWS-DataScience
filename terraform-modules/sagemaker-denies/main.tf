@@ -1,17 +1,19 @@
-# sagemaker-denies - Stage 6 step 3's statements, written once for two different objects.
+# sagemaker-denies - Stage 6 step 3's statements, written once for every object that carries them.
 #
-# One intent enforced in two places diverges when the values are shared and the structure is
-# duplicated (Lesson 33). Here the intent reaches two places by construction, not by choice -
+# One intent enforced in several places diverges when the values are shared and the structure is
+# duplicated (Lesson 33). Here the intent reaches several places by construction, not by choice -
 #
-#   the six persona permission sets   in terraform-live/identity/sso/, governing humans
-#   the project boundary              in terraform-modules/sagemaker-prereqs/, governing the
-#                                     roles the blueprint authors in each member account
+#   the persona permission sets   in terraform-live/identity/sso/, governing humans
+#   the project boundary          in terraform-modules/sagemaker-prereqs/, governing the
+#                                 roles the blueprint authors in each member account
+#   the Workloads OU SCP          in terraform-live/identity/org-policies/, a copy its plan
+#                                 compares with this rendering (Stage 9 step 3.5)
 #
 # - different objects, in different accounts, provisioned by different services. What would
 # have drifted is the structure: the action lists, the operator on each condition key, and
-# which actions each key is legal on. So the structure lives here, as one document, and both
-# callers compose it through `source_policy_documents` - the idiom policies-shared.tf already
-# uses to reach six permission sets with one diff.
+# which actions each key is legal on. So the structure lives here, as one document; the persona
+# sets and the boundary compose it through `source_policy_documents`, the idiom
+# policies-shared.tf uses to reach every permission set with one diff.
 #
 # Every operator below is null-safe, because getting it wrong is silent and fails in the same
 # direction each time (Lesson 5):

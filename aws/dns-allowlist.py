@@ -136,8 +136,7 @@ _LIST_ASSIGN = re.compile(r"^\s*(proxy_(?:allow|deny)_[a-z_]+)\s*=\s*\[", re.M)
 
 # The second shape a list can take: `concat(<comprehension>, <literal>)`, a list derived from
 # another with one literal name added. Both halves are parsed; anything else fails by name.
-# Nothing in the .tf matches either form today - `proxy_allow_shared` went when the build plane
-# became `open` (D38 section 6, 6d step 9). The branch stays because without it a
+# Nothing in the .tf matches either form. The branch stays because without it a
 # `[for d in local.x : d if d != "y"]` list would be read by the literal path, whose `findall`
 # returns the excluded name and nothing else: a silent misreading, where this parser's contract is
 # that an unknown form fails loudly.
@@ -178,9 +177,9 @@ def parse_anchors(path) -> dict[str, list[str]]:
             continue
         named[m.group(1)] = re.findall(r'"([^"]*)"', clean)
 
-    # Derived lists, evaluated rather than transcribed. There are none in the .tf today (see the
-    # note on _CONCAT_ASSIGN); the loop is what makes a re-introduced one correct instead of
-    # silently inverted.
+    # Derived lists, evaluated rather than transcribed. There are none in the .tf (see the note on
+    # _CONCAT_ASSIGN); the loop is what makes a re-introduced one correct instead of silently
+    # inverted.
     for name, source, excluded in derived:
         if source not in named:
             raise SystemExit(f"{path}: {name} derives from {source}, which was not parsed")

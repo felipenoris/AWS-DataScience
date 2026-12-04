@@ -202,8 +202,8 @@ resource "aws_sfn_state_machine" "chain" {
 
 # The pause lever is the schedule's state (Stage 10 step 6.1). The machine receives the scheduled
 # time as its input. The Scheduler substitutes a context attribute only where the input carries it
-# literally, and jsonencode writes < and > as < and >, so the input is a template with the
-# key alone encoded.
+# literally, and jsonencode writes < and > as \u003c and \u003e, so the input is a template with
+# the key alone encoded.
 resource "aws_scheduler_schedule" "chain" {
   # checkov:skip=CKV_AWS_297:the schedule holds the chain's name and the scheduled-time placeholder and no data; a CMK would put the Scheduler's role on a key's policy to protect neither
   for_each = var.chains

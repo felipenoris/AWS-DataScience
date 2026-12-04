@@ -41,10 +41,10 @@ resource "aws_s3control_access_grants_location" "lake" {
 # READWRITE, not READ plus a second row: the requirement is read and write on the group's own
 # folder, and one permission value that says so is one row to revoke.
 #
-# Two of the three rows have no laptop path today. awsds-org-project-storage-vending - the
+# Two of the three rows have no laptop path. awsds-org-project-storage-vending - the
 # customer-managed policy that lets a persona call GetDataAccess at all - is referenced by name from
 # DataScientistAccess only. The other two groups reach their prefix from inside a wired project and
-# not from a laptop until identity/sso/ extends that reference (step 0.2). The grants are written now
+# not from a laptop until identity/sso/ extends that reference (step 0.2). Their grants exist
 # because the prefix contract is the bucket's layout.
 
 resource "aws_s3control_access_grant" "tenant" {

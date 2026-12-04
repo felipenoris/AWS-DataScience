@@ -2,583 +2,264 @@
 
 | | |
 |---|---|
-| **Status** | **Step 8's statement is retired by [D39](../decisions/D39-access-by-identity.md)**: the VPN is required only for the private network, and [Stage 6g](stage-06g-access-by-identity.md) deletes `DenyControlPlaneOffVpn` from the six persona sets. The record below stands as what ran. **Superseded in part 2026-09-05 by [6c](stage-06c-networking-hub.md):** the technology and every control here stand, and the **home moves** — the host leaves Sandbox for `VPC-Networking` in Production, its Elastic IP is *transferred* (so no client's `Endpoint` changes), the host-key secret's value is copied by hand, its NAT-instance job ends, and it gains a forwarding rule that drops every tunnel packet not bound for an RFC1918 address. The VPN-only conditions re-key onto the **proxy's** address, because a laptop's internet — AWS control plane included — now crosses the institutional proxy (D4 and D38 amended). **Done 2026-08-18, closed by the GuardDuty split.** Passes 1-3 applied 2026-08-16/18: host, anchors, peers, tunnel, the control-plane deny on the six persona sets, both validations, the behavioural deliverables, and the server-side MTU. **Pass 4 (GuardDuty) left the stage whole for [Stage 15](stage-15-guardduty.md) on 2026-08-18**, on the user's direction: step 10 and its sub-steps, decisions 3 and 5, verifications (v) and (ix), the GuardDuty cost and risk rows, and the `VP-8` instrument (now `./aws/guardduty.py`, `GD-1`–`GD-3`; the `VP-8` id is retired, not renumbered). The split breaks principle 9's coupling — detection with the first exposed resource — and the trade is argued in the institutional-delta row it added; **the exposed host running unwatched until Stage 15 is this stage's remaining named risk**, not a pending item. **Nothing of this stage's scope remains open**: verifications i-viii are answered or moved (iv and vi struck 2026-08-18 from the 2026-08-17 readings), and the residuals have owners elsewhere — the `Staging` assignment at the vend, INT-16's portal half at Stage 6 step 1, the key-fetch retry loop found effectively unexercisable. Facts the reviews of 2026-08-16 folded into their steps: the `vpn/` row ranks **between `foundation` and `egress`** in `scripts/tfhygiene/layers.py`; `scripts/slices.py`'s `dormant()` hook is a stub that **aborts** the moment a `[D]` row exists, so 1.3 owes it its body (merged 2026-08-16, PR #9); step 7's handshake log is **generated on the host**, because WireGuard writes no log file; verification (ii) is **answered by the EC2 documentation** (an Elastic IP stays associated across stop/start); 5.1's full tunnel carries **`::/0`**, closing an IPv6 bypass that would read as a lockout; `wireguard-tools`, `amazon-cloudwatch-agent` and `iptables-nft` were **measured present** in the AL2023 core repository for `us-west-2` (read from the repo bucket itself, 2026-08-16 — Lesson 23), the no-NAT path itself staying verification (i); the module gained **`zone_index`** (`t4g.nano` capacity was measured absent in one AZ); Validation 2 **copies its "before" aside**, because `aws/output/` regenerates in place; 8.1's remote-state **profile arrives from the generated tfvars, never a literal**; and the tunnel-pair deliverable **reuses `production/probes/`**, on disk at rank 60, instead of building a new probe. **The peers/key split:** the roster `peers.auto.tfvars` is **tracked**, public halves only, held to shape by `./scripts/check-tfvars-shape.py`, and the host private key lives in a `[P]` Secrets Manager secret, `awsds-<env>-vpn-host-key` (step 2.2a — container in `foundation/` with a resource-policy deny, value put by the user, fetched by the instance at first boot with its own role). The user data carries a pointer, so `DescribeInstanceAttribute` reveals no key and every read of the value is a CloudTrail management event. Decision 4's prices: USD 0.40/month, a retry-until-route fetch at first boot, rotation via a deliberate `-replace` (runbook §3), automatic rotation forbidden forever. `./aws/vpn.py` gained `VP-9` (the secret, its deny Sid, rotation off) and verification (viii) with it; the key procedures are Part K of [`vpn.md`](../runbooks/vpn.md). **One thing this file describes in the past tense (2026-08-20):** step 1.1's `t4g.nano` on the AL2023 **arm64** AMI is what was built and is left standing as that record — the module has since moved to **x86_64** on the user's direction (`wireguard-v0.3.0`; D4 amended, `docs/plan/runbooks/vpn.md` §S6), so `instance_type` admits `t3.*`. Nothing else moves with it: the AMI is the only architecture-bearing line, and the user data names none. **Read §S6 before the module, not this step.** |
-| **Prerequisites** | Stage 3 — specifically `sandbox/foundation/` (the public subnet, the S3 gateway endpoint **and the 9.3 allow-list**, which this stage is the first to exercise) and the Sandbox↔Production peering (Stage 3 step 6). **Stage 3 is DONE (2026-08-16)** — all three passes applied and measured, so nothing below waits on it any longer. Two of its readings reach into this stage: the 9.3 allow-list is proven for the AL2023 **metadata** path (`dnf makecache` succeeded from a tier with no default route, and a bucket the policy does not name was denied 200/403), but **not for a package download and not for the CloudWatch agent's own bucket** — which is exactly what verification (i) below still asks. The Sandbox↔Production peering is exercised and reachable in the intended direction only. **The network is torn down** (`make down`, USD 0.0000/h) and step 1 does not need it back: everything the host consumes is `[P]` in `sandbox/foundation/` — the public subnet, the IGW and the S3 gateway endpoint — which is why `vpn/` ranks **before** `egress` rather than after, and why verification (iii) can ask whether Session Manager reaches the host with no interface endpoint in the account at all. D4 is decided: self-managed WireGuard |
+| **Status** | **Done 2026-08-18** ([log](../../log/log-stage-04-vpn.md)). Passes 1 to 3 ran 2026-08-16 to 2026-08-18 in Sandbox and built what the table below lists, with two enrolled devices and the server-side MTU (`SUP-329`); pass 4, GuardDuty (step 10), left whole for [Stage 15](stage-15-guardduty.md) on 2026-08-18, on the user's direction. The module moved to x86_64 at `wireguard-v0.3.0` on 2026-08-20 (D4 amended, [`vpn.md`](../runbooks/vpn.md) §S6). [Stage 6c](stage-06c-networking-hub.md) moved the host and its anchors to Production's `VPC-Networking` on 2026-09-06 (D38), the Elastic IP transferred and the host key copied by hand, so no client config changed. [D39](../decisions/D39-access-by-identity.md) retired step 8, and [Stage 6g](stage-06g-access-by-identity.md) step 1 deleted the statement on 2026-09-17. Left open: the host runs without a detector until Stage 15 (Risks), and no boot has exercised the key fetch's retry loop (verification (viii)) |
+| **Prerequisites** | [Stage 3](stage-03-networking.md), done 2026-08-16: `sandbox/foundation/`'s public subnet, internet gateway and S3 gateway endpoint with its 9.3 allow-list, which this stage exercised first (verification (i)), and the Sandbox↔Production peering (Stage 3 step 6). D4 decided self-managed WireGuard |
 | **Consumes** | [D4](../decisions/D04-vpn-wireguard.md), [D6](../decisions/D06-dlp-approach.md), [D11](../decisions/D11-lab-lifecycle.md), [D16](../decisions/D16-break-glass.md), [D26](../decisions/D26-unified-studio.md), [D35](../decisions/D35-sandbox-cardinality.md) |
-| **Proves** | [INT-16](../integrations.md) — **provisionally here; answered at Stage 6 step 1.7 on 2026-08-22, and the answer is negative: this stage's deny does not reach the portal.** The API/console half is answered here in full — and re-proven there, by a console contrast taken inside the portal's own sitting; the portal half was re-read at Stage 6 step 1, because the Unified Studio domain does not exist before that (see the deliverables) |
+| **Proves** | [INT-16](../integrations.md), superseded by D39. The API and console half was answered here (verifications (iv) and (vi), `SUP-004`); the portal half at Stage 6 step 1.7 on 2026-08-22, negative: a permission-set `aws:SourceIp` deny does not reach the Unified Studio portal, which is entered by an Identity Center sign-in (`SUP-180`) |
 
-*Read with [`docs/plan/conventions.md`](../conventions.md) (naming, layout, `[P]`/`[D]`/`[E]`, IAM rules).*
-
-**Forward constraint from D35 — read before writing "the Sandbox account" anywhere below.** `Sandbox` is
-one account per business unit, and the VPN lives on exactly that multiplied side: the tunnel's landing
-account, the resolver target, the routes and the peering to GitLab all become per-unit as N grows. The
-topology — a hub account, a Transit Gateway, or per-unit endpoints — is deliberately **not** decided here
-([Stage 14](stage-14-sandbox-vending.md) owns it, with N in hand). What this stage owes Stage 14: **the
-VPN home is a role an account plays, not "the Sandbox account"** — one module variable, so a topology
-change is a substitution, not a rewrite. Today `Sandbox Account 1` plays the role, and every literal below
-reads accordingly.
+*Read with [`docs/plan/conventions.md`](../conventions.md) (naming, layout, `[P]`/`[D]`/`[E]`). The VPN's
+operation (the host's start, stop and shape, the keys, the client's failure modes) is
+[`vpn.md`](../runbooks/vpn.md); the client's procedure is
+[`client-vpn-proxy-configuration.md`](../runbooks/client-vpn-proxy-configuration.md).*
 
 ---
 
-**Objective:** the only human path into the private network — and the policy that extends "only" to the
-AWS control plane.
+**Objective:** the only human path into the private network. Its second half, a policy extending "only" to
+the AWS control plane (step 8), was retired by D39.
 
-## What this stage builds, and in which accounts
+## What this stage built, and where it lives now
 
-Three slices in two accounts:
-
-| Where | What | Layer |
+| Object | Built in 2026-08 | Now |
 |---|---|---|
-| `sandbox/foundation/` (amended) | the Elastic IP, the WireGuard security group and the host-key secret container, all exported | `[P]` |
-| `sandbox/vpn/` (new) + `terraform-modules/wireguard/` (new) | the `t4g.nano` instance, user data, peer config, handshake log, alarm | `[D]` — stopped between sessions, never destroyed |
-| `identity/sso/` (amended) | the `aws:SourceIp` deny on the persona permission sets (step 8) | `[P]` |
+| The Elastic IP, the WireGuard security group, the host-key secret container | `sandbox/foundation/` `[P]` (step 2) | `production/networking/` `[P]` since 6c pass 4; the Sandbox group and secret destroyed at 6c step 6.5 (2026-09-08), and `sandbox/foundation/vpn-anchors.tf` keeps a `removed` block for the transferred address |
+| The WireGuard host: instance, user data, peers, handshake log, alarm | `terraform-modules/wireguard/` + `sandbox/vpn/` `[D]` (steps 1, 3, 4, 7) | `production/vpn/` `[D]`; `sandbox/vpn/` retired at 6c step 6.5 (2026-09-08) |
+| `DenyControlPlaneOffVpn` on the six persona permission sets | `identity/sso/` `[P]` (step 8) | deleted at Stage 6g step 1 |
+| The client configuration | the laptop (steps 5, 9) | `client-vpn-proxy-configuration.md` §3 |
 
-*A fourth row — GuardDuty delegated administration and org-wide enablement, by hand in Management and
-Audit — **left this stage whole for [Stage 15](stage-15-guardduty.md) on 2026-08-18**, together with its
-step number (10), its decisions and its verifications. The tombstones below keep the retired numbers
-addressable.*
+The VPN home is a role an account plays (D35), never "the Sandbox account": `Sandbox Account 1` played it
+until 6c step 4.7, and Production plays it since 2026-09-06 (D38). `./aws/vpn.py`'s `VPN_HOME_PROFILE`
+moves with the host; its Name-tag pattern `awsds-*-vpn` matches both.
 
-**This is the repository's first `[D]` slice**, so the Stage 2 machinery meets its first real customer —
-and it arrives owing two debts, both paid in 1.3: the row in `scripts/tfhygiene/layers.py`, and the body
-of `scripts/slices.py`'s `dormant()` hook, today a stub that aborts on any declared `[D]` row.
-
-## The roles the VPN plays
-
-One tunnel, three different guarantees, each held by a different mechanism. INT-16 can only lose the third:
-
-```mermaid
-flowchart LR
-    LAPTOP["Laptop<br/>WireGuard client · full tunnel"]
-    WG["WireGuard EC2 in the VPN home<br/>SNAT · Elastic IP"]
-
-    subgraph R1["1 · the private network — by CONSTRUCTION"]
-        PRIV["GitLab · Pages · private DNS<br/>do not exist for a laptop without the tunnel"]
-    end
-    subgraph R2["2 · AWS APIs + console — by POLICY"]
-        API["aws:SourceIp = the Elastic IP<br/>+ aws:ViaAWSService=false · step 8"]
-    end
-    subgraph R3["3 · the Unified Studio portal — NOT GATED · measured 2026-08-22 (INT-16)"]
-        PORTAL["entered by an IdC sign-in, not an IAM call.<br/>What protects its content either way:<br/>IdC auth + MFA · VpcOnly compute · Lake Formation"]
-    end
-
-    LAPTOP -->|"UDP 51820"| WG
-    WG --> PRIV
-    WG -->|"all other traffic exits via the EIP"| API
-    WG -.-> PORTAL
-```
-
-**INT-16 came back negative on 2026-08-22.** Roles 1 and 2 stand — role 2 was re-proven the same day by a
-console call refused *in an identity-based policy*, in the sitting the portal opened — so the negative
-reading is an instruction to restate the objective with precision: "through the VPN" holds for the private
-network and the control plane, not the portal. That was fallback (ii) of INT-16's row, **overtaken
-2026-08-25 by the objectives clarification**: client access to the cloud infrastructure, the portal
-included, is now *stated* as VPN-only, so accepting the restatement would record a deviation from a stated
-objective. INT-16's revised row and `README.md` item 3 carry the current form; the choice is open and the
-user's.
+| Pass | Steps | Where | Applied |
+|---|---|---|---|
+| 1 | 2, then 1, 3, 4, 7 | `sandbox/foundation/`, `sandbox/vpn/` | 2026-08-17 |
+| 2 | 5, 6 | the laptop; readings | 2026-08-17; the server MTU 2026-08-18 |
+| 3 | 8, 9 | `identity/sso/`; `README.md` | 2026-08-17 |
+| 4 | 10 | moved whole to Stage 15 | — |
 
 ## Who executes each action
 
-Every action below opens with one of three markers:
+[Stage 15](stage-15-guardduty.md) uses these markers.
 
 | Marker | Meaning |
 |---|---|
-| **[Claude]** | repository edits and read-only AWS calls — done without asking |
-| **[Claude⚡]** | `terraform apply` or any AWS write — Claude runs it **only after the user authorizes that specific action in chat** (the `CLAUDE.md` standing rule), with the SSO user/account/permission set stated first |
-| **[user]** | console/CloudShell acts (Management and Audit hold no profile), everything on the laptop (keys, client config, the tunnel pairs), git commits, and the log entries the user writes |
+| **[Claude]** | repository edits and read-only AWS calls, done without asking |
+| **[Claude⚡]** | `terraform apply` or any AWS write, run only after the user authorizes that specific action in chat, with the SSO user, the account and the permission set stated first |
+| **[user]** | console and CloudShell acts, everything on the laptop (keys, client config, the tunnel pairs), and the log entries the user writes |
 
-## Step numbers are identifiers, not an order
-
-Several numbers are **stable addresses cited from other files** — `step 1` (the NAT correction) from
-Stage 3 step 6.5; `step 3` (no port 22) and `step 7` (the CloudWatch agent) from Stage 3's 9.3 table;
-`step 4` from Stage 3's address plan; `step 5` (full tunnel) from `docs/plan/architecture.md` §3 and Stage 3
-view 3; `step 8` from `docs/GLOSSARY.md`, `docs/plan/architecture.md` and INT-16 — and `./aws/vpn.py` reads its
-contracts against 1.1, 2.1, 3, 7 and 8.1-8.3 by number. They do not change (`step 10`, cited from
-`docs/plan/cost-model.md`, Stage 1b step 8 and Stage 11, is retired to Stage 15 — the number stays
-reserved). The sequence worked in was **three passes**, and the fourth left the stage:
-
-| Pass | # | What | Slice · layer | Applied as |
-|---|---|---|---|---|
-| **1** | 2 | Elastic IP + the WireGuard SG + the host-key secret, all exported | `sandbox/foundation/` `[P]` | `awsds-infra-sandbox-1` |
-| **1** | 1, 3, 4, 7 | the `wireguard` module and the `vpn/` slice: instance, NAT, SG contents, peers, handshake log, alarm | `terraform-modules/wireguard/` + `sandbox/vpn/` `[D]` | idem |
-| **2** | 5, 6 | the client config on the laptop; the route/SG audit | laptop, by hand; readings | — |
-| **3** | 8, 9 | the control-plane deny; the client instructions | `identity/sso/` `[P]`; `README.md` | `awsds-infra-identity` |
-| ~~**4**~~ | ~~10~~ | ~~GuardDuty org-wide~~ **moved whole to [Stage 15](stage-15-guardduty.md) (2026-08-18)** | — | — |
-
-Pass 3 runs only after pass 2 has proven the tunnel: the deny pins every persona to an IP that must
-demonstrably exist and route first. The retired pass 4 was independent of the other three — nothing in
-passes 1-3 consumes it, and Stage 15's Prerequisites row records that the coupling it did have (detection
-arriving with the first exposed host, principle 9) was broken deliberately.
-
----
-
-## To execute
+## Steps
 
 ### 1. The WireGuard host — `terraform-modules/wireguard/` and `sandbox/vpn/`, layer `[D]`
 
-**Action:** write the `wireguard` module and the repository's first `[D]` slice, wire the slice into the
-D11 machinery, and apply. **Why:** the tunnel endpoint is the only human path into the private network
-(D4), and the first `[D]` slice is where `make up`/`make down` stop being no-ops. **Explanation:** the
-machinery stops the instance between sessions and never destroys it (~USD 0.65/month of EBS) — but
-Terraform itself still **replaces** it: the SSM-resolved AMI moves with every AL2023 release and a changed
-`ami` forces replacement, and the user data is an instrument, so it carries
-`user_data_replace_on_change = true` (the Stage 3 probes' finding: user data runs at first boot only, and
-the provider default edits the attribute in place — an old reading dressed as a new one). So a rebuild is
-made **invisible rather than prevented**: everything that must survive one lives in `[P]` (step 2) — the
-address, the group, and the host key itself, in 2.2a's secret container (4.3, decision 4).
+The host is stopped between sessions and never destroyed (D11), and Terraform still replaces it: the AMI
+is read from an SSM public parameter, so a new AL2023 release forces a replacement at the next apply
+(`SUP-312`), and `user_data_replace_on_change = true` because user data runs at first boot only. A rebuild
+is made invisible rather than prevented: the address, the security group and the host key live in `[P]`
+(step 2, decision 4).
 
-- **1.1 — [Claude] Write `terraform-modules/wireguard/`**: a `t4g.nano` (D4) on the AL2023 ARM AMI,
-  resolved through the SSM public parameter `/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64`
-  (`docs/plan/architecture.md` §4.1), in a **public subnet** of the VPN home's VPC. Set
-  `http_tokens = "required"` (IMDSv2 — `./aws/vpn.py` `VP-4` fails otherwise: a world-reachable NAT host
-  holding a role credential is the textbook IMDSv1 target) and attach an instance profile carrying
-  `AmazonSSMManagedInstanceCore` — Session Manager is the only shell path (step 3). Instance Name tag
-  **`awsds-<env>-vpn`** — a contract with `./aws/vpn.py`. A **`zone_index`** input (default 0) picks the
-  public subnet: `t4g.nano` capacity was **measured absent in one `us-west-2` AZ** during Stage 3
-  (`InsufficientInstanceCapacity`, 25 minutes of provider retry), and every anchor the host consumes is
-  AZ-free, so moving it is a one-variable retry rather than a redesign. Inputs, none pasted: the VPC,
-  subnet, `[P]` EIP allocation, SG **and the host-key secret ARN** from step 2 through
-  `terraform_remote_state`; the peer list (4.1) from the **tracked roster** `peers.auto.tfvars`; the
-  peer CIDR from the generated `terraform.auto.tfvars` (Stage 3 decision 1). **The host key itself is
-  not an input**: the instance fetches it from 2.2a's secret at first boot, with its own role
-  (decision 4) — the module's `iam.tf` grants `GetSecretValue` on exactly that ARN.
-- **1.2 — [Claude] Configure NAT in the user data — not optional**: `dnf install wireguard-tools iptables-nft`
-  (both measured in the AL2023 core repo, 2026-08-16), IP forwarding on, masquerade on the primary
-  interface. VPC peering does no edge-to-edge routing and forwards only packets whose source and
-  destination sit inside the two VPCs' CIDRs, so the client range can never cross to Production: every
-  forwarded packet must carry the instance's own IP. The consequence reaches Stage 7 (GitLab):
-  **security groups admit the WireGuard instance's SG** (cross-account SG references
-  work across a same-region peering), **never the client CIDR** — a rule against `10.90.0.0/24` never
-  matches, and the symptom is a clone that hangs.
-- **1.3 — [Claude] Register the slice in the D11 machinery, in the same commit that creates it.** **Two of
-  the three edits are already in (2026-08-16): the `"vpn": 40` rank and the `dormant()` body.** The
-  `("sandbox", "vpn")` row is deliberately not: it was added, `./scripts/slices.py check` failed on it
-  exactly as it should ("a stale row makes the table stop being evidence"), and it was withdrawn to land
-  with the slice.
-  - Add `"vpn"` to `RANKS` in `scripts/tfhygiene/layers.py` at a rank **between `foundation` (20) and
-    `egress` (50)**, plus the `("sandbox", "vpn")` row — layer `[D]`, `usd_per_hour` copied from the
-    measured `docs/PRICING.md` t4g.nano row (Lesson 6). `up` ascends rank and `down` descends it, so a rank
-    *below* `egress` starts the VPN **before** the `[E]` slices exist and stops it **after** they are gone
-    — the order that matters once 8.3 lands, because from then on every API call must exit through the EIP,
-    so the tunnel is the first thing up and the last thing down.
-  - Write the body of `dormant()` in `scripts/slices.py` — today a stub that **aborts** the moment a `[D]`
-    row is declared: stop/start the instances by the `awsds-<env>-vpn` Name tag, never destroy, and print
-    what was (and was not) done (Lesson 13).
-  - `./scripts/slices.py check` (inside `make check`) fails on a slice with no row — nothing to add, just
-    the reason the row lands in the same commit.
-- **1.4 — [Claude⚡] Apply `sandbox/vpn/`** — profile `awsds-infra-sandbox-1`, `fmt`/`validate`/`plan`
-  clean first. **The first boot is Stage 3's verification (iii) running for real**: the user data installs
-  its packages through the S3 **gateway endpoint** — no NAT is in the public subnet's path to in-region S3,
-  the gateway's more-specific route wins regardless of the IGW — so a wrong 9.3 allow-list fails as **a
-  host that boots and never finishes its user data: a hang, not an `AccessDenied`**. The key fetch is
-  the second deliberate wait of the same shape: its `say`-lines loop until the EIP association
-  (seconds later, in this same apply) gives the host a route and until 4.3's value exists — each
-  retry names its cause, so a wrong resource policy reads differently from a missing route. Read
-  `cloud-init` output through SSM before debugging WireGuard itself — and if SSM is the thing that fails (verification
-  (iii)), `aws ec2 get-console-output` is the reading path that needs no endpoint, the Stage 3 probes'
-  own; record the answer in both stages' verification tables. **[user]** Record the apply in the stage
-  log.
+- **1.1** `terraform-modules/wireguard/` built a `t4g.nano` on the AL2023 arm64 AMI (x86_64 since
+  `wireguard-v0.3.0`, `vpn.md` §S6) in a public subnet, with IMDSv2 required (`VP-4`) and an instance
+  profile carrying `AmazonSSMManagedInstanceCore`, Session Manager being the only shell (step 3). The Name
+  tag `awsds-<env>-vpn` is a contract: `./aws/vpn.py` and `scripts/slices.py`'s `dormant()` find the host
+  by it. `zone_index` (default 0) picks the public subnet, because `t4g.nano` capacity was measured absent
+  in one `us-west-2` AZ at Stage 3. No input is a literal: the network anchors arrive through
+  `terraform_remote_state`, the peers from the tracked roster (4.1), the peer CIDR from the generated
+  `terraform.auto.tfvars`. The host key is not an input: the instance fetches it at first boot with its own
+  role, and the module's `iam.tf` grants `GetSecretValue` on that one ARN.
+- **1.2** The user data installs `wireguard-tools` and `iptables-nft` from the AL2023 repository, turns IP
+  forwarding on and masquerades on the primary interface. VPC peering forwards only packets whose source
+  and destination both sit in the two VPCs' CIDRs, so a forwarded tunnel packet carries the host's own
+  address, and a security group behind a peering admits the WireGuard host's security group, never the
+  client range `10.90.0.0/24`: a rule against the client range never matches, and the symptom is a clone
+  that hangs. Since 6c step 4.7 the masquerade exempts the hub's public subnets (`no_masquerade_cidrs`), so
+  the proxy sees each device's tunnel address.
+- **1.3** The slice joined the D11 machinery in the commit that created it: `"vpn": 40` in `RANKS`
+  (`scripts/tfhygiene/layers.py`), below `egress` (50), so `make up` starts the tunnel before the `[E]`
+  slices and `make down` stops it after them; the `[D]` row, priced from `docs/PRICING.md`; and the body of
+  `scripts/slices.py`'s `dormant()`, which stops and starts the host by its Name tag and never destroys it
+  (merged 2026-08-16, PR #9).
+- **1.4** `sandbox/vpn/` applied 2026-08-17. The instance took 11 minutes: 13 `RunInstances` calls were
+  refused with `InsufficientInstanceCapacity` in `usw2-az1` before the provider's retry succeeded. The
+  first boot installed its packages through the S3 gateway endpoint in 35 seconds (verification (i)) and
+  fetched the key in two seconds (verification (viii)). A wrong 9.3 allow-list fails as a host that never
+  finishes its user data, a hang rather than an `AccessDenied`; the `cloud-init` output is read over SSM,
+  or with `aws ec2 get-console-output`, which needs no endpoint. The state holds the rendered user data in
+  plaintext, with no key in it (`SUP-310`).
 
 ### 2. The `[P]` anchors — an amendment to `sandbox/foundation/`
 
-**Action:** allocate the Elastic IP, create the WireGuard security group and the host-key secret
-container in `foundation/`, all exported. **Why:** all three are named from outside this stage —
-step 8's deny and Stage 5a's bucket policy name the EIP (INT-05), Stage 7's
-GitLab rule names the SG, and the secret is written at enrollment (4.3) and read by every instance the
-`[D]` slice will ever boot — so all three must survive every `make down` and every instance rebuild
-(conventions §5.1 rule 5). **Explanation:** applied before step 1, which consumes them as inputs;
-this is what makes a rebuild invisible to every client config.
+The anchors survive every `make down` and every instance rebuild; they were applied before step 1, which
+reads them as inputs.
 
-- **2.1 — [Claude] Allocate the Elastic IP in `foundation/`, never in `vpn/`** — the endpoint address
-  survives an instance rebuild, so client configs are written once (D4). ~USD 3.65/month, measured.
-  **This is the IP step 8 pins the whole control plane to** — exactly why it lives in the slice
-  `make down` cannot reach. Export the **allocation ID and the public IP**; `identity/sso/` reads the
-  second (8.1).
-- **2.2 — [Claude] Create the WireGuard security group in `foundation/`** — free, and referenced
-  cross-slice and cross-account from Stage 7 (1.2's rule): an SG that survives every lifecycle is
-  the only kind worth referencing. Export its ID. Its contents are step 3.
-- **2.2a — [Claude] Create the host-key secret container in `foundation/`, beside the address**
-  (decision 4) — `awsds-<env>-vpn-host-key`, an `aws_secretsmanager_secret` with **no
-  value resource** (Stage 7's `awsds-prod-gitlab-secrets` idiom, arriving one stage early): the value
-  is written by the user at enrollment (4.3) and read by the host at first boot, so it never crosses
-  Terraform — no state copy, no plan copy. With it, its resource policy, Sid
-  **`DenyValueReadExceptHostAndInfrastructure`** (a contract with `./aws/vpn.py` `VP-9`): `Deny`
-  `secretsmanager:GetSecretValue` to every principal whose `aws:PrincipalArn` is neither the instance
-  role (`awsds-<env>-vpn` — a name contract with the module's `iam.tf`, since `foundation/` cannot
-  read a `[D]` slice's outputs) nor `AWSReservedSSO_InfrastructureAccess_*` (1c decision 7's pattern —
-  the suffix is minted per account). Scoped to the value read alone: denying
-  `secretsmanager:*` would put the container's own management behind a deny only its author could
-  lift — an availability trap with no confidentiality gain, since the 30-day
-  `recovery_window_in_days` already answers deletion (runbook §1). Why `[P]`: the value must outlive
-  every instance and every `make down` — 2.1's anchor argument — and a scheduled deletion blocks the
-  NAME for the whole window, so a slice that owned its own container could not rebuild. Export the ARN.
-- **2.3 — [Claude⚡] Apply `sandbox/foundation/`** — profile `awsds-infra-sandbox-1`. **[user]** Record in
-  the stage log.
+- **2.1** The Elastic IP lives in `foundation/`, never in `vpn/`: the endpoint address survives an
+  instance rebuild, and every client's `Endpoint` line pins it (D4). The allocation id and the public IP
+  are exported. The address may not change, which is why 6c transferred it between accounts rather than
+  allocating a new one.
+- **2.2** The WireGuard security group lives in `foundation/` and is exported: it is referenced across
+  slices and accounts (1.2's rule), and only a group that survives every lifecycle is worth referencing.
+- **2.2a** The host-key secret container `awsds-<env>-vpn-host-key` (decision 4) is an
+  `aws_secretsmanager_secret` with no value resource, so the value never crosses Terraform: no state copy,
+  no plan copy. Its resource policy, Sid **`DenyValueReadExceptHostAndInfrastructure`** (`VP-9`), denies
+  `secretsmanager:GetSecretValue` to every principal whose `aws:PrincipalArn` is neither the instance role
+  `awsds-<env>-vpn` (a name contract with the module's `iam.tf`, since `foundation/` cannot read a `[D]`
+  slice's outputs) nor `AWSReservedSSO_InfrastructureAccess_*`. The deny covers the value read alone: a
+  deny on `secretsmanager:*` would put the container's own management behind a deny only its author could
+  lift. The container is `[P]` because the value must outlive every instance, and a scheduled deletion
+  blocks the name for the 30-day recovery window, so a slice that owned its container could not rebuild.
+- **2.3** `sandbox/foundation/` applied 2026-08-17.
 
 ### 3. The security group's contents
 
-**Action:** open exactly one port to the world. **Why:** from this stage on `./aws/networking.py` §9 must
-show exactly **one** world-open rule in the whole measured estate — the shape `VP-3` enforces.
-**Explanation:** no port 22, ever: the host sits on a public subnet with a public IP, so its preinstalled
-SSM agent reaches the SSM endpoints outbound with no interface endpoint anywhere (verification (iii)),
-and Session Manager is the shell.
+There is no port 22 in this design: the preinstalled SSM agent reaches the SSM endpoints outbound from the
+public subnet with no interface endpoint (verification (iii)), and Session Manager is the shell (`vpn.md`
+§K0a).
 
-- **3.1 — [Claude] Write the rules in the step 2 SG**: inbound **UDP/51820 from `0.0.0.0/0`** and nothing
-  else; egress open — the instance is the NAT for every tunnel client. Rule descriptions draw from a fixed
-  character set **with no apostrophe** — `AuthorizeSecurityGroupIngress` rejects the whole call with
-  `InvalidParameterValue` (measured, Stage 3).
+- **3.1** The step 2 group admits inbound UDP/51820 from `0.0.0.0/0` and nothing else; egress is open.
+  `VP-3` holds the estate to this one world-open rule. Rule descriptions avoid the apostrophe (`SUP-064`).
 
 ### 4. The peers
 
-**Action:** provision the peer list as named data, one entry per person per device. **Why:** revoking a
-device must be deleting one entry — D4 accepted "no Identity Center integration" at exactly this price.
-**Explanation:** keys are generated on the client; the private key never leaves the laptop.
+Revoking a device is deleting one roster entry, the price D4 accepted for having no Identity Center
+integration. The procedures (adding, revoking, rotating) are `vpn.md` Part K.
 
-- **4.1 — [user] Generate a key pair per device, on that device**, and hand over the **public** halves
-  only. **On a laptop, the same silent form as 4.3** — run it **outside this repository**, both halves
-  to disk, nothing in scrollback (measured 2026-08-17; read the public one with `cat` when you hand it
-  over, and again at 9.1):
-
-  ```bash
-  (umask 077 && wg genkey | tr -d '\n' > <device>-private.key) && wg pubkey < <device>-private.key > <device>-public.key
-  ```
-
-  `<device>-private.key` lands `600` at creation and 44 bytes; `<device>-public.key` lands `644` and
-  keeps `wg pubkey`'s newline. Both are caught by `.gitignore`'s `*.key`, the net under the practice.
-  **On a phone or tablet, run nothing**: the WireGuard app generates the pair inside the device and shows
-  the *public key* on screen, so the private half has no existence outside the handset at all.
-  **[Claude]** Write the public halves into the **tracked** roster `peers.auto.tfvars`, one named entry
-  per person and device — the shape `./scripts/check-tfvars-shape.py` enforces: a WireGuard private key is
-  indistinguishable from a public one by format, so the gate checks structure, never content.
-  **Enrol at least two devices** (keys runbook §5). After step 8.3, a single-device estate whose one
-  device must be revoked leaves **break-glass as the only way back**, because you are off-VPN by
-  definition and the console-from-the-EIP path needs the device you no longer have. It is also one
-  instance replacement instead of two — the roster rides the user data (4.2).
-- **4.2 — Consume the peer CIDR, `10.90.0.0/24` — it is not chosen here** (Stage 3 decision 1,
-  2026-08-16): it sits in the allocation table in `scripts/tfhygiene/backend.py` and reaches the slice
-  through the generated `terraform.auto.tfvars`, like every other address literal. With NAT (1.2) nothing
-  inside AWS ever sees the range; its one job is not colliding with a home or café LAN — that collision
-  is a tunnel that comes up and routes nothing.
-- **4.3 — [user] Generate the host's key pair the same way, once — and enrol the private half into
-  2.2a's secret, from the laptop** (it never transits the chat and never touches a tfvars):
-
-  ```bash
-  (umask 077 && wg genkey | tr -d '\n' > host-private.key) && wg pubkey < host-private.key > host-public.key
-  ```
-
-  ```bash
-  aws secretsmanager put-secret-value --profile awsds-infra-sandbox-1 --region us-west-2 \
-    --secret-id awsds-sandbox-vpn-host-key --secret-string file://host-private.key
-  ```
-
-  Run it **outside this repository** — the practice, with `*.key` in `.gitignore` as the net under
-  it (2026-08-17), because `detect-private-key` reads PEM armor and a WireGuard key is bare base64
-  that no scanner can tell from the public ones this repo commits on purpose. **The first command
-  prints nothing**: both halves go to disk, neither reaches the terminal, so no key material lands
-  in scrollback — read the public one from the file when 9.1 needs it (`cat host-public.key`). Every
-  other detail is measured: `umask 077` inside the subshell makes `host-private.key` **`600` at
-  creation** while `host-public.key`, written outside those parentheses, lands `644` — each half
-  with the permissions its name promises; **`tr -d '\n'` stores exactly 44 bytes**, where the obvious
-  `wg genkey | tee …` writes 45, the key plus a newline, which `file://` stores verbatim (the boot's
-  `$(…)` strips it, so this is unambiguity for later readers rather than a bug avoided); and
-  `host-public.key` **keeps** its newline, which is what makes the verification a `diff` rather than
-  a comparison by eye. `file://`, never a pasted literal — the key must not enter the shell history
-  (runbook §4). The public half goes into the client template (9.1); `host-private.key` is scratch —
-  **delete it once pass 2 proves the tunnel** (the secret is the designed home), while
-  `host-public.key` is not secret and may stay. Enrol **before 1.4**, so the first boot's fetch
-  returns at once instead of waiting politely. Then verify **mechanically**, no key of either half
-  reaching a terminal — `diff` is silent and exits 0 on a match:
-  `… get-secret-value … --query SecretString --output text | wg pubkey | diff - host-public.key`. This is what 9.1's
-  "a rebuild changes nothing" actually rests on: every client config pins the server's public key as
-  well as its endpoint address, and both now outlive the instance — the address as a `[P]`
-  allocation, the key in a `[P]` secret; a key generated on first boot instead would break all of
-  them at the first AMI drift — Lesson 4, in a `[D]` resource this time. What the design costs
-  (decision 4): the fetched key lands in `wg0.conf` on
-  the host's EBS (`[D]` keeps it across stop/start) and the container bills USD 0.40/month — while
-  the user data carries only the ARN, `DescribeInstanceAttribute` yields a pointer, state keeps that
-  script **in full and in plaintext — with no key in it** (measured at 1.4; the SHA-1 this line
-  predicted is pre-5.0 provider behaviour), and every read of the value is a CloudTrail
-  management event. The prize is impersonating a lab tunnel endpoint, not minting certificates.
+- **4.1** Each device generates its own key pair, and the private half never leaves it; a phone's WireGuard
+  app generates the pair inside the device and shows only the public key. The public halves go into the
+  tracked roster `peers.auto.tfvars`, a map keyed by device name with an authored `host` number, so
+  revoking a device renumbers no other tunnel address. `./scripts/check-tfvars-shape.py` checks the
+  roster's structure, never its content, because a WireGuard private key is indistinguishable from a
+  public one by format. The roster rides the user data, so a roster change replaces the instance. Two
+  devices were enrolled on 2026-08-17; the commands are `vpn.md` §K4 and
+  `client-vpn-proxy-configuration.md` §3.
+- **4.2** The peer CIDR `10.90.0.0/24` is not chosen here: it sits in Stage 3 decision 1's allocation table
+  in `scripts/tfhygiene/backend.py` and reaches the slice through the generated `terraform.auto.tfvars`.
+  Behind the masquerade (1.2) no VPC sees the range; its one job is not colliding with a home or café LAN,
+  where the collision is a tunnel that comes up and routes nothing. The roster's apply on 2026-08-17
+  replaced the instance, and the new host's interface key and address read identical to the old one's: no
+  client config moved (decision 4).
+- **4.3** The user generated the host's key pair once on the laptop, outside the repository, and enrolled
+  the private half into 2.2a's secret with `put-secret-value --secret-string file://host-private.key`,
+  never a pasted literal, before 1.4, so the first boot's fetch returned at once. The check reaches no
+  terminal with either half:
+  `… get-secret-value … --query SecretString --output text | wg pubkey | diff - host-public.key`. Every
+  client config pins the server's public key as well as its address, and both outlive the instance
+  (decision 4). `host-private.key` is scratch, deleted once the tunnel proves. The commands are `vpn.md`
+  §K3.
 
 ### 5. The client configuration — full tunnel, not split
 
-**Action:** write the laptop's WireGuard config to route *everything* through the tunnel. **Why:** step
-8's `aws:SourceIp` condition can only match traffic that exits through the instance's EIP — a split
-tunnel routing only the VPC CIDRs would leave every API call on the laptop's own connection, and step 8
-would then deny the user everything, tunnel up or not. The two steps stand or fall together.
-**Explanation:** laptop acts, pass 2; the template itself is step 9's deliverable.
+Step 8's `aws:SourceIp` condition was the reason for the full tunnel; since D38 the monitored profile's
+full tunnel sends the laptop's whole internet through the proxy (`vpn.md` Part C; §C7 is the split-tunnel
+profile).
 
-- **5.1 — [user] Set `AllowedIPs = 0.0.0.0/0, ::/0` — both families.** On a dual-stack network, AWS
-  traffic over IPv6 carries an IPv6 source address, fails step 8's `NotIpAddress`, and reads as a lockout
-  *with the tunnel up*; routing `::/0` into the IPv4-only tunnel closes the bypass.
-  `Endpoint = <the step 2 EIP>:51820`, `PersistentKeepalive = 25`.
-- **5.2 — [user] Point `DNS` at the VPC resolver** — `.2` of the VPN home's VPC CIDR (`10.20.0.2` today) —
-  so private hosted zones and interface-endpoint names resolve on the laptop (Stage 3, view 3). GitLab in
-  Production resolves through the associated zone and routes through the Stage 3 peering, NATed by 1.2.
-- **5.3 — Know the cost of full tunnel**: ordinary browsing also transits the instance and bills as data
-  transfer out (~USD 0.09/GB). Connect for lab sessions, not as an always-on VPN.
+- **5.1** `AllowedIPs = 0.0.0.0/0, ::/0`, both families, so IPv6 traffic cannot bypass the IPv4-only
+  tunnel on a dual-stack network (`vpn.md` §C6). `Endpoint = <the Elastic IP>:51820`,
+  `PersistentKeepalive = 25`. The MTU is 1280 on both ends (`SUP-329`).
+- **5.2** `DNS` points at the VPN home VPC's resolver, `.2` of its CIDR: `10.20.0.2` in Sandbox,
+  `10.31.0.2` since 6c. It makes private hosted zones and interface-endpoint names resolve on the laptop.
+- **5.3** Every byte of a full tunnel, browsing included, bills as data transfer out (~USD 0.09/GB):
+  connect for lab sessions, not as an always-on VPN (`vpn.md` §C5).
 
 ### 6. No return routes for the peer network — an audit, not a build
 
-**Action:** verify that nothing anywhere routes `10.90.0.0/24`. **Why:** with NAT (1.2) the VPCs only
-ever see the instance's private IP — a route for the client range is dead configuration, and across the
-peering it would be dropped anyway (edge-to-edge, again). **Explanation:** what the tunnel needs already
-exists from Stage 3: Production's route back to the **Sandbox VPC CIDR** (Stage 3, 6.3), and — from
-Stage 7 — the GitLab SG rule admitting the instance's SG.
-
-- **6.1 — [Claude] Run `./aws/networking.py`** — `NT-4` fails on any route touching the client range, and
-  §9 must show the step 3 rule as the only world-open one.
+- **6.1** `./aws/networking.py` read `pass` on 2026-08-17: `NT-4`, no route to `10.90.0.0/24`, and one
+  world-open rule in the estate, UDP/51820. A route for the client range in a spoke is dead configuration,
+  since peering does no edge-to-edge routing; since 6c, `NT-4` allows the range in `VPC-Networking` alone,
+  where the tunnel terminates.
 
 ### 7. Observability on the one exposed host
 
-**Action:** ship a handshake log and alarm on the host's health. **Why:** the one internet-facing host
-must not fail silently, and the handshake log is the diagnostic for "tunnel up, nothing routes".
-**Explanation:** ~USD 0.10/month for the alarm, cents for the log; retention 30 days, matching Stage 3's
-flow-log decision.
+- **7.1** The host generates its handshake log, because WireGuard writes no log file: a systemd timer
+  appends `wg show all latest-handshakes` (never the `dump` form, which prints the private key) to a local
+  file once a minute, with device names from `/etc/wireguard/peer-names`. A `peer=unknown` line is a peer
+  the roster does not know.
+- **7.2** The CloudWatch agent, installed from the AL2023 repository, ships the file to `/awsds/<env>/vpn`,
+  30-day retention. Its shipping path worked on 2026-08-17, closing verification (i)'s residual.
+- **7.3** One alarm, `awsds-<env>-vpn-health`, on the instance status checks (decision 2).
 
-- **7.1 — [Claude] Generate the handshake log in the user data.** WireGuard's kernel module writes **no
-  log file**, so there is nothing to tail until the host creates it. A systemd timer appends
-  `wg show all latest-handshakes` to a local file, once a minute; the agent tails that file.
-- **7.2 — [Claude] Install the CloudWatch agent from the AL2023 repo** (`dnf install
-  amazon-cloudwatch-agent` — measured present, so the same 9.3 family as 1.2; the
-  `amazoncloudwatch-agent-<region>` bucket stays in the Stage 3 table as the documented alternative
-  path), shipping the file to log group **`/awsds/<env>/vpn`**, retention 30 days.
-- **7.3 — [Claude] Create one alarm, `awsds-<env>-vpn-health`**, on the instance status checks —
-  decision 2 below recommends exactly this shape, because a handshake-age alarm fires every time the
-  operator simply disconnects.
+### 8. ~~Restrict the AWS control plane to the VPN~~ — retired by D39
 
-### 8. The other half of the objective: restrict the AWS control plane to the VPN
+D39 has AWS reached by identity from any network; [Stage 6g](stage-06g-access-by-identity.md) step 1
+deleted the statement from the six persona sets on 2026-09-17. The ids other files cite:
 
-*Retired by [D39](../decisions/D39-access-by-identity.md); [Stage 6g](stage-06g-access-by-identity.md)
-step 1 removes the statement this step applied.*
-
-**Action:** add a conditioned deny to the six persona permission sets, so the AWS APIs and the console
-answer only from the tunnel's EIP. **Why:** `docs/plan/objectives.md` says all user access goes through
-the VPN, and the tunnel alone delivers only the data plane — the control plane remains reachable from any
-network in the world with a valid SSO session until this lands. **Explanation:** in
-`terraform-live/identity/sso/`, pass 3, only after pass 2 has proven the tunnel: the deny pins every
-persona to an IP that must demonstrably exist and route first.
-
-- **8.1 — [Claude] Write the statement**, Sid **`DenyControlPlaneOffVpn`** (a contract with
-  `./aws/vpn.py`): `Deny` on `*` with `NotIpAddress` on the WireGuard EIP **list** — a list from day one,
-  one EIP per VPN home as D35 multiplies units (INT-05's reason) — **and `BoolIfExists
-  aws:ViaAWSService: false`**, the shape from the `data-perimeter-policy-examples` repository (Stage 3,
-  9.2). What the second condition is for, precisely: **forward access sessions preserve the caller's
-  source IP** (the documentation's own note on the deny-by-IP example), so an FAS flow like Athena→S3
-  would survive the bare condition — the carve-out defends the on-behalf calls that are *not* FAS, and
-  verification (iv) records which those turn out to be. Read the EIP from `sandbox/foundation/`'s
-  outputs, **never pasted**: a `terraform_remote_state` data source whose `config.profile` **arrives from
-  the generated tfvars** — the `PROFILES` table in `scripts/tfhygiene/backend.py` grows an `identity/sso`
-  emission when this lands, because pass 2's rule is that a profile literal never sits in a `.tf` file
-  (Lesson 14, `peers.tf`'s own comment) — the repository's first cross-account remote-state read,
-  workable because one SSO login covers both profiles.
-- **8.2 — [Claude] Land it as a second shared fragment** beside `shared_denies` in `policies-shared.tf` —
-  separate, because the existing fragment is unconditional denies and this one is conditioned on an IP
-  that can change — composed into the **six persona sets'** `source_policy_documents`
-  (`DataScientistAccess`, `DataScientistStagingAccess`, `DataScientistProdAccess`,
-  `DeploymentManagerAccess`, `GovernanceManagerAccess`, `DevEnvStewardAccess`) and **not** into
-  `InfrastructureAccess`. One diff reaches all six; naming a subset leaves the rest uncovered by omission
-  (Lesson 14, in permission sets). Watch the quota: a permission set's inline policy
-  holds at most **10,240 non-whitespace bytes**, and the overflow fails at **provisioning**, not in
-  `plan` (verification (vii)).
-- **8.3 — [Claude⚡] Apply `identity/sso/`** — profile `awsds-infra-identity`, **six sets only**. **Done
-  2026-08-17**: `0 to add, 6 to change, 0 to destroy`, applied from the saved plan file, `VP-7` read back
-  from the API as `pass` on all six, re-plan `No changes` at `-detailed-exitcode 0`. **The control-plane
-  pair ran the same day, all five exercisable sets, wording read** (log entry ten). **The
-  `InfrastructureAccess` half was then declined — open question 17 (option a, 2026-08-17)**, on the
-  deadlock this step's own Risks row predicted: the VPN host is a `[D]` instance, stopped between sessions
-  by design, and starting it needs `ec2:StartInstances` as the infrastructure user — which the deny would
-  only permit from the address of the host that is stopped. Break-glass as the routine way back in
-  un-makes break-glass, so the recovery path stays off-VPN, `VP-7` now **fails** if the seventh set ever
-  carries the Sid, and the institutional shape of the trade is in `institutional-delta.md`. Had it gone
-  ahead, **that diff would have been a create, not an edit** (measured 2026-08-17 while reading 8.2's plan
-  for its negative control): the seventh set has **no inline policy at all**, carrying
-  `AWSAdministratorAccess` as an `aws_ssoadmin_managed_policy_attachment` and nothing else, which
-  `./aws/vpn.py` §5 prints as `(no inline policy)` — same effect, different failure modes, since a policy
-  that does not exist cannot be *partially* applied. Getting this wrong on the six costs a data-scientist
-  session; on `InfrastructureAccess` it costs every Terraform apply in the organization, with break-glass
-  (D16) as the only way back — and the statement pins a single Elastic IP, which is why that IP is `[P]`
-  (step 2). **[user]** Record both applies, and what the pair showed, in the stage log.
-- **8.4 — Know what the deny is pinned to since D26.** The classic-Studio deny on
-  `sagemaker:CreatePresignedDomainUrl` now protects nothing that exists — keep it as belt-and-braces (it
-  is free, and the `Workloads` SCP denies the action anyway). The surface that matters is the **Unified
-  Studio portal**, entered by an IdC sign-in, not an IAM call — **whether a permission-set `aws:SourceIp`
-  deny gates that sign-in at all is INT-16, unverified**. Until that row settles, this step delivers
-  VPN-only APIs and console, *not* demonstrably the portal. Do not write it up as more; step 5's full
-  tunnel is what this restriction exists for.
+- **8.1** The statement, Sid `DenyControlPlaneOffVpn`: `Deny` on `*` with `NotIpAddress aws:SourceIp` on
+  the Elastic IP list and `BoolIfExists aws:ViaAWSService: false`, the carve-out for on-behalf calls that
+  are not forward access sessions (those keep the caller's source IP). Stage 5a pass 4d added an
+  `aws:SourceVpce` branch on 2026-08-20 (verification (iv)), and 6c re-keyed the address onto the proxy's.
+- **8.2** One shared fragment beside `shared_denies` in `policies-shared.tf`, composed into the six persona
+  sets' `source_policy_documents` in one diff (`DataScientistAccess`, `DataScientistStagingAccess`,
+  `DataScientistProdAccess`, `DeploymentManagerAccess`, `GovernanceManagerAccess`, `DevEnvStewardAccess`),
+  never `InfrastructureAccess`: a subset named by hand leaves the rest uncovered (Lesson 14). A permission
+  set's inline policy holds at most 10,240 non-whitespace bytes, and an overflow fails at provisioning, not
+  in `plan` (verification (vii)).
+- **8.3** `identity/sso/` applied 2026-08-17, six sets changed, `VP-7` passing on all six. The
+  control-plane pair ran the same day as each persona's CLI identity, added for it (`aws/AWS-CLI.md`), with
+  `logs:DescribeLogGroups` as the probe: granted to every set, so the off-tunnel refusal *"with an explicit
+  deny in an identity-based policy"* was the deny overriding an allow (`SUP-004`). `InfrastructureAccess`
+  stayed outside (open question 17, option a): the `[D]` host is started with `ec2:StartInstances` as the
+  infrastructure user, which the deny would have permitted only from the stopped host's address.
+- **8.4** The deny never gated the Unified Studio portal, entered by an Identity Center sign-in rather than
+  an IAM call (INT-16, negative at Stage 6 step 1.7, 2026-08-22).
 
 ### 9. The client instructions
 
-**Action:** document the client setup where the next person will look. **Why:** the client config is the
-one artifact of this stage that lives outside AWS and outside Terraform — undocumented, it gets
-reinvented wrong (Lesson 16's spirit). **Explanation:** `README.md`, written once the pairs have run.
-
-- **9.1 — [Claude] Write the client section in `README.md`**: key generation (4.1), the config template
-  (full tunnel with **both** families, the DNS line, `Endpoint` = the Elastic IP, the server public key
-  from 4.3), how to verify the tunnel (a private name resolving; `aws sts get-caller-identity`
-  succeeding), and what a rebuild changes — nothing, because of step 2 **and 4.3 together**: the endpoint
-  address and the host key are both `[P]` — the allocation and the secret.
+- **9.1** Delivered as a pointer on 2026-08-17: the procedure is the runbooks', and `README.md` carries why
+  a rebuild changes no client config, the endpoint address and the host key both being `[P]`.
 
 ### 10. ~~Enable GuardDuty org-wide~~ — moved whole to Stage 15 (2026-08-18)
 
-**The entire step — 10.0 through 10.6, 10.2a included, its decisions 3 and 5, its verifications (v)
-and (ix), its cost and its risk rows — is now [Stage 15](stage-15-guardduty.md), steps 0-6**
-(10.2a became that stage's step 2a plus decision 3), split out on the user's
-direction the same day the step had been prepared against the current documentation. Nothing was dropped
-in the move: the prepared findings (the protection plans arrive ON and must be switched off; the
-`DenyGuardDutyTampering` collision on Audit's own detector; auto-enable `ALL` never reaching Management;
-the measured `Security`-OU SNS statements) travelled with it, already folded into that stage's steps.
-**The number 10 stays reserved here** — `docs/plan/cost-model.md`, Stage 1b step 8 and Stage 11 all cite
-"Stage 4 step 10" in prose that predates the split, and a reader following one of those lands on this
-tombstone rather than on a renumbered stranger. **What the split cost this stage:** principle 9's
-coupling — detection arriving with the first exposed resource — is deliberately broken, and
-[`institutional-delta.md`](../institutional-delta.md) is where that trade is argued.
-
----
-
-## Deliverables
-
-Each is written so its output differs between working and broken (Lesson 13). **The mechanical half is
-`./aws/vpn.py`** ([`aws/INDEX.md`](../../../aws/INDEX.md)): the instance, the EIP, the one world-open
-rule, the log and alarm, the host-key secret with its deny and rotation off (`VP-9`), and which sets
-carry `DenyControlPlaneOffVpn` (the GuardDuty reading it used to carry as `VP-8` moved to
-`./aws/guardduty.py` with the rest of step 10 — the id is retired, not renumbered). The
-behavioural proofs below are the stage's own — no describe call substitutes (Lesson 20), and they are
-**[user]** acts from the laptop, tunnel up and down.
-
-Connecting from the laptop gives private access to the **VPN home and Production** VPCs — the only two
-the tunnel reaches at the VPC level. The laptop has **no route into Development or Staging, by design**:
-both are used entirely through AWS API endpoints, which the full tunnel already exits through the EIP
-(`docs/plan/architecture.md` §3). For Development that means the **Unified Studio portal** (D26) — a public
-endpoint, reached from the tunnel's IP; `VpcOnly` governs the *app containers*, not the browser.
-
-- **The tunnel pair:** nothing new is built — `make up ENV=production` (**[Claude⚡]**) brings back
-  `production/probes/`, which survived the Stage 3 teardown on disk, registered at rank 60, and
-  `make down` in the same sitting is the teardown the burn meter already tracks. Tunnel up, the laptop
-  resolves `probe.prod.internal` through 5.2's resolver and curls the listener; tunnel down, both fail.
-  The resolver answering at all **is** the VPN-home half of the pair — `10.20.0.2` is reachable from
-  inside the VPC and from nowhere else — and `probe-isolated.prod.internal` must **still refuse with the
-  tunnel up** (the public tier's peering routes reach only Production's private subnets): Stage 3's
-  negative control, travelling with the pair (Lesson 26).
-- **The control-plane pair — the proof step 8 exists for:** an AWS API call with the tunnel down is
-  denied for a data-scientist session, **and the same call with the tunnel up succeeds**. Run it per
-  persona set the fragment reaches, not once.
-- **The on-behalf carve-out holds:** with the tunnel up, an Athena query (or any service-on-behalf flow)
-  still works.
-- **The lifecycle holds:** `make down` then `make up` stops and starts the instance, the EIP and its
-  association survive, the client configuration is untouched — the `[D]`/`[P]` split doing its job.
-- **INT-16, the recordable half:** with the tunnel down, does an **Identity Center sign-in (the access
-  portal)** still complete? Record the behaviour either way. **The portal half stays provisional until
-  Stage 6 step 1** — the Unified Studio domain does not exist yet, so "does the portal open with the
-  tunnel down" is asked there, and the verdict is written against the three-roles framing above: a
-  negative answer is fallback (ii) of INT-16, not a failure of this stage.
-
-## Validation
-
-1. Re-run `./aws/networking.py` — `NT-4` still passes, and §9 shows exactly one world-open SG rule,
-   UDP/51820, in the whole measured estate.
-2. Run `./aws/vpn.py` — all `VP-*` checks pass; diff two runs either side of the `make down`/`make up`
-   cycle: only the timestamp and the instance state may change. **Copy the first run's
-   `aws/output/vpn.txt` aside before the cycle** — the report regenerates in place, and Stage 3's
-   validation recorded this exact rule after overwriting its own "before".
-3. Read the denial wording of the control-plane pair, not the exit code: the deny must name the
-   permission-set policy, and the tunnel-up half must return data (a standing rule since 1c).
-
-## Cost
-
-Measured rows in `docs/PRICING.md` (Lesson 6):
-
-| Item | Cost | Layer |
-|---|---|---|
-| Elastic IP | ~USD 3.65/month | `[P]` — already in the cost-model floor |
-| Host-key secret (Secrets Manager) | USD 0.40/month + 0.05/10k reads | `[P]` — decision 4 |
-| WireGuard EBS (8 GB) | ~USD 0.65/month | `[D]` idle cost |
-| `t4g.nano` while up | ~USD 0.0042/h | `[D]` |
-| Full-tunnel data transfer out | ~USD 0.09/GB | usage — connect for lab sessions |
-| Handshake log + alarm | ~USD 0.10-0.30/month | `[P]` |
-| ~~GuardDuty~~ | — | moved to [Stage 15](stage-15-guardduty.md) with step 10; the floor's low→high band moves with it |
+Steps 10.0 to 10.6, decisions 3 and 5, verifications (v) and (ix) and the `VP-8` instrument are
+[Stage 15](stage-15-guardduty.md)'s steps 0 to 6 one for one (10.2a became its step 2a plus decision 3,
+`VP-8` became `./aws/guardduty.py`); the number stays reserved, since files written before the split cite
+"Stage 4 step 10".
 
 ## Decisions due while executing
 
-Each is decided during the stage and written into `docs/log/log-stage-04-vpn.md` rather than left to
-whoever is at the keyboard (Lesson 16).
-
-1. **Where the step-8 statement lands** (8.2) — recommended: a second shared fragment consumed by the six
-   persona sets in one diff, `InfrastructureAccess` in a separate later diff (8.3). The alternative —
-   per-set statements — is Lesson 14 with six copies.
-2. **What "unhealthy" means for the alarm** (7.3) — recommended: the EC2 status-check alarm, with the
-   handshake log kept for diagnosis rather than alarmed on.
-3. ~~**Findings routing** (10.4)~~ — moved to [Stage 15](stage-15-guardduty.md) with step 10; it is that
-   stage's decision 2.
-4. **Where the WireGuard host key lives** (2.2a, 4.3) — **a `[P]` Secrets Manager secret, read by the
-   instance at first boot** (2026-08-16). The pair is generated on the laptop, never by Terraform and
-   never on the host: a key generated on first boot lives only inside an instance that the
-   SSM-resolved AMI and `user_data_replace_on_change` destroy on schedule, breaking every client
-   config silently (Lesson 4). **Custody**: the private half is enrolled into
-   `awsds-<env>-vpn-host-key` (2.2a — Stage 7's container-not-value idiom arriving one stage early:
-   the container is Terraform's, the value never is), the user data carries only the secret's ARN,
-   and the instance fetches the value with its own role. Over a git-ignored
-   `.tfvars` plus user-data injection, this buys: the key leaves the user data —
-   `ec2:DescribeInstanceAttribute` now yields a pointer, closing the exposure the stage log recorded
-   as "wider than the decision named", in the account that will host Stage 6's notebook execution
-   roles; custody stops being an untracked laptop file; **every read of the value is a CloudTrail
-   management event**, free to log; and the containment rides **on the object** — the resource
-   policy denies `GetSecretValue` to everything but the instance role and `InfrastructureAccess`,
-   with no per-set fragment to repeat (Lesson 14's good direction). Against the alternatives on the
-   record: the stage log's SecureString under `/datascience/<env>/…` has no resource policy to carry
-   that deny; an S3 sibling bucket reads through the gateway endpoint before the EIP associates, but
-   its reads are data events CloudTrail does not record by default, and it needs the state deny's
-   name-pattern extended. The prices, named: **USD 0.40/month + 0.05/10k reads (measured,
-   `docs/PRICING.md`)**; the first boot gains a fetch that retries — loudly, each `say`-line naming
-   its cause — until this same apply's EIP association gives it a route and until 4.3's value
-   exists, on the host that is the recovery path after 8.3 (the loop is deliberate: a hang with a
-   name, never a timeout into a keyless tunnel); a new value alone is invisible to Terraform, so
-   **rotation is `put-secret-value` plus a deliberate `-replace` plus every client config** (runbook
-   §3); and **automatic rotation stays off forever** — a rotation Lambda would replace the key
-   without touching a single client config, the runbook's one rule violated by machine (`VP-9` fails
-   if `RotationEnabled` ever reads true). State keeps the rendered script **in full** — plaintext,
-   not a hash (1.4) — and what makes that harmless is the design rather than the storage: the
-   script contains no key at all.
-
+1. **Where the step-8 statement lands** (8.2): a second shared fragment, consumed by the six persona sets in
+   one diff (2026-08-17); per-set statements would have been Lesson 14 with six copies. The
+   `InfrastructureAccess` half was declined (8.3). Retired with step 8.
+2. **What "unhealthy" means for the alarm** (7.3): the EC2 status-check alarm, with
+   `treat_missing_data = "notBreaching"` because a stopped instance publishes no status checks (2026-08-16).
+   The handshake log stays a diagnostic: a handshake-age alarm would fire every time the operator
+   disconnects.
+3. ~~**Findings routing** (10.4)~~ — moved to [Stage 15](stage-15-guardduty.md), its decision 2.
+4. **Where the WireGuard host key lives** (2.2a, 4.3): a `[P]` Secrets Manager secret, read by the instance
+   at first boot (2026-08-16, the third design review). The pair is generated on the laptop, never by
+   Terraform or on the host: a key born on first boot dies with an instance that the SSM-resolved AMI and
+   `user_data_replace_on_change` replace on schedule, breaking every client config silently (Lesson 4). The
+   user data carries only the secret's ARN, so `ec2:DescribeInstanceAttribute` yields a pointer; every read
+   of the value is a CloudTrail management event; and the containment rides on the object, the resource
+   policy of 2.2a, with no per-set fragment to repeat. Rejected: an SSM `SecureString`, which has no
+   resource policy to carry the deny, and an S3 object, whose reads are data events CloudTrail does not
+   record by default. The prices: USD 0.40/month plus 0.05 per 10k reads (`docs/PRICING.md`); a first-boot
+   fetch that retries, each `say`-line naming its cause, until the address association gives the host a
+   route and the value exists; rotation is `put-secret-value`, a deliberate `-replace` and every client
+   config (`vpn.md` §K3); and Secrets Manager's automatic rotation stays off forever, since it would replace
+   the key without touching a client config (`VP-9` fails if `RotationEnabled` reads true).
 5. ~~**How Audit's own detector loses the add-ons it was born with** (10.0, 10.3)~~ — moved to
-   [Stage 15](stage-15-guardduty.md) with step 10; it is that stage's decision 1, options and
-   recommendation intact.
+   [Stage 15](stage-15-guardduty.md), its decision 1.
 
 ## Verifications to answer while executing
 
-Record every answer, including the ones that come out fine.
-
 | # | Question | Step |
 |---|---|---|
-| i | ~~Does the host finish its user data through the S3 gateway endpoint alone?~~ **Answered YES at 1.4 (2026-08-17), and the number is the answer: 35 seconds.** `dnf -y install wireguard-tools iptables-nft amazon-cloudwatch-agent` ran between the `(1)` say-lines at `04:41:47Z` and `04:42:22Z`, and the boot reached `END` at `04:42:27Z` — no NAT in the path, the gateway endpoint's prefix-list route winning over the internet gateway. Stage 3's 9.3 allow-list is **complete for AL2023 core and the CloudWatch agent**; Stage 3 verification (iii) is answered with it. The failure mode this was budgeted against — a hang, not an error — never appeared. Residual: step 7 exercises the agent's *shipping* path, which is a different allow-list entry | 1.4, 7 |
-| ii | ~~Does the EIP association survive a stop/start?~~ **Answered by the EC2 documentation (2026-08-16):** the Elastic IP belongs to the network interface, which **persists across stop/start** — the address stays associated (and bills while stopped), so "re-associate on start" is unnecessary code. Residual: the `make down`/`make up` diff of `./aws/vpn.py` (`VP-2`) confirms it on this instance | 2.1 |
-| iii | ~~Does SSM reach the host with no `ssm*` interface endpoints anywhere in the account?~~ **The endpoint half is answered YES at 1.4 (2026-08-17)**: the agent registered `Online` (v3.3.4624.0) and an `AWS-RunShellScript` invocation returned `Success` — the same `ssmmessages` channel `start-session` uses, over the public path, with no interface endpoint in the account. **What is not yet answered is the laptop half**: `start-session` needs the `session-manager-plugin`, which is not in this project's toolset — that is step 3's, and it is a local install rather than a network question | 3, answered at 1.4 |
-| iv | ~~Does every service-on-behalf flow survive the deny with the tunnel up?~~ **Answered YES at the control-plane pair (2026-08-17): nothing broke because of `DenyControlPlaneOffVpn`.** Exercised as the Data Scientist User, tunnel up, over the surfaces that set actually holds — CloudWatch log groups, Logs Insights (a query ran and returned), the Glue catalog, Athena workgroups (`primary`, clean). **Three things did break, and all three were attributed from the wording alone** — Validation 3's whole ask — **with none of them this control**: the console had opened in `us-east-2` and met the Region ceiling, the denial naming `Interactive`'s document rather than the nested OU's own, which is [D37](../decisions/D37-nested-ou-inheritance.md)'s inheritance finding arriving five days later through a completely different path — and it leaves one line for the client instructions, **the console has to be on `us-west-2`** or a reader files this as a VPN fault; `cloudwatch:GetMetricData` failed `because no identity-based policy allows`, and the measurement behind it is that **no persona set holds any `cloudwatch:` action at all** — left ungranted by decision until Stage 6 puts a real job in front of it, because granting against a console symptom rather than against a requirement is the wrong order; and `logs:GetLogGroupFields` in Logs Insights, **a defect in a grant rather than in a control**, fixed in the same sitting and **twice** — three actions derived from AWS's own console-permission list first, then `CloudWatchLogsReadOnlyAccess` after `logs:DescribeFieldIndexes` failed too and showed that enumerating a console surface's calls is a race that cannot be won. **Residual, and it is about the instrument:** Logs Insights writes its own error text — neither canonical IAM wording — so an action chosen for a wording-based pair must be chosen *for producing the canonical wording*, a criterion nobody had written down and which `logs:DescribeLogGroups` satisfied by luck as much as by judgement. **Amended 2026-08-19 — the YES above is correct and incomplete, and the gap is the surface the pair never touched.** The control-plane pair exercised CloudWatch, Logs Insights, Glue and Athena; **it made no DIRECT S3 call**, and that is the one surface `DenyControlPlaneOffVpn` breaks. Stage 5a pass 4d measured it in both consumers, from two different provisioned roles: tunnel traffic to S3 leaves through the `[P]` **gateway endpoint** and arrives carrying the WireGuard host's *private* address plus a `vpcEndpointId` — never the Elastic IP this statement pins — so **every direct S3 call a persona makes from inside the perimeter is explicitly denied**, including downloading the person's own Athena result and the D18/D25 drop-box write. CloudTrail has the split verbatim: S3 as `10.20.160.254` + the Sandbox S3 endpoint, the same session's Glue call as `52.89.212.1` with none. **What made the incomplete answer look complete**: every surface the pair *did* test exits by the internet gateway, so the pair was a clean pass over a homogeneous sample of a split population. **Lesson 33**; the fix — `StringNotEqualsIfExists aws:SourceVpce` over the **VPN homes'** endpoints, not the consumers' — was **applied and proven 2026-08-20** (Stage 5a pass 4d): read back on both provisioned roles, `VP-7` passing both halves, and behaviourally confirmed by the same `ListBuckets` that diagnosed it moving from *explicit deny* to the **implicit** one, beside a contrast pair on `GetBucketLocation`. **So this row's YES is now complete rather than incomplete** — the missing surface was tested and the control corrected. `docs/AWS_STATE.md` §C carries the state; the residual methodological point stands and is the reusable half: **a control-plane pair that samples only surfaces sharing one egress path is a clean pass over a homogeneous sample of a split population** — a future pair must include at least one gateway-endpoint destination deliberately | 8 |
-| v | ~~Does auto-enable `ALL` reach Management; does a later vend arrive covered?~~ — **moved to [Stage 15](stage-15-guardduty.md) with step 10 (2026-08-18); it is that stage's verification (i)**, carrying its answered first half (NO, by documentation) and its open residual (the vend) unchanged | — |
-| vi | ~~With the tunnel down, does an IdC sign-in complete at all?~~ **Answered YES (2026-08-17), read rather than reasoned** — `aws sso login --sso-session awsds-scientist` completed off-VPN. The deny governs the *role*; entering Identity Center is an OIDC flow against the authorization endpoint, not an IAM call the permission set's inline policy evaluates. **What makes it recordable is the chain, and all three links were measured the same day:** the portal sign-in works off-VPN, `sso:GetRoleCredentials` works off-VPN, and **using the credential is denied**. So signing in from anywhere is not an entitlement: what the portal yields off-VPN is **reconnaissance** — which accounts exist, which roles are held — and nothing actionable. Recorded in that shape deliberately, because "you can still log in from any network" reads as a hole until it is paired with what the login buys. **It is context for INT-16 and not INT-16**: that row asks whether a permission-set condition gates the **Unified Studio portal**, which does not exist until Stage 6 — what this reading says about it is that the general mechanism is not gated, the direction 8.4 already predicted | 8, deliverables |
-| vii | ~~Do all six composed inline policies stay under the **10,240 non-whitespace-byte** permission-set quota?~~ **Answered YES at 8.2 (2026-08-17), from the plan's own output diff, with room to spare.** The fragment costs **+304 bytes** in every set, and the worst case is `DeploymentManagerAccess` at **4867** — under half the threshold. The others: `DataScientistStagingAccess` 3851, `DevEnvStewardAccess` 3961, `DataScientistProdAccess` 4369, `GovernanceManagerAccess` 4537, `DataScientistAccess` 4653. The conservative side of the comparison is already built in: this is the **rendered** document, which the first apply measured as about a quarter larger than the compacted form Identity Center stores | 8.2 |
-| viii | ~~Does the first boot's key fetch behave as designed, and is the read auditable?~~ **Answered at 1.4 (2026-08-17), with one prediction confirmed, one overtaken and one wrong.** The fetch took **two seconds and zero retries** — `(3) fetching` at `04:42:24Z`, `(3) key in hand (base64 length 44)` at `04:42:24Z`: the "few named retries" were never needed, because `aws_eip_association` completed one second after the instance did and cloud-init only reached section (3) 35 seconds later. The retry loop is therefore **untested by this boot** — it is insurance whose exercise is still owed, and `length 44` is the `tr -d '\n'` of 4.3 confirmed end to end. The audit half is **confirmed as designed**: CloudTrail shows `GetSecretValue` at `04:42:24Z`, `managementEvent: true`, principal `arn:aws:sts::…:assumed-role/awsds-sandbox-vpn/i-…`, no error — the instance role, named. **The state half came back different from the prediction**: `user_data` is the rendered script **in full and in plaintext**, not 40 hex characters — the SHA-1 was pre-5.0 provider behaviour. The claim that mattered holds and is now the whole of it: **no key in that script**, only the ARN and `PrivateKey = $HOST_KEY`, a shell variable expanded on the host | 1.4, 4.3 |
-| ix | ~~What does `get-detector` actually return in a freshly enabled account?~~ — **moved to [Stage 15](stage-15-guardduty.md) with step 10 (2026-08-18); it is that stage's verification (ii)** | — |
+| i | Does the host finish its user data through the S3 gateway endpoint alone? **Yes, 2026-08-17**: `dnf -y install wireguard-tools iptables-nft amazon-cloudwatch-agent` took 35 seconds through the gateway endpoint, whose prefix-list route wins over the internet gateway, with no NAT in the path. Stage 3's 9.3 allow-list is complete for AL2023 core and the CloudWatch agent, which answers Stage 3 verification (iii); the agent's shipping path, a different entry, worked the same day (7.2) | 1.4, 7 |
+| ii | Does the Elastic IP association survive a stop/start? **Yes**, by the EC2 documentation (2026-08-16): the address belongs to the network interface, which persists across stop/start, and bills while the instance is stopped. Observed 2026-08-17 on the stopped instance: `VP-2` passing, no `AssociateAddress` in CloudTrail | 2.1 |
+| iii | Does SSM reach the host with no `ssm*` interface endpoint in the account? **Yes, 2026-08-17**: at 1.4 the agent registered `Online` and an `AWS-RunShellScript` invocation returned `Success` over the public path, the channel `start-session` uses; the laptop half, `start-session` through the locally installed `session-manager-plugin`, closed the same day | 3, 1.4 |
+| iv | Does every service-on-behalf flow survive the deny with the tunnel up? **Yes, 2026-08-17, completed 2026-08-20.** Tunnel up, as the Data Scientist User, CloudWatch log groups, Logs Insights, the Glue catalog and Athena workgroups worked. The refusals met were attributed from their wording to other causes, among them a console opened in `us-east-2` meeting the Region ceiling (the console has to be on `us-west-2`) and a Logs Insights grant that was short (`SUP-052`). The pair made no direct S3 call, the one surface the deny broke: S3 through the gateway endpoint arrives with the host's private address and a `vpcEndpointId`, never the Elastic IP (`SUP-042`), and the `aws:SourceVpce` branch of Stage 5a pass 4d fixed it on 2026-08-20. Residuals that stay reusable: a probe read by its wording must be an action chosen for producing IAM's canonical wording, which Logs Insights does not; and a control-plane pair must include a gateway-endpoint destination, or it samples only surfaces that share one egress path | 8 |
+| v | ~~Does auto-enable `ALL` reach Management; does a later vend arrive covered?~~ — moved to [Stage 15](stage-15-guardduty.md), its verification (i) | — |
+| vi | With the tunnel down, does an Identity Center sign-in complete? **Yes, 2026-08-17**: `aws sso login` and `sso:GetRoleCredentials` succeeded off-VPN, and the first call made with the credential was denied (`SUP-004`). Off the network a session yields reconnaissance, the accounts and the roles, and nothing actionable. Context for INT-16, not INT-16 | 8 |
+| vii | Do the six composed inline policies stay under the 10,240 non-whitespace-byte permission-set quota? **Yes, 2026-08-17**, read from the plan's rendered output (8.2): the fragment cost 304 bytes per set, and the largest set, `DeploymentManagerAccess`, read 4,867 | 8.2 |
+| viii | Does the first boot's key fetch behave as designed, and is the read auditable? **Answered 2026-08-17 (1.4).** The fetch took two seconds and no retry, so the retry loop is unexercised; the value read 44 bytes, the `tr -d '\n'` form 4.3 enrolled (`vpn.md` §K3). CloudTrail recorded `GetSecretValue` as a management event by `assumed-role/awsds-sandbox-vpn/i-…`, with no error. The state holds the rendered user data in plaintext rather than a hash (`SUP-310`), and no key: the ARN and `PrivateKey = $HOST_KEY`, a variable filled on the host | 1.4, 4.3 |
+| ix | ~~What does `get-detector` return in a freshly enabled account?~~ — moved to [Stage 15](stage-15-guardduty.md), its verification (ii) | — |
 
 ## Risks
 
-- **Step 8 is the one step in this stage that can lock a person out.** The rollout order — six persona
-  sets first, `InfrastructureAccess` only after the recorded pair — is the control; break-glass (D16) is
-  the way out if it goes wrong anyway.
-- **Everything hangs off one Elastic IP.** The instance is a single point of failure (D4 accepts this for
-  a lab), and step 8 turns "the VPN host is down" into "no persona can call any AWS API".
-  `InfrastructureAccess` staying outside the deny until 8.3 — and being the profile that can start the
-  instance — keeps that failure recoverable without break-glass. After 8.3, recovery is break-glass or
-  the console from the EIP; rehearse the first before applying the second.
-- **The 9.3 failure mode is a hang, not an error** (1.4): budget the first boot accordingly.
-- **The key fetch adds a dependency to the recovery host's first boot** — decision 4's named price. A
-  wrong resource policy, a missing IAM allow and an unenrolled value all present the same way: the
-  loud `say`-line loop, each retry naming its cause — read the console output (1.4) before touching
-  anything else. The dependency is exercised only at instance replacement, when an operator is
-  already mid-apply; after 8.3 that operator is inside the runbook's §5 seam, whose sequencing
-  already covers a replacement that drops the tunnel.
-- ~~The GuardDuty free window~~ — moved to [Stage 15](stage-15-guardduty.md)'s Risks with step 10. What
-  replaces it here is its inverse: **the exposed host this stage builds runs undetected until Stage 15
-  runs** — the deferral's named cost, argued in the institutional-delta row.
+- **The exposed host runs without a detector until Stage 15 runs**: the cost of the GuardDuty split, argued
+  in [`institutional-delta.md`](../institutional-delta.md).
+- **The key fetch is a dependency of every first boot** (decision 4). A wrong resource policy, a missing
+  IAM allow and an unenrolled value all present as the `say`-line loop, each retry naming its cause: read
+  the console output (1.4) before touching anything else. It is exercised only at an instance replacement
+  (`vpn.md` §K6 for the operator's tunnel during one).
 
 ---
 

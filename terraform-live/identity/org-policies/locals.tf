@@ -137,16 +137,8 @@ locals {
     "awsds-org-declarative-ec2"     = "DECLARATIVE_POLICY_EC2"
   }
 
-  # The first apply changes four of these in AWS. Read back 2026-08-16:
-  # `awsds-org-scp-tag-enforcement` carries an empty string, `awsds-org-tag-policy` and
-  # `awsds-org-declarative-ec2` carry none at all, and `awsds-org-rcp-perimeter` carries its
-  # whole text wrapped in literal double quotes - a console paste that kept its quoting. The
-  # other six already match what is below, to the byte.
-  #
-  # The alternative was to reproduce the four defects so the first plan touched no description.
-  # That buys a cleaner gate and pays for it by versioning the defect, and the gate step 5.5 asks
-  # for is about `content` and `type`. The repository is the source of truth instead, and the
-  # four are named above so the plan is read rather than approved.
+  # The repository is the source of truth for the descriptions: the four that differed in AWS at
+  # the import (read 2026-08-16, the Stage 2 log) were rewritten here rather than reproduced.
   policy_descriptions = {
     "awsds-org-scp-baseline"        = "Stage 1c step 7.5 - organization baseline: LeaveOrganization, IAM users, account BPA (carve-out), snapshot and AMI sharing, ecr-public, GuardDuty, datazone outside Data OU. Stage 6e step 7.5 - the Bedrock data retention mode must be none, and the models that retain cannot be invoked. Stage 5b step 3 - no provisioned Redshift cluster, the serverless cost guard to InfrastructureAccess. Stage 10 step 4.3 - no provisioned MWAA environment. Stage 8 decision 29 - deploy roles assumed in the estate's Region only."
     "awsds-org-scp-perimeter"       = "Stage 1c step 7.5 - trusted resources: deny S3 object writes and ECR layer/image pushes to resources outside this organization."

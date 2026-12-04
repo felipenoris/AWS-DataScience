@@ -24,8 +24,9 @@
 # foundation/ is [P], and sagemaker/ is the slice that would be destroyed if SMUS were rolled back.
 #
 # The name is not composed here and carries `org`. A permission set references a customer-managed
-# policy by name and one reference has to resolve in both member accounts, so an <env> token would
-# make the two objects' names differ and the reference could match only one of them. The name is
+# policy by name and one reference has to resolve in every account of PERSONA_VENDING_ACCOUNTS
+# (Sandbox alone today), so an <env> token would make the objects' names differ and the reference
+# could match only one of them. The name is
 # generated into this slice's tfvars from `scripts/tfhygiene/backend.py`, the one place it lives
 # (Lesson 14), and that file carries the argument for `org`.
 #

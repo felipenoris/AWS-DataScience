@@ -2,1459 +2,541 @@
 
 | | |
 |---|---|
-| **Status** | **Closed as a record 2026-09-05.** This file is the past tense of the old Stage 6: the passes that ran, the measurements they produced, and the six execute-time decisions, all settled. Nothing here is an instruction; an executor opens [6b](stage-06b-development-becomes-staging.md), [6c](stage-06c-networking-hub.md) or [6d](stage-06d-unified-studio-remainder.md) instead. What ran: passes 0, 1 and 2 (2026-08-21/22, four sittings) — `production/registry/`, the two `sagemaker/` prerequisite slices, the step 3 deny fragment in all six persona sets, 1.6's Athena Spark SCP amendment, the domain `awsds-studio` (V2, Data Governance), both member associations, 11 blueprint configurations and 22 authorization grants per member, both project profiles, and the create path measured end to end on 2026-08-22; step 5.0's `default-v0.1.0` pushed to both ECR repositories from one buildbox session; 2.6's derived-zone removal applied 2026-08-26/27; and the dated readings of passes 4-5 (4.1's chain-evaluation finding, 4.2's `datazone` removal and its two-sided measurement, 4.3's friction session, 8.1/8.2's idle-shutdown and teardown machinery, 9.1's log groups). 6b unwinds the Development-account half of all of it and 6c supersedes the design-A half of pass 4; this file is not edited to match either and records what was true when it ran |
+| **Status** | **Closed as a record 2026-09-05** ([log](../../log/log-stage-06a-unified-studio.md)). The past tense of the old Stage 6: passes 0 to 2 ran on 2026-08-21/22, and pass 3's create path closed end to end on 2026-08-22. The stage left `production/registry/` (the `base` and `dev-env` ECR repositories, CodeArtifact `awsds-prod-packages`) with `default-v0.1.0` in both repositories (5.0); the `sagemaker-prereqs` slices (the blueprint roles, the D13 boundary, the project CMK, the projects bucket, and 11 blueprint configurations with their grants per member); step 3's deny fragment on the six persona sets; 1.6's Athena Spark SCP; and the domain `awsds-studio` (V2, Data Governance) with its project profiles and their grants. Two of its designs were removed later: the derived zone, by 2.6 itself (D19 revised, 2026-08-26/27), and `Development` as a member, unwound with the `engineering` profile by [6b](stage-06b-development-becomes-staging.md) on 2026-09-06. [6c](stage-06c-networking-hub.md) replaced pass 4's design A with the hub's proxy (D38). What the split left owed went to [6d](stage-06d-unified-studio-remainder.md) (3.3, pass 5's remainder, the open verifications) and to 6c (vii's closing choice). Verifications (xii) and (xiii) went to neither: the governance-manager session they need was still owed on 2026-08-26 (the log), and open question 18 stays open |
 | **Prerequisites** | — (a record) |
 | **Consumes** | [D5](../decisions/D05-sagemaker-egress.md), [D12](../decisions/D12-budget-ceiling.md), [D13](../decisions/D13-lake-formation-enforcement.md), [D14](../decisions/D14-supply-chain-account.md), [D21](../decisions/D21-development-account.md), [D26](../decisions/D26-unified-studio.md), [D28](../decisions/D28-workflow-contract.md), [D35](../decisions/D35-sandbox-cardinality.md) |
-| **Proves** | [INT-01](../integrations.md), [INT-02](../integrations.md) (consumer half), [INT-12](../integrations.md), [INT-15](../integrations.md), [INT-16](../integrations.md) (portal half), [INT-17](../integrations.md) |
+| **Proves** | [INT-01](../integrations.md), [INT-02](../integrations.md) (consumer half), [INT-12](../integrations.md), [INT-15](../integrations.md), [INT-16](../integrations.md) (portal half), [INT-17](../integrations.md). Answered here: INT-12 (finding 1), INT-15 (verification v) and INT-16's portal half (1.7; INT-16 is superseded by [D39](../decisions/D39-access-by-identity.md)). INT-01 and INT-17 moved to 6d, which closed INT-01 on 2026-09-10; INT-02's consumer half stays idle ([Stage 7](stage-07-gitlab-runners-ecr.md) decision 6) |
 
-*Read with [`docs/plan/conventions.md`](../conventions.md). The hand-written record of the same work is
-[`log-stage-06a-unified-studio.md`](../../log/log-stage-06a-unified-studio.md).*
+*Read with [`docs/plan/conventions.md`](../conventions.md). The mechanical half of the readings below is
+`./aws/studio.py` ([`aws/INDEX.md`](../../../aws/INDEX.md)), written for this stage: the one V2 domain in the
+right account, the blueprint set inside decision 5's category 1 (`US-3`), the profiles (`US-4`), `VpcOnly`
+and idle shutdown per runtime domain (`US-7`), the boundary on every blueprint-provisioned role (`US-8`),
+the deny Sids in the six persona sets (`US-9`), images and apps.*
 
 ---
 
-**Objective (as it stood):** the data scientist's working environment — one SageMaker unified domain
-(DataZone V2) with projects (D26), hardened to the data perimeter, plus the D5 egress comparison it existed
-to host. The comparison's verdict is 6c's: a spoke with no default route reaches the internet only through
-the institutional proxy.
+## What this stage built, and in which accounts
 
-## What this stage builds, and in which accounts
+The objective as it stood: the data scientist's working environment, one SageMaker unified domain (DataZone
+V2) with projects (D26), hardened to the data perimeter, plus the D5 egress comparison. The comparison's
+verdict is 6c's: a spoke with no default route reaches the internet only through the institutional proxy.
 
-The domain lives in **Data Governance**, and no compute runs there. A domain is a registry — projects,
-profiles, blueprint configurations, the catalog. Blueprints provision the working environments into the
-account the project profile names: **Sandbox** for `experimentation`, **Development** for `engineering`.
-The D21 boundary becomes a property of the project rather than of which URL the person opened.
+The domain lives in **Data Governance** and runs no compute: a domain is a registry (projects, profiles,
+blueprint configurations, the catalog), and the blueprints provision the working environments into the
+account a project profile names, Sandbox for `experimentation` and, until 6b, Development for
+`engineering`. The D21 boundary is a property of the project rather than of the URL a person opened. The
+product mechanics behind the steps (Athena Spark's non-VPC default, the notebook identity grain,
+`StartSession`, per-hour spaces) are `docs/plan/open-questions.md` items 12-15.
 
 | Where | What | Layer |
 |---|---|---|
-| `production/registry/` (new, **pass 0**) + `terraform-modules/ecr-repo/` | the half of Stage 7 step 5 this stage consumes (5.a): the `base` and `dev-env` ECR repositories with tag immutability, CodeArtifact `awsds-prod-packages` with `pypi`/`crates`, the slice's own KMS key and the D35-map consumer policies. Authored under Stage 7 step 5.a, applied here as `awsds-infra-prod`. The pull-through cache and the per-application repositories stay at Stage 7 (5.b): nothing in this stage pulls a public image or an app image | `[P]` |
-| `sandbox/sagemaker/`, `development/sagemaker/` (new, one module) | the blueprint **prerequisites**: provisioning + manage-access roles, the D13 permissions boundary, the VPC/subnet parameters, the KMS key — and, from v0.3.x (2026-08-22), the second apply's blueprint configurations with the complete wizard-field set, the 11 `CREATE_ENVIRONMENT_FROM_BLUEPRINT` grants and the standing `awsds-<env>-smus-projects` bucket (the owed table's struck rows are the record) | `[P]` |
-| `data-governance/governance/` (new) | the DataZone V2 domain, its IAM roles, the two project profiles | `[P]` |
-| `identity/sso/` (amended) | the step 3 deny fragment on the six persona sets | `[P]` |
-| `identity/org-policies/` (amended) | 1.6's `athena:StartSession`/`UpdateSession` deny in `awsds-org-scp-ou-interactive`, through battery phase 4b — never a hand upload (`INV-15`) | `[P]` |
-| `data-governance/data/` (amended) | `writer_role_patterns` extended to the blueprint-provisioned project execution roles, if a notebook writes to the drop-box (2.1); and `trusted_vpce_ids`, if 4.2's `s3` measurement returns an endpoint id the list does not carry — verification (xix), Recipe A | `[P]` |
-| `sandbox/data/`, `development/data/` (amended through a `consumer-data` tag) | the amendment is a removal (D19 revised, 2026-08-26): `consumer-data-v0.6.0` destroys the derived bucket and the enforced workgroup and keeps the data CMK (the sandbox lake's key) minus its persona statement. The second `Decrypt` principal and the derived buckets' `aws:SourceVpce` condition first planned here were never built; (xix)'s condition re-homes to the projects bucket (`sagemaker-prereqs`) | `[P]` |
-| `sandbox/egress/`, `development/egress/` (amended) | design A: DNS Firewall + allowlist; design B: `egress_mode=B` + the CodeArtifact endpoints and the `datazone` endpoint, which only B needs (no NAT, no other path — A removed it 2026-08-25) | `[E]` |
-| The **management** console of the domain account, by hand | the account associations — no public API (read 2026-08-16): a RAM share the domain initiates. Run 2026-08-21: the share auto-accepts, so no member-account console is involved | — |
-| `scripts/` | `layers.py` rows for the four new slices; the body of `down-studio-apps.py`. `registry`'s rank landed 2026-08-21, ahead of the slice: an unranked slice name raises at import, so a `production/registry/` written without one breaks `make check` before it can be applied; its `SLICES` row lands with the slice, in the same commit | — |
+| `production/registry/` + `terraform-modules/ecr-repo/` | Stage 7 step 5.a, applied at pass 0 because 5.0 pushes into it: the `base` and `dev-env` ECR repositories (tag-immutable, scan-on-push, KMS-encrypted), CodeArtifact `awsds-prod-packages` with `pypi`/`crates`, `alias/awsds-prod-registry`, and the D35-map consumer policies. The pull-through cache and the per-application repositories stayed at Stage 7 (5.b) | `[P]` |
+| `sandbox/sagemaker/`, `development/sagemaker/` (`terraform-modules/sagemaker-prereqs/`) | the blueprint prerequisites (2.1): provisioning and manage-access roles, the D13 boundary, the VPC/subnet parameters, the project CMK, `/awsds/<env>/studio` (9.1); from v0.3.x the blueprint configurations (1.4), one `CREATE_ENVIRONMENT_FROM_BLUEPRINT` grant per configuration and the projects bucket `awsds-<env>-smus-projects` | `[P]` |
+| `data-governance/governance/` | the DataZone V2 domain `awsds-studio`, its IAM roles, the project profiles (1.5) and `grants.tf`'s `CREATE_PROJECT_FROM_PROJECT_PROFILE` grants (2.4) | `[P]` |
+| `identity/sso/` | step 3's deny fragment on the six persona sets | `[P]` |
+| `identity/org-policies/` | 1.6's Athena Spark deny in `awsds-org-scp-ou-interactive`, through battery phase 4b, never a hand upload (`INV-15`) | `[P]` |
+| `sandbox/data/`, `development/data/` | `consumer-data-v0.6.0` removed the derived bucket and the enforced workgroup and kept the data CMK minus its persona statement (2.6) | `[P]` |
+| `sandbox/egress/`, `development/egress/` | design A's DNS Firewall (4.1); the `datazone` interface endpoint, added 2026-08-21 and removed 2026-08-25 (4.2) | `[E]` |
+| the domain account's management console, by hand | the account associations: a RAM share the domain initiates, with no public API (1.3) | — |
+| `scripts/` | the `layers.py` rows for the new slices (2.2); the body of `down-studio-apps.py` (8.2) | — |
 
-```mermaid
-flowchart LR
-    subgraph DG["Data Governance · registry, never runtime · D26"]
-        DOM["DataZone V2 domain · IdC auth<br/>profiles: experimentation · engineering<br/>SageMaker Catalog on Stage 5a's LF substrate"]
-    end
-    subgraph SBX["Sandbox (per unit · D35)"]
-        SBXRT["Tooling-provisioned SageMaker AI domain<br/>VpcOnly · private subnets · idle shutdown<br/>project roles + D13 boundary (INT-15)"]
-    end
-    subgraph DEV["Development"]
-        DEVRT["same shape · engineering project"]
-    end
-    PRD["Production · never associated · D28<br/>registry/ [P]: ECR + CodeArtifact — this stage's pass 0<br/>pki/: Stage 7 pass 1, not a prerequisite here"]
+## The passes
 
-    DOM ==>|"association (RAM, console) + blueprint config · INT-12"| SBXRT
-    DOM ==>|"idem"| DEVRT
-    SBXRT -.->|"dev-env image · INT-01/INT-17<br/>packages under design B · INT-02"| PRD
-    DEVRT -.-> PRD
-```
+Pass 2 needed pass 1, because a blueprint configuration names the roles and VPC parameters the `sagemaker/`
+slice creates; pass 3 needed pass 2's profiles and 5.0's image. Claude applied the Terraform of passes 0
+to 2 on 2026-08-21 under the user's standing authorization for the stage, each from a saved plan and
+re-planned to `No changes`.
 
-The product mechanics behind these steps (Athena Spark's non-VPC default, the notebook identity grain,
-`StartSession`, per-hour spaces) are `docs/plan/open-questions.md` items 12-15; each is answered at the
-step that owns it below.
-
-## Step numbers are identifiers, not an order
-
-Two numbers are stable addresses cited from other files — `step 1` (INT-16's portal half) from Stage 4
-and `docs/plan/integrations.md`; `step 2` (the project-role grants) from Stage 5a step 9.3. They do not
-change. The work is sequenced in passes:
-
-| Pass | # | What | Slice · layer | Applied as / by |
+| Pass | Steps | What | Where · layer | Applied |
 |---|---|---|---|---|
-| **0** | 0 | the two preflights — the no-SageMaker plan reading, and the `CreateDomain` carve-out probe, which rides step 1.2's creation act plus a CloudTrail-shaped canary replay (0.1a): no standalone CLI probe reaches authorization | readings + the 0.1a pair | creation act and replay: **user**; readings: Claude |
-| **0** | 5.a (St. 7) | `production/registry/` — the ECR pair, CodeArtifact, the key and the consumer policies. A prerequisite that no table this stage executed from named until 2026-08-21 (Risks) | `production/registry/` `[P]` | write + apply: **Claude ⚡ / user** as `awsds-infra-prod` |
-| **1** | 2.1-2.3 | the prerequisite slices: roles, boundary, KMS, params; the `layers.py` rows | `*/sagemaker/` `[P]` | `awsds-infra-sandbox-1`, `awsds-infra-dev` |
-| **1** | 3 | the deny fragment: jobs off VPC, instance ceiling, `StartSession` scope | `identity/sso/` `[P]` | `awsds-infra-identity` |
-| **1** | 5.0 | the hand-built `base`/`dev-env` images into the Production ECR — needs pass 0's repositories, and carries no CA root (Stage 7 step 2.6) | the **buildbox**, build and push in one session (`buildbox.md` §P) | **user** (docker + push) — done 2026-08-22, `default-v0.1.0` in both, digests in the owed table |
-| **2a** | 1.1-1.2 | the domain and its two IAM roles; 0.1a's creation act rides this apply | `data-governance/governance/` `[P]` | `awsds-infra-data` — done 2026-08-21 |
-| **2b** | 1.3 | the account associations, console-only, no public API. Done 2026-08-21 — auto-accepted, zero invitations. The `backend.SMUS_ASSOCIATED` row arms 1.4 and 1.5, so it belongs to the sitting that runs them | the domain account's management console | **user** |
-| **2c** | 1.4 | the blueprint configurations, in each **member** account: `PutEnvironmentBlueprintConfiguration` takes no account parameter, so it configures the caller's | `sandbox/sagemaker/`, `development/sagemaker/` `[P]`, second apply | `awsds-infra-sandbox-1`, `awsds-infra-dev` — done 2026-08-21 (findings 7-9: the name contract, two module tags, the ToolingLite re-cut; 11 stand per member) |
-| **2d** | 1.5, 1.7 | the two project profiles, which need 2c done first; INT-16's portal reading | `data-governance/governance/` `[P]`, second apply + browser | `awsds-infra-data` — profiles done 2026-08-21 (after finding 9's re-cut; decision 2 delivered); 1.7's readings both done 2026-08-22 — the lobby reading in the morning (finding 12), the full off-VPN reading in the evening (the owed table's off-VPN row: all three rungs pass on both networks) |
-| **2** | 1.6 | the Athena Spark deny into `awsds-org-scp-ou-interactive`, through battery phase 4b — 1.6's body owns the procedure | `identity/org-policies/` `[P]` | `awsds-infra-identity` — the ten documents are Terraform-owned since Stage 2 step 5.5 and the delegation names one account (`INV-15`), so `awsds-infra-data` cannot update an org policy and a hand upload is drift the next apply reverts |
-| **3** | 2.4-2.7 | one throwaway project per profile: INT-15 (boundary), INT-17 (image) | portal + readings | provision: **user**; readings: `./aws/studio.py` |
-| **4** | 4, 5, 6 | egress design A, egress design B, the comparison — closes D5 | `egress/` `[E]` | the two Interactive infra profiles |
-| **5** | 8, 9 | idle shutdown + the teardown hook; observability | profiles, `scripts/` | mixed |
+| **0** | 0, Stage 7 5.a | the preflights (0.1a, 0.4); the registry | readings; `production/registry/` `[P]` | 2026-08-21, `awsds-infra-prod` |
+| **1** | 2.1-2.3, 3, 5.0 | the prerequisite slices; the deny fragment, all six persona sets in one diff (Lesson 14); the hand-built images | `*/sagemaker/`, `identity/sso/` `[P]`; the buildbox | 2026-08-21; 5.0 by the user 2026-08-22 |
+| **2a** | 1.1-1.2 | the domain and its two IAM roles; 0.1a's creation act | `data-governance/governance/` `[P]` | 2026-08-21, `awsds-infra-data` |
+| **2b** | 1.3 | the account associations | the domain account's management console | 2026-08-21, the user |
+| **2c** | 1.4 | the blueprint configurations, from each member | `*/sagemaker/` `[P]`, second apply | 2026-08-21; 11 stand per member (findings 7 to 9) |
+| **2d** | 1.5, 1.7 | the project profiles; INT-16's portal reading | `data-governance/governance/` `[P]`; the browser | the profiles 2026-08-21 (finding 9); 1.7 on 2026-08-22 |
+| **2** | 1.6 | the Athena Spark deny, battery phase 4b | `identity/org-policies/` `[P]` | 2026-08-21, `awsds-infra-identity`: the org policies are Terraform-owned and the delegation names one account (`INV-15`), so `awsds-infra-data` cannot write them |
+| **3** | 2.4-2.7 | one throwaway project per profile: INT-15 (the boundary), INT-17 (the image) | the portal; `./aws/studio.py` | `experimentation`'s create path 2026-08-22; `engineering`'s never ran (6b) |
+| **4** | 4, 5, 6 | egress design A, design B, the comparison that closes D5 | `egress/` `[E]` | design A's readings 2026-08-22 to 2026-08-30; design B and the comparison are 6c's |
+| **5** | 8, 9 | idle shutdown, the teardown hook, observability | the profiles, `scripts/`, `sagemaker-prereqs` | 8.1, 8.2 and 9.1 on 2026-08-21; the rest is 6d's |
 
-Pass 0 is the one predecessor that lives outside this stage: step 5.0 cannot run until
-`production/registry/` exists, and no check says so — the step-0 preflights check four other things,
-`./aws/studio.py` never asks, `./aws/supplychain.py` gates its note→fail flip on the GitLab host (Stage 7
-pass 1) and stays green over a missing pass 0, and `make check` validates only the `SLICES` table against
-disk.
+### Findings of passes 0 to 2
 
-Pass 2 cannot precede pass 1: the blueprint configuration in a member account names the provisioning role
-and VPC parameters the `sagemaker/` slice creates. Pass 3 needs pass 2's profiles and pass 1's image (5.0).
-Pass 4 needs pass 3: a design B measured without a working custom image is missing three of its four
-ecosystems, and the comparison would be decided by a defect (INT-17).
-
-Pass 0 does not block the step-0 readings, pass 1 except 5.0 (steps 2.1-2.3 and step 3), pass 2, or design
-A at pass 4, which reaches packages over the NAT allow-list from public hosts and needs no registry. It
-gates 5.0 and everything downstream: pass 3, design B, and pass 5's idle-shutdown detection half.
-
-## The applies, and what each measured
-
-Claude applied these on 2026-08-21 under the user's standing authorization for this stage ("everything
-that does not depend on a decision of mine"), each planned to a file, applied from that file, and
-re-planned to `No changes`. No `[E]` slice was applied: their lifecycle is `make up`/`make down` (D11), and
-design A's control is written and waiting.
-
-| Pass | What | Result |
-|---|---|---|
-| **0** | `terraform-modules/ecr-repo/` + `production/registry/` (Stage 7 step 5.a) | `14 added`. Two tag-immutable, scan-on-push, KMS-encrypted ECR repositories; CodeArtifact `awsds-prod-packages` with `pypi`/`crates`; `alias/awsds-prod-registry`; four consumer-facing policies built from one list. Step 5.0 has somewhere to push |
-| **0** | 0.4 — read the domain slice's plan for anything SageMaker-shaped | Answered: none. Five resources, all `aws_datazone_domain` / `aws_iam_role*`. The premise of the `Data` OU's free `sagemaker:Create*` deny holds, and `US-2` keeps it read afterwards |
-| **1** | `terraform-modules/sagemaker-prereqs/` + `sandbox/sagemaker/` + `development/sagemaker/` | `7 added` each, then `1 added` each (the 9.1 log group, added in the same sitting). Provisioning and manage-access roles on AWS's own managed policies, `alias/awsds-<env>-project`, `/awsds/<env>/studio` at 30 days, and `awsds-<env>-project-boundary` |
-| **1** | step 3 — the deny fragment in `identity/sso/` | `6 to change`, exactly six: all six persona sets in one diff (Lesson 14); `./aws/studio.py` `US-9` moved from `note` to `pass` on both Sids |
-| **2a** | `data-governance/governance/` — the domain and its two roles | `5 added`. `awsds-studio`, `V2`, `AVAILABLE`. `US-1` `pass`, `US-2` `pass` |
-| **2** | 1.6 — `DenyAthenaSparkStartSession` into `awsds-org-scp-ou-interactive` | `1 to change`, by Recipe A as `awsds-infra-identity`. `POLICIES.md` row written in the same sitting; `./aws/org-policies.py` all-pass. The probes were owed (closed in the owed table) |
-| **2c** | 1.4 — the blueprint configurations, per member (second/third sittings) | `12 added` each, then `1 destroyed` each — 11 stand. The first apply failed twelve for twelve on the awscc name contract (finding 7; fixed by `sagemaker-prereqs-v0.2.2`); the ToolingLite re-cut (finding 9; `v0.2.3`) removed one. Re-plan `No changes` in both; 11/11 carry the boundary; `US-3` `pass` in both members |
-| **2d** | 1.5 — the two project profiles | `2 added`, after the twelve-bundle refusal (finding 9): `experimentation`→Sandbox, `engineering`→Development, eleven configurations each, `Tooling` the only base (`ON_CREATE`), the five locked parameters read back non-editable, TIP `false` — decision 2 delivered. `US-4` `pass`; battery `0 FAILED` |
-
-### Findings that change something written elsewhere
-
-1. **Verification (i) is answered in both directions**, open since 1c. *Positive:* the
-   `terraform apply` of `data-governance/governance/` created the domain from the `Data` OU — the
-   carve-out admits the account it was written for. *Negative, the same sitting:* the **identical request
-   shape** replayed as `awsds-policy-canary` returned `AccessDeniedException … not authorized to perform:
-   datazone:CreateDomain … **with an explicit deny in a service control policy**`, naming
-   `awsds-org-scp-baseline`'s policy id. So `aws:PrincipalOrgPaths` **does** populate for DataZone, the
-   `ForAllValues`-over-an-empty-set failure mode did **not** fire, and **INT-12's forbidden
-   one-domain-per-account fallback is closed**. Both throwaway roles were deleted in the same sitting;
-   the canary holds no domain and no `awsds-*` role.
-2. **The 2026-08-20 wall was the missing `--service-role`, measured.** Those four shapes passed
-   `--domain-execution-role` and nothing else; the replay passed **both** roles and reached
-   authorization from the same CLI, on the same day's role shapes. `Cross-account pass role is not
-   allowed` was DataZone complaining about the *absent service role* in a message that names neither the
-   field nor the account (Lesson 24), which is why only the contrast could see it. **The V1 fallback and
-   the console plan B were never needed.**
-3. **`awscc_datazone_environment_blueprint_configuration` carries `environment_role_permission_boundary`,
-   and the `aws` provider's resource does not.** This is INT-15's mechanism arriving one rung *above* its
-   own fallback chain: the D13 boundary is imposed by the service **while it creates the project role**,
-   rather than attached afterwards and raced against reconciliation. Recorded in `integrations.md`; the
-   verification does not go away, it gets narrower — does it survive a reconciliation, and does AWS's role
-   still work under it?
-4. **The blueprint configuration is applied from the member account, not from the domain account** —
-   `PutEnvironmentBlueprintConfiguration` takes a `domainIdentifier` and **no** account parameter, so the
-   account it configures is the caller's, which is why the RAM permission set exists at all. The pass
-   table above filed it under `data-governance/governance/`; **step 1.4's own body was right** ("user
-   applies as that account's profile"). The resources live in the two `*/sagemaker/` slices, behind
-   `SMUS_ASSOCIATED`.
-5. **`athena:UpdateSession` is not an operation in the Athena API model** (`2017-05-18`, the version the
-   installed CLI carries): `StartSession`, `TerminateSession`, `GetSession`, `ListSessions`,
-   `StartCalculationExecution` — and no `UpdateSession`. This is the check 7.6a's practice asked for,
-   and its outcome is **ship it anyway**: it comes from AWS's own sample statement, which is the better
-   authority for a policy, and an action that does not exist denies nothing while costing nothing.
-   `StartCalculationExecution` was **added** in the same statement, which settles the sentence 1.6 asked
-   for either way: "denying `StartSession` should choke a calculation by dependency" is a *should*, and
-   `StartCalculationExecution` takes a `SessionId` it could have obtained some other way.
-6. **`SageMakerStudioQueryExecutionRolePolicy` exists and is not created.** Read, it is an Athena
-   **federation** role — `glue:GetConnection`, an Athena spill bucket, `lambda:InvokeFunction` for a
-   federated catalog. Nothing in this design federates a query, so creating it would be a principal
-   nobody chose (Lesson 17). It arrives the day a federated connection does.
-
-*Findings 7-11 are the second and third sittings of the day — steps 1.4 and 1.5.*
-
-7. **The `awscc` blueprint-configuration identifier is the blueprint name, and the `aws` provider's is
-   the id** — two spellings of one input, and the side that has to build it decides (Lesson 32). The
-   first 1.4 apply failed twelve for twelve with `Managed Environment Blueprint with <id> doesn't
-   exist` while `get-environment-blueprint` answered for those same ids from the same profile. Two
-   authorized probes bracketed it: a plain-CLI put **with the id** succeeded — the member-account path
-   was healthy all along (Lesson 30) — and a Cloud Control create **with the name** succeeded, both
-   deleted afterwards, `count: 0`. `sagemaker-prereqs-v0.2.2` routes the name through the data source's
-   `.name`, which turns the roster lookup into a declared dependency (tflint refused the dangling form,
-   correctly). The cycle also minted a **stillborn `sagemaker-prereqs-v0.2.1`** — cut while commit 1
-   was still hook-blocked, the failure hidden behind a piped exit code; runbook §8 forbids moving it,
-   so it stays on origin pointing at v0.2.0 content and **nothing may ever reference it**.
-8. **`EnvironmentRolePermissionBoundary` is write-only in the CFN schema** (so is the identifier, which
-   is what makes name-passing diff-safe): the read never returns it, so **a stripped boundary would
-   never surface as a plan diff**. Verification (v)'s sentinel is `./aws/studio.py` US-8 — the
-   `datazone` read API does return the field — never the plan. Finding 3's mechanism, narrowed.
-9. **`ToolingLite` is a BASE variant, and the trap its category-1 placement guarded against inverted.**
-   The first 1.5 apply was refused, both profiles, DataZone 400: *"ToolingLite environment blueprint
-   configuration must have deployment mode ON_CREATE"*. The service never selects the lighter base
-   silently (the Lesson 17 worry `docs/SMUS.md`'s row carried); it demands **explicit** bundling as a
-   second base, which would double-provision every new project with an unmeasured shape. User decision,
-   same day: **category 3** — decision 5 re-cut 12/5/6 → **11/5/7**, `sagemaker-prereqs-v0.2.3`, one
-   configuration destroyed per member, and `SMUS.md`'s placement paragraph rewritten from the
-   measurement.
-10. **Enabling a blueprint does not touch `DataLakeSettings`**: `get-data-lake-settings` before/after
-    the 1.4 apply is byte-identical in both members (one admin, `CROSS_ACCOUNT_VERSION` 4,
-    `SET_CONTEXT` TRUE). Verification (xiv)'s enablement half is answered — the manage-access seat
-    question belongs wholly to subscription time.
-11. **The two-subnet regional parameters are accepted at configure time** — `VpcId`/`Subnets`/`AZs`
-    with D9's two AZs passed validation and persist in the read-back. Verification (iii)'s first half;
-    whether Tooling *provisions* under two AZs is still pass 2's half.
-
-*Findings 12-13 are 2026-08-22 — step 1.7's portal sitting.*
-
-12. **INT-16 is answered as fallback (ii): the permission-set `aws:SourceIp` deny does not reach the
-    portal.** The user opened the portal with the tunnel **down** (source: their carrier's address, not
-    the Elastic IP — the literal is not written down, since it locates a person and the measurement is
-    the *inequality*), completed the IdC sign-in and saw **both project profiles enumerated** —
-    `datazone:` reads that `DenyControlPlaneOffVpn`, a `Deny *` on `*`, would have refused had it applied
-    to that session. The identity was a persona and not the infrastructure user: the domain holds exactly
-    **one `ACTIVATED` SSO user profile**, and that IdC principal is assigned by group to
-    `DataScientistAccess` in Sandbox and Development and `DataScientistProdAccess` in Production — both
-    sets carry the deny. Repeated with the tunnel up (`52.89.212.1`, confirmed the same day as the
-    Sandbox WireGuard Elastic IP, so the tunnel was full rather than split) the behaviour was
-    **identical**. What this delivers is what `policies-shared.tf` already refused to overclaim:
-    **VPN-only APIs and console, not a VPN-only portal.** `README.md`'s "all user access through the VPN"
-    needs the qualification fallback (ii) names, or fallback (i) — AWS's
-    `DenyUserAccessFromUnauthorizedVPCs` shape, re-keyed on `aws:SourceIp` — has to be adopted and
-    proven. **The attribution no longer rests on code**: in one sitting, off VPN, the portal and its two
-    profiles worked while the AWS console's **CloudWatch → Log groups** in `us-west-2` returned
-    `logs:DescribeLogGroups` … **`with an explicit deny in an identity-based policy`** — and with
-    the tunnel up, in the same sitting, both surfaces were clean. **The wording names the statement.**
-    An SCP denies *"in a service control policy"* and a boundary *"in a permissions boundary"*, so
-    *identity-based* confines it to the set's own documents; of the deny fragments those documents carry,
-    `shared_denies` reaches `iam:`, the `awsds-*-tfstate` bucket, the public-access family and `ec2:`,
-    `policies-data-scientists.tf` reaches `lakeformation:` and the `sagemaker-denies` module reaches
-    `sagemaker:` — **none of them touches `logs:`**, and `DenyControlPlaneOffVpn` is a `Deny *` on `*`.
-    It is the only candidate left. **Two facts came out of the message itself**: the principal reads
-    `assumed-role/AWSReservedSSO_DataScientistAccess_…`, so the session was the persona set rather than
-    the infrastructure user, measured rather than inferred from the domain's single `ACTIVATED` profile;
-    and the resource ARN reads `us-west-2`, so Stage 4 verification (iv)'s region trap — a console opened
-    in the wrong Region meeting the OU ceiling and naming the wrong policy — is ruled out from inside the
-    observation. Lesson 24 discharged: the result is attributable from its own text, by a same-minute
-    contrast rather than by the 2026-08-20 read-back. **The probe was not new**: Stage 4 step 8.3's pair
-    ran `aws logs describe-log-groups` off the tunnel on 2026-08-17 against the same role and got the
-    **IAM sentence byte for byte** (`log-stage-04-vpn.md`, reading 1). Stage 4 read the **CLI** channel;
-    INT-16 needed the **console** channel inside the portal's sitting, and the agreement across five
-    days, two channels and two sittings is a consistency neither reading supplies alone. It also settles
-    Stage 4 verification (iv)'s open residual, which asked for an action chosen *for producing the
-    canonical wording*: **the console wraps but does not rewrite** (its own `This IAM user does not have
-    permission…` line, then the IAM sentence intact), so `logs:DescribeLogGroups` satisfies the criterion
-    on both channels.
-13. **The two project profiles were uninstantiable, and nothing in the stage would have said so.**
-    The same sitting clicked *Create project* and got `User is not permitted to perform operation:
-    CreateProject` — **the same message on and off the VPN**, the contrast that ruled the network out
-    from inside the observation. `list-policy-grants` on the root domain unit then returned an **empty
-    list** for `CREATE_PROJECT` *and* `CREATE_PROJECT_FROM_PROJECT_PROFILE`, and `list-entity-owners`
-    returned a single owner: the group profile whose `rolePrincipalArn` is the `InfrastructureAccess`
-    role that created the domain. **Creating from a profile is an authorization, not a property of the
-    profile** — listing them is a read and needs neither — and pass 3 was blocked before it began.
-    `docs/SMUS.md` had described the facet (*"which users/groups may create projects from it"*) since it
-    was written; it never became a step. **Terraform-able, checked before being called a gap
-    (Lesson 8):** `AWS::DataZone::PolicyGrant` is in the CloudFormation registry and
-    `awscc_datazone_policy_grant` is in the pinned awscc 1.98.0, so `grants.tf` joins the slice that owns
-    the profiles — **every field `createOnly`**, so a re-association is a destroy-and-create rather than
-    an edit.
-
-### The obligations left by the applies, and how each closed
-
-*Every row is struck through; the strike-throughs are the record of how each obligation was discharged.
-What the stage still owed when it was split on 2026-09-05 is in
-[6d](stage-06d-unified-studio-remainder.md).*
-
-| # | Owed | Whose |
-|---|---|---|
-| ~~0.1a~~ | **Done 2026-08-21** — the canary replay returned an explicit SCP deny naming the policy. Finding 1 above | Claude, user-authorized |
-| ~~1.6~~ | **Done 2026-08-21** — `./aws/probes/scp-battery.py --phase ou`: **25 as expected, 0 unexpected**. The trio reads `DENY-NOT-SCP` in Development, `DENY-NOT-SCP` in Sandbox (the nested-OU inheritance) and **`ALLOWED reached-authorization` in Production** — so the deny is the amended document, **and `StartSession` authorizes before it validates**, which 4e measured only for `StartQueryExecution` and which Lesson 21 forbids assuming across actions. The negative probe passed: `athena:StartQueryExecution` **still reaches authorization in Development**, so the amendment did not take D13's query path with it | Claude, user-authorized |
-| ~~1.3~~ | **Done 2026-08-21** — the associations auto-accepted (both members), `SMUS_ASSOCIATED` filled, and the second applies ran: 2c and 2d above | **user** + Claude |
-| ~~1.7~~ | **Done and fully attributed 2026-08-22** — the portal opened with the tunnel down, same behaviour with it up; **INT-16 answered as fallback (ii)**. Findings 12-13 above. The console contrast was taken the same day and closed the leg: `logs:DescribeLogGroups` denied *in an identity-based policy* off VPN, clean on VPN, both from a principal the message itself names as the persona set. Nothing measurable is left here; what remains is `README.md`'s wording, a choice rather than a reading | **user** |
-| ~~2.4's grant~~ | **Done 2026-08-22** — `grants.tf`, the two `CREATE_PROJECT_FROM_PROJECT_PROFILE` grants: `2 to add` → **`2 added`** → re-plan **`No changes`**, read back independently through `list-policy-grants` (two grants, correct pairing, `includeChildDomainUnits` false) with `./aws/studio.py` **0 FAILED**. The named risk did not materialise: DataZone took the IdC group id directly, so the pre-checked `awscc_datazone_group_profile` fallback was not needed. This row read *not applied* until 2026-08-22, written earlier in the same sitting than the apply that closed it — the stale-by-one-step shape Lesson 37 describes | Claude wrote; applied by **user** as `awsds-infra-data` |
-| ~~the portal's off-VPN reach~~ | **Done 2026-08-22 (evening): all three rungs pass identically on and off VPN** — the project provisions, the space starts, **JupyterLab is reachable and usable with the tunnel down** (the user's report, verbatim, is log entry 19; no error message exists to quote, which is itself the finding). Until the grants this table closed, an ungated portal reached *nothing*, so finding 12's lobby-only reading was taken against a portal nobody could use; this is the first measurement of what a persona does there. `VpcOnly` did not stop rung (c): it governs the **app's** traffic (the ENIs and egress live in the VPC) and not the **user's** ingress, which arrives through the Studio front-end under the portal session — a path neither a permission-set deny nor a VPC boundary touches. **INT-16 fallback (ii)'s premise — that the VPC-only compute limits an off-VPN portal — is measured false for ingress**; `README.md` item 3 now states the full reach, and **the ripe decision, the user's, is fallback (i)** — `DenyUserAccessFromUnauthorizedVPCs` on the domain execution role, re-keyed on the WireGuard EIP, keeping AWS's `*:user-*` third condition — **against recorded acceptance** (fallback (iii)'s discipline). The recommendation on record is (i): `objectives.md`'s sentence names *user access*, and the surface measured reachable is the data scientist's primary one | **user**, one browser sitting, both networks + Claude (records) |
-| ~~the blueprint grants~~ | **Done 2026-08-22, the sitting it was found — the first real project creation (a data scientist, `experimentation`, Sandbox 1) got past `CreateProject` and rolled back on `Caller is not authorized to create environment using blueprintId <Tooling's>`; nothing provisioned, nothing billed (list-projects empty, no SageMaker domain, no stack).** `CREATE_ENVIRONMENT_FROM_BLUEPRINT` is a separate authorization on each blueprint **configuration**, and all 22 configurations carried **zero grants**: the console's enable flow fills "Authorized domain units" (which emits the grant), `PutEnvironmentBlueprintConfiguration` — all 1.4 ran — does not. Same shape as 2.4's gap, one layer down. **The entity id is the undocumented `<member-account>:<blueprint-id>`** (measured by exhaustion, then confirmed against `aws-samples/sample-automate-sagemaker-unified-studio-using-iac`, which also supplies the principal: every root-unit project, designation `CONTRIBUTOR` — copied, not designed). `sagemaker-prereqs` **`v0.3.0`** adds `grants.tf` (one grant per configuration, `for_each`, so a future category-1 blueprint arrives authorized; the detail is a JSON-string `"{}"` — the CFN Unit type in awscc 1.98.0) and the new `root_domain_unit_id` input; both member slices bump the ref and pass it. **Applied 2026-08-22 in both member slices** (Recipe A/B, `awsds-infra-sandbox-1` and `awsds-infra-dev`): `11 to add` → **`11 added`** → re-plan **`No changes`** in each, so the createOnly fields round-trip and nothing diffs perpetually. Read back independently through `list-policy-grants` from the domain account: **22/22 configurations carry exactly one grant**, and the sampled content is what the code says (project/`CONTRIBUTOR`, root unit, `includeChildDomainUnits` false, `createEnvironmentFromBlueprint: {}` — the JSON-string detail arrived as the right object). **The declared cross-account risk did not materialise**: the member account may AddPolicyGrant on its own configuration in the shared domain. What is left is the project retry in the portal, the behavioural half | Claude wrote and applied, **user-authorized** |
-| ~~Tooling's manage-access~~ | **Done 2026-08-22, third finding of the sitting — the retry got past the grants and died one layer further: `Manage Access Role Arn for environment blueprint id <Tooling's> not defined`.** The v0.2.x conditional passed **null for Tooling alone** (an undocumented assumption the Enable-Tooling wizard contradicts — it names the field; Lesson 16); the service validates it at **deployment**, not at Put — and at **teardown** too: the stuck project could not be deleted either, same message, so an incomplete configuration pins its projects in both directions. The project survived `ACTIVE`, no stack, no SageMaker domain, nothing billed. **`v0.3.1`** removes the conditional, and its apply measured a provider fact: **an existing configuration is immutable through `awscc`** (`NotUpdatableException`: the createOnly+write-only identifiers make every update patch illegal), so the remote was reconciled by a **user-authorized `put-environment-blueprint-configuration`** in each member — full object re-sent, field-by-field read-back (manage-access `null`→role; provisioning, **D13 boundary**, regional parameters, regions all unchanged), then `terraform plan` **`No changes` in both slices** — remote equals code, Terraform still owns the object. The standing fact is in `docs/SMUS.md` §Blueprints (b) | Claude wrote; Put **user-authorized**, per account |
-| ~~Tooling's S3Location~~ | **Done 2026-08-22, fourth finding — the next project, and the delete of the stuck first one, died on `Invalid S3 path provided null`.** The wizard's "S3 bucket for projects" was never provisioned by any pass: **`v0.3.2`** adds `awsds-<env>-smus-projects` per member (house `s3-bucket` module, SSE under the **project CMK — its first consumer**, kms.tf's revision trigger fired by measurement) and widens **Tooling's regional parameters alone** with `S3Location` + `KmsKeyArn` (both names from the aws-samples SMUS-IaC Tooling block; the bucket name is free — the managed provisioning policy reaches content by the `*/dzd*/<project>/` path, measured against `SageMakerStudioProjectProvisioningRolePolicy` v81 — so the house convention stands rather than the wizard's `amazon-sagemaker-*`). **Applied 2026-08-22: 6 added per member, plus the predicted `NotUpdatableException` on Tooling** (declared before the apply, not discovered in it), reconciled by the second user-authorized Put pair — read-back: only `S3Location`/`KmsKeyArn` changed, every role, the boundary and the VPC parameters unchanged — then `terraform plan` **`No changes` in both slices**. The other ten configurations were not widened: immutable, twenty impossible updates for zero behaviour | Claude wrote and applied; Put **user-authorized**, per account |
-| ~~the trusts and the key policy~~ | **Done 2026-08-22, the fifth and sixth findings — two independent root causes in one sitting, neither a wizard field.** After v0.3.2 the retry produced two new shapes: the teardown died on `Failed to remove EMR EKS IAM roles (System Namespace, Query Engine)` and the create on `Could not resolve KMS key … may not be accessible`. CloudTrail in both accounts showed **no datazone call ever** — a cross-account service denial is invisible in the target trail, so attribution came from the documentation rather than the log: **(1)** the documented trust of `AmazonSageMakerProvisioning-<domainAccountId>` is `aws:SourceAccount = domain_account`, and roles.tf had pinned the member account on both service roles since pass 1 — the confused-deputy guard aimed at the wrong account, the service could never assume either role, and the single-account sample could not have caught it (the two values coincide there). **(2)** the project CMK's delegate-to-IAM policy reaches no service principal — the validator's `DescribeKey` is the datazone service principal + the domain execution role, per the documented SMUS key-policy contract (adminguide, provisioned-resources-key-permissions). **`v0.3.3`**: both trusts to the domain account (read from the lake state's data-key ARN — same account, ungated, no literal), the key policy rebuilt with the documented statement set minus Redshift/Airflow (category 2; each joins with its blueprint), two new module inputs (`domain_account_id`, `domain_execution_role_arn`). **Applied 2026-08-22: `3 changed` per member, all in-place, no awscc resource touched and no Put this round** — re-plan `No changes` in both, trusts and the nine key-policy Sids read back independently | Claude wrote and applied, **user-authorized** |
-| ~~lifecycleManagement + the required params~~ | **Done 2026-08-22, seventh finding — the proof the five before it landed is that the failure moved inside the member account** (`Stack creation failed with Parameter 'lifecycleManagement' must be one of AllowedValues`, Service: CloudFormation, 400 — the first CFN-level error of the stage; the three stuck projects all deleted cleanly the same sitting, the teardown half of the trust fix measured). The profile had locked **`"true"` where the template's AllowedValues are `ENABLED`/`DISABLED`** — a boolean read out of prose against an enum (Lesson 38; TIP *is* `"true"/"false"`, both spellings in one template), never caught because **CreateProjectProfile validates nothing against the template**. The template was downloaded (the blueprint's own `templateUrl`, readable by an associated account) and every locked value checked in one sitting: only this one was wrong. The fix apply then measured the next asymmetry: **UpdateProjectProfile validates what Create did not** — every required blueprint parameter without a default must be declared (`Missing required Blueprint parameter(s): bucketName`); a scan of all 11 blueprints found exactly two (`S3Bucket.bucketName`, `S3TableCatalog.catalogName`), both consumed by literal `Ref` (a locked value would collide — S3's namespace is global), so both enter the profiles as **editable placeholders** the member replaces at capability-enable. Applied as `awsds-infra-data`: `2 changed` in-place (grants untouched), re-plan `No changes`, `ENABLED` and the placeholders read back | Claude wrote and applied, **user-authorized** |
-| ~~5.0~~ | **Done 2026-08-22 — build and push in one buildbox session**, as §P requires. Build `rc=0` in ~15 minutes, driven over `ssm send-command` under `systemd-run`; pushed as **`default-v0.1.0`** into both repositories — `base` `sha256:6c53def4…5b3a` (3.96 GB stored) and `dev-env` `sha256:76d9b5e8…3e56` (5.65 GB). Four in-image readings taken rather than assumed (the activity-monitor extension present by name, the BYOI entrypoint inherited, the CA layer asserted empty, the five runtimes), **the tag convention decided here by the user** (`<flavour>-v<semver>` — `docs/SMUS.md` §Custom images owns it) and the scan measurement are the log's fourteenth and fifteenth entries. The buildbox is down | **user** + Claude |
-| ~~the project retry~~ | **Done 2026-08-22 — the fifth attempt created `fifth-experimentation` end to end**: project `ACTIVE` (20:58 UTC, the data-scientist identity), Tooling environment `ACTIVE`, stack `DataZone-Env-cdvdkco1klne6o` **`CREATE_COMPLETE`** in about four and a half minutes — the behavioural close of the six struck rows above. **Verification (v) took its first real reading in the same sitting: the one blueprint-provisioned role carries `awsds-sandbox-project-boundary`, and the stack template shows the mechanism** — the configuration's write-only `environmentRolePermissionBoundary` is injected as the `ToolingUserRole`'s `PermissionsBoundary` property (the two conditional Bedrock roles too; **the template's two conditional EMR roles carry none** — AWS's template, not our configuration: a recorded qualification for the day `createEmrResourceInTooling` turns true). **US-8 reported the opposite first, and the fail was the instrument's** (Lesson 30): the check read boundaries through `iam list-roles`, which **omits `PermissionsBoundary` by documented contract** (`GetRole`-only, with `Tags` and `RoleLastUsed`) — it would have called every bounded role unbounded, and was never caught because no datazone role existed anywhere for it to misread until 20:58 today. Fixed in the sitting (one `get-role` per discovered role); re-run **`pass — all 1 datazone role(s) bounded`**, battery 0 FAILED. The role's tags close v0.3.2's loop: `DomainBucketName = awsds-sandbox-smus-projects`, `KmsKeyId` = the project CMK. Log entry 18 | **user** (portal) + Claude (readings; the `aws/studio.py` fix) |
-| ~~the OQ-21 role-policy reading~~ | **Done 2026-08-26, read-only; the reading found the fourth verb.** Five roles, eleven AWS-managed documents, **zero inline policies**: the Tooling stack's three (`datazone_usr_role_…` and the two `AmazonBedrock*Role-<project>-<env>`) plus this repository's two service roles. `AddPolicyGrant`, `RemovePolicyGrant` and `DeleteEnvironmentBlueprintConfiguration` appear in **none** of them; **`GetDomainExecutionRoleCredentials` is in `SageMakerStudioProjectUserRolePolicy` v74** (`Sid` `DataZoneUserPermissions`, scoped to the principal-tagged domain ARN), so **every project role holds it** and a blanket deny breaks every project. Combined with the 2026-08-22 input — the estate's own Terraform exercising the two grant verbs, and its own `destroy` calling the third — **all four are "recorded ceiling, no blanket deny"**; a principal-conditioned deny is expressible and would be attached-never-exercised (Lesson 20), because the persona sets carry no `datazone:` action outside `policies-approvers.tf`. Two riders in OQ 21's entry: `SageMakerStudioProjectRoleMachineLearningPolicy`'s `datazone:*Compute*`/`CreateAsset*`/`List*`/`Search*` on `Resource: "*"` is the widest `datazone:` reach in the account, and the project role's S3 reach is **principal-tag-shaped**, not the `*/dzd*/` path (that shorthand is the *provisioning* policy's `GetS3GenAI`; the conclusion it supported is unaffected). **The SCP decision itself is the user's, and stays open** | Claude (reading) + **user** (the decision) |
-| ~~US-8's role discovery~~ | **Fixed 2026-08-26, in the same sitting and by the same reading — the check was scoped to a name, and its subject is not named consistently.** It matched `datazone`/`DataZone` in the role name, so of the **three** roles the Tooling stack provisioned it saw **one**; all three carry the boundary, so it reported `pass` about a third of its own subject. The edge is ahead rather than behind: AWS's Tooling template leaves its two conditional **EMR** roles with **no** boundary (the 2026-08-22 template reading), and those are named after neither pattern — so the day `createEmrResourceInTooling` turns true the old filter would have said `pass` beside two unbounded roles. Discovery is now the **service's own tag** (`AmazonDataZoneDomain`, measured present on all three), with the legacy name match kept as an OR and the candidate set bounded by IAM **path** (`/aws-service-role/` and `/aws-reserved/` excluded — a path is not a name). `US-8` now reads `all 3 blueprint-provisioned role(s) bounded (3 found by tag)`; section 6 carries a `FOUND BY` column. Battery re-run **0 FAILED**. This is the **second** instrument defect this one check has produced (Lesson 30 after the `list-roles` boundary omission, now Lesson 31) | Claude |
-| ~~(xviii)'s path shape~~ | **Read 2026-08-26, read-only — the last third of the verification, with three findings the step had not asked for.** The shape is the documented `<bucket>/<domain-id>/<project-id>/<scope>/`, two scopes live, **no per-person grain anywhere**; bucket ours, tree theirs; key `alias/awsds-sandbox-project` measured rather than read off the code that set it. **Finding A:** deleting a project does **not** delete its path — five prefixes against one live project, one orphan carrying a whole `.git` tree, and no lifecycle rule expires a current version. **Finding B:** the project's own Athena workgroup is enforced and writes into the projects bucket, **not** the derived zone — so decision 6's 2026-08-20 premise is now measured, and the fourth-destination branch it pre-declared has fired (encryption row exists; expiry and Stage 11 scope newly owed, both booked this sitting). **Finding C:** the Spark workgroup exists, enforced, with no output location — 1.6's SCP is what makes it inert, recorded so its presence is not read as the deny failing. **Decision 6 itself is not taken here** — the input is delivered and the recommendation (family-first) is unchanged; the choice is the user's | Claude (reading) + **user** (the decision) |
-
+- **Finding 1** Verification (i) is answered in both directions, 2026-08-21. The `terraform apply` of
+  `data-governance/governance/` created the domain from the `Data` OU, and the identical request shape
+  replayed as `awsds-policy-canary` returned *"… with an explicit deny in a service control policy"*, naming
+  `awsds-org-scp-baseline`'s id. `aws:PrincipalOrgPaths` populates for DataZone, and INT-12's forbidden
+  one-domain-per-account fallback is closed. Both throwaway canary roles were deleted in the same sitting.
+- **Finding 2** The 2026-08-20 wall was the missing `--service-role` (`SUP-146`): the replay passed both
+  roles and reached authorization. The V1 fallback and the console plan B were never needed.
+- **Finding 3** `awscc_datazone_environment_blueprint_configuration` carries
+  `environment_role_permission_boundary`; the `aws` provider's resource does not. The service imposes the
+  D13 boundary while it creates the project role, rather than after it (INT-15), and verification (v)
+  narrowed to whether the boundary survives a reconciliation.
+- **Finding 4** The blueprint configuration is applied from the member account:
+  `PutEnvironmentBlueprintConfiguration` takes a `domainIdentifier` and no account parameter (`SUP-153`).
+  The resources live in the `*/sagemaker/` slices, behind `SMUS_ASSOCIATED`.
+- **Finding 5** `athena:UpdateSession`, from AWS's sample statement, is in no Athena API model and ships
+  anyway; `athena:StartCalculationExecution` was added to the same statement (`SUP-119`).
+- **Finding 6** `SageMakerStudioQueryExecutionRolePolicy`, an Athena federation role, is not created:
+  nothing federates a query (Lesson 17). `data-governance/governance/iam.tf` names it.
+- **Finding 7** The `awscc` identifier is the blueprint's name and the `aws` provider's is its id
+  (`SUP-324`); `sagemaker-prereqs-v0.2.2` routes the name through the data source's `.name`.
+  `sagemaker-prereqs-v0.2.1` is stillborn: cut while its commit was hook-blocked, it points at v0.2.0's
+  content and nothing may ever reference it.
+- **Finding 8** `EnvironmentRolePermissionBoundary` is write-only (`SUP-150`): a stripped boundary never
+  surfaces as a plan diff, so the sentinel is `./aws/studio.py` `US-8`, never the plan.
+- **Finding 9** The service refuses `ToolingLite`, a base variant, as an on-demand element of a profile
+  (`SUP-148`). The user put it in category 3 the same day: decision 5 re-cut to 11/5/7,
+  `sagemaker-prereqs-v0.2.3`, one configuration destroyed per member.
+- **Finding 10** Enabling a blueprint does not touch `DataLakeSettings`: `get-data-lake-settings` read
+  byte-identical before and after the 1.4 apply in both members (one admin, `CROSS_ACCOUNT_VERSION` 4,
+  `SET_CONTEXT` TRUE), 2026-08-21. This is verification (xiv)'s enablement half; the manage-access seat
+  question belongs to subscription time.
+- **Finding 11** The two-subnet regional parameters, D9's two AZs, are accepted at configure time and
+  persist in the read-back: verification (iii)'s first half.
+- **Finding 12** The permission set's `aws:SourceIp` deny does not reach the portal (`SUP-180`), measured
+  2026-08-22. With the tunnel down, a data-scientist persona, the domain's one `ACTIVATED` user profile,
+  signed in and saw both profiles; with the tunnel up, the same. The same sitting's console contrast
+  attributes it: `logs:DescribeLogGroups` in `us-west-2` was refused off VPN *"with an explicit deny in an
+  identity-based policy"*, from a principal the message names as
+  `assumed-role/AWSReservedSSO_DataScientistAccess_…`, and was clean on VPN; of the set's deny fragments
+  only `DenyControlPlaneOffVpn` reaches `logs:`. Stage 4 step 8.3's CLI pair had read the same IAM sentence
+  on 2026-08-17. It also settles Stage 4 verification (iv)'s residual: the console prints its own *"This
+  IAM user does not have permission…"* line, then the IAM sentence unchanged.
+- **Finding 13** The project profiles were uninstantiable: *Create project* answered *"User is not
+  permitted to perform operation: CreateProject"*, the same on and off the VPN; `list-policy-grants` on the
+  root domain unit was empty, and the only owner was the creating role's group profile (`SUP-156`).
+  Creating from a profile is a `CREATE_PROJECT_FROM_PROJECT_PROFILE` grant, Terraform-able as
+  `awscc_datazone_policy_grant` (checked in the CloudFormation registry before calling it a gap, Lesson 8;
+  every field `createOnly`): `governance/grants.tf` (2.4).
 
 ---
 
 ## The passes that ran, step by step
 
-*Past tense throughout: every step below is a record. The one clause that is still an instruction is 3.3,
-and it has moved to [6d](stage-06d-unified-studio-remainder.md).*
-
 ### 0. Preflight — prove the SCP lets this account through
 
-*Why: `DenyDataZoneDomainOutsideDataOu` (1c, organization root) was never exercised in either direction —
-DataZone validates `--domain-execution-role` before authorization, so 1c's probe never reached the SCP. Its
-condition is `ForAllValues:StringNotLike` on `aws:PrincipalOrgPaths`, and a `ForAllValues:` operator over a
-key that does not populate evaluates **true** — if DataZone requests carry no org path, the deny catches
-everyone, Data Governance included, and step 1 dies mid-apply in the account where a half-built domain is
-hardest to unpick. **Measured 2026-08-20 (the blockquote in 0.1): no CLI call reaches this statement's
-authorization at all**, so the probe rides step 1's first creation act, and what this step does is make
-that act read as a probe — 0.0's exclusions, 0.1a's outcome fork, and the canary contrast that makes any
-result attributable.*
+`DenyDataZoneDomainOutsideDataOu` (1c, organization root) had never been exercised: DataZone validates
+`--domain-execution-role` before it authorizes, so 1c's probe never reached the SCP. Its condition is
+`ForAllValues:StringNotLike` on `aws:PrincipalOrgPaths`, and `ForAllValues:` over a key that does not
+populate evaluates true, so the untested failure was the deny catching every account, Data Governance
+included.
 
-**0.0 — Checked against the live organization on 2026-08-20, so a probe failure is never misread as the
-SCP.** Each row is a way for these calls to fail for a reason unrelated to the statement under test:
+- **0.0** Checked against the live organization on 2026-08-20, so that a probe failure is never misread as
+  the SCP:
 
-| Checked | Answer |
-|---|---|
-| Does the RCP block DataZone assuming the execution role? | **No.** `EnforceOrgIdentitiesOnRoleAssumption` carries `BoolIfExists: aws:PrincipalIsAWSService=false`, which excludes the service |
-| Does the `Data` OU document interfere? | **No.** Its three statements (`DenyUserCompute`, `DenyCatalogMaintenanceRunsExceptMaintenanceRole`, `DenyLakeDeletionAndDeregistration`) name no `iam:`, `datazone:` or `sts:` action |
-| Does tag enforcement gate `iam:CreateRole`? | **No.** Both statements of `awsds-org-scp-tag-enforcement` cover `ec2:RunInstances` only |
-| Where is the managed policy? | Under `service-role/`: `arn:aws:iam::aws:policy/service-role/AmazonDataZoneDomainExecutionRolePolicy` |
+  | Checked | Answer |
+  |---|---|
+  | Does the RCP block DataZone assuming the execution role? | No. `EnforceOrgIdentitiesOnRoleAssumption` carries `BoolIfExists: aws:PrincipalIsAWSService=false`, which excludes the service |
+  | Does the `Data` OU document interfere? | No. Its statements (`DenyUserCompute`, `DenyCatalogMaintenanceRunsExceptMaintenanceRole`, `DenyLakeDeletionAndDeregistration`) name no `iam:`, `datazone:` or `sts:` action |
+  | Does tag enforcement gate `iam:CreateRole`? | No. Both statements of `awsds-org-scp-tag-enforcement` cover `ec2:RunInstances` only |
+  | Where is the managed policy? | Under `service-role/`: `arn:aws:iam::aws:policy/service-role/AmazonDataZoneDomainExecutionRolePolicy` |
 
-**0.1 — Probe the positive half** — **user**, in **Data Governance** (`awsds-infra-data`). **The role has
-to be real**, because DataZone validates it before authorizing: a fake ARN produces a validation error,
-and a validation error measures *nothing*. Create a throwaway execution role in the account first — trust
-`datazone.amazonaws.com` for `sts:AssumeRole`+`sts:TagSession` with `aws:SourceAccount` on the account
-itself, attach the managed policy above, no tags (it lives minutes) — then:
-
-```
-aws datazone create-domain --name awsds-probe-positive --domain-version V2 \
-  --domain-execution-role arn:aws:iam::<THIS_ACCOUNT>:role/awsds-datazone-probe \
-  --region us-west-2 --profile awsds-infra-data
-```
-
-| What comes back | What it means |
-|---|---|
-| the domain is created | the carve-out matches. **Delete it** (`datazone delete-domain --identifier …`) so step 1 creates it properly, and carry on |
-| `AccessDenied … explicit deny in a service control policy` | `aws:PrincipalOrgPaths` does not populate for DataZone. **Stop** — go to 0.3 |
-| any DataZone validation error (`Cross-account pass role…`, trust failures) | the probe never reached authorization — the 1c outcome, and not evidence. ~~Fix the role and retry (Lesson 21)~~ **measured 2026-08-20: there is no CLI fix** — four role shapes, two accounts, one byte-identical string. The blockquote below, then **0.1a** |
-
-> **⚠ Ran 2026-08-20; step 0 did not close its own question.** All four variants below returned the
-> byte-identical
-> `AccessDeniedException … Cross-account pass role is not allowed`, **in Data Governance and in
-> `Policy Canary` alike**: the throwaway role name and the conventional `AmazonDataZoneDomainExecutionRole`;
-> the trust with and without the `aws:SourceAccount` condition; `--domain-version` V2 and V1. The caller and
-> the role were **proved to be in the same account** before each attempt, the role carried the AWS managed
-> policy, and `InfrastructureAccess` carries `AdministratorAccess`, so no `iam:PassRole` deny is available
-> to explain it. **The contrast came out flat** — the account the deny reaches and the account it does not
-> answer the same string — so *neither* call reached authorization and
-> `DenyDataZoneDomainOutsideDataOu` is **still unexercised in both directions**, exactly as 1c left it.
->
-> **What this does not license:** the claim that DataZone forbids a same-account pass role. It
-> does not; the message is not attributable from its own text (Lesson 24), and a tool's failure is not a
-> property of the world (Lesson 30). What is measured is narrower and it is enough: **a hand-built
-> execution role does not get `create-domain` past validation from the CLI**, so the third outcome row's
-> *"fix the role and retry"* has no CLI fix and this sub-step cannot be completed as written.
->
-> **The next lever is the console**, which builds its own execution role and names the fields it needs
-> (Lesson 16) — or SageMaker Unified Studio's own setup path. Whichever runs, the reading to take is the
-> role AWS builds, field by field, because that is the thing this probe could not synthesize. **Do the
-> canary half in the same sitting either way**: a positive result alone still cannot tell a matching
-> carve-out from a statement that fires nowhere. Nothing was created by the attempt and all three probe
-> roles were deleted; `list-domains` reads `0` in both accounts.
->
-> **The V1 fallback below is kept, and it is now known not to be sufficient on its own.**
-
-> **If validation keeps blocking, fall back to `--domain-version V1` rather than giving up the reading.**
-> A V2 domain may also demand `--service-role`. **Both condition keys of this statement —
-> `aws:PrincipalOrgPaths` and `aws:PrincipalIsAWSService` — are version-independent**, so the
-> authorization decision is identical and only the validation ahead of it is lighter. This is a probe of
-> the SCP, not of the domain shape step 1 will build.
-
-**0.1a — The instrument that replaces the CLI pair** (2026-08-21, the sitting the pair died in; it
-crossed midnight, so the measurement is the 20th's). The
-positive half now rides **step 1.2's own apply**: the module's `aws_datazone_domain` is the next
-`CreateDomain` this organization will issue, and it rides the same API the CLI could not get past
-validation — so **expect the same wall as one of three outcomes, and stage the apply so the domain goes
-first** (Recipe D, [`terraform-changes.md`](../runbooks/terraform-changes.md) — the sanctioned `-target`
-shape), leaving nothing half-built around a refused domain:
-
-| 1.2's `CreateDomain` returns | What it means |
-|---|---|
-| the domain is created | the positive half is answered. **Take the canary contrast below in the same sitting** — a success alone still cannot tell a matching carve-out from a statement that fires nowhere |
-| a denial the contrast attributes to the SCP | the deny catches `Data` too — `aws:PrincipalOrgPaths` does not populate for DataZone. **Stop**: 0.3 |
-| `Cross-account pass role is not allowed` again | Terraform inherited the CLI's wall. **Plan B is adoption, not force**: create the domain through the SMUS console setup path — it builds its own execution/service roles and names every field it needs, **and recording those fields (Lesson 16) is the reading no hand-built role could synthesize** — then `terraform import` it into `data-governance/governance/`. The Stage 2 precedent: `identity/sso/` and `identity/org-policies/`, **adopted, none created**. Lesson 35 applies from that moment — the module's create-path prose stops describing this domain |
-
-**The canary half is resurrected by CloudTrail, not by the console.** Once a `CreateDomain` has
-*succeeded* in Data Governance, its CloudTrail event carries the request shape that passes validation.
-Rebuild that shape in the canary — role trust and policies copied from the role that worked — and replay
-it as `awsds-policy-canary`. `AccessDenied` → the deny fired, attributable by contrast with the
-same-shaped success (Lesson 24's different channel). A domain created → the statement fires **nowhere**,
-INT-12's forbidden fallback is open — **delete it immediately** and go to 0.3. Running the console wizard
-in the canary instead would strand wizard-built roles there and prove less: the replay holds the
-instrument constant across the two accounts, which is the property the flat contrast lacked.
-
-**0.2 — Probe the negative half in the same sitting.** As a standalone CLI act this died with 0.1 (same
-day, same string); the live form is 0.1a's CloudTrail replay, and the two blockquotes below govern that
-replay too. As written — **user**, in **`Policy Canary`
-(`awsds-policy-canary`)**, repeating 0.1's throwaway role in *that* account: the same call must return the
-explicit-deny wording. Without it, 0.1's success is equally consistent with the statement never firing
-anywhere — which would mean INT-12's forbidden one-domain-per-account fallback is already open by accident.
-
-> **Not `awsds-infra-dev`: the project's own fence forbids it.** `create-domain` is creation-shaped
-> with no `--dry-run`, and [`aws/probes/README.md`](../../../aws/probes/README.md)'s `safety` rule refuses
-> exactly that outside `Policy Canary`. The cost of ignoring it is concrete: **if the deny does not fire,
-> the probe has created a DataZone V2 domain in Development** — the second interactive entry point D26
-> exists to forbid, with its own blueprints and project roles. On the canary the same accident is
-> disposable. Delete any domain that does appear, immediately.
-
-> **Read the wording, never the exit code, and read the pair rather than one half.** Stage 5a pass 4e measured
-> Athena answering a blocked call with a bare *"not authorized"*, no policy named, which the battery's
-> classifier can only file as `DENY-NOT-SCP`. If DataZone does the same, **0.1 is the only thing that
-> separates *the deny fired* from *the role lacked a permission*** — which is what makes these two probes
-> one measurement rather than two (Lesson 24: a result that cannot be attributed from its own text is
-> separated by a different channel, not by a better reading).
-
-**Clean up both accounts** — detach the managed policy, delete `awsds-datazone-probe`. A probe role that
-outlives its probe is a principal nobody chose.
-
-**0.3 — Re-key the statement only if the positive half is denied** (0.1 as written, or 1.2's creation act under 0.1a): fall back to `aws:PrincipalAccount` against the
-enumerated Data Governance account. A root-document amendment runs **phases 1-3 of
-[`docs/plan/runbooks/scp-battery.md`](../runbooks/scp-battery.md)** on the canary — never an edit made here.
-
-**0.4 — Read the plan for the second premise: nothing SageMaker-shaped lands in the registry account** —
-Claude. `sagemaker:Create*` is denied in Data Governance by `awsds-org-scp-ou-data` (1c step 7.6, measured),
-which is free exactly because no blueprint is enabled there. A `terraform plan` of
-`data-governance/governance/` showing any `aws_sagemaker_*`/`awscc_sagemaker_*` resource is the signal to
-stop — **the correction is re-checking "no blueprint enabled in the domain account", never weakening the OU
-document.** `./aws/studio.py` `US-2` keeps this read after the fact.
+- **0.1** The positive half, in Data Governance (`awsds-infra-data`). DataZone validates the execution role
+  before it authorizes, so the role had to be real: a throwaway role trusting `datazone.amazonaws.com` for
+  `sts:AssumeRole` and `sts:TagSession`, `aws:SourceAccount` on the account, carrying the managed policy
+  above. On 2026-08-20 every variant (two role names, the trust with and without the condition, V2 and V1)
+  answered the byte-identical `Cross-account pass role is not allowed`, in Data Governance and in
+  `Policy Canary` alike: the flat contrast meant neither call reached authorization. The cause was the
+  missing `--service-role` (finding 2). The probe roles were deleted and `list-domains` read 0 in both
+  accounts.
+- **0.1a** The instrument that replaced the CLI pair, 2026-08-21. The positive half rode step 1.2's own
+  `CreateDomain`, the domain applied first (Recipe D,
+  [`terraform-changes.md`](../runbooks/terraform-changes.md)); the negative half replayed the successful
+  request's CloudTrail shape in `Policy Canary`, the role trust and policies copied, as
+  `awsds-policy-canary`, which holds the instrument constant across the two accounts. It answered
+  verification (i) in both directions (finding 1), and the plan B, a console-created domain adopted by
+  `terraform import`, was not needed. The working canary probe, with both roles, is
+  [`scp-battery.md`](../runbooks/scp-battery.md)'s `DenyDataZoneDomainOutsideDataOu` probe.
+- **0.2** The negative half runs in `Policy Canary`, never in a member account: `create-domain` is
+  creation-shaped with no `--dry-run`, which [`aws/probes/README.md`](../../../aws/probes/README.md)'s
+  `safety` rule refuses outside `Policy Canary`, and a deny that failed to fire would leave a second
+  interactive entry point. The pair, not the wording of one half, attributes the result (Lesson 24).
+- **0.3** The re-key to `aws:PrincipalAccount` against Data Governance, owed only if the positive half was
+  denied, was not needed.
+- **0.4** The plan of `data-governance/governance/` was read for anything SageMaker-shaped on 2026-08-21:
+  none, five resources, all `aws_datazone_domain` and `aws_iam_role*`. The premise: `awsds-org-scp-ou-data`
+  denies `sagemaker:Create*` in Data Governance (1c step 7.6), free because no blueprint is enabled there.
+  A SageMaker resource in that plan calls for re-checking "no blueprint enabled in the domain account",
+  never for weakening the OU document; `./aws/studio.py` `US-2` keeps the reading.
 
 ### 1. The unified domain — the registry, its associations, its profiles (D26, INT-12, INT-16)
 
-*Why: everything else in this stage hangs off the domain. Every fact below was re-read on 2026-08-16,
-when three of the old step's beliefs (blueprint names, `VpcOnly` as something to enable, association via
-Terraform) turned out wrong in ways that would have surfaced mid-apply.*
-
-**1.1 — Verify the Region coupling before creating anything** — Claude reads, user confirms: the domain
-and IdC must share a Region for this project. *(Multi-Region became possible 2026-04, but only with an
-external IdP connected to IdC — this project uses the native directory — and trusted identity propagation
-does not cross Regions.)* Both are `us-west-2` if Stage 1 went as planned; neither can move afterwards.
-
-**1.2 — Write `data-governance/governance/`** — Claude; apply: **user** as `awsds-infra-data`. The
-official module is **`aws-ia/sagemaker-unified-studio/aws`** (v0.2.0, 2026-07-02; providers `aws ≥ 6.51.0`,
-`awscc ≥ 1.89.0`, plus `random ≥ 3.8.1` and `time ≥ 0.13.1`): the domain is `aws_datazone_domain` with
-`domain_version = "V2"` and IdC sign-on, plus the domain execution/service/query roles.
-> **Superseded 2026-08-21: the instruction below was followed, and its conclusion was to consume
-> nothing.** Verification (ii) is answered in the table at the end of this file: the module was **not**
-> used, the five resources were written directly, and `conventions.md` §6 carries the reasoning. The
-> paragraph is kept because the *test* it prescribes would be run again for any future AWS-published
-> module; "take the domain + IAM half" is not an outstanding instruction.
-
-**Consume the module selectively, and this is verification (ii):** its root assumes a single account — it
-*requires* `vpc_id`/`subnet_ids` and enables the Tooling blueprint in the domain account, which is exactly
-what this design forbids (D22: no VPC there; 0.4's premise). Take the domain + IAM half (and its
-`project-profile` submodule); the blueprint half lands in the *member* accounts (1.4). If the module cannot
-be split that way, write the few resources directly — the resource types are known and small.
-**This apply doubles as the carve-out probe** (0.1a): stage it so the domain goes
-first (Recipe D), read the three-outcome fork there — created / SCP-denied / the CLI's validation wall
-again, whose plan B is **console-create + `terraform import`** — and take the CloudTrail-shaped canary
-replay in the same sitting, whichever branch runs.
-
-**1.3 — Associate Sandbox and Development, in the console** — **user**. **There is no public
-associate-account API** (re-confirmed 2026-08-21 against the installed CLI: `aws datazone` has
-`create-account-pool` and `create-domain-unit` and nothing association-shaped), so this is a console act
-in both directions. **Staging and Production are never associated** (D28). Answered as verification (iv)
-either way.
-
-> **The surface is the management console, not the domain portal** (both documentation pages, read
-> 2026-08-21 before the step ran). The domain's admin portal is the `dzd-*.sagemaker.<region>.on.aws`
-> surface an IdC user signs into; the association flow is in
-> **`https://console.aws.amazon.com/datazone`** on both sides, reached with an IAM role holding
-> administrative permissions in that account (`InfrastructureAccess` carries it).
-
-**The fields, named rather than described** (Lesson 16; the pages were re-read 2026-08-21, and the V1
-user guide carries a field the V2 admin guide does not mention):
-
-| Where | Path | The field |
-|---|---|---|
-| **Data Governance** (`awsds-infra-data`) | **View domains** → `awsds-studio` → **Account associations** tab → **Request association** | the member **account IDs**, then **Request association** again to confirm. The row appears under the tab with status **`Requested`** |
-| same page, the share's shape | **Answered 2026-08-21: the console offers two toggles, and neither predicted name exists.** Chosen: **`AWS Organization-only RAM share`** and **`IAM users can access APIs only`** | The share carries **`AWSRAMPermissionsAmazonDatazoneDomainExtendedServiceAccess`** v10, read from RAM rather than off the console label. `ram list-permissions --resource-type datazone:Domain` publishes **six**, and `AWSRAMPermissionDataZoneDefault` / `AWSRAMPermissionDataZonePortalReadWrite` — the pair this row named from the V1 user guide — **are not among them** (Lesson 38: an identifier read out of prose is a claim, not a reading). The real pair is `…ExtendedServiceAccess` and its `…WithPortalAccess` twin, so the *decision* (no portal) was honoured by the APIs-only toggle even though the *names* were unavailable. **The sentence this replaces asked for something unachievable**: nothing published is as narrow as *"exactly `PutEnvironmentBlueprintConfiguration`"* — the resource-type default is already 111 actions and the one that landed is a strict superset at 152, the 41 extras being the SMUS **V2** workbench surface (notebooks, cells, compute, connections, `GetDomainExecutionRoleCredentials`). **Read it as a ceiling, never as access** (Lesson 28): the IAM half is measured in the log — no persona set names those actions — and `DenyDataZoneEntirely` covers the Workloads OU while the Interactive OU carries no `datazone:` deny |
-| **each member** (`awsds-infra-sandbox-1`, `awsds-infra-dev`) | **View requests** → the domain (state **`Requested`**) → **Review request** → **Accept and configure AWS association** | **Accept new permissions** — and **nothing else on that page** |
-
-**Then stop** (Lesson 17). Both accept pages offer to
-build the environment for you, in different words: the V2 page lands on **Next steps for your domain** with
-**Configure** buttons (Data analytics and AI/ML, Generative AI, SQL analytics), and the V1 page puts
-**DefaultDataLake / DefaultDataWarehouse** checkboxes *inside* the accept step, each opening a **Manage
-access IAM role** / **Provisioning IAM role** picker whose default is *"have Amazon DataZone create and use
-a new IAM role"*. **Take none of them.** Every one of those objects is 1.4's, is written in
-`terraform-modules/sagemaker-prereqs/`, and already exists in both accounts by name —
-`awsds-<env>-smus-provisioning`, `awsds-<env>-smus-manage-access`, `alias/awsds-<env>-project` — and the
-console path skips the one attribute this design's whole INT-15 answer rests on, the
-`environment_role_permission_boundary`. A console-created blueprint configuration is not a shortcut to
-1.4's result; it is a different result that Terraform then has to adopt or fight.
-
-**Two readings to take in the same sitting** — the V1 guide says association requests **expire after 7
-days**, and Stage 1d's org-wide RAM sharing should make acceptance frictionless: (a) whether a **RAM invitation** appears at all in the member account
-(`aws ram get-resource-share-invitations`, the INT-11 shape — the Stage 5a LF shares auto-accepted and
-raised none), and (b) what the DataZone **accept** step is, given (a). The baseline was read immediately
-before this step, 2026-08-21: **four `LakeFormation-V4-*` shares owned by Data Governance, zero pending
-invitations in either member account.**
-
-> **Both answered 2026-08-21, and they collapse into one: there is no accept step.** (a)
-> `ram get-resource-share-invitations` returns **empty in both member accounts**; the producer side went
-> from four shares to five, the new one being `DataZone-EXTENDED_ACCESS-dzd-…-ORG-ONLY`, `ACTIVE`. An
-> organization-scoped share into an organization with RAM sharing enabled (Stage 1d) raises no invitation,
-> so (b) has nothing to accept and **the 7-day expiry never starts running** — the shape Stage 5a's LF
-> shares showed, now measured for DataZone too. The member-side pages the fields table describes
-> (*View requests* → *Review request* → *Accept new permissions*) were therefore **never reached**, and
-> with them the Lesson 17 trap below: both accounts were already associated when opened.
-> **The functional proof is a separate reading and was taken**: `list-environment-blueprint-configurations`
-> succeeds from both members and returns empty — a call that could not succeed before the association,
-> where a console status label proves nothing. Full detail, including the check this broke, is the log's
-> step 1.3 entry.
-
-**1.4 — Enable the blueprints in each associated account, and only there** — Claude writes, **user**
-applies as that account's profile: `awscc_datazone_environment_blueprint_configuration` (the same resource
-the module uses — the `awscc` one, because the `aws` provider's has no boundary field; findings 3 and 7)
-per member account, naming the provisioning role, the manage-access role **on every configuration**, the
-`regional_parameters` (`VpcId`, `Subnets`, `AZs` — **plus, Tooling only, `S3Location` and `KmsKeyArn`**:
-v0.3.2, the wizard-field ladder) and, since v0.3.0, **the per-configuration
-`CREATE_ENVIRONMENT_FROM_BLUEPRINT` grant** — all **from the `sagemaker/` slice outputs of 2.1 — read
-through `terraform_remote_state`, never pasted**. Enabled set and no others — **decision 5's category 1,
-completed 2026-08-21 against the measured roster** ([`docs/SMUS.md`](../../SMUS.md) carries the full
-table, all 23 blueprints with a category each): **thirteen**.
-
-> **The four-name list this paragraph carried did not plan, let alone apply.** Run 2026-08-21,
-> `terraform plan` resolved `Tooling` and `DataLake` and returned **`empty result`** for the other two:
-> `EMRServerless` is spelled **`EmrServerless`** by the API, and **`AmazonBedrockGenerativeAI` has no
-> API identifier at all** — it is a *console grouping* the API publishes as **seven** separate
-> `AmazonBedrock*` blueprints. `EMRonEC2` and `Quicksight` below were wrong the same way
-> (`EmrOnEc2`, `QuickSight`). All four were proper nouns taken from documentation prose — **Lesson 38**,
-> written the same day — and the enumeration that would have caught them,
-> `datazone list-environment-blueprints`, could not be run until the domain existed at 1.2.
-
-**Category 1 (12):** `Tooling`, `ToolingLite`, `DataLake` (console `LakeHouseDatabase` — decision 4's
-Glue/Athena form; **not** `LakehouseCatalog`, RMS-backed), `S3Bucket`, `S3TableCatalog`,
-`EmrServerless` (**decision 1, taken as keep-or-remove**), and **six** of the
-seven `AmazonBedrock*` — `ChatAgent`, `Evaluation`, `Flow`, `Function`, `Guardrail`, `Prompt` — which
-is how the generative-AI objective is delivered now that the grouping turns out not to be an API
-object. Bedrock's `PRICING.md` row is **filled** (§5, read 2026-08-21) and its runtime endpoints join
-4.2's measurement.
-**Category 2 (5):** `Workflows` OnDemand, `MLExperiments`, `MLflowApp`,
-**`AmazonBedrockKnowledgeBase`** and **`LakehouseAdmin`** — by named trigger only. Two pairings to keep: `MLExperiments` and
-`MLflowApp` are the same capability twice and move together; and **the Bedrock family is deliberately
-split across categories 1 and 2**, so nothing downstream may reason about "the Bedrock blueprints" as
-one thing. `KnowledgeBase` is the one that stands up a **vector store billing while it exists** — the
-trigger names the measurement (Lesson 6) rather than meeting the bill first.
-**Category 3 (6):** `EmrOnEc2`, `EmrOnEks`, `PartnerApps`, `QuickSight`, plus **never**
-`RedshiftServerless` and `LakehouseCatalog` (both on Redshift-managed storage — D26/D12).
-**Nothing is `undefined`** — which is what this step needed, since `US-3` fails on an uncategorised
-blueprint exactly as on a forbidden one.
-
-> **`LakehouseAdmin` was placed in category 1 and moved to 2 the same day; nothing was applied in
-> between.** The category-1 row carried a note — *read it at
-> step 2.4's throwaway project first* — and **a note is an intention, not a control** (Lesson 5).
-> Category 2 turns that same sentence into the **trigger**, so the measurement gates the enabling
-> instead of merely accompanying it. Enabling provisions nothing either way; what category 1 would
-> have bought is an **account-wide automatic ingest-and-catalog sitting one click from a project
-> member**, in an account holding a governed lake, with the D13 boundary's reach over it unmeasured —
-> INT-15 and verification (v)'s question, and note that the boundary's S3 deny names the LF-registered
-> buckets only, so it says nothing about the derived zone. **Nothing in `objectives.md` asks for this
-> blueprint**, so the deferral costs nothing anyone has named. If **2.4** finds a category-1 blueprint
-> depends on it, it moves up with evidence (the before-any-real-project window closed 2026-08-22 — real
-> projects exist). It is also **not** Lake
-> Formation's *data lake administrator* — a different object with a similar name, already assigned at
-> Stage 5a pass 4 (`docs/SMUS.md` carries the distinction).
-
-**The console recommends ≥ 3 subnets in 3 AZs; D9 built 2 — verification (iii)**, answered before
-anything is layered on it.
-
-> **`DataLake` lands on a Lake Formation surface Stage 5a already owns, and the two meet in one
-> resource** (written 2026-08-19 from what Stage 5a passes 1 and 3 measured). Decision 4 makes this
-> precise: the enabled blueprint is the **Glue/Athena** form, whose whole output is per-project Glue
-> databases and Lake Formation permissions in the member account — so it does not merely *touch* Stage
-> 5's surface, it writes on it. (`LakehouseCatalog` is disabled and provisions
-> on Redshift-managed storage, so none of this reaches it.) Two collisions to settle before this step
-> runs, both in the *member* accounts — and one question to carry back to the producer once they are settled:
->
-> - **ordering.** The blueprint provisions catalog objects (databases, and the environment's own Glue
->   resources) in the account it targets. Lake Formation's `Create*DefaultPermissions` act at
->   **creation time**, so an object created while an account still carries the `ALL`-to-
->   `IAM_ALLOWED_PRINCIPALS` default is born deferring to plain IAM, permanently and invisibly. Stage 5a
->   **pass 4** is what clears those defaults in Sandbox and Development — so pass 4 is a hard predecessor
->   of this step, not merely of the lake read. Confirm by reading, not by ordering alone (`DL-6` applied
->   to each member account);
-> - **`DataLakeAdmins` is a shared surface, and the resource that writes it replaces the whole
->   structure.** `aws_lakeformation_data_lake_settings` overwrites `admins`, `parameters` and both
->   default blocks together (INT-11's failure mode — the reason `DL-5` exists). Stage 5a pass 4 writes
->   that resource in `sandbox/data/` and `development/data/`. **If this stage's manage-access role has to
->   be a data lake administrator for subscription fulfilment to work, it must be added to the *one*
->   settings resource those slices already have** — which since pass 4a lives in
->   `terraform-modules/consumer-data/` (`admins = [var.data_lake_admin_role_arn]`, a single string). The
->   change is therefore a module edit widening that input to a list, a new module tag (Recipe B) and a
->   re-apply of every consumer slice — never a second `aws_lakeformation_data_lake_settings` and never by
->   hand, or the next apply of either one silently removes the other's principal. **Whether it must is verification (xiv)**: the
->   blueprint configuration names a manage-access role, and what Lake Formation requires of that role is
->   read at 1.4 rather than assumed here;
-> - **and the producer end is not this stage's to assume.**
->   [`terraform-live/data-governance/data/README.md`](../../../terraform-live/data-governance/data/README.md)'s
->   `admins` row names **this stage's DataZone fulfilment principal** as its own revision trigger — read the
->   row there rather than restating it here. At 1.4, ask the same question a second time, pointed at
->   **Data Governance**: does fulfilling a cross-account subscription need a grantor seat in the *producer*
->   account as well as in the member one? If it does, it lands in that slice's **single**
->   `aws_lakeformation_data_lake_settings`, which carries `admins` and the `CROSS_ACCOUNT_VERSION`/`SET_CONTEXT`
->   parameters in one resource — so the rule above holds there unchanged: never a second resource, never by
->   hand (INT-11, the silent failure `DL-5` brackets).
-
-**1.5 — Create the two project profiles, from the domain account** (only domain admins there can —
-documented): **`experimentation`** provisioning into Sandbox, **`engineering`** into Development. Their
-names are a contract with `./aws/studio.py` (`US-4`). In each profile's Tooling parameters, set and mark
-**non-Editable** (the *Editable* flag is what makes a value a control instead of a default, Lesson 5):
-`sagemakerDomainNetworkType = VpcOnly` (**the default — the parameter exists so nobody can flip it to
-`PublicInternetOnly`**), the step 8 idle-shutdown set, and `maxEbsVolumeSize`. Decide
-`enableTrustedIdentityPropagationPermissions` here — decision 2, the mechanism behind Stage 5a's grain
-decision, with a documented cost: **remote access does not work with TIP enabled**.
-
-**1.6 — Disable Athena Spark without disabling Athena SQL** — decision 3. The documented "disable" is
-three controls (**re-read 2026-08-19**), and only one is preventive, **retroactive** *and* precise: a deny
-on **`athena:StartSession` + `athena:UpdateSession`** (the Spark-session surface; SQL uses
-`StartQueryExecution`, which D13 depends on). **AWS ships the statement itself** — `Sid`
-`DenyAthenaSparkStartSession`, `Resource` `arn:aws:athena:*:*:workgroup/*`, scopable by Region, account or
-workgroup.
-
-> **Measured elsewhere and inherited here** (2026-08-20, Stage 5a pass 4e, which denied
-> `athena:StartQueryExecution` in two other OUs and probed it):
->
-> 1. **Athena's refusal names no policy.** A denied `StartQueryExecution` answers with a bare
->    *"You are not authorized to perform: … on the resource"* — no `explicit deny in a service control
->    policy`, no policy id. The battery's classifier reads wording, so it files that as `DENY-NOT-SCP`,
->    an IAM deny, and there is no phrasing that would correct it. **Expect the same from
->    `StartSession`**, and plan this step's probe as a **contrast pair** — the same call from an account
->    the deny does not reach — rather than as a wording match. Pass 4e's three `probes.py` entries are
->    the working example.
-> 2. **Athena authorizes before it validates, for `StartQueryExecution` at least.** A call naming a
->    non-existent workgroup reached authorization and passed it where the deny was absent, so
->    Lesson 21's fork resolves the useful way and a nonexistent-workgroup probe is sound here.
->    **Per-action, not per-service** — it says nothing about `StartSession`, which this step must
->    measure for itself.
->
-> **And one thing to verify rather than assume, before writing the statement:** the CLI's Athena
-> operation list for the version installed on 2026-08-20 has `start-session`, `terminate-session`,
-> `get-session`, `list-sessions` and `start-calculation-execution` — and **no `update-session`**. The
-> action pair above came from AWS's own sample statement, which is the better authority for a policy,
-> so this is not a correction; it is the check 7.6a's practice asks for — **confirm
-> `athena:UpdateSession` against the machine-readable action list before shipping it**, because an
-> action that does not exist denies nothing while looking like it does (Lesson 5). While there, decide
-> in writing whether `StartCalculationExecution` belongs: denying `StartSession` should choke it by
-> dependency, and "should" is the word that makes it worth one sentence either way.
-
-The other two are worse than the 2026-08-16 reading recorded:
-
-- **The Tooling blueprint's Athena flag** removes Athena SQL with it — the D13 path — **and applies to new
-  projects only**, so it is blunt *and* not retroactive. Two reasons to leave it on, where the plan had one.
-- **The doc's third control is "remove Amazon Athena Spark permissions from individual project IAM
-  policies"** — a *grant*-shaped edit on **blueprint-authored** policies, which is Lesson 11's trap and
-  INT-15's reconciliation risk in one sentence. **2.1's permissions boundary is not that control**: it is a
-  deny-shaped ceiling delivered by a slice this repository owns. **Decided 2026-08-19, by the user: the
-  boundary gets no Athena Spark clause.** An OU SCP reaches every IAM principal in the member accounts,
-  project roles included — the sole exemption is service-linked roles, and no SLR opens a Spark session — so
-  the clause would deny nothing the SCP does not already deny, and **Lesson 20 turns that from redundancy
-  into cost**: where two policies deny one call, only one is ever proven, and the other reads as coverage
-  while being merely attached. The boundary stays for the job it exists for — D13's `s3:*` exclusion on the
-  registered prefixes. **Revision trigger: the first principal in these accounts that an OU SCP does not
-  reach.** Record the divergence from the documentation in `POLICIES.md` with that reasoning, or a future
-  reader diffing plan against doc reads it as carelessness.
-
-Land the deny in `awsds-org-scp-ou-interactive` through **battery phase 4b** (an SCP amendment, never a
-direct edit; no carve-out needed — nobody legitimately runs Athena Spark), and record in `POLICIES.md` in
-the same sitting. **The negative probe is the one that matters**: `athena:StartQueryExecution` must still
-succeed in the same account, or the amendment took D13 with it.
-
-**Not pulled forward — decided 2026-08-19, by the user.** Landing this in Stage 5a's phase-4b sitting beside
-4.3's `athena:StartQueryExecution` amendment was considered and declined: it buys one sitting instead of
-two, at the price of inheriting 4.3's scheduling constraint, and there is no surface to protect until this
-stage builds one. **The amendment and its probes run here**, at 1.6, when the next stage opens.
-
-**A fourth lever exists at the network layer:** Athena Spark's three session
-endpoints (`athena.sessions`, `athena.dashboard`, `athena.persistent-dashboard`) sit in the **optional**
-endpoint table, so not creating them leaves Spark Connect no private path under design B — three endpoint
-fees not paid. **Weakened, not removed, by the 2026-04 PrivateLink release**: before it there was no private
-path at all, so Spark was dead by construction; now not having one is a choice, and it is written down —
-since 2026-08-19 a commented exclusion beside `extra_services` in both Interactive `egress/` slices, plus
-4.1's instruction to keep the Spark session domains off the DNS Firewall allow-list.
-
-**There is no intersection with Athena SQL**, though the names invite the opposite reading. The SQL path
-rides `com.amazonaws.<region>.athena` — the **API** endpoint, which the
-network-isolation page lists as **required** and which this design creates. The three above are the Spark
-session surfaces and nothing else: Spark Connect (the gRPC submission channel), the Live UI (running-task
-monitoring) and the Persistent UI (the History Server). Declining them costs `StartQueryExecution` nothing,
-just as the SCP above costs it nothing. **One shared edge:** `GetSessionEndpoint`
-and `GetResourceDashboard` — the calls that *mint* session URLs — travel over that same required `athena`
-API endpoint, which is also the only Athena endpoint that accepts a VPC endpoint policy. So if an endpoint
-policy is ever written there, it is the one place the two paths meet, and it must not catch the SQL
-actions.
-
-**Why the 2026-04 announcement does not reopen this** (read 2026-08-19; sources in `docs/REFERENCES.md`):
-PrivateLink moved the **client → session** path — Spark Connect gRPC, Live UI, History Server — and not
-where the session runs. There is **no `NetworkConfiguration` anywhere in the Athena Spark API** (no subnets,
-no security group), and the SMUS network-isolation page, current after the release, still points at EMR or
-Glue for VPC connectivity. The executor stays outside our VPC, therefore outside the endpoint policies, the
-flow logs and every `aws:SourceVpce` condition the perimeter is built from, which is why this step
-exists. Two details from the release's own page argue *for* the deny: **VPC endpoint policies are not
-supported** on the three session endpoints (the documented workaround is to police
-`GetSessionEndpoint`/`GetResourceDashboard` on the Athena **API** endpoint instead — an indirection, in
-allow shape), and a **session URL minted inside the VPC is reachable from the public internet by design**
-(plans, schema and stage detail, persisted in the History Server). Keep this paragraph: an announcement
-titled *"now supports AWS PrivateLink"* is what makes someone re-open a settled question.
-
-**The revision trigger, worded so that a press release cannot fire it** (adopted 2026-08-19, by the user):
-**Athena Spark gaining an equivalent of `NetworkConfiguration` — executors in our subnets, under our
-security group.** *Not* "Athena Spark supports VPC", which the 2026-04 headline already says and which is
-about the control path. Carry this wording into `POLICIES.md` with the statement: the distinction between
-where a session is *reached from* and where it *runs* is the finding.
-
-**1.7 — Read INT-16's portal half, at the first moment the surface exists** — **user**, browser: does the
-portal open with the tunnel down? Record the observed behaviour either way, against Stage 4's three-roles
-frame — a negative is fallback (ii) of INT-16 restated, not a stage failure. **Fallback (i) gained a
-documented candidate (2026-08-16):** AWS's network-isolation page ships a deny for the **domain execution
-role** conditioned on the caller's network (`Sid` `DenyUserAccessFromUnauthorizedVPCs`) — re-keyed on
-`aws:SourceIp` = the WireGuard EIP list, it is the first mechanism that reaches the portal's own session.
-**Corrected 2026-08-19: the doc's shape carries *three* conditions, not two** — `StringNotEquals
-aws:SourceVpc`, `BoolIfExists aws:ViaAWSService=false`, and the one the earlier reading missed,
-`StringLike aws:userid = *:user-*`, which is what confines the deny to **portal users** and spares the
-catalog service running on the same role. **The on-behalf carve-out is therefore already in AWS's shape,
-and its mechanism is the `userid` form rather than `ViaAWSService` alone** — evaluate it here, and prove
-that pair (Stage 4's) before adopting.
+- **1.1** The domain and Identity Center share a Region, `us-west-2`, and neither can move afterwards.
+  Multi-Region needs an external IdP connected to Identity Center, which this project does not use, and
+  trusted identity propagation does not cross Regions.
+- **1.2** `data-governance/governance/`: the domain `awsds-studio` (`aws_datazone_domain`, `V2`, IdC
+  sign-on) and its execution and service roles, applied 2026-08-21 as `awsds-infra-data`, `AVAILABLE`; the
+  apply was 0.1a's creation act. They are written directly rather than through
+  `aws-ia/sagemaker-unified-studio/aws` (verification ii): the module's root requires `vpc_id`/`subnet_ids`
+  and enables Tooling in the domain account, which D22 forbids. The reasoning's one copy is
+  `conventions.md` §6's `governance/` comment, and the same test applies to any future AWS-published
+  module. The query execution role is not created (finding 6).
+- **1.3** The account associations, made by the user on 2026-08-21 in the domain account's management
+  console, `https://console.aws.amazon.com/datazone` (View domains → `awsds-studio` → Account associations
+  → Request association), not in the domain's portal: DataZone publishes no association API
+  (`aws datazone` has no association-shaped verb, re-read 2026-08-21). The choices were *AWS Organization-only
+  RAM share* and *IAM users can access APIs only*. The share, `DataZone-EXTENDED_ACCESS-…-ORG-ONLY`, carries
+  `AWSRAMPermissionsAmazonDatazoneDomainExtendedServiceAccess` v10 and auto-accepted with no invitation, so
+  no member-side step ran and the V1 guide's 7-day expiry never started; the permission names the V1 guide
+  gives do not exist (`SUP-147`, Lesson 38). The permission is a ceiling, never access (Lesson 28): no
+  persona set names its actions. `list-environment-blueprint-configurations` succeeding from both members
+  proved the association (`SUP-152`), and `US-2` failed because it worked, since an associated domain lists
+  from every member (`SUP-151`). The state is a measured row in `backend.SMUS_ASSOCIATED`, added after the
+  association, which arms 1.4 and 1.5. A rebuild repeats this by hand: one request in the domain account.
+  The console's offers to build the environment on acceptance (*Configure*, *DefaultDataLake* and
+  *DefaultDataWarehouse* with new IAM roles) are not taken: their objects are 1.4's, and that path skips
+  `environment_role_permission_boundary` (Lesson 17). D28 then kept Staging and Production unassociated;
+  both are associated since Stage 19 decision 6 (b) (`SMUS_ASSOCIATED`).
+- **1.4** The blueprint configurations, applied from each member account (finding 4) on 2026-08-21 with
+  the `awscc` resource, the one with a boundary field (finding 3). Each names the provisioning role, the
+  manage-access role (on every configuration since v0.3.1), the regional parameters `VpcId`, `Subnets` and
+  `AZs` (plus `S3Location` and `KmsKeyArn` on `Tooling` alone, v0.3.2) and, since v0.3.0, one
+  `CREATE_ENVIRONMENT_FROM_BLUEPRINT` grant per configuration, all read from the `sagemaker/` slice outputs
+  through `terraform_remote_state`. The enabled set is decision 5's category 1 against the measured roster
+  (`datazone list-environment-blueprints`, runnable once the domain existed): four names taken from
+  documentation prose did not resolve (`SUP-149`, Lesson 38), and 11 configurations stand per member after
+  finding 9. Bedrock's `PRICING.md` row was filled before the apply (Lesson 6). `DataLake` writes on Stage
+  5a's Lake Formation surface: Stage 5a pass 4's default-clearing had to land first, because Lake
+  Formation's defaults act at creation time (`DL-6`, verification xv), and a manage-access seat among the
+  data lake administrators, if ever needed, follows verification (xiv)'s rule.
+- **1.5** The project profiles, created from the domain account (only its admins can) on 2026-08-21, after
+  1.4's configurations: `experimentation` into Sandbox and `engineering` into Development (removed by 6b),
+  names contracted with `US-4`. `Tooling` is the only base, `ON_CREATE`, with eleven configurations each.
+  Locked non-editable in `Tooling`'s parameters, the flag that makes a value a control rather than a default
+  (Lesson 5): `sagemakerDomainNetworkType=VpcOnly` (the default, locked so that nobody flips it to
+  `PublicInternetOnly`), `lifecycleManagement`, `maxIdleTimeoutInMinutes=120`, `maxEbsVolumeSize=100` and
+  `enableTrustedIdentityPropagationPermissions=false` (decision 2); `idleTimeoutInMinutes=60` is the one
+  editable default. The first create refused `ToolingLite` (finding 9). `lifecycleManagement` went in as
+  `"true"` against the template's `ENABLED`/`DISABLED`, and the 2026-08-22 fix met `UpdateProjectProfile`'s
+  validation of the required parameters, so `S3Bucket.bucketName` and `S3TableCatalog.catalogName` entered
+  as editable placeholders (`SUP-155`).
+- **1.6** Athena Spark disabled without Athena SQL (decision 3): AWS's own statement,
+  `DenyAthenaSparkStartSession` on `athena:StartSession` and `athena:UpdateSession`, plus
+  `athena:StartCalculationExecution`, `Resource` `arn:aws:athena:*:*:workgroup/*`, in
+  `awsds-org-scp-ou-interactive`. Applied 2026-08-21 through battery phase 4b as `awsds-infra-identity`
+  (Recipe A), its `POLICIES.md` row written in the same sitting. `./aws/probes/scp-battery.py --phase ou`
+  read 25 as expected and 0 unexpected: the trio read `DENY-NOT-SCP` in Development and in Sandbox (the
+  nested-OU inheritance) and `ALLOWED reached-authorization` in Production, so `StartSession` authorizes
+  before it validates (`SUP-118`); the negative probe, `athena:StartQueryExecution` still reaching
+  authorization in Development, showed that D13's query path survived. The documented alternatives lost:
+  the `Tooling` blueprint's Athena flag removes Athena SQL and reaches new projects only, and removing the
+  Spark permissions from project policies is a grant-shaped edit on blueprint-authored policies (Lesson 11).
+  The network half: Athena Spark's three session endpoints (`athena.sessions`, `athena.dashboard`,
+  `athena.persistent-dashboard`) stay uncreated, a commented exclusion beside `extra_services` in
+  `sandbox/egress/main.tf`. Athena SQL rides the required `athena` API endpoint, so the two paths never
+  meet, except that `GetSessionEndpoint` and `GetResourceDashboard` travel over that endpoint too: an
+  endpoint policy written there must not catch the SQL actions. The 2026-04 PrivateLink release moved the
+  client's path to a session, not where it runs (`SUP-117`). The Spark workgroup each project receives
+  exists and is inert because of this SCP (finding C).
+- **1.7** INT-16's portal half, read by the user on 2026-08-22, the first day the surface existed
+  (findings 12 and 13). The reading 6c repeats: open the portal with the tunnel down as a data scientist,
+  then contrast a console call the permission set's deny refuses. In the evening the whole surface answered
+  identically on and off VPN: the project provisions, the space starts and JupyterLab is usable with the
+  tunnel down, because `VpcOnly` governs the app's traffic and not the user's ingress through the Studio
+  front end. Fallback (i)'s documented candidate is AWS's `DenyUserAccessFromUnauthorizedVPCs` on the
+  domain execution role, with three conditions (`StringNotEquals aws:SourceVpc`,
+  `BoolIfExists aws:ViaAWSService=false`, and `StringLike aws:userid = *:user-*`, which confines it to portal users and
+  spares the catalog service running on the same role), re-keyed on `aws:SourceIp`; the choice went to 6c
+  (verification vii).
 
 ### 2. The project roles — prerequisites, the D13 boundary, INT-15
 
-*Why: D13 is only real if the execution role's S3 reach can be constrained, and D26 moved role authorship
-to a blueprint (Lesson 11). This step builds the one mechanism least likely to be overwritten — a
-permissions boundary delivered from a slice this repository owns — and then measures whether it survives.*
+D13 is real only if the execution role's S3 reach can be constrained, and D26 moved role authorship to a
+blueprint (Lesson 11); this step built the mechanism least likely to be overwritten, a permissions boundary
+delivered from a slice this repository owns, and measured whether it holds.
 
-**2.1 — Write the `sagemaker/` prerequisite module and its two slices** — Claude: `sandbox/sagemaker/` and
-`development/sagemaker/`, one module. Contents: the blueprint **provisioning role** and **manage-access
-role** (CloudFormation trust, per the associated-accounts doc), the account's **KMS key** for project
-resources, the exported **VPC/subnet/SG parameters** 1.4 consumes, and the **D13 boundary policy** —
-name contract `awsds-<env>-project-boundary` (`./aws/studio.py` `US-8`): no `s3:*` on Lake
-Formation-registered prefixes (D13), the step 3 conditions mirrored, and the drop-box `PutObject` on the
-dated prefix **plus `kms:GenerateDataKey`/`kms:Decrypt` on the lake's data key under `kms:ViaService=s3`**
-allowed (D18) — the identity half's full shape, mirroring `WriteIngestionDropBox` + `UseLakeDataKeyViaS3`
-(Stage 5a pass 4c; the two-sided rule is `docs/GOVERNANCE.md` §Drop-box and INT-10). **And the resource side
-does not admit these roles yet**: `writer_role_patterns` in `data-governance/data/locals.tf` matches only
-`AWSReservedSSO_DataScientistAccess_*`, and its comment defers the project execution roles to this stage —
-so if a notebook is to write to the drop-box, this stage amends that list and re-applies
-`data-governance/data/` (in the build table above). The slice declares **prerequisites only — never a
-project environment**: DataZone owns those, and a Terraform resource for them would fight the blueprint
-(conventions §6).
+- **2.1** `terraform-modules/sagemaker-prereqs/`, consumed by `sandbox/sagemaker/` and
+  `development/sagemaker/`, applied 2026-08-21: the blueprint provisioning and manage-access roles, whose
+  trust guard is `aws:SourceAccount` equal to the domain account since v0.3.3 (`SUP-164`); the project CMK
+  `alias/awsds-<env>-project`, whose key policy follows SMUS's key-permissions page minus the Redshift and
+  Airflow statements since v0.3.3; the VPC/subnet parameters 1.4 consumes; and the D13 boundary
+  `awsds-<env>-project-boundary` (`US-8`'s name contract): no `s3:*` on Lake Formation-registered prefixes,
+  step 3's statements mirrored, and the drop-box `PutObject` on the dated prefix plus
+  `kms:GenerateDataKey`/`kms:Decrypt` on the lake's data key under `kms:ViaService=s3` allowed (D18,
+  mirroring `WriteIngestionDropBox` and `UseLakeDataKeyViaS3`; `docs/GOVERNANCE.md` §Drop-box, INT-10). The
+  slice declares prerequisites only, never a project environment, which DataZone owns (conventions §6). The
+  resource side was not amended: `writer_role_patterns` in `data-governance/data/locals.tf` admits no
+  project role.
+- **2.2** The `RANKS` entries and `SLICES` rows in `scripts/tfhygiene/layers.py` for `sagemaker` and
+  `governance`, `[P]`, ranked after `foundation`, landed with the slices on 2026-08-21: a slice with no row
+  fails `make check`, and a name with no rank raises at import.
+- **2.3** Both slices applied 2026-08-21, as `awsds-infra-sandbox-1` and `awsds-infra-dev`.
+- **2.4** One throwaway project per profile, provisioned by the user in the portal as that profile's
+  persona, so that the readings say what a data scientist can do. Creating a project from a profile is its
+  own grant (finding 13): `terraform-live/data-governance/governance/grants.tf`, one
+  `CREATE_PROJECT_FROM_PROJECT_PROFILE` per profile on the root domain unit, `experimentation` to
+  `sso-group-data-scientists` and `engineering` to `sso-group-deployment-managers` (the user's decision;
+  [`docs/SMUS.md`](../../SMUS.md) §"Who may create a project"), applied 2026-08-22 as `awsds-infra-data`.
+  DataZone took the Identity Center group id directly. Only `experimentation`'s project ran; `engineering`'s
+  never did before 6b removed the profile.
 
-**2.2 — Add the machinery rows in the same sitting** — Claude: `RANKS` entries and `SLICES` rows in
-`scripts/tfhygiene/layers.py` for `sagemaker` and `governance` (all `[P]`, rank after `foundation`) —
-a slice with no row fails `make check`, and a name with no rank raises at import.
+  **The create path, measured end to end on 2026-08-22.** Each attempt failed one layer further in, on a
+  field the console's wizard fills and `PutEnvironmentBlueprintConfiguration` does not require:
 
-**2.3 — Apply both slices** — **user**, as `awsds-infra-sandbox-1` and `awsds-infra-dev`.
+  | The attempt's error | Cause | Fix | Behaviour |
+  |---|---|---|---|
+  | `Caller is not authorized to create environment using blueprintId <Tooling's>` | the API call emits no `CREATE_ENVIRONMENT_FROM_BLUEPRINT` grant, where the console's enable flow does | `sagemaker-prereqs-v0.3.0`'s `grants.tf`: one grant per configuration (`for_each`), entity `<member-account>:<blueprint-id>`, principal every root-unit project as `CONTRIBUTOR`, copied from `aws-samples/sample-automate-sagemaker-unified-studio-using-iac`; 22/22 configurations carry one grant | `SUP-154` |
+  | `Manage Access Role Arn for environment blueprint id <Tooling's> not defined`, on deploy and on delete | v0.2.x passed `null` for `Tooling`'s manage-access role | `v0.3.1`: the role on every configuration. An existing configuration is immutable through `awscc` (`NotUpdatableException`), so a user-authorized full-object `put-environment-blueprint-configuration` per member reconciled it, then `No changes` | `SUP-153` |
+  | `Invalid S3 path provided null` | no pass had provisioned the wizard's "S3 bucket for projects" | `v0.3.2`: `awsds-<env>-smus-projects` per member (house `s3-bucket` module, SSE under the project CMK, its first consumer), and `S3Location` + `KmsKeyArn` on `Tooling` alone, reconciled by a second Put pair. The name is free: the managed provisioning policy reaches content by the `*/dzd*/<project>/` path | `SUP-153` |
+  | `Failed to remove EMR EKS IAM roles…` and `Could not resolve KMS key…` | both service-role trusts pinned to the member account; the project CMK's policy reached neither the `datazone` service principal nor the domain execution role | `v0.3.3`: the trusts to the domain account, the key policy rebuilt, inputs `domain_account_id` and `domain_execution_role_arn` | `SUP-164` |
+  | `Parameter 'lifecycleManagement' must be one of AllowedValues` (CloudFormation) | the profile locked `"true"` against the template's enum | `ENABLED`, and the two required parameters as placeholders (1.5) | `SUP-155` |
 
-**2.4 — Provision one throwaway project per profile** — **user**, in the portal, after pass 2.
+  The fifth attempt, `fifth-experimentation`, was created end to end: the project `ACTIVE` at 20:58 UTC as
+  the data-scientist identity, the `Tooling` environment `ACTIVE`, its stack `CREATE_COMPLETE` in about four
+  and a half minutes. The role's tags read `DomainBucketName = awsds-sandbox-smus-projects` and `KmsKeyId`
+  = the project CMK.
 
-> **The apply this step depends on, discovered 2026-08-22 by trying it (finding 13).** A project
-> profile is a template; **creating a project from it is a separate authorization**, and until that
-> sitting nothing granted it — the portal offered both profiles and refused the button. The grant is
-> `terraform-live/data-governance/governance/grants.tf`, one
-> `CREATE_PROJECT_FROM_PROJECT_PROFILE` per profile on the root domain unit, applied as
-> `awsds-infra-data`. **`experimentation` answers to `sso-group-data-scientists` and `engineering` to
-> `sso-group-deployment-managers`** (user decision, same day; `docs/SMUS.md` §"Who may create a
-> project" carries the reasoning and the standing/instrumental distinction). **So the person who
-> provisions each throwaway project is that profile's persona, not the infrastructure identity** —
-> the only way the readings below say anything about what a data scientist can do.
+  **The path reading, 2026-08-26**, read-only from `awsds-infra-sandbox-1` against the one live project,
+  answered verification (xviii); [`docs/SMUS.md`](../../SMUS.md) §S3 holds the shape. Three findings came
+  with it:
+  - **Finding A**: a deleted project keeps its storage (`SUP-165`). Five project prefixes stood against
+    one project, one of them holding a complete `.git` tree, and the bucket has no rule that expires a
+    current version. Stage 11 inherits it, written into its scope the same day.
+  - **Finding B**: the project's own Athena workgroup is enforced and writes to
+    `…/<project-id>/dev/sys/athena/` in the projects bucket, not to the derived zone (decision 6).
+  - **Finding C**: the Spark workgroup `sagemaker-studio-spark-workgroup-<project>` exists, enforced, with
+    no output location; 1.6's SCP makes it inert, not its absence.
+- **2.5** The read-back of what the blueprint attached is `./aws/studio.py` `US-8`, one `iam get-role` per
+  role (`list-roles` omits the boundary, `SUP-150`), discovering the roles by the service's
+  `AmazonDataZoneDomain` tag; its readings are verification (v). The role policies were read on
+  2026-08-26 for open question 21: the `Tooling` stack's three roles and this repository's two service
+  roles carry eleven AWS-managed documents and no inline policy. `AddPolicyGrant`, `RemovePolicyGrant` and
+  `DeleteEnvironmentBlueprintConfiguration` are in none of them, and `GetDomainExecutionRoleCredentials` is
+  in `SageMakerStudioProjectUserRolePolicy` (`SUP-147`, `SUP-177`), so a blanket deny on it breaks every
+  project: the four verbs are a recorded ceiling with no blanket deny, and the SCP decision is the user's
+  (open question 21). Open question 20, whether `datazone:Get*` in `GovernanceManagerAccess` reaches
+  `GetEnvironmentCredentials`, is verification (xvii).
+- **2.6** The derived zone's removal ([D19 revised](../decisions/D19-derived-zone.md): the zone re-homed
+  onto the SMUS project path, the user's decision on 2026-08-26 after 2.4's reading), executed
+  2026-08-26/27. Nothing the old step would have added survived: the data key's second `Decrypt`, the
+  scoped `PutObject` into derived prefixes, and Stage 5a step 9.3's extension point. The order:
+  1. both derived buckets emptied by hand, console *Empty bucket*, because they are versioned and the house
+     module sets `force_destroy = false`: `awsds-sandbox-derived` held 8 versions and `awsds-dev-derived` 4;
+  2. `identity/sso/` first, as `awsds-infra-identity` after `./scripts/gen-tfvars.py identity sso`: its
+     plan read the consumer `data/` states' workgroup and bucket outputs, so applying the slices first
+     would have broken it;
+  3. `consumer-data-v0.6.0` (Recipe B), then `sandbox/data/` and `development/data/`: the bucket and the
+     workgroup destroyed, the persona statement out of the key policy;
+  4. an act the order did not predict: the destroy refused both workgroups, because `DeleteWorkGroup`
+     counts query history (4 executions in Sandbox, 2 in Development) and `force_destroy` had left the
+     configuration with the resource (`SUP-120`), and the apply aborted before the key-policy edit.
+     `aws athena delete-work-group --recursive-delete-option`, then the re-apply.
 
-This is the measurement instrument for INT-15 and INT-17: one project, before anything is built on top,
-**and where the project S3 path is first observed** — [`docs/SMUS.md`](../../SMUS.md) §S3 item 1 defers
-its unread fields to this step **by name**, so record every one of them (Lesson 16). **Two of (xviii)'s three
-questions were answered on 2026-08-22 before this step ran**: the bucket is house-provisioned Terraform
-(`awsds-<env>-smus-projects`, v0.3.2 — no service-created bucket exists to worry about) and its key is the
-project CMK, the deliberate exception `docs/GOVERNANCE.md` §Encryption now names. What this step still
-records is the project **path shape** (`<domain-id>/<project-id>/<scope>/`) — verification (xviii)'s
-remaining third; decision 6 is written against that answer.
-
-> **Read 2026-08-26: the remaining third is answered, with three findings the step did not ask for.**
-> Read-only from `awsds-infra-sandbox-1`, against the one live project. **The shape is the
-> documented one**: `<bucket>/<domain-id>/<project-id>/<scope>/`, two scopes live (`shared/`, `dev/`),
-> identical across every prefix, and **no per-person grain exists anywhere in it** — the project id is the
-> finest division the path has, which is what makes decision 6 a question about *our* layout and not about
-> matching theirs. `dev/` was empty in every project: the prefix marker and nothing else.
->
-> **Finding A — a deleted project keeps its storage.** Five project prefixes stood under the domain id
-> against **one** project in `list-projects`; the other four are the deleted attempts of 2026-08-22, and
-> one of them (`ddjgwl1ebyhcb4`) carries a complete `.git` tree — 40 objects — plus a notebook. The bucket
-> has versioning, a 90-day **noncurrent** expiry and MPU abort from the house module, and **no rule that
-> expires a current version**, so nothing reaps them. This is a copy of a data scientist's work outliving
-> the container that governed it, in a bucket whose lifecycle nobody wrote — **not** Lesson 1's shape (the
-> copy is not less governed; it is under the project CMK), but the *deletion* story the derived zone has
-> and this bucket does not. **It is Stage 11's to inherit** and is written into that stage's scope in the
-> same sitting, because Stage 11 cannot discover a prefix nothing points at.
->
-> **Finding B — the fourth designed destination exists, and decision 6 pre-declared it.** The Tooling
-> blueprint provisions the project its own Athena workgroup, `EnforceWorkGroupConfiguration = true`,
-> output location `…/<project-id>/dev/sys/athena/`. So **it does not write into the derived zone** — the
-> premise decision 6's 2026-08-20 revision installed is now measured, `results/` stays persona-grain, and
-> every consumer of the three-family contract stays true. What the branch costs is what decision 6 said it
-> would: the **encryption** row already exists (§Encryption names the project CMK), and what is owed is an
-> **expiry** and a place in **Stage 11's Macie/data-event scope**. Whether the location is ours to
-> re-point is *not* answered here and is verification (vi)'s shape one resource over — the workgroup is
-> blueprint-created, so a re-point inherits the reconciliation question.
->
-> **Finding C — the Spark workgroup exists, as expected.**
-> `sagemaker-studio-spark-workgroup-<project>` is provisioned enforced with **no** output location. The
-> blueprint creates it regardless of decision 3; **what makes it inert is 1.6's SCP, not the absence of
-> the object** (Lesson 5). Recorded so a later reader does not read its existence as the deny having
-> failed.
-
-**2.5 — Read back what the blueprint attached, and whether the boundary holds** — Claude:
-`./aws/studio.py` §6 lists every `datazone`-named role and its boundary (`US-8`). If the blueprint-created
-roles arrive **without** the boundary, attach it through the slice (or IAM) and **re-run the script after
-the next blueprint reconciliation — the diff is INT-15's survival half.** If nothing holds, follow INT-15's
-fallback chain in order, and record the outcome as an incomplete control rather than widening D13.
-
-**Also settled here — open question 20:** whether `datazone:Get*` in `GovernanceManagerAccess` reaches
-`GetEnvironmentCredentials`, and whether vending hands back a principal `DenyReadingTheRows` never touches.
-`./aws/studio.py` cannot answer it — the read-back sees roles and boundaries, not what a session can
-*obtain*. The attempt is the **user's**, in the governance-manager sign-in verifications (xii) and (xiii)
-already need, against 2.4's throwaway project; it lands in this step because 2.4's project is the instrument
-and 2.5 is where its readings are recorded. **If the call is denied, that is the answer.** If it vends, the
-next reading is what the vended principal reads *with* the D13 boundary in place — the same diff this step
-already runs, pointed at a different role.
-
-**2.6 — ~~Extend Stage 5a's extension point to the real role names~~ Re-cut 2026-08-26: the derived
-zone is removed, and this step is the removal's choreography** ([D19 revised](../decisions/D19-derived-zone.md)
-— the zone re-homed onto the SMUS project path, the user's decision on the same day's 2.4 reading).
-Everything the old step was going to add died unconsumed: the data-key second-`Decrypt` (a project role
-never needed the data key — its results never land under it), the scoped `PutObject` into derived
-prefixes (the managed provisioning policy and S3 Access Grants already scope the project path), and
-Stage 5a step 9.3's extension point with them. What replaces it, **written and executed 2026-08-26/27**
-(the log's entry for that evening is the record; the closing note below is what the choreography got
-wrong), **in this order**:
-
-1. **Empty both derived buckets by hand** (console *Empty bucket* — versioned, so the CLI `rm` leaves
-   versions behind): `awsds-sandbox-derived` (8 versions of 2026-08-20) and `awsds-dev-derived`
-   — **4 versions, not none; "never written" was this step's own unmeasured guess, corrected by the
-   reading that preceded the delete** (the same verification queried from Development too). The house
-   module sets `force_destroy = false`, so a non-empty destroy refuses.
-2. **`identity/sso/` first** — `awsds-infra-identity`, after `./scripts/gen-tfvars.py identity sso`:
-   the six statements, the two locals, the `consumer_data` lookup and `data_consumers` leave. **Order
-   is load-bearing**: sso reads the consumer `data/` states' workgroup/bucket outputs, so applying the
-   slices first would break sso's plan by name.
-3. **`consumer-data-v0.6.0`** (Recipe B, two-commit order) then `sandbox/data/` + `development/data/`
-   as `awsds-infra-sandbox-1` / `awsds-infra-dev`: destroys the bucket + workgroup, edits the key
-   policy in place (the persona statement leaves; the sandbox lake's statement stays the only
-   cryptographic one). Re-plan `No changes`; `./aws/datalake.py` — `DL-8`/`DL-9` flip from their
-   deliberate transitional FAIL to pass; `./aws/sandboxlake.py` still 12/12 (the lake's key statement
-   untouched).
-
-**What the choreography did not predict, and it cost a fourth act** (2026-08-26/27): step 3's destroy
-**refused both workgroups** — `DeleteWorkGroup` counts query *history* as contents (**4** executions in
-Sandbox and **2** in Development against **0** named queries and **0** prepared statements, measured rather
-than inferred from the word "empty"), **no API deletes a query execution** (it ages out on Athena's 45-day
-clock), and `force_destroy` could not be reached because the resource had **left the configuration** in
-v0.6.0 carrying the flag with it — so the destroy ran from the state's `false`. **A destroy-time flag is set
-before the resource is removed, never in the same version.** The apply also aborted *before* the key-policy
-edit, so the persona statement stayed live in the gap. Act four: `aws athena delete-work-group
---recursive-delete-option`, then re-apply. Read back after it — both workgroups gone, `AllowDataScientistUseViaS3`
-gone from both key policies, all three slices `No changes`, `DL-8`/`DL-9` `pass`.
-
-The LF machinery (`DataLakeSettings`, resource links, re-grants) **stays** — it is what SMUS
-subscriptions ride; whether the persona's own `SELECT` re-grants retire now that no persona engine
-exists is re-read at Stage 9/14, not here.
-
-**2.7 — Record the INT-15 answer either way** — in the log and in `docs/plan/integrations.md`: what a
-blueprint-provisioned role carries, and whether an imposed boundary survived.
+  Read back: both workgroups gone, `AllowDataScientistUseViaS3` gone from both key policies, the three
+  slices `No changes`, `DL-8` and `DL-9` pass. The Lake Formation machinery (`DataLakeSettings`, resource
+  links, re-grants) stays: SMUS subscriptions ride it.
+- **2.7** INT-15's answer is recorded in the log and in `docs/plan/integrations.md`: every
+  blueprint-provisioned role carries the boundary (verification v).
 
 ### 3. What a notebook can create — the deny fragment (open questions 12/14)
 
-*Why: a VPC-only domain constrains Studio itself, not the training/processing jobs a notebook launches
-through the API with their own network config. Without this step the whole VPC design is one API call away
-from being bypassed — and one `ml.p4` parameter away from USD 30/hour.*
+A VPC-only domain constrains Studio itself, not the jobs a notebook launches through the API with their
+own network configuration, and one `ml.p4` parameter costs about USD 30/hour.
 
-**3.1 — Write a new shared fragment in `identity/sso/`** — Claude; apply: **user** as
-`awsds-infra-identity`. Two Sids, contracts with `./aws/studio.py` (`US-9`), reaching the **six persona
-sets in one diff** (the Stage 4 step 8.2 shape — Lesson 14):
-
-- **`DenySageMakerJobsOffVpc`** — deny job/app creation when `sagemaker:VpcSubnets` /
-  `sagemaker:VpcSecurityGroupIds` are null; require `sagemaker:NetworkIsolation`,
-  `sagemaker:InterContainerTrafficEncryption`, `sagemaker:VolumeKmsKey` where the workload class carries
-  them.
-- **`DenySageMakerInstanceCeiling`** — `sagemaker:InstanceTypes` allow-list (the key covers `CreateApp`,
-  `CreateSpace`, `UpdateSpace`, `CreateTrainingJob` — read 2026-08-16), the only control that stops an
-  oversized instance inside its first hour.
-
-**Mirror both statements in 2.1's boundary** — the persona set governs humans, the boundary governs the
-project roles the blueprint writes.
-
-**3.2 — Scope the remote-IDE channel instead of denying it** (open question 14): adopt AWS's documented
-SMUS policy — `sagemaker:StartSession` on `space/*` conditioned on
-`aws:ResourceTag/AmazonDataZoneProject = ${aws:PrincipalTag/AmazonDataZoneProject}` and
-`aws:ResourceTag/AmazonDataZoneUser = ${aws:PrincipalTag/datazone:userId}` — a user attaches only to their
-own space. Record the residual for Stage 11's threat model: remote sessions authenticate with **IAM
-credentials even in IdC domains and persist up to 12 h after portal logout**, and the kill-switch, if ever
-needed, is the `sagemaker:RemoteAccess` condition key on `CreateSpace`/`UpdateSpace`.
-
-**3.3 — Prove the deny pair — not run; moved to [6d](stage-06d-unified-studio-remainder.md) step 1.1.**
-
+- **3.1** The shared fragment in `identity/sso/` (the statements now live in
+  `terraform-modules/sagemaker-denies/`), applied 2026-08-21 to the six persona sets in one diff (Lesson 14),
+  two Sids contracted with `US-9`: `DenySageMakerJobsOffVpc`, denying job and app creation when
+  `sagemaker:VpcSubnets`/`sagemaker:VpcSecurityGroupIds` are null and requiring `sagemaker:NetworkIsolation`,
+  `sagemaker:InterContainerTrafficEncryption` and `sagemaker:VolumeKmsKey` where the workload carries them;
+  and `DenySageMakerInstanceCeiling`, an allow-list on `sagemaker:InstanceTypes`, a key that covers
+  `CreateApp`, `CreateSpace`, `UpdateSpace` and `CreateTrainingJob`: the only control that stops an
+  oversized instance inside its first hour. Both are mirrored in 2.1's boundary: the persona set governs
+  humans, the boundary the project roles the blueprint writes.
+- **3.2** The remote-IDE channel is scoped rather than denied (open question 14), by AWS's documented SMUS
+  policy: `sagemaker:StartSession` on `space/*` conditioned on
+  `aws:ResourceTag/AmazonDataZoneProject = ${aws:PrincipalTag/AmazonDataZoneProject}` and
+  `aws:ResourceTag/AmazonDataZoneUser = ${aws:PrincipalTag/datazone:userId}`, so a user attaches only to
+  their own space; applied with 3.1. The
+  residual for Stage 11's threat model: remote sessions authenticate with IAM credentials even in IdC
+  domains and persist up to 12 hours after portal logout, and the kill switch, if ever needed, is the
+  `sagemaker:RemoteAccess` condition key on `CreateSpace`/`UpdateSpace`.
+- **3.3** Prove the deny pair: not run here; it is [6d](stage-06d-unified-studio-remainder.md) step 1.1.
 
 ---
 
 ## The dated readings of passes 4 and 5
 
-**These are records, not steps.** Each block below ran on the date it names; the half that was still owed
-when this file was cut has moved — the egress work to [6c](stage-06c-networking-hub.md), the Studio-side
-work to [6d](stage-06d-unified-studio-remainder.md) — and is not repeated here.
+Each ran on the date it names. The half still owed when this file was cut went to
+[6c](stage-06c-networking-hub.md) (egress) and [6d](stage-06d-unified-studio-remainder.md) (Studio).
 
-**4.1 — Add the Route 53 Resolver DNS Firewall to the two Interactive `egress/` slices** — Claude writes,
-**user** applies: a rule group with an explicit domain allowlist, default-deny, the block action logged.
-Priced and measured (`docs/PRICING.md` §7): USD 0.0005/name-month + USD 0.60/1M queries — cents.
+- **4.1** Design A's Route 53 Resolver DNS Firewall in both Interactive `egress/` slices: a domain
+  allow-list, default deny, the block action logged; applied in Sandbox on 2026-08-22 and 2026-08-23 at
+  `vpc-egress-v0.3.0`, after which each slice declares its own list (the module default is empty, so a
+  caller that declares nothing gets the catch-all alone). The firewall evaluates the whole CNAME chain and
+  its query log blames the queried name (`SUP-077`), and every package ecosystem serves its artifacts from
+  a shared CDN whose namespaces are self-service: under the default `INSPECT_REDIRECTION_DOMAIN`, design A
+  had no path for pip downloads, cargo, rustup, CRAN, apt or ECR Public, while conda, Julia through its
+  regional server (`JULIA_PKG_SERVER`), uv/ruff, DuckDB extensions and the PyPI index worked.
+  `vpc-egress-v0.4.0` (2026-08-23) made `FirewallDomainRedirectionAction` an input, both slices passing
+  `TRUST_REDIRECTION_DOMAIN` (`EXC-05`); it was applied in no account by 2026-08-29. The estate also
+  blocked its own control plane: `datazone.<region>.api.aws` was refused 52 times in one session before it
+  was listed. Design A is gone since 6c step 5.1, and 6c step 5.7 re-cut the firewall to closing the VPC's
+  resolver (`terraform-modules/vpc-egress/dns-firewall.tf`).
+- **4.2** The `datazone` interface endpoint joined both `extra_services` lists on 2026-08-21 as "required"
+  by AWS's network-isolation page, whose required table is scoped to its own premise of no public egress
+  (design B), never to `VpcOnly` (Lesson 41). Its private zone shadowed `agent.datazone.<region>.api.aws`,
+  a name the portal's client plane needs (`SUP-078`, `SUP-181`), so it left on 2026-08-25 (issue #39);
+  the removal was measured on 2026-08-26 ([`docs/NETWORK.md`](../../NETWORK.md) §5). The rule that
+  outlives it: no endpoint whose private zone shadows a name the client plane requires may live in the VPC
+  the client resolves through. The layer beneath, measured the same day: the remaining endpoints answer
+  the portal's names with private addresses, and Chrome's Local Network Access gates every such request
+  from the public portal origin with *"TypeError: Failed to fetch"* (`SUP-330`; open question 23; Lesson
+  43). AWS's required list has one copy, [`docs/SMUS.md`](../../SMUS.md) §VpcOnly, and an entry is added
+  only when verification (viii) shows it exercised; `s3` is verification (xix)'s. The three Athena Spark
+  session endpoints stay uncreated (decision 3). The `q` entry pairs with
+  `com.amazonaws.us-east-1.codewhisperer`, which a `us-west-2` VPC cannot reach through an interface
+  endpoint.
+- **4.3** Design A's working session, run by the user on 2026-08-23 in a project's JupyterLab terminal:
+  `uv pip install pandas` resolved the index and died fetching the wheel, and `apt install htop` died on
+  `archive.ubuntu.com`, one mechanism (4.1). A paired probe from a second host in the VPC attributed it,
+  because the query log could not tell the two candidate causes apart (Lesson 24). The friction half it
+  still owed under `v0.4.0` lapsed with design A.
+- **5.0** The first `base` and `dev-env` images, built and pushed by the user once, on 2026-08-22, as
+  `default-v0.1.0` into `awsds-prod-ecr-base` and `awsds-prod-ecr-dev-env` (the digests are in the log; the
+  release ledger is [`gitlab/awsds/dev-env/README.md`](../../../gitlab/awsds/dev-env/README.md) §*The
+  releases*). It is the one artifact that reached an account without a pipeline; Stage 8's pipeline
+  builds the same `Dockerfile`s. The build code, written 2026-08-21 under `images/`, is the GitLab project
+  `awsds/dev-env` since 2026-10-14. The user decided the tag convention, `<flavour>-v<semver>`, at this
+  push, because an `IMMUTABLE` repository spends a tag the first time it lands (`docs/SMUS.md` §Custom
+  images). The build ran on `terraform-live/sandbox/buildbox/`, an `[E]` `t3.xlarge` in Sandbox's isolated
+  tier with no ingress rule, because the SageMaker Distribution publishes no `arm64` tag and the laptop is
+  `arm64` without docker; it reached the internet only through the WireGuard host, which
+  `wireguard-v0.4.0` made a NAT instance for that tier, and it was retired at Stage 7 step 6.5. The CA root
+  left this step for Stage 7 step 2.6 (D36 §3): the only names it lets a container trust are
+  `gitlab.prod.internal` and `*.pages.internal`, so the `Dockerfile` keeps its CA-install layer with an
+  empty source. The BYOI requirements (a `sagemaker-distribution` base ≥ `2.6-cpu`, no `ENTRYPOINT`, AWS's
+  paths, the EBS mount) are the README's and `docs/SMUS.md`'s; the activity-monitor extension, which idle
+  shutdown needs, is asserted by the build rather than installed (verification x). The push split by
+  identity: the registry grants the Interactive accounts a pull only (`AllowConsumerAccountsToPull`), and
+  a same-account push needs no resource statement. On 2026-08-22 no organization policy conditioned the
+  push on `aws:SourceVpce`, `aws:SourceVpc` or `aws:SourceIp`, and the S3 gateway endpoint is not on the
+  push path: S3 carries the layer download, which is why AWS's documented minimum for that endpoint is
+  `s3:GetObject` on `prod-us-west-2-starport-layer-bucket`. Step 5.1, making the image selectable
+  (`CustomImages`), never ran here: it is 6d step 2.
 
-**Delivered: applied in Sandbox 2026-08-22 and again 2026-08-23 (`vpc-egress-v0.3.0`), then superseded
-in code by `vpc-egress-v0.4.0` and applied nowhere since.** **Measured 2026-08-29: both Interactive
-`egress/` slices are `down`** (`make status`, 0 resources
-each, 0.0000 USD/h), and both pin `v0.4.0` — so there is no DNS Firewall in either account at this moment,
-and the version the accounts last held is not the version the code declares. A claim that Sandbox carried
-the control was true on 2026-08-23 and stopped being true at the next `make down` — the tense trap an
-`[E]` slice sets for prose written about it. **The list is not written in this step and is no longer in
-the module either**: since v0.3.0 the module default is empty — a caller that declares nothing gets no
-ALLOW rule, the catch-all alone, and NXDOMAIN on every lookup — and each Interactive slice declares its
-own set. The list
-is a property of *what one account may reach*, not of the mechanism, and the two slices already differ in
-fact: Sandbox carries `sandbox.internal`, Development authors no zone at all.
+## Idle shutdown, teardown and log groups (pass 5)
 
-**The rule that governs what may go on a list: DNS Firewall evaluates the whole resolution chain, not
-the queried name.** A listed name whose CNAME target
-is not also listed is blocked — and the query log reports that block against the **original** name with
-the catch-all list id, which reads exactly like *"the name was not on the allow-list"* and is not
-(Lesson 24's 2026-08-23 occurrence). Proof, one host, one wildcard shape, one variable: `blobs.duckdb.org`
-(A records) resolved while `index.crates.io` (CNAME to Fastly) did not.
-
-**The consequence is the stage's, not the step's.** Every ecosystem serves its artifacts from a shared
-CDN, so an allow-list can carry the index and still have no download path. `files.pythonhosted.org`,
-`index`/`static.crates.io`, `static.rust-lang.org`, `sh.rustup.rs`, `pkg.julialang.org`,
-`cran`/`cloud.r-project.org`, `deb.debian.org`, `archive`/`security.ubuntu.com` and `public.ecr.aws` are
-each a CNAME into Fastly, CloudFront, Cloudflare or Global Accelerator — and the only way to make them
-work is to allow those namespaces, which are **self-service**: anyone can publish into them in minutes.
-**So under design A there is no path for pip downloads, cargo, rustup, CRAN, apt or ECR Public**, and
-that is a measured input for step 6.1 rather than a gap to close by widening a list. What does work,
-measured end to end from inside the VPC: conda, Julia through the regional server
-(`JULIA_PKG_SERVER`, since Pkg's default is Fastly), uv/ruff, DuckDB extensions, and the PyPI index
-without its downloads.
-
-> **That ceiling was the API default, not the service** (`vpc-egress-v0.4.0`, 2026-08-23; recorded here
-> 2026-08-30). Chain evaluation is per-rule: `FirewallDomainRedirectionAction` has a second value,
-> `TRUST_REDIRECTION_DOMAIN`, and the module had simply never set it, so it took
-> `INSPECT_REDIRECTION_DOMAIN`. Since `v0.4.0` it is a module **input** — default `INSPECT`, and **both
-> Interactive slices pass `TRUST`**, per slice and beside the list, exactly as `v0.3.0` did to the list
-> itself: inspect the QUERIED name, trust the chain under it. The reasoning's one copy is the module's own
-> `dns-firewall.tf`; the standing exception is [`docs/AWS_STATE.md`](../../AWS_STATE.md)'s `EXC-05`.
->
-> **It does not open the CDN**: the trust holds inside
-> **one query transaction**, so a redirection target asked for directly is evaluated on its own, matches
-> nothing and is blocked by the catch-all. What it does open is the artifact hosts — **pip downloads,
-> cargo, rustup, CRAN, apt and ECR Public are expected to have a path under design A**, and the list rule
-> inverts with it: a listed hop is now a **widening** rather than a repair, because listing one makes the
-> CDN name resolvable on its own (`DN-2` was inverted to fail on exactly that; twelve entries came off
-> Sandbox's list, one off Development's).
->
-> **Expected, not measured.** `v0.4.0` has never
-> been applied in any account (2026-08-29 reading above), so **the first `make up` of either Interactive
-> `egress/` is the first measurement**, and it is owed here in the same shape as 4.2's `datazone` removal
-> was: the prediction is written down before the apply, so the apply can contradict it.
-> **What 4.3's 2026-08-23 sitting is**: the record of the mechanism, unchanged, and a list of what worked
-> under `v0.3.0` — not the standing answer to *what a data scientist can install under design A*. Step
-> 6.1 weighs the second question, so it reads this block, and the friction reading 4.3 still owes is
-> taken under `v0.4.0` or it measures a ceiling that no longer exists.
->
-> **What the flip costs, so it is weighed in 6.1 rather than discovered:** the control now rests on the
-> **owner of each listed name** keeping its chain honest, wherever it points it. That was already true of
-> an A record, so the delta is narrow — and the two bypasses of any name-based control are untouched and
-> **neither is DNS-closable**: a raw address asks no resolver, and a query to a public resolver or over
-> DoH is never seen by the VPC resolver at all. The L7 answers are
-> [`docs/plan/architecture.md`](../architecture.md) §4.3a, and they are not built.
-
-**One entry is not about packages at all and was the estate blocking itself:**
-`datazone.<region>.api.aws` — SMUS's own control plane, on the `aws` TLD that no `*.amazonaws.com`
-wildcard reaches, and covered by the `datazone` interface endpoint's private DNS after all: the
-2026-08-24 `DnsEntries` reading shows the deployed endpoint seized **both** spellings, while only the
-*catalog* advertises the `amazonaws.com` one (Lesson 38). The entry is needed either way — the firewall is evaluated by the resolver ahead of any
-private zone — and since the endpoint's removal the name resolves publicly and rides the NAT. Measured
-**blocked 52 times in one session** before it was added.
-
-**One reach the list has that its name does not suggest:** the rule group associates to the **VPC
-id**, not to a route table, so it also filters `sandbox/buildbox/` in the isolated tier, whose egress
-leaves through the WireGuard host and never touches this slice's NAT. `public.ecr.aws` is one of the five
-things that host pulls and is deliberately off the list, so a build run while `egress/` is up fails on it.
-
-**4.2 — Decide the `datazone` interface endpoint, and measure the rest of AWS's required list rather than
-copying it.** *(The endpoint was added 2026-08-21 as "required by the network-isolation doc" and removed
-on 2026-08-25 (issue #39): "required" was the page's own no-public-egress premise, never `VpcOnly`
-(Lesson 41), and the endpoint's private zone broke the portal on-VPN. **Design B must re-add it.**)*
-The measurement half is unchanged: add only what verification (viii)'s flow-log reading shows exercised. Every entry is +USD 0.010/h per AZ per
-account, and AWS's list covers features this design does not enable. **The full required list was re-read
-2026-08-19** (the earlier four-name summary was a sample, not the list) **and its one copy is
-[`docs/SMUS.md`](../../SMUS.md) §VpcOnly** — fifteen service names, `datazone-fips` included; this step
-reads it there rather than carrying a second table that drifts.
-
-**The "now required" reading was a misread (2026-08-24), and the entry it justified is this step's open
-item.** The page's required table is scoped by the page's **own** isolation definition —
-*"access to the public internet is denied from the Amazon VPC"*, design B — never by `VpcOnly`; under
-design A the NAT path serves, by the page's own words (*"network calls … route over the public internet
-when that network path is available"*; its troubleshooting table answers Private-with-NAT with *"No action
-needed"*), and by this estate's history — six of the fifteen names have never had an endpoint here and the
-create path closed end to end. The page also carries a **third table** the 2026-08-19 re-read never
-recorded — *Public internet access*: the portal's client assets, its client APIs
-(**`agent.datazone.<region>.api.aws`**) and the IdC sign-in endpoints require the public internet — a name
-the `datazone` endpoint's own private zone **shadows** (authoritative for the subtree, NXDOMAIN for the
-subdomain), breaking the portal for every VPC-resolver client: measured 2026-08-24, the full-tunnel
-laptop, 60/61 portal names fine, zero CloudTrail arrivals. **`datazone` left both `extra_services` on
-2026-08-25 (issue #39), and the removal was applied and measured 2026-08-26**: with the slice up and the
-tunnel up, `agent.datazone…` resolves through the VPC resolver to the same public addresses a public
-resolver returns. The shadowing is gone. **The trail half closed the same evening**: DataZone events now carry no
-`vpcEndpointId` at all and split by plane — the app's from the NAT's address, the browser's from the VPN
-Elastic IP — where 2026-08-24 read them on the endpoint.
-**The rule that outlives the entry**: no endpoint
-whose private zone shadows a name the *client* plane requires may live in the VPC the client resolves
-through — so design B, which must re-add this endpoint (no NAT, no other path to DataZone), has to move
-the portal off that resolver instead. Per-account cost drops 0.170 → 0.160/h. Mechanism:
-[`docs/NETWORK.md`](../../NETWORK.md) §5; Lessons 40-42; `EXC-06` is the user's temporary `*` beside it.
-
-**The fix uncovered the layer beneath it, measured the same day (2026-08-26); no `extra_services` edit
-reaches this one.** With the shadowing gone the portal loaded and still broke: *"Failed to
-fetch"* on the catalog tab and on the JupyterLab space. The *remaining* endpoints' private zones answer
-**correctly**, with **private** addresses — `*.studio.<region>.sagemaker.aws` for the whole subtree (a
-wildcard record), `glue`, `lakeformation`, `athena` — and the portal is a **public** origin, so the
-browser's **Local Network Access** permission gates every one of those requests and rejects them with
-exactly `TypeError: Failed to fetch`. Granting the permission restored both features. **CloudTrail
-attributed which calls they were**, standing in for the browser's network panel: the catalog tab is
-**Glue** (`GetCatalogs`/`GetConnections`/`ListConnectionTypes`) at the `glue` endpoint, and the JupyterLab
-launch is the **SageMaker API** (`DescribeSpace`/`DescribeApp`/`CreatePresignedDomainUrl`) at the
-`sagemaker.api` endpoint — both arriving from the WireGuard host's own private address, with **~25 minutes
-of the broken window holding zero arrivals** (Lesson 42's silence, one layer lower). `lakeformation` and
-`athena` resolve privately too but were not called in that session — they are exposure, not yet symptom.
-**What this costs
-the stage:** nothing to build, but the on-VPN acceptance of this stage now depends on a **browser** grant
-that no gate here can assert and no `aws/` instrument can see — record it wherever the stage claims the
-portal works on the tunnel, and read it as the strongest input yet to **open question 23**, since
-`sagemaker.studio` and the lake's three endpoints cannot leave the way `datazone` did (Lesson 43).
-
-**One entry of that list is a measurement, not a provisioning decision — `s3`.** What the measurement is,
-and why Stage 5a pass 4d made it one, is the `s3` bullet of the same section this step already reads (added
-2026-08-20, after this step was last revised; the measured half is `docs/AWS_STATE.md`'s
-`DenyControlPlaneOffVpn` row, Lesson 33). Do not restate it here — run it, per project subnet, and read the
-answer where it is actually decidable: **flow logs cannot settle it**, because gateway traffic crosses no
-ENI, so the field is CloudTrail's `vpcEndpointId`. **The answer is an input, not a note:** every
-`aws:SourceVpce` list the SMUS projects must satisfy is written against it — `trusted_vpce_ids` in
-`data-governance/data/`, and (since 2026-08-26, D19 revised) the **projects bucket's** condition in
-`terraform-modules/sagemaker-prereqs/` — the derived buckets this sentence used to name are removed, so
-the second half moved home with the zone. If the measured id is not one they carry, closing it is this
-stage's work and it is **two** changes, a slice apply (Recipe A) and a module tag (Recipe B). Verification (xix).
-
-**The three Athena Spark session endpoints stay uncreated, and that is written where someone would go to
-add one** — a commented exclusion beside `extra_services` in `sandbox/egress/main.tf` and
-`development/egress/main.tf` (decision 3, 2026-08-19). Comment-only, so it changes no plan (Lesson 5).
-
-**One required entry cannot be created from `us-west-2` at all:** the doc pairs `q` with
-`com.amazonaws.`**`us-east-1`**`.codewhisperer` and states that domains in other Regions use *that*
-endpoint — but an interface endpoint is regional, so under design B the Amazon Q surface has no private
-path from our VPC. It is a portal convenience rather than a data path (D1 keeps everything else in
-`us-west-2`); **record what actually breaks in 4.3 instead of assuming either way**.
-
-**4.3 — Run a working session and record what breaks** — **user**: the design A half of step 6's evidence.
-
-**Ran 2026-08-23; it produced everything 4.1 says.** The session was a JupyterLab terminal
-in a real project: `uv pip install pandas` resolved the index and died fetching the wheel, and
-`apt install htop` died on `archive.ubuntu.com` — two different tools, one mechanism. What the sitting
-delivered, in order: the CNAME-chain rule and the query log's misattribution (4.1), the estate blocking
-its own `datazone.<region>.api.aws`, and the enumeration of which ecosystems have a path and which do
-not. **The findings are attributed rather than reported** — the discriminator was a paired probe from a
-second host in the VPC, because the log could not distinguish the two candidate causes (Lesson 24).
-**What 4.3 still owes is the other half of its own sentence:** it recorded what breaks, and has not yet
-recorded what a working day *costs* under the names that do work — the friction half step 6.1 weighs.
-**And since 2026-08-30 it owes it against a different ceiling**: `vpc-egress-v0.4.0` is expected to give
-pip, cargo, rustup, CRAN, apt and ECR Public a path (4.1's block), so a friction reading taken under the
-`v0.3.0` behaviour this sitting measured would price a wall the code has already removed. Apply first,
-then read.
-
-**5.0 — Build and push the first `base`/`dev-env` images by hand** — **user**, ~~laptop~~ the
-**buildbox** (the body's own 2026-08-21 measurement: the distribution is `amd64`-only), pass 1. The one
-place in the plan where an artifact reaches an account without a pipeline: acceptable exactly once, at
-bootstrap, replaced by Stage 8's pipeline building the same `Dockerfile`s. **It pushes into pass 0's
-repositories** — `awsds-prod-ecr-base` and `awsds-prod-ecr-dev-env` do not exist before that.
-
-> **The CA root left this step on 2026-08-21; the `Dockerfile` keeps its layer, not its content.**
-> Until then this step required the root baked in (INT-19, read from `production/pki/` outputs) — which is
-> what pulled `production/pki/` out of Stage 7 in the first place (D36 §3). The requirement was answering a
-> need that does not exist yet: **the only things the root lets a container trust are `gitlab.prod.internal`
-> and `*.pages.internal`**, and Stage 7's own step 2.4 defers those leaves to its pass 1 *because nothing
-> serves them earlier*. Every endpoint this stage touches is an AWS public endpoint with a public
-> certificate. So the root is taken at **Stage 7 step 2.6**, in the sitting that first has something to
-> clone — which is also where INT-09 already lives, deferred there by this stage's own Proves row.
-> **The cost of the move is one rebuild of this image**: D36 §3 chose the early CA to avoid it, but this
-> image is a declared bootstrap artifact that Stage 8's pipeline rebuilds anyway, and the alternative was
-> standing up a slice, an apply and a fingerprint reading a whole stage early to save a `docker build`.
-> **What stays here is the hook**: the `Dockerfile` keeps its CA-install layer (copy + `update-ca-certificates`)
-> with the source parameterised and empty, so Stage 7 fills a blank rather than editing a build.
-> **Revision trigger:** the first internal-TLS surface this stage has to reach.
-
-**The build code was written 2026-08-21 under `images/`**, the GitLab project `awsds/dev-env`'s since
-2026-10-14 ([its copy](../../../gitlab/awsds/dev-env/README.md)) — `base/` and
-`dev-env/`, their package manifests as plain text files, and a README carrying the seam. What was left of
-this step — the `docker build` and the push — **ran 2026-08-22 in one buildbox session** (the pass
-table's 5.0 row and the owed table's 5.0 row carry the record; `default-v0.1.0` in both repositories).
-
-**Requirements the image must already carry**, since the third left with the CA root above: the
-**SMUS BYOI specification** and the **activity-monitor extension**, without which step 8's idle shutdown
-cannot see activity. **Both were re-read from the specification on 2026-08-21**, and the reading corrected
-a claim that would have produced an image SMUS refuses to run: *"base on `jupyterlab/default`"* is the
-JupyterLab **base URL** in the health-check section, while the required **base image** is
-`public.ecr.aws/sagemaker/sagemaker-distribution`, version **≥ `2.6-cpu`**, which already carries the
-extensions SMUS needs. Three more requirements the older summary did not
-carry: **no `ENTRYPOINT`** (the page states it *"will not work as expected"*; a custom one is a
-`ContainerConfig` setting), `/opt/ml`, `/opt/.sagemakerinternal` and `/var/log/studio` are **AWS's**, and
-the space's EBS volume mounts at `/home/sagemaker-user` on a path that cannot be changed.
-
-**The activity-monitor extension is asserted, not installed**: the base is documented to carry it, and
-re-installing it would paper over a base that stopped shipping it. The
-failure would then surface as an app billing all night (`US-7`/`US-10`), which is the expensive place to
-find out. `gitlab/awsds/dev-env/base/Dockerfile` fails the build instead.
-
-**The build does not happen on the laptop** (measured 2026-08-21): the distribution publishes **no
-`arm64` tag at all** — only `-cpu`/`-gpu`, both `linux/amd64` — SMUS spaces run on x86, and the laptop
-is `arm64` **with no docker installed**. So this step gained a host:
-**`terraform-live/sandbox/buildbox/`**, an `[E]` `t3.xlarge` in the Sandbox account's isolated tier,
-whose network shape is short — **no ingress rule at all** (Session
-Manager needs none, and the *"VPN-only"* requirement was **withdrawn by the user on 2026-08-21** once a
-measurement showed the rule it rested on gated nothing anybody used), and reaching the internet **only**
-through the WireGuard host, which
-`wireguard-v0.4.0` turns into a NAT instance for exactly that tier. **No NAT gateway is involved**, so
-`egress/` need never come up for a build (0.160 USD/h not spent). `./scripts/buildbox.py up|sync|ssm|down`
-drives it; its README carries the design and the refusals.
-
-**What that host cannot do is push**, so the two acts split **by identity, not by sitting**.
-The **build** happens on the buildbox and the **push** is authorized by an
-identity that may, but they share **one session**: the volume is `[E]` and dies with the instance, so a
-`down` between them is a rebuild. The registry grants the Interactive accounts a *pull* and nothing more
-— read live on 2026-08-22, both repository policies carry a single `AllowConsumerAccountsToPull`
-statement and nothing grants a push to anyone, because a same-account push needs no resource statement —
-and granting the near half of a permission the far half denies would produce a role that reads as if it
-could publish. **The whole procedure, with the token relay that carries `awsds-infra-prod`'s identity to
-a host that holds none of its permissions, was the buildbox runbook's §P**, retired with the host at Stage 7
-step 6.5; the release ledger it held is [`gitlab/awsds/dev-env/README.md`](../../../gitlab/awsds/dev-env/README.md) §*The releases*.
-
-Two readings from the same sitting, both of which remove a reason to redesign the path. **No preventive
-control requires the push to cross the tunnel** — a `grep` over all ten organization policy documents
-finds no `aws:SourceVpce`, `aws:SourceVpc` or `aws:SourceIp` condition anywhere, and the two `ecr`
-statements that do exist (`DenyEcrPushOutsideOrganization`, `EnforceOrgIdentitiesOnRegistry`) deny this
-push's **mirror image**: our layers into a registry outside the organization, and outside identities into
-ours. And **the S3 gateway endpoint is not on the push path at all** — `push` and `pull` are both
-Docker Registry API traffic to `ecr.dkr`, and S3 carries the *download* of layers, which is why AWS's
-documented minimum for that endpoint is `s3:GetObject` and why Sandbox's allow-list already has exactly
-that on `prod-us-west-2-starport-layer-bucket` and no `PutObject`. So the bytes leave through the
-`t3.nano`, on the same path the build already pulled the distribution in through.
-
-`docker login` to the Production ECR, tag immutably, push as `awsds-prod-ecr-base` **and**
-`awsds-prod-ecr-dev-env`. **Record both digests in the log** so the Stage 8 changeover — and Stage 7 step
-2.6's rebuild — are visible. **The tag is spent the first time it lands** (both repositories are
-`IMMUTABLE`), and the first one written is the convention Stage 8's pipeline inherits, so it is chosen
-rather than typed.
-
+- **8.1** Idle shutdown is enforced through `Tooling`'s parameters, locked with 1.5 on 2026-08-21:
+  `lifecycleManagement` on, `idleTimeoutInMinutes` 60 as the editable default, and `maxIdleTimeoutInMinutes`
+  120 as the ceiling a member cannot raise. The detection half rides on 5.0's activity monitor, and
+  `./aws/studio.py` `US-7` reads it back per domain. The ceiling is 525600 since 2026-11-22
+  (`data-governance/governance/variables.tf`); whether shutdown fires is 6d step 5.1's.
+- **8.2** The body of `scripts/down-studio-apps.py`, paying Stage 2 step 8.6's debt, landed 2026-08-21:
+  for the environment's discovered SageMaker AI domains, `ListApps` then `DeleteApp` through the account's
+  own profile, the enclosing spaces only with `--spaces`, a `--dry-run`, the owner read off each app, and a
+  `fail_to_look` path so that an unreadable account stops `make down` instead of passing through it. It
+  encodes 8.3's layer split: only the running apps are `[E]`; a space is a home directory and stays. The
+  discovery half was exercised read-only on 2026-08-26 (`--dry-run` found `d-p6gthxc82ckg` and reported
+  `no running app`); the delete path is verification (xi), answered at 6d step 5.2.
+- **9.1** `/awsds/<env>/studio`, created in each member by `sagemaker-prereqs` (`logs.tf`) in pass 1 with
+  30-day retention, matching Stage 3's flow-log decision. The apps write to AWS's default group instead
+  (`EXC-10`).
 
 ---
-
-## The machinery of passes 5 and 6 that landed (idle shutdown, teardown, log groups)
-
-
-**8.1 — Enforce idle shutdown through the Tooling parameters, non-Editable** (with 1.5):
-`lifecycleManagement` on, `idleTimeoutInMinutes` (60 is a reasonable start), **`maxIdleTimeoutInMinutes` as
-the admin ceiling** the user cannot raise. The detection half rides on 5.0's activity-monitor requirement.
-`./aws/studio.py` `US-7` reads it back per domain.
-
-**8.2 — Write the body of `scripts/down-studio-apps.py`** — Claude — paying Stage 2 step 8.6's debt: for
-the env's discovered SageMaker AI domains, `ListApps` → `DeleteApp` (and the enclosing spaces), through the
-account's own profile. The stub already fails loudly the moment a domain exists, so this lands **before**
-the first `make down` after pass 3.
-
-**Done 2026-08-21** — the body landed in the pass 0/1/2a commit rather than in this pass, which is why
-the pass table files it under pass 5: `--dry-run` and `--spaces` flags, the owner read off each app
-(space-owned against user-profile-owned), the `[E]`/`[P]` split of 8.3 encoded (apps deleted by default,
-spaces opt-in), and a `fail_to_look` path so an unreadable account **stops** `make down` instead of
-passing through it. **Exercised read-only 2026-08-26**: `./scripts/down-studio-apps.py sandbox --dry-run`
-discovers `d-p6gthxc82ckg` and reports `no running app`, exit 0 — the discovery half proven against a real
-domain. **What is still owed is the delete path itself, and it needs a running app**: that is 8.4's, and
-it belongs to the same portal sitting as pass 3.
-
-**9.1 — Create the log groups deliberately** — Claude writes, **user** applies: `/awsds/<env>/studio` at
-30-day retention (matching Stage 3's flow-log decision) and confirm app/space logs land in named groups
-rather than default ones that never expire; a metric on running-app count per account is the cheap
-instrument for the step 8 risk.
-
----
-
-## Deliverables
-
-Each is written so its output differs between working and broken (Lesson 13). **The mechanical half is
-`./aws/studio.py`** ([`aws/INDEX.md`](../../../aws/INDEX.md)), written for this stage: the one V2 domain in
-the one right account, no domain anywhere else, the blueprint set inside decision 5's category-1
-allow-list (`docs/SMUS.md`; Redshift-backed blueprints get their own failure message), the two profiles,
-VpcOnly + idle shutdown per runtime domain, the boundary on every project role, the deny Sids in all six
-persona sets, images, apps. The behavioural proofs are the stage's own (Lesson 20):
-
-- **The working session:** sign in through the VPN, open the portal, work in `experimentation` (compute in
-  Sandbox) and `engineering` (compute in Development), install a package, and read the Stage 5a lake table
-  through Athena over the LF share — surfaced as a subscribed asset in SageMaker Catalog.
-- **The egress pair, under each design:** a non-allowlisted site is unreachable under A (and the block is
-  logged); no site at all is reachable under B — while the package path and the lake read still work.
-  Plus the written comparison, rebuild-loop marked provisional.
-- **The deny pair (step 3):** the off-VPC job and the oversized instance both fail naming the policy; the
-  compliant job runs.
-- **The lifecycle:** `make down`/`make up` with only apps changing (8.4).
-- **Two negative deliverables, recorded as results:** nothing was provisioned into Data Governance by any
-  blueprint (`US-2`), and INT-15's answer, whichever way it went.
-- **INT-16's portal half recorded** (1.7), closing the row Stage 4 left provisional.
-
-## Validation
-
-1. Run `./aws/studio.py` — all `US-*` pass; diff two runs either side of the lifecycle cycle.
-2. Re-run `./aws/org-policies.py` and the battery phase the amendments used (0.3's phases 1-3 if the
-   re-key happened; 1.6's phase 4b) — never a direct edit; review `POLICIES.md` in the same sitting.
-3. Run `./aws/egress.py` at both ends of every comparison session — §6 zero everywhere afterwards.
-4. Read every deny by its wording, never its exit code (standing rule since 1c).
-
-## Cost
-
-| Item | Cost | Note |
-|---|---|---|
-| DataZone V2 domain at rest | ~USD 0.50/month | metadata rates, `docs/PRICING.md` §5 — already a floor row |
-| JupyterLab / Code Editor app | ~USD 0.050/h per running app (`ml.t3.medium`) | the step 8 controls exist for this line |
-| EMR Serverless (decision 1's candidate runtime — reopened, settled in-stage) | USD 0.0526/vCPU-h + 0.0058/GB-h (x86, measured) | replaces Athena Spark's 0.35/DPU-h default; **a started interactive application keeps one kernel worker (~USD 0.30/h) with no session running** — decision 1's own row carries the corrected reading |
-| DNS Firewall (design A) | ~USD 0.03/month + USD 0.60/1M queries | measured 2026-08-16, `docs/PRICING.md` §7 |
-| any 4.2 additions (`datazone` **removed** 2026-08-25, −0.010/h per Interactive account; it returns only under design B) | +USD 0.010/h each, per account | the Stage 3 hourly table moves accordingly |
-| dev-env images in ECR | ~USD 0.10/GB-month | inside the existing ECR floor row |
-| `production/registry/` at rest (pass 0) | ~USD 1.00/month KMS key + the ECR row above + CodeArtifact ~USD 0.10/month | **Two of the three are existing floor lines; the KMS one is not** — which is how the floor moved unrecorded. The ECR and CodeArtifact rows already existed and the slice only makes them start earlier; `alias/awsds-prod-registry` matched **no clause** of `docs/plan/cost-model.md`'s KMS enumeration, so the rate did not move but the **count** did, from ten to thirteen with pass 1's two below. The distinction: a rate that is already priced is not a resource that is already counted. CodeArtifact has no `us-west-2` figure in the Price List API (`docs/PRICING.md` §9); the storage/request rates are the published ones and stay flagged as such |
-| The two project CMKs at rest (pass 1) | ~USD 2.00/month — `alias/awsds-sandbox-project` and `alias/awsds-dev-project` | **A new floor line — and the consumer arrived 2026-08-22 (v0.3.2)**: Tooling's `KmsKeyArn` regional parameter and the `awsds-<env>-smus-projects` bucket's SSE both name it, and the first provisioned role's `KmsKeyId` tag read it back — **verification (xx) is answered**, the delete-or-keep branch closed. Two key-months either way, at the KMS row's rate |
 
 ## Decisions due while executing
 
-**Blocking questions for the user: none.** Each is decided during the stage — or, for 3-5, was settled
-ahead of it (Status row) — and written into `docs/log/log-stage-06a-unified-studio.md` (Lesson 16).
-Recommendations stated so the keyboard is not the decision-maker.
+Each was settled in the stage, or ahead of it, and written into the log.
 
-1. **The notebook Spark runtime replacing Athena Spark** (1.4, open question 12) — EMR Serverless or Glue
-   interactive sessions, both VPC-capable. Recommended: **EMR Serverless** — per-vCPU/GB metering with an
-   ARM option (measured, `docs/PRICING.md` §5) against Glue's 1-DPU minimum; Glue stays available through
-   the core endpoints either way. Record what the replacement costs against the free default it displaces.
-   **Reopened 2026-08-19 by a cost the compute comparison never saw:** the optional endpoint table asks for
-   **four** endpoints for EMR Serverless (`emr-serverless`, `emr-serverless-services.livy`,
-   `emr-serverless-services.sessions`, `emr-serverless.dashboard`) against **one** for Glue interactive
-   sessions (`glue.sessions` — `glue` is already required). Design A may not need all four (4.2's rule is
-   measure, not copy).
-   **Corrected the same day — the reopening stands, its number does not** (sources: the 2026-08-19
-   Spark-runtime block in `docs/REFERENCES.md`): the first reading priced **two AZs**, AWS's HA
-   recommendation and exactly what Stage 3 step 8.5 (D9) declined — under the applied single-AZ rule the
-   delta is three endpoints × USD 0.010/h × two Interactive accounts ≈ **USD 0.06/h**; and it is not
-   24×7 — the endpoints are `[E]` in `egress/`, so the line exists only while the slices are up, and the
-   always-on case is a teardown-discipline failure (Stage 4's host left `running`), named as the real risk
-   under D12's silent budget rather than as a rate. **Idle cost also cuts back the other way:** a
-   **started** EMR-S interactive application keeps one pre-initialized kernel worker of **4 vCPU/16 GB**
-   (≈USD 0.30/h x86) even with no pre-initialized capacity configured — bounded by `autoStop` at 30 min
-   idle, but the **60-min kernel idle timeout is not configurable** — against Glue's session default of
-   **5 DPU ≈ USD 2.20/h** while open.
-   **The axis neither weighing saw is FGAC:** the notebook's **Spark Connect** path documents FGAC
-   *and* TIP as unsupported on **all three engines** (Glue, EMR-S, EMR on EC2 — full-table access), while
-   EMR-S as a project **compute connection** is the only engine whose SMUS page documents a
-   **`project.spark.fineGrained`** permission mode (LF fine-grained, EMR ≥ 7.2.0; Glue's `fineGrained` is
-   documented for Visual ETL flows, not the notebook). If Stage 5a's `restricted`-column scoping is to hold
-   on the notebook Spark path at all, EMR-S is the only documented route — and choosing Glue means writing
-   down that column scoping lives on the Athena SQL path alone. **Settle in-stage, with two readings in
-   hand rather than one number:** (i) which of the four endpoints a working session actually exercises
-   (4.2's flow logs); (ii) whether a `fineGrained` EMR-S connection is actually usable from an IdC-domain
-   notebook — **plus a third reading added 2026-08-22, from verification (v)'s qualification: whether the
-   chosen runtime (or its compute-connection setup) flips the Tooling template's
-   `createEmrResourceInTooling` condition. If it does, the template's two EMR roles are born with no
-   permissions boundary — AWS's template — and INT-15 gains a live half to treat before first use rather
-   than a recorded qualification.** **The outcome propagates:** decision 5's category 1 lists
-   `EMRServerless` as following this decision — landing on Glue removes it from `US-3`'s allow-list,
-   `docs/SMUS.md` and the 1.4 map in one commit, and needs no blueprint at all (a Glue connection in the
-   project).
+1. **The notebook Spark runtime replacing Athena Spark** (1.4, open question 12). **Taken 2026-08-21 as
+   `EmrServerless`, in the form keep-or-remove.** The readings meant to settle it need the blueprint
+   enabled first: which of EMR Serverless's four optional endpoints a working session exercises (Glue
+   interactive sessions need one, `glue.sessions`; the delta is about USD 0.06/h across the Interactive
+   accounts under Stage 3's single-AZ rule, while the `egress/` slices are up), and whether a `fineGrained`
+   EMR-S connection works from an IdC-domain notebook. Enabling costs nothing, since a configuration starts
+   no application, and removal is one commit: `US-3`'s allow-list, `docs/SMUS.md`, the 1.4 map, and the
+   configuration the slice drops. Keep was the default because EMR-S was the only engine whose SMUS page
+   documented `project.spark.fineGrained`; the notebook's Spark Connect path documents fine-grained access
+   and TIP as unsupported on every engine. A third reading joined on 2026-08-22: whether the runtime flips
+   `Tooling`'s `createEmrResourceInTooling`, whose two EMR roles are born with no boundary (`SUP-150`).
+   `docs/SMUS.md`'s `EmrServerless` row carries the idle tail and the 2026-11-14 reading that puts
+   `project.spark.fineGrained` on Glue interactive sessions.
+2. **`enableTrustedIdentityPropagationPermissions`** (1.5, Stage 5a decision 6's mechanism). Follow the
+   grain Stage 5a chose, the role-and-project grain: TIP is off, locked non-editable at 1.5 on 2026-08-21,
+   and remote access keeps working, which it does not with TIP on.
+3. **The Athena Spark disable set** (1.6). **Decided in full 2026-08-19 by the user**, after a re-read of
+   AWS's page and of the 2026-04 Athena Spark PrivateLink release:
+   - the mechanism is AWS's SCP statement via battery phase 4b, with `Resource` at
+     `arn:aws:athena:*:*:workgroup/*`, since narrowing it to `us-west-2` would permit Spark elsewhere, and
+     the `Tooling` blueprint's Athena flag stays on (1.6);
+   - not pulled forward into Stage 5a's phase-4b sitting: the amendment and its probes ran at 1.6;
+   - the boundary gets no Athena Spark clause, Lesson 20 over defence in depth: an OU SCP reaches every IAM
+     principal in the member accounts, project roles included, so the clause would deny nothing more while
+     reading as coverage. The boundary stays for the job it exists for, D13's `s3:*` exclusion on the
+     registered prefixes. Revision trigger: the first principal in these accounts that an OU SCP does not
+     reach;
+   - the deny's own revision trigger is Athena Spark gaining an equivalent of `NetworkConfiguration`,
+     executors in our subnets under our security group, never a PrivateLink headline (`SUP-117`);
+   - the endpoint abstention is written rather than tacit: a commented exclusion beside `extra_services`
+     in the `egress/` slices (Lesson 5).
+4. **Which Lakehouse blueprint the catalog and SQL surface needs** (1.4). **Decided 2026-08-19 by the
+   user: `DataLake` alone** (console `LakeHouseDatabase`: per-project Glue databases, Lake Formation
+   permissions and an Athena workgroup, the shape that lands on Stage 5a's substrate). `LakehouseCatalog`
+   provisions a catalog on Redshift Managed Storage and is disabled, in decision 5's category 3 beside
+   `RedshiftServerless`. The first recommendation had the two inverted, as had D26's wording, revised the
+   same day (Lesson 16).
+5. **The blueprints deliberately left off** (1.4). **Decided 2026-08-19 by the user as categories, every
+   blueprint owned.** `US-3`'s allow-list holds category 1; a category-2 blueprint joins it in the commit
+   that enables it, on its named trigger (Lesson 14); enabling a category-3 one amends this decision, its
+   price measured first; `RedshiftServerless` reopens D26/D12. The measured roster (`SUP-149`) and finding
+   9 re-cut it on 2026-08-21 to:
+   - **category 1**: `Tooling`, `DataLake`, `S3Bucket`, `S3TableCatalog`, `EmrServerless` (decision 1),
+     and six of the seven `AmazonBedrock*` blueprints (`ChatAgent`, `Evaluation`, `Flow`, `Function`,
+     `Guardrail`, `Prompt`), which deliver the generative-AI objective, `AmazonBedrockGenerativeAI` being a
+     console grouping with no API object;
+   - **category 2**: `Workflows` (trigger: D28's last-rung fallback), `MLExperiments` and `MLflowApp` (the
+     same capability twice, moved together; the tracking server's price measured first),
+     `AmazonBedrockKnowledgeBase` (a vector store that bills while it exists) and `LakehouseAdmin` (an
+     account-wide ingest-and-catalog one click from a project member; not Lake Formation's data lake
+     administrator);
+   - **category 3**: `EmrOnEc2`, `EmrOnEks`, `PartnerApps`, `QuickSight`, `ToolingLite`, and never
+     `RedshiftServerless` and `LakehouseCatalog`.
 
-   > **Taken 2026-08-21 as `EMRServerless`, and the form of the decision changed: as written it could
-   > not be taken at all.** Both settling readings are **downstream of the step they gate**: (i)
-   > needs a working session and (ii) needs a `fineGrained` connection from a notebook, and neither
-   > exists until the blueprint is enabled at 1.4 and a project profile exists at 1.5. A decision whose
-   > evidence is unlocked by the act it blocks is a deadlock.
-   > **What breaks the deadlock is that enabling costs nothing.** A blueprint *configuration* provisions
-   > no compute and bills no rate; EMR Serverless meters per vCPU-hour on a **started application**, and
-   > `PutEnvironmentBlueprintConfiguration` starts none. The endpoint delta (~USD 0.06/h) is `[E]` in
-   > `egress/` and is not spent by this apply either.
-   > **So the decision is re-cut from "add or not" to "keep or remove".** `EMRServerless` goes into 1.4's
-   > enabled set on the standing recommendation; readings (i) and (ii) are taken during passes 3-4 as
-   > already planned; and if either comes out against it, removal is the same one-commit propagation the
-   > paragraph above already describes — `US-3`'s allow-list, `docs/SMUS.md`, the 1.4 map, plus a
-   > `DeleteEnvironmentBlueprintConfiguration` the slice performs by dropping the entry.
-   > **The FGAC axis is what makes "keep" the right default rather than a coin toss**: EMR-S is the only
-   > engine whose SMUS page documents `project.spark.fineGrained`, so starting from Glue would mean
-   > writing off Stage 5a's column scoping on the notebook Spark path *before* measuring whether it works.
-   > Starting from EMR-S keeps both outcomes reachable; starting from Glue forecloses one.
-2. **`enableTrustedIdentityPropagationPermissions`** (1.5, the grain — Stage 5a decision 6's mechanism) —
-   recommended: **follow the grain Stage 5a chose**. If per-user on the SQL path, enable it and accept the
-   documented cost — **remote access does not work with TIP enabled** — recording which objective yielded;
-   if project-grain, leave it off and keep remote access.
-3. **The Athena Spark disable set** (1.6) — recommended: the `athena:StartSession`/`UpdateSession` SCP via
-   battery phase 4b **plus** the boundary mirror; leave the Tooling Athena flag on (it would remove Athena
-   SQL, the D13 path). **Re-read 2026-08-19 against the AWS page and the 2026-04 Athena Spark PrivateLink
-   release — unchanged, and better supported than when it was written**: AWS ships the statement verbatim;
-   the Tooling flag turns out to be non-retroactive as well as blunt; the doc's third control is
-   grant-shaped on blueprint-authored policies; a fourth, free, network-layer lever exists under design B;
-   and PrivateLink moved the client path while the executor stays outside the VPC. All of it is in 1.6.
-   **Three-quarters decided 2026-08-19 by the user, once the re-read had closed the questions evidence
-   could close** (the Tooling flag stays on and the SCP is the mechanism were no longer choices; the
-   `Resource` stays at AWS's `arn:aws:athena:*:*:workgroup/*` wildcard, since narrowing to `us-west-2`
-   would *permit* Spark elsewhere):
-   - **Timing — not pulled forward.** The amendment and its probes run at 1.6, when this stage opens, not
-     in Stage 5a's phase-4b sitting (1.6 carries the trade).
-   - **The boundary gets no Athena Spark clause** — Lesson 20 over defence in depth; the revision trigger
-     is the first principal an OU SCP does not reach (1.6).
-   - **The revision trigger for the deny itself** is executors in our subnets, never a PrivateLink
-     headline (1.6).
-   - **The endpoint abstention is written, not tacit** — the recommendation adopted: a commented exclusion
-     beside `extra_services` in `sandbox/egress/main.tf` and `development/egress/main.tf`, and 4.1's
-     instruction to keep the Spark session domains off the DNS Firewall allow-list. Lesson 5, at the cost
-     of two comment blocks that change no plan.
-
-   **Decided in full 2026-08-19.** What is left is execution at 1.6, and the clarification that settled
-   the last item: the three session endpoints are Spark-only surfaces (Spark Connect, Live UI,
-   History Server) while Athena **SQL** rides the required `athena` API endpoint — same name family, two
-   products, no intersection. The negative probe at 1.6 is what keeps that true.
-4. **Which Lakehouse blueprint(s) the catalog/SQL surface needs** (1.4) — `LakehouseCatalog`,
-   `LakeHouseDatabase` (`DataLake`), or both. The original recommendation — start with `LakehouseCatalog`
-   alone — **had the two inverted, which the 2026-08-19 re-read of the *Supported blueprints* page
-   caught**: `LakehouseCatalog` *"provisions a new catalog in the SageMaker Lakehouse backed by Amazon
-   Redshift Managed Storage"*, while the Glue/Athena form — per-project Glue databases, Lake Formation
-   permissions, an Athena workgroup, the shape that lands on Stage 5a's substrate — is
-   **`LakeHouseDatabase`/`DataLake`** (Lesson 16: the name said one thing, the field list another; D26's
-   "Lakehouse Catalog in its Glue/Athena form" carried the same misreading).
-   **Decided 2026-08-19, by the user: `DataLake` alone; `LakehouseCatalog` is disabled** (decision 5
-   category 3 — the Redshift family, beside `RedshiftServerless`, whose D12 argument reaches it).
-5. **The blueprints deliberately left off** (1.4) — **decided 2026-08-19, by the user, as three
-   categories rather than a deny-list, every blueprint owned** ([`docs/SMUS.md`](../../SMUS.md) is the
-   reference table; the mechanism: `US-3`'s allow-list holds category 1, and a category-2 blueprint joins
-   it in the same commit that enables it, Lesson 14):
-   - **Category 1, enabled by default**: `Tooling`, `LakeHouseDatabase` (`DataLake`), `EMRServerless`
-     (following decision 1's outcome), `AmazonBedrockGenerativeAI` — all per-use; Bedrock's `PRICING.md`
-     row owed before the 1.4 apply (Lesson 6).
-   - **Category 2, on demand — authorized, named trigger, then commit + apply**: `Workflows` OnDemand
-     (trigger: **D28's last-rung fallback** — INT-14's chain falling through at Stage 10; then `[E]`,
-     torn down between uses. The *serverless* Workflows surface is separate — Stage 10 verification (i));
-     `MLExperiments` (trigger: experiment tracking concretely needed; the MLflow tracking-server price
-     measured first — it is a standing resource).
-   - **Category 3, disabled — enabling amends this decision, price measured first**: `EMRonEC2`,
-     `PartnerApps`, `Quicksight` (owned for the first time — until this decision they were off by
-     omission), and `LakehouseCatalog` (decision 4). `RedshiftServerless` stays a **never**: enabling it
-     reopens D26/D12, not this decision.
-6. **Dissolved 2026-08-26 — the derived zone's per-project prefix shape** (D19 revised the same
-   evening: the zone is re-homed onto the SMUS project path and `awsds-<env>-derived` is removed, so
-   the question's subject — a project's prefix inside that bucket — no longer exists; the layout of
-   the surviving zone is the service's, measured at 2.4, not chosen here. The step-7/D24 precedent:
-   the number stays retired, the text below stays as the record of a question that dissolved before
-   it was decided). *(original text follows)* — (2.6, the scoped
-   `PutObject` written into the project role's own policy; discussed with the user 2026-08-19 and
-   recorded here so the trade is on the table when the blueprint's real behaviour is). **What is
-   already committed and is not this decision:** the projects land in the same `awsds-<env>-derived`
-   bucket (Stage 5a step 9.3's extension point — the key policy `Decrypt` widened to a list under
-   Recipe B, 2.6's first half), and the CMK stays one data key per account — a key can express neither
-   per-user nor per-project, so separation between projects, where wanted, is the prefix plus the role
-   policy, never the key. The two shapes:
-   - **Project-first** (`<project>/results/`, `<project>/derived/`, `<project>/scratch/`) — a top-level
-     namespace per project. Its cost: it breaks the three-family contract that every consumer of the
-     layout already declares — the persona statements in `identity/sso/` (`…/results/*` and its
-     siblings stay true only under family-first), the contract comment in `consumer-data/buckets.tf`,
-     `docs/GOVERNANCE.md` (§"Derived zone" and the Persistence table), and Stage 11's pre-declared
-     Macie/data-event scope — all rewritten in the same sitting, or the copies drift.
-   - **Family-first** (`results/<project>/`, `derived/<project>/…`, `scratch/<project>/`) — extends
-     *inside* each family: every existing statement stays true — the persona keeps reading `derived/*`,
-     which is Stage 5a's grain decision applied one level up (the human persona reads across projects;
-     the project roles are the ones scoped) — Stage 11's scope is unchanged, and each project arrives
-     as a narrowing written into its own role policy. **Recommended.**
-
-   > **The input this decision waited for arrived 2026-08-26 (step 2.4's reading), and it does not move
-   > the recommendation.** The measured project path is
-   > `<domain-id>/<project-id>/<scope>/`, which *is* project-first — and that is the **service's**
-   > namespace inside the **projects** bucket, not a precedent for ours: the derived zone is a different
-   > bucket under a different contract, and nothing in the reading argues for mirroring a layout whose
-   > only job is to separate projects from each other. What decides it is finding B instead: the
-   > project's own enforced workgroup writes into the **projects** bucket, so nothing a project brings
-   > reaches `results/`, `results/` stays persona-grain, and **family-first leaves every existing
-   > statement true** — the persona statements in `identity/sso/`, `consumer-data/buckets.tf`'s contract
-   > comment, `docs/GOVERNANCE.md` and Stage 11's pre-declared scope. Project-first would rewrite all
-   > four in the same sitting for no measured gain. **The decision is the user's and is not taken here.**
-
-   Family-first is cheaper at the project grain than at the person grain: the persona is one document
-   serving N humans, while each project role is its own policy, so scoping it to `derived/<project>/…` is
-   writing one ARN — the role-and-project grain Stage 5a's decision 6 chose.
-   **What a project brings does not reach `results/`:**
-   the workgroup the `DataLake` blueprint provisions is a *third* workgroup, and where its output lands is
-   [`docs/SMUS.md`](../../SMUS.md) §S3's to state — **not** the derived zone that this repository's own
-   *enforced* workgroup writes into. So the one-workgroup-one-location ceiling that makes `results/`
-   persona-grain is untouched by projects, and a `results/<project>/`, if it is ever wanted, is our
-   enforced workgroup's doing or nobody's. **Whether a project workgroup's result location is ours to
-   point and to enforce at all is a 2.4/2.6 reading** — and if it is not, the project path becomes a
-   **fourth** designed destination, owed the three things the derived zone already has: a row under
-   `docs/GOVERNANCE.md` §Encryption, an expiry, and a place in Stage 11's Macie/data-event scope
-   (`consumer-data/buckets.tf` declares that scope precisely because Stage 11 cannot discover it). That is
-   the second, undesigned copy zone Stage 5a step 8's enforced location exists to prevent, arriving by a
-   different hand. **Measured 2026-08-26 (step 2.4, finding B): the conditional resolved to its second
-   branch, and the fourth destination exists.** The project's workgroup is enforced and writes into
-   `awsds-<env>-smus-projects`, not the derived zone. Of the three owed things the **§Encryption row
-   already exists** (the project CMK, written there 2026-08-22); the other two are now owed by name and
-   are booked in the same sitting — an **expiry** (`docs/GOVERNANCE.md` §Persistence's third family,
-   raised as **open question 25** because the derived zone's 30 days cannot simply be copied onto a
-   bucket that also holds live working files) and
-   **Stage 11's Macie/data-event scope** (written into that stage's step 1 and step 5). The
-   in-code counterpart `consumer-data/buckets.tf` carries is **not written**: it belongs beside the bucket
-   in `terraform-modules/sagemaker-prereqs/`, and a comment-only module edit needs a tag bump to
-   propagate, so it rides the next tag that module cuts.
-   What stays open is whether the location is ours to re-point at all: the workgroup is
-   blueprint-created, so a re-point inherits verification (vi)'s reconciliation question. Record the
-   answer at 2.7 either way; verification (xviii) is where the path itself is read. **Do not fix the
-   layout before 2.6's measurement:** SMUS provisions project storage paths of its own, and what a
-   blueprint-authored role will carry is INT-15's question — writing the prefixes earlier is guessing at
-   an interface, the mistake `policies-data-scientists.tf`'s own header names.
+   The Bedrock family is split across categories 1 and 2, so nothing may reason about "the Bedrock
+   blueprints" as one thing. [`docs/SMUS.md`](../../SMUS.md) §Blueprint categories is the reference table.
+6. **Dissolved 2026-08-26: the derived zone's per-project prefix shape** (2.6). D19 revised re-homed the
+   zone onto the SMUS project path and removed `awsds-<env>-derived`, so the question's subject no longer
+   exists; the number stays retired. The reading that dissolved it is 2.4's: the project path is the
+   service's `<domain-id>/<project-id>/<scope>/` inside the projects bucket, and the project's enforced
+   Athena workgroup writes there (finding B). The projects bucket thereby became a fourth designed
+   destination: its `docs/GOVERNANCE.md` §Encryption row already existed, and an expiry (open question 25)
+   and a place in Stage 11's Macie and data-event scope (its steps 1 and 5) were booked the same day. The
+   in-code scope note that the derived zone's bucket carried was never written beside the projects bucket
+   (`terraform-modules/sagemaker-prereqs/s3.tf`). Whether the project workgroup's output location is ours
+   to re-point stayed open: the workgroup is blueprint-created, so a re-point inherits verification (vi)'s
+   reconciliation question.
 
 ## Verifications — the answers this stage produced
 
-*Answered here: i, ii, iv, v, x (the 5.0 half), xii-xiii (Stage 5a's pair, read in the same session),
-xviii, xx. **Still open when the stage was split**, and carried forward with their subjects re-cut:
-iii, vi, viii, ix, xi, xiv, xv, xvi, xvii, xix → [6d](stage-06d-unified-studio-remainder.md); vii's
-closing choice (INT-16 fallback (i) versus recorded acceptance) → [6c](stage-06c-networking-hub.md),
-which owns the address it is keyed on.*
+*Answered here: i, ii, iv, v, vii's first half, x's 5.0 half, xviii and xx. Carried to
+[6d](stage-06d-unified-studio-remainder.md) with their subjects re-cut: iii, vi, viii, ix, xi, xiv, xv, xvi,
+xvii and xix; vii's closing choice went to [6c](stage-06c-networking-hub.md). Never answered: xii and
+xiii.*
 
-| # | Question | Step |
+| # | Question, and the answer | Step |
 |---|---|---|
-| i | Does the `CreateDomain` carve-out admit Data Governance **and** deny an Interactive account, by wording? | 0.1, 0.2 |
-| ii | Can the `aws-ia` module be consumed with no VPC in the domain account — or is the domain written directly? **Answered 2026-08-21: written directly; the module was not consumed at all.** Its root *requires* `vpc_id`/`subnet_ids` and enables the Tooling blueprint **in the domain account**, which is what D22 forbids and what 0.4's reading exists to catch — and the domain half is five resources, so writing them cost less than splitting a module built on the single-account assumption. The reasoning's one copy is [`docs/plan/conventions.md`](../conventions.md) §6's `governance/` comment; the provider split it predicted stands (`aws` for the domain and IAM, `awscc` for the project profiles) | 1.2 |
-| iii | Does the blueprint configuration accept D9's two AZs, or does the ≥3-subnet recommendation bind? | 1.4 |
-| iv | **Answered 2026-08-21 — console-only, as documented, and the CLI confirms it from the other side.** `aws datazone` carries no association-shaped verb, and the association leaves a **RAM** trace rather than a DataZone one: one `DataZone-EXTENDED_ACCESS-…-ORG-ONLY` share, auto-accepted, no invitation. So there is a read path (`ram get-resource-shares`, `ram list-resource-share-permissions`, and `datazone list-domains` showing the shared domain by its **owning** ARN) but no write path — which is why the state is recorded by a measured row in `backend.SMUS_ASSOCIATED` rather than by a resource | 1.3 |
-| v | Does the D13 boundary survive a blueprint reconciliation (INT-15) — diff of two `./aws/studio.py` runs? **First real reading 2026-08-22 (the owed table's project-retry row): the boundary is on the provisioned role, injected by the service into the stack template as the `ToolingUserRole`'s `PermissionsBoundary` (the conditional Bedrock roles too — and the template's two conditional EMR roles carry none, AWS's template, the recorded qualification). US-8 was fixed the same day to read it (`iam list-roles` omits the field by documented contract — Lesson 30).** **Widened again 2026-08-26 — the check was reading one of the stack's three roles**, filtering on the name `datazone` while the two `AmazonBedrock*Role-<project>-<env>` beside it carry the same boundary and the same `AmazonDataZoneDomain` tag; discovery moved to the tag (the owed table's `US-8` row), and the reading is now `all 3 … bounded`. What remains at 2.5 is only the survival-across-reconciliation half | 2.5 |
-| vi | Which call makes the dev-env image selectable, does it survive reconciliation, and does the cross-account pull work at all (INT-01/INT-17)? | 5.1 |
-| vii | Does the portal open with the tunnel down (INT-16's portal half) — and does the domain-execution-role deny candidate hold with the on-behalf carve-out intact? **First half answered 2026-08-22, in the strong form: it opens, and the whole interactive surface follows — create, space, JupyterLab, identical on and off VPN (the owed table's off-VPN row; fallback (ii)'s ingress premise measured false). The second half is the user's deferred decision — fallback (i) against recorded acceptance — neither implemented nor presumed** | 1.7 |
-| viii | Does a VPC-only space start on our endpoint set, and which entries of AWS's required list (the one copy: `docs/SMUS.md` §VpcOnly — the earlier four-name summary was a sample, not the list) do the flow logs show exercised? **The `s3` entry is not answered here — it is verification (xix)'s, and flow logs are the wrong instrument for it** | 4.2 |
-| ix | Under design B: does anything miss the AL2023 mirror path, and does `lakeformation` leave Stage 3's core list (its verification (ii))? | 5.3 |
-| x | Does idle shutdown actually fire on the hand-built image (the activity monitor working)? **The 5.0 half is answered, 2026-08-22, and it is only that half.** The build-time assertion passed with a name and a version — `jupyter-activity-monitor-extension 0.3.2 pyhd8ed1ab_1 conda-forge`, found in the distribution and not installed over it — so the failure mode where the base silently stops shipping it, and the discovery arrives as an app billing overnight, is closed. **Whether the shutdown fires is 8.1's**, and no reading here substitutes for it: the extension being present and the lifecycle actually acting are two measurements (Lesson 5) | 5.0 ✔, 8.1 |
-| xi | Does `down-studio-apps.py` delete every running app, and does the lifecycle diff hold? | 8.2, 8.4 |
-| xii | Does the governance manager's `lakeformation:CreateLFTag` make it an **"LF-Tag creator"** — and therefore able to **grant data** it is itself denied from reading (`DenyReadingTheRows`)? **Open question 18**, raised at Stage 5a pass 3: AWS gives `Grant with LF-Tag expressions` implicitly to "the data lake administrator and the LF-Tag creator", and never says whether a creator is *a principal able to create tags* or *the creator of the tag in question* — these tags were created by the infrastructure user, through Terraform. **Settled by attempting the grant in a real governance-manager session, never by more reading** — the pages that would answer it are the ones already read | 1, 2 |
-| xiii | **Can the persona in fact tag a dataset?** — Stage 5a pass 2's owed behavioural proof, listed here because it needs the same session as (xii): a governance-manager sign-in **with the tunnel up** (the set carries `DenyControlPlaneOffVpn`). It is a claim about the **pair** — the IAM statement and the Lake Formation `ASSOCIATE` grant — and neither slice answers it alone (Lesson 28) | 1, 2 |
-| xiv | **Does the blueprint's manage-access role have to be a Lake Formation data lake administrator in each member account** — and if it does, is it added to the **one** settings resource those slices already have — which since pass 4a lives in `terraform-modules/consumer-data/` (`admins = [var.data_lake_admin_role_arn]`), so the change is a module edit widening that input to a list, a new module tag (Recipe B) and a re-apply of every consumer slice, never a second `aws_lakeformation_data_lake_settings` and never by hand? That resource replaces `admins`, `parameters` and both default blocks wholesale (INT-11), so two writers of it in one account is a principal that disappears on the next apply of the other — **and the same question at the producer end**: whether that principal also needs a seat in `terraform-live/data-governance/data/`'s single settings resource, whose `admins` row names this stage as its revision trigger | 1.4 |
-| xv | **Does a database or table the blueprint creates in a member account come out with no `IAMAllowedPrincipals` grant** — i.e. did Stage 5a pass 4's default-clearing land *before* this stage created anything? The reading is per catalog object, at creation, and there is no second chance: the defaults act at creation time and clearing them later does not reach what already exists (Lesson 27). **The precondition is measured, not assumed, since 2026-08-19**: `DL-6` reads clear in both member accounts and the check now reports per account, so a regression here is the blueprint's doing rather than an open question about the settings | 1.4, 3 |
-| xvi | **When the portal fulfils an approved subscription, what shape is the Lake Formation grant it writes** — named-resource or an LF-Tag expression? If DataZone ever writes expressions, Lesson 29 applies to a grantor this repository does not author: an expression on `classification` alone reaches `layer=dropbox`, and the near-miss Stage 5a caught by reading its own plan would arrive from a service instead | 1, 7.4 (Stage 5a) |
-| xvii | **Does `datazone:Get*` in `GovernanceManagerAccess` reach `GetEnvironmentCredentials`** — and does vending hand back a principal `DenyReadingTheRows` never touches? **Open question 20.** The statement below it denies the sibling vending API, `lakeformation:GetDataAccess`, **by name**, on the argument that the set administers the mechanism and must not use it; `Get*` admits the other one by wildcard, beside `datazone:CreateProjectMembership` in the same statement. `./aws/studio.py` cannot answer it — the read-back sees roles and boundaries, not what a session can **obtain**. **Attempted in the governance-manager session (xii) and (xiii) already need**, tunnel up, against 2.4's throwaway project. If it vends, the second reading is what the vended principal reads *with* the D13 boundary in place | 2.4, 2.5 |
-| xviii | **Where does the project S3 path land, which hand creates it, and under which key?** The fields [`docs/SMUS.md`](../../SMUS.md) §S3 item 1 books on this step by name, **plus the bucket's default encryption key**, which that list does not carry: a service-created bucket outside the account's data CMK is a scope Stage 11 inherits, not a finding to close here (`docs/GOVERNANCE.md` §Encryption owns the rule). Decision 6's prefix shape is written against this answer. **Answered 2026-08-26, all three parts, read-only** — the path is `s3://awsds-sandbox-smus-projects/<domain-id>/<project-id>/<scope>/` with two live scopes (`shared/`, `dev/`) and **no per-person grain**; the hand is **ours** for the bucket (Terraform, v0.3.2) and the **service's** for the tree inside it; the key is `alias/awsds-sandbox-project`, the project CMK, with `BucketKeyEnabled` and `SSE-C` blocked — so the exception `docs/GOVERNANCE.md` §Encryption already names is confirmed by measurement rather than by the code that declared it. The three findings the same reading produced are at step 2.4 | 2.4 |
-| xx | **Does any blueprint regional parameter, or any Tooling parameter, accept the project CMK?** `alias/awsds-<env>-project` is created by `terraform-modules/sagemaker-prereqs/` for the resources a blueprint provisions, and pass 1's premise died at v0.3.2 — **answered 2026-08-22: Tooling's `KmsKeyArn` regional parameter accepts it** (the wizard-field ladder's third rung), the resources under it are the `awsds-<env>-smus-projects` bucket's contents and the blueprint-provisioned volumes, and the first provisioned role's `KmsKeyId` tag read it back. The no-consumer branch is closed — that overlaps (xviii), which reads the project S3 path's own default encryption key at 2.4. **If none does, the two keys have no consumer and the branch is explicit rather than drifting**: delete them, or keep them with a named future consumer and a date. One key-month per account either way | 1.4, 1.5, 2.4 |
-| xix | **Which `aws:SourceVpce` does an S3 call from a project subnet actually present** — the account's `[P]` gateway endpoint, or the interface endpoint 4.2 creates — and do `trusted_vpce_ids` and (since 2026-08-26, the derived buckets removed) the **projects bucket's** condition carry it? The measurement [`docs/SMUS.md`](../../SMUS.md) §VpcOnly assigns to 4.2 by name after Stage 5a pass 4d (Lesson 33). Distinct from (viii), which asks only which entries are exercised, and **unanswerable from flow logs** — the field is CloudTrail's `vpcEndpointId`. **Sharpened 2026-08-27 by an attempt to answer it from what is already recorded, which failed and named its own remedy**: the trail's S3 events in Sandbox are all `AWSReservedSSO_InfrastructureAccess_*` from the laptop, carrying **no** `vpcEndpointId`, and `s3-control` (the Access Grants vend the notebook actually makes) returns **nothing at all** from `lookup-events`. So the app plane's S3 traffic — object reads, writes and vends — leaves **no management event to read**, and Stage 11's data events do not exist yet. **The remedy is to choose the call rather than the moment**: from inside a project notebook, run a **management**-classified S3 call — `GetBucketLocation` on the projects bucket, the same instrument Stage 5a step 4e chose for exactly this reason — and read its `vpcEndpointId`. One call, one row, no new infrastructure; it needs a JupyterLab session, so it is the **user's** hand | 4.2 |
-
-## Risks
-
-- **Pass 0 is the risk that already fired once, silently** (2026-08-21): a prerequisite in another
-  account, owned by a stage that has not started, asserted in the perfect tense in one row and named in no
-  table anyone executes from. It was caught before pass 1 ran. **A prerequisite that no check reads and no
-  pass-table row names is carried by prose alone** (Lesson 37).
-- **The module's single-account shape (verification ii)** is the likeliest early surprise: budget for
-  writing the domain resources directly rather than fighting the module.
-- **The association is console-only** — a rebuild has a by-hand step in its middle, once per account
-  rather than per session. **There is no 7-day invitation window** (measured 2026-08-21): the share
-  auto-accepts, so a rebuild's by-hand step is one request in the domain account and nothing waiting in
-  the member.
-- **The 3-AZ recommendation (verification iii)** could force a third private subnet per Interactive VPC —
-  address space exists (Stage 3's plan), so the cost is an amendment, not a rebuild; do not re-cut D9
-  pre-emptively.
-- **TIP versus remote access (decision 2)** reaches two `CLAUDE.md` objectives at once; whichever yields is
-  recorded as a scope statement, not discovered by a user with a broken IDE.
-- **Cross-account BYOI is undocumented for this path** — expect INT-01's replication fallback, and cost the
-  comparison accordingly: a design B without the custom image is not design B.
-- **Every running app is an hourly bill nobody watches** (D12 skipped the alerts): the controls are step 8,
-  `./aws/egress.py` §6 at session end, and `US-10`.
+| i | Does the `CreateDomain` carve-out admit Data Governance and deny an account outside `Data`, by wording? **Yes, measured 2026-08-21** (finding 1): created from Data Governance; refused for `awsds-policy-canary` *"with an explicit deny in a service control policy"*, naming the policy | 0.1, 0.2 |
+| ii | Can the `aws-ia` module be consumed with no VPC in the domain account? **No; answered 2026-08-21.** The five domain resources are written directly (1.2); the reasoning's one copy is [`docs/plan/conventions.md`](../conventions.md) §6's `governance/` comment. The provider split stands: `aws` for the domain and IAM, `awscc` for the project profiles | 1.2 |
+| iii | Does the blueprint configuration accept D9's two AZs, or does the ≥3-subnet recommendation bind? The configure-time half: accepted, 2026-08-21 (finding 11). The provisioning half went to 6d step 6.1 | 1.4 |
+| iv | Is the account association console-only? **Yes; answered 2026-08-21.** `aws datazone` carries no association-shaped verb, and the association leaves a RAM trace (one `DataZone-EXTENDED_ACCESS-…-ORG-ONLY` share, auto-accepted, no invitation) readable through `ram get-resource-shares`, `ram list-resource-share-permissions` and `datazone list-domains`, which shows the shared domain by its owning ARN. There is no write path, so the state is a measured row in `backend.SMUS_ASSOCIATED` rather than a resource | 1.3 |
+| v | Does the D13 boundary survive a blueprint reconciliation (INT-15)? **First reading 2026-08-22**: the boundary is on the provisioned role, injected by the service into the stack template as `ToolingUserRole`'s `PermissionsBoundary` (the conditional Bedrock roles too); the template's two conditional EMR roles carry none, AWS's template (`SUP-150`). **2026-08-26**: all three roles of the `Tooling` stack are bounded, found by the `AmazonDataZoneDomain` tag (`US-8`: `all 3 blueprint-provisioned role(s) bounded`). What remained was the survival-across-reconciliation half | 2.5 |
+| vi | Which call makes the dev-env image selectable, does it survive reconciliation, and does the cross-account pull work (INT-01/INT-17)? Went to 6d step 2 | 5.1 |
+| vii | Does the portal open with the tunnel down (INT-16's portal half), and does the domain-execution-role deny hold with the on-behalf carve-out intact? **First half answered 2026-08-22: it opens, and create, space and JupyterLab work identically on and off VPN** (1.7; `SUP-180`). The second half, fallback (i) against recorded acceptance, went to 6c; INT-16 is superseded by D39 | 1.7 |
+| viii | Does a VPC-only space start on our endpoint set, and which entries of AWS's required list (the one copy: `docs/SMUS.md` §VpcOnly) do the flow logs show exercised? `s3` is (xix)'s. Went to 6d step 6.1 | 4.2 |
+| ix | Under design B: does anything miss the AL2023 mirror path, and does `lakeformation` leave Stage 3's core list (its verification (ii))? Went to 6d step 3.7 | 5.3 |
+| x | Does idle shutdown fire on the hand-built image? **The 5.0 half is answered, 2026-08-22**: the build-time assertion found `jupyter-activity-monitor-extension 0.3.2 pyhd8ed1ab_1 conda-forge` in the distribution, not installed over it. Whether the shutdown fires is 8.1's, a separate measurement (Lesson 5), answered at 6d step 5.1 | 5.0 ✔, 8.1 |
+| xi | Does `down-studio-apps.py` delete every running app, and does the lifecycle diff hold? Went to 6d step 5.2 | 8.2, 8.4 |
+| xii | Does the governance manager's `lakeformation:CreateLFTag` make it an "LF-Tag creator", and so able to grant data it is itself denied from reading (`DenyReadingTheRows`)? Open question 18: AWS gives `Grant with LF-Tag expressions` implicitly to "the data lake administrator and the LF-Tag creator", and never says whether a creator is a principal able to create tags or the creator of the tag in question. Settled only by attempting the grant in a governance-manager session. **Not answered**: that session was still owed on 2026-08-26 (the log) | 1, 2 |
+| xiii | Can the governance-manager persona tag a dataset? Stage 5a pass 2's owed behavioural proof, a claim about the pair, the IAM statement and the Lake Formation `ASSOCIATE` grant (Lesson 28), needing (xii)'s session. **Not answered**, with (xii) | 1, 2 |
+| xiv | Must the blueprint's manage-access role be a Lake Formation data lake administrator in each member account, or a grantor in the producer? If so, it goes into the one settings resource each side has (`consumer-data`'s `admins`, widened to a list by a module tag; `data-governance/data/`'s, whose `admins` row names this stage as its revision trigger), never a second `aws_lakeformation_data_lake_settings`, which replaces `admins`, `parameters` and both default blocks wholesale (INT-11). The enablement half is answered: enabling touches no `DataLakeSettings` (finding 10). The rest went to 6d step 6.1 | 1.4 |
+| xv | Does a database or table the blueprint creates in a member account come out with no `IAMAllowedPrincipals` grant? The defaults act at creation time and clearing them later does not reach what exists (Lesson 27); the precondition, `DL-6` clear in both members, is measured since 2026-08-19. Went to 6d step 6.1 | 1.4, 3 |
+| xvi | When the portal fulfils an approved subscription, is the Lake Formation grant it writes named-resource or an LF-Tag expression? An expression on `classification` alone would reach `layer=dropbox` (Lesson 29). Went to 6d step 6.1 | 1, 7.4 (Stage 5a) |
+| xvii | Does `datazone:Get*` in `GovernanceManagerAccess` reach `GetEnvironmentCredentials`, and does vending hand back a principal `DenyReadingTheRows` never touches (open question 20)? The statement below it denies the sibling vending API, `lakeformation:GetDataAccess`, by name. An attempt, never a read. Went to 6d step 6.1 | 2.4, 2.5 |
+| xviii | Where does the project S3 path land, which hand creates it, and under which key? **Answered 2026-08-26, read-only**: `s3://awsds-sandbox-smus-projects/<domain-id>/<project-id>/<scope>/` with two live scopes (`shared/`, `dev/`) and no per-person grain; the bucket is ours (Terraform, v0.3.2) and the tree inside it the service's; the key is `alias/awsds-sandbox-project`, the project CMK, with `BucketKeyEnabled` and SSE-C blocked, the exception `docs/GOVERNANCE.md` §Encryption names, confirmed by measurement. Findings A to C are at 2.4 | 2.4 |
+| xix | Which `aws:SourceVpce` does an S3 call from a project subnet present, and do `trusted_vpce_ids` and the projects bucket's condition carry it? Flow logs cannot answer it, since gateway traffic crosses no ENI; the field is CloudTrail's `vpcEndpointId`. On 2026-08-27 the app plane's S3 object traffic was found to leave no management event, so the instrument is a management-classified call from a notebook, `GetBucketLocation` on the projects bucket (Stage 5a step 4e's choice). Went to 6d step 6.1 | 4.2 |
+| xx | Does any blueprint regional parameter, or any `Tooling` parameter, accept the project CMK? **Answered 2026-08-22: `Tooling`'s `KmsKeyArn`.** It encrypts the projects bucket's contents and the blueprint-provisioned volumes, and the first provisioned role's `KmsKeyId` tag read it back; the no-consumer branch is closed | 1.4, 1.5, 2.4 |
 
 ---
 

@@ -335,6 +335,8 @@
 
 - Terraform AWS provider: <https://registry.terraform.io/providers/hashicorp/aws/latest/docs>.
 
+- `aws_vpc_peering_connection_accepter` — removing it from the configuration drops it from the state and never destroys the peering, which only the requester's `aws_vpc_peering_connection` deletes (`terraform-changes.md` Recipe E step 5b): <https://github.com/hashicorp/terraform-provider-aws/blob/main/website/docs/r/vpc_peering_connection_accepter.html.markdown>.
+
 - `aws_organizations_organizational_units` — returns the direct children of one parent, which is why a single `for_each` over the root misses the nested `Sandboxes` OU (Stage 2 step 5.3): <https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/organizations_organizational_units>.
 
 - `aws_organizations_organizational_unit_descendant_organizational_units` — the recursive counterpart, given the root ID (Stage 2 step 5.3; confirmed against the pinned provider in Stage 2 verification (iv)): <https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/organizations_organizational_unit_descendant_organizational_units>.

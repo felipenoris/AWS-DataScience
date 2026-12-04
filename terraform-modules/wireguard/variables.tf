@@ -1,7 +1,7 @@
-# Inputs. Nothing here is an address the module chooses: the VPC facts arrive from
-# foundation/'s outputs through the caller's terraform_remote_state, the client range from the
-# generated tfvars (scripts/tfhygiene/backend.py), and the keys from a git-ignored .tfvars the
-# user writes. A literal in this file would be a copy of one of those three (Lesson 14).
+# Inputs. Nothing here is an address the module chooses: the VPC facts arrive from the caller's
+# [P] slice through terraform_remote_state, the client range from the generated tfvars
+# (scripts/tfhygiene/backend.py), and the public keys from the caller's roster. A literal in this
+# file would be a copy of one of those three (Lesson 14).
 
 variable "env" {
   description = "The <env> name token (docs/plan/conventions.md) - builds every name here, including the awsds-<env>-vpn Name tag that scripts/slices.py and ./aws/vpn.py both find the host by. Not the Environment tag, which the caller's provider default_tags applies."
@@ -10,7 +10,7 @@ variable "env" {
 }
 
 variable "public_subnet_ids" {
-  description = "foundation/'s public subnets by zone ID. The host lands in one of them - it is the tunnel endpoint, so it needs an address the internet can reach."
+  description = "The public subnets of the caller's [P] slice, by zone ID. The host lands in one of them - it is the tunnel endpoint, so it needs an address the internet can reach."
   type        = map(string)
   nullable    = false
 }
@@ -22,13 +22,8 @@ variable "zone_ids" {
 }
 
 # t4g.nano capacity was measured absent in one of this region's zones during Stage 3 -
-# Server.InsufficientInstanceCapacity, after 25 minutes of provider retry. That measurement was
-# taken on the Graviton family this module carried until 2026-08-20, and the knob is kept for
-# the x86_64 one rather than retired with it: what it defends against is a zone's pool being
-# short of a size, which is not a property of an architecture, and keeping it costs one variable
-# nobody has to touch.
-# (The region literal belongs in this comment and not in the description below: step 9.1's
-# scan reads string values and skips full-line comments.)
+# Server.InsufficientInstanceCapacity, after 25 minutes of provider retry. The knob outlived the
+# move to x86_64: a zone's pool short of a size is not a property of an architecture.
 variable "zone_index" {
   description = "Which authored zone the host lands in. Everything this host consumes is AZ-free - the Elastic IP, the security group, the internet gateway and the S3 gateway endpoint all belong to the VPC rather than to a zone - so moving it is a one-variable retry rather than a redesign. See the note above for what made that necessary."
   type        = number
@@ -41,19 +36,19 @@ variable "zone_index" {
 }
 
 variable "security_group_id" {
-  description = "foundation/'s [P] WireGuard security group (step 2.2) - created there, not here, because Stage 7's GitLab rule admits it by ID across an account boundary and a group a rebuild can replace is not worth referencing."
+  description = "The caller's [P] WireGuard security group (step 2.2) - created there, not here, because GitLab's rule in production/tooling/ admits it by ID from another VPC, and a group a rebuild can replace is not worth referencing."
   type        = string
   nullable    = false
 }
 
 variable "eip_allocation_id" {
-  description = "foundation/'s [P] Elastic IP allocation (step 2.1). Associated here and allocated there: after step 8.3 the address is what every persona permission set pins the whole AWS control plane to, so it must survive an instance replacement."
+  description = "The caller's [P] Elastic IP allocation (step 2.1). Associated here and allocated there: every client `.conf` pins the address as its `Endpoint`, so it must survive an instance replacement."
   type        = string
   nullable    = false
 }
 
 variable "peer_cidr" {
-  description = "The client range, from the allocation table through the generated tfvars (step 4.2, Stage 3 decision 1). The host takes .1 of it. Nothing inside AWS ever sees this range - the instance SNATs (see the user data) - so its one job is not colliding with a home or cafe LAN."
+  description = "The client range, from the allocation table through the generated tfvars (step 4.2, Stage 3 decision 1). The host takes .1 of it. The instance masquerades it (see the user data) toward every destination but no_masquerade_cidrs, the only addresses inside AWS that see it; beyond those, its one job is not colliding with a home or cafe LAN."
   type        = string
   nullable    = false
 
@@ -68,8 +63,8 @@ variable "peer_cidr" {
 # Both sides of every key pair are generated on a laptop and never by Terraform (steps 4.1,
 # 4.3): a `tls_private_key` resource would put the key in state and make it a thing Terraform
 # rotates. What arrives here is the public half of each client (the caller's tracked roster)
-# and a pointer to the host's private half - the [P] Secrets Manager secret the caller's
-# foundation/ owns (the third design review, 2026-08-16). The value itself never enters
+# and a pointer to the host's private half - the [P] Secrets Manager secret the caller's [P]
+# slice owns (the third design review, 2026-08-16). The value itself never enters
 # Terraform anywhere: the user writes it at enrollment, the instance reads it at first boot
 # with its own role.
 
@@ -89,15 +84,15 @@ variable "peer_cidr_v6" {
     Nine established connections were doing exactly that when it was found.
 
     The effect is to close a leak, not to open a path: with the prefix set, IPv6 enters the tunnel
-    and is rejected here, beside the IPv4 that is not RFC1918. That is what the client-side
-    documentation had claimed was already happening.
+    and is rejected here, beside the IPv4 that is not RFC1918.
 
-    It is not a control against the device's owner, and saying so is the honest half. `AllowedIPs`
-    on the client side is a routing directive: whoever holds the laptop can delete the IPv6
-    `Address` line and have IPv6 leave the tunnel again. Nothing on a WireGuard server can compel a
-    peer to send it traffic. The estate's enforcement points are `DenyControlPlaneOffVpn` (which
-    fails closed) and the proxy's allow-lists; the institutional answer to the client half is an
-    MDM profile the owner cannot edit (institutional-delta.md).
+    It is not a control against the device's owner. `AllowedIPs` on the client side is a routing
+    directive: whoever holds the laptop can delete the IPv6 `Address` line and have IPv6 leave the
+    tunnel again. Nothing on a WireGuard server can compel a peer to send it traffic. For the
+    traffic that enters the tunnel the enforcement point is the proxy: its access log, its global
+    denies and the tunnel plane's deny list (production/networking/hub-anchors.tf). The
+    institutional answer to the client half is an MDM profile the owner cannot edit
+    (institutional-delta.md).
   EOT
   type        = string
   default     = ""
@@ -150,22 +145,18 @@ variable "host_key_secret_arn" {
 # ------------------------------------------------------------------ shape and observability
 
 variable "instance_type" {
-  description = "D4's shape - the smallest burstable there is - on the architecture main.tf's AMI pins, x86_64 since 2026-08-20 (it was t4g.nano, arm64, from D4 until then). Measured at 0.0052 USD/h in this region, +23.8% on the Graviton shape it replaced (docs/PRICING.md 8, both rows read the same day; Lesson 6). It builds again since wireguard-v0.8.1: on v0.7.0 a nano's first-boot dnf was OOM-killed on the AL2023 repository's metadata (2026-11-21), and user-data.sh.tftpl's step (0) - a 1 GiB swap file and update-motd masked - is what lets it finish. A variable rather than a literal so a capacity or throughput finding is a one-line change - not an invitation to grow it. The value must match the image: this module validates nothing here, deliberately - a size list belongs with the caller that selects from it, and the caller's own validation is the closed list. What decides which family is admissible is the SSM parameter in main.tf and nothing else, so moving that line is what moves this default, in that order."
+  description = "D4's shape - the smallest burstable there is - on the architecture main.tf's AMI pins, x86_64 since 2026-08-20 (t4g.nano, arm64, before). Measured at 0.0052 USD/h in this region, +23.8% on the Graviton shape it replaced (docs/PRICING.md 8, both rows read the same day; Lesson 6). A nano finishes its first boot only with user-data.sh.tftpl's step (0), a 1 GiB swap file and update-motd masked, in the module since wireguard-v0.8.1: without it, dnf was OOM-killed on the AL2023 repository's metadata (v0.7.0, 2026-11-21). A variable rather than a literal so a capacity or throughput finding is a one-line change - not an invitation to grow it. The value must match the image: this module validates nothing here, deliberately - a size list belongs with the caller that selects from it, and the caller's own validation is the closed list. What decides which family is admissible is the SSM parameter in main.tf and nothing else, so moving that line is what moves this default, in that order."
   type        = string
   default     = "t3.nano"
 }
 
-# ------------------------------------------------------- the two knobs D38 replaced NAT with
+# --------------------------------------------------------- forwarding and masquerade (D38)
 #
-# No `vpc_nat_cidrs`, and it was removed rather than renamed (6c step 4.7, 2026-09-06). It
-# turned this host into a NAT instance for a private tier that had no other way out. Under D38
-# no tier has a default route at all and the way out is an explicit proxy, so the job it existed
-# for does not exist: the buildbox moves at 5.8 and `sandbox/vpn/` - the only caller that ever
-# set it - stays pinned at v0.4.0 until 4.13 destroys it. A tag is what makes a removal safe
-# here (conventions 6): the old caller keeps the old module, byte for byte.
+# This host is no NAT for a private tier (6c step 4.7): under D38 the way out is the explicit
+# proxy, and these two inputs shape what the tunnel reaches and what the proxy sees.
 
 variable "forward_destinations" {
-  description = "Where a tunnel packet may be forwarded - and empty, the default, means anywhere, which is v0.4.0's behaviour and what every reading before 2026-09-06 was taken under. A non-empty list makes wg0's PostUp accept `-i wg0` only toward these ranges and REJECT the rest. Why it exists: under D38 a VPN client is a private-network client - its whole internet crosses the proxy, by name, over an explicit HTTP CONNECT - so a packet from the tunnel addressed straight at a public IP is either a misconfigured client or an attempt to walk around the one egress the estate audits. Callers pass the private address space (scripts/tfhygiene/backend.py RFC1918_CIDRS), never a literal. REJECT and not DROP, deliberately: the plan's word is `drops` and the target is a refusal, because the failure this produces is a client whose proxy settings are wrong, and a timeout is the one symptom nobody diagnoses correctly (the same reasoning that puts `http_access deny all` last in the proxy's own configuration - a fast, named refusal beats a hang)."
+  description = "Where a tunnel packet may be forwarded - and empty, the default, means anywhere, the behaviour every reading before 2026-09-06 was taken under. A non-empty list makes wg0's PostUp accept `-i wg0` only toward these ranges and REJECT the rest. Why it exists: under D38 a VPN client is a private-network client - its whole internet crosses the proxy, by name, over an explicit HTTP CONNECT - so a packet from the tunnel addressed straight at a public IP is either a misconfigured client or an attempt to walk around the one egress the estate audits. Callers pass the private address space (scripts/tfhygiene/backend.py RFC1918_CIDRS), never a literal. REJECT and not DROP, deliberately: the plan's word is `drops` and the target is a refusal, because the failure this produces is a client whose proxy settings are wrong, and a timeout is the one symptom nobody diagnoses correctly (the same reasoning that puts `http_access deny all` last in the proxy's own configuration - a fast, named refusal beats a hang)."
   type        = list(string)
   default     = []
 }
@@ -192,7 +183,7 @@ variable "mtu" {
 }
 
 variable "listen_port" {
-  description = "The UDP port the tunnel listens on - and the only world-open port in this estate (step 3.1). It must match the ingress rule of foundation/'s [P] security group, which is why it is a variable in both places and a literal in neither."
+  description = "The UDP port the tunnel listens on - and the only world-open port in this estate (step 3.1). It must match the ingress rule of the [P] security group the caller passes, where production/networking/ writes 51820 as a literal."
   type        = number
   default     = 51820
 }

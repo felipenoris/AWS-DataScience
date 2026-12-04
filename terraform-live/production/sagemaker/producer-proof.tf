@@ -16,11 +16,10 @@
 # Access", read 2026-10-23): the catalog `lake` is Iceberg's Glue catalog over the lake account's
 # catalog, with `glue.lakeformation-enabled` on, so the data files are read and written with the
 # credentials Lake Formation vends, a session of the lake's registration role, and the job's own
-# role touches no lake prefix (D13). Two readings the first run takes, each named in the step:
-# whether the mode admits a writer holding INSERT, DELETE and ALTER without ALL, which that page
-# says a write requires; and whether the mode needs AllowFullTableExternalDataAccess on this
-# account's Lake Formation settings, unset here and in the lake on 2026-10-23, which the page's
-# first step asks for. A refusal on either names the layer; the step carries the fallback of each.
+# role touches no lake prefix (D13). The proof's runs read the mode on 2026-10-23 and 2026-10-24
+# (Stage 9 verification xxviii): it admits a writer holding INSERT, DELETE and ALTER without ALL,
+# which that page says a write requires, and it needs AllowFullTableExternalDataAccess, the page's
+# first step, in the lake's Lake Formation settings, the table owner's, and not in this account's.
 #
 # One run per mode, `--MODE` passed at start-job-run: `producer` inserts the sample rows and attempts
 # the direct put; `pickup` curates the drop-box's dated prefix into the same table and deletes what

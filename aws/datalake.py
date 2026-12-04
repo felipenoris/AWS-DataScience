@@ -7,8 +7,7 @@ parameters reading that defends INT-11, the registered locations on both sides o
 consumer Athena workgroups and the derived zone (both removed 2026-08-26, D19 revised -
 absence is the pass, DL-8/DL-9), the EFS reading (absence expected, save the home
 filesystem a Studio domain creates for itself - the NFS requirement was withdrawn
-2026-08-17), and the Security Hub state. The preflight for Stage 5a, and the standing
-regression after it.
+2026-08-17), and the Security Hub state. The standing regression after Stage 5a.
 
 needs:    a live SSO session, the only prerequisite:
 
@@ -70,10 +69,9 @@ OUT_NAME = "datalake.txt"
 
 DATA_PROFILE = "awsds-infra-data"
 IDENTITY_PROFILE = "awsds-infra-identity"
-# The consumer side is per business unit (D35): unit 1's Sandbox today, Production at Stage 9.
-# Add each vended unit's profile here as Stage 14 vends it. `awsds-infra-dev` left this tuple
-# at Stage 6b step 2.4 (2026-09-06) together with the share itself - that account becomes the
-# headless `Staging`, and D20 keeps a deployment target off the lake entirely.
+# The consumer side is per business unit (D35): unit 1's Sandbox. Add each vended unit's profile
+# here as Stage 14 vends it. `awsds-infra-dev` left this tuple at Stage 6b step 2.4 (2026-09-06)
+# together with the share itself, when that account became `Staging`.
 #
 # Keeping it listed would not have been neutral. Destroying the consumer slice destroys
 # `aws_lakeformation_data_lake_settings`, and that resource's "destroy" is a reset to AWS
@@ -335,10 +333,10 @@ def main(argv: list) -> int:
             shares = [
                 (s.get("name", "?"), s.get("status", "?")) for s in doc.get("resourceShares", [])
             ]
-    # The consumer-side receipt, which is what lets DL-7 tell its two failure branches apart.
-    # "Shares exist and no resource link" was one verdict whether step 8 had simply not run yet
-    # or the share had silently never arrived - opposite causes, one message (Lesson 13). The
-    # discriminator is a share the consumer's own RAM actually holds. Measured at Stage 5a pass 3
+    # The consumer-side receipt, which is what lets DL-7 tell its two failure branches apart:
+    # "shares exist and no resource link" is one verdict for opposite causes, step 8 not run or
+    # the share never arrived (Lesson 13). The discriminator is a share the consumer's own RAM
+    # actually holds. Measured at Stage 5a pass 3
     # (2026-08-19): both consumers held their two shares ACTIVE while their catalogs were still
     # empty, so an empty catalog is not evidence of a failed share.
     received: list = []  # (profile, share name, status)
@@ -461,8 +459,7 @@ def main(argv: list) -> int:
     #
     # The drop-box write crosses an account line, so it needs an allow in the drop-box bucket
     # policy (Data Governance, measured above as DL-2) *and* one in the writer's own identity
-    # policy. Only the first existed until pass 4c (2026-08-19), while the stage file asserted
-    # in writing that the absence was correct (Lesson 28, amended).
+    # policy (Lesson 28).
     #
     # It reads the provisioned role, not the permission set: a set lives in the Identity account
     # and becomes an IAM role in every account it reaches, so the role is the only place the
@@ -777,11 +774,11 @@ def main(argv: list) -> int:
                 f"CROSS_ACCOUNT_VERSION={ver}, SET_CONTEXT={setctx}",
             )
 
-    # DL-13: the admin list, per account - the check that replaced a plan diff (2026-08-26,
-    # Stage 16's finding; consumer-data v0.5.0). `admins` is service-shared territory: SMUS
-    # appoints its own two service roles when an account's first project is created, so the
-    # module stopped declaring the list (`ignore_changes`), and from that day no plan defends
-    # it. This check separates three seats a plan never could:
+    # DL-13: the admin list, per account, in place of a plan diff. `admins` is service-shared
+    # territory: SMUS appoints its own two service roles when an account's first project is
+    # created, so the module does not declare the list (`ignore_changes`, consumer-data v0.5.0,
+    # Stage 16's finding of 2026-08-26) and no plan defends it. This check separates the seats a
+    # plan never could:
     #
     #   the required seat   this account's AWSReservedSSO_InfrastructureAccess_* role. Its
     #                       loss is a fail: an account with no administrator sees an empty

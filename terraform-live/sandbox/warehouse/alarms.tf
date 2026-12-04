@@ -6,7 +6,7 @@
 #
 # AWS: "Once you scale your data warehouse beyond 4 RPUs, your data warehouse will continue to use
 # more RPUs, and Amazon Redshift won't scale your data warehouse back down to 4 RPUs." So this is
-# not an alarm that says "this will pass": it says A MANUAL UpdateWorkgroup IS NOW OWED, and the
+# not an alarm that says "this will pass": it says a manual UpdateWorkgroup is now owed, and the
 # remedy itself "might cancel some of the queries running on your workgroup".
 #
 # The metric is "Average number of compute units allocated during the past 30 minutes, rounded up to
@@ -35,13 +35,13 @@ resource "aws_cloudwatch_metric_alarm" "compute_capacity" {
 
 # --------------------------------------------------------- the storage nothing bounds (6h decision 7)
 #
-# THE QUOTA IS A RUNAWAY GUARD AND NOT A COST GUARD. One schema filled to its 1 TB quota is 24.58
-# USD/month - half the D12 ceiling - and NOTHING BOUNDS THE NUMBER OF SCHEMAS: 6h creates them by
+# The quota is a runaway guard and not a cost guard. One schema filled to its 1 TB quota is 24.58
+# USD/month - half the D12 ceiling - and nothing bounds the number of schemas: 6h creates them by
 # SQL, one per theme, and a schema is free to create. So the compensating control is a namespace-wide
 # alarm on the bytes actually stored, and its threshold is argued in dollars (data.tf does the
 # conversion) because dollars are what is being defended.
 #
-# The metric is in MEGABYTES with dimension {Namespace} (AWS, read 2026-09-20) - a different
+# The metric is in megabytes with dimension {Namespace} (AWS, read 2026-09-20) - a different
 # dimension set from ComputeCapacity's {Workgroup}, which is why this alarm survives `make down`
 # while the other one goes quiet: the namespace is [P] and keeps publishing.
 resource "aws_cloudwatch_metric_alarm" "data_storage" {

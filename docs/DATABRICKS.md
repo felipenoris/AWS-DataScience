@@ -530,7 +530,7 @@ the workspace and share its identities and Unity Catalog's permissions.
 - The assistants for people are **Genie Code** for developers (above), **Genie Agents** for analysts
   and **Genie One** for business users (with Slack and Teams apps, Google Sheets and Excel).
 
-The SMUS counterpart is Bedrock's surface ([`SMUS.md`](SMUS.md): the six `AmazonBedrock*` blueprints
+The SMUS counterpart is Bedrock's surface ([`SMUS.md`](SMUS.md): the `AmazonBedrock*` blueprints
 and the Generative AI menu with its playground, chat agents, prompts, guardrails, flows and
 knowledge bases) plus SageMaker AI (JumpStart, training, the Model Registry, inference endpoints,
 MLflow). Databricks hosts the frontier models itself and governs them, Bedrock included, through

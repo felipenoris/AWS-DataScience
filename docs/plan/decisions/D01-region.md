@@ -12,7 +12,7 @@
 
 ## Rationale and consequences
 
-Oregon, chosen on cost — roughly half São Paulo's price on metered items. Data residency is not a concern: this is a test with no real data. The project mirrors something that would run in `sa-east-1` in practice, but that move is hypothetical and is not planned work; it implies only the Terraform hygiene in `docs/plan/architecture.md` §4.1. The availability question was answered there: nothing this plan uses is missing from São Paulo.
+Oregon, chosen on cost — roughly half São Paulo's price on metered items. Data residency is not a concern: this is a test with no real data. The project mirrors something that would run in `sa-east-1` in practice, but that move is hypothetical and is not planned work; it implies only the Terraform hygiene in `docs/plan/architecture.md` §4.1. The availability question was answered there: of the services this plan uses, `sa-east-1` lacks only AWS CodeArtifact (`docs/PRICING.md` §9).
 
 ---
 

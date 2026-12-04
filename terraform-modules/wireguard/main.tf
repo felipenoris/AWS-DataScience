@@ -1,10 +1,9 @@
-# wireguard - the tunnel endpoint of D4, and the repository's first [D] resource.
+# wireguard - the tunnel endpoint of D4, a [D] host.
 #
 # Here: the instance, its user data, its role, the handshake log and the alarm - everything a
 # rebuild may legitimately replace. Not here: the Elastic IP and the security group, which are
-# [P] in the caller's foundation/ because things outside this stage name them (step 8's
-# control-plane deny names the address; Stage 7's GitLab rule names the group, across an account
-# boundary).
+# [P] in the caller's slice because things outside this module name them: every client `.conf`
+# pins the address as `Endpoint`, and security-group rules elsewhere name the group.
 #
 # A rebuild is made invisible rather than prevented, and it will happen: `ami` resolves through
 # an SSM public parameter that moves with every AL2023 release, and a changed `ami` forces
@@ -12,23 +11,16 @@
 # server's public key because its private half lives in the caller's [P] Secrets Manager secret,
 # fetched at first boot rather than generated on the host (step 4.3; decision 4, third review).
 #
-# The architecture is one of those rebuilds, taken deliberately on 2026-08-20: this module was
-# arm64 (Graviton, the `-arm64` spelling of the parameter below) from D4 until the user moved it
-# to x86_64. The AMI is where that decision lives, and the only place it can live: an AMI is
-# specific to its processor architecture, so the image below is what makes `instance_type` a t3
-# family rather than a t4g one, and not the other way round. The caller's closed-list validation
-# follows this line; it does not constrain it.
+# The AMI fixes the architecture: the parameter below is x86_64 (the user's move from arm64,
+# 2026-08-20), so `instance_type` is a t3 family rather than a t4g one, and the caller's
+# closed-list validation follows this line. A change of architecture replaces the instance - EC2
+# refuses it in place - so the user data re-runs and /etc/wireguard/ is rebuilt from the [P]
+# secret and the roster, with no client edit.
 #
-# What such a move costs is a replaced instance - x86_64 and arm64 are not a stop, modify and
-# start the way two sizes in one family are, and EC2 refuses the in-place change - so the user
-# data re-runs and /etc/wireguard/ is rebuilt from the [P] secret and the roster. It costs no
-# client edit: the address is the [P] Elastic IP and the server's public key is the [P] secret's,
-# so every .conf on every device stays valid across it.
-#
-# What is architecture-neutral, and why the move is this one line: the user data installs every
-# package by name from the AL2023 repository (wireguard-tools, iptables-nft,
-# amazon-cloudwatch-agent - all three built for both architectures), derives the uplink
-# interface rather than assuming a generation's name, and downloads no binary of its own.
+# The user data is architecture-neutral: it installs every package by name from the AL2023
+# repository (wireguard-tools, iptables-nft, amazon-cloudwatch-agent - all three built for both
+# architectures), derives the uplink interface rather than assuming a generation's name, and
+# downloads no binary of its own.
 
 data "aws_partition" "current" {}
 
@@ -89,8 +81,7 @@ locals {
   # substitutes the real interface name at write time.
   #
   # The two rules below are the halves of D38's client model (6c step 4.7) - a tunnel that reaches
-  # only the private network, and a proxy that can see which device is talking to it. They replace
-  # the VPC-NAT pair, whose job was a private tier with no other way out.
+  # only the private network, and a proxy that can see which device is talking to it.
 
   # (a) The masquerade, with its exemptions first. Order is the whole of it: iptables walks
   # POSTROUTING top to bottom, so each `-j RETURN` has to be appended before the MASQUERADE it
@@ -120,7 +111,7 @@ locals {
   # so the packets would be dropped by routing anyway; the rule is here so the refusal is explicit
   # and, more usefully, counted. A dropped packet leaves no evidence; a rejected one increments a
   # counter, and that counter is the only place a refusal the sender cannot see is legible
-  # (Lesson 55, learned on this host's IPv4 half two days earlier).
+  # (Lesson 55).
   #
   # Empty when the tunnel is IPv4-only, so a caller that has not opted in renders no IPv6 rule.
   forward_v6_up   = var.peer_cidr_v6 == "" ? "" : "; ip6tables -A FORWARD -i %i -j REJECT --reject-with icmp6-adm-prohibited"
@@ -148,12 +139,11 @@ locals {
   forward_post_up   = length(var.forward_destinations) == 0 ? "iptables -A FORWARD -i %i -j ACCEPT; iptables -A FORWARD -o %i -j ACCEPT" : "${local.forward_allow_up}iptables -A FORWARD -i %i -j REJECT --reject-with icmp-admin-prohibited; iptables -A FORWARD -o %i -j ACCEPT"
   forward_post_down = length(var.forward_destinations) == 0 ? "iptables -D FORWARD -i %i -j ACCEPT; iptables -D FORWARD -o %i -j ACCEPT" : "${local.forward_allow_down}iptables -D FORWARD -i %i -j REJECT --reject-with icmp-admin-prohibited; iptables -D FORWARD -o %i -j ACCEPT"
 
-  # Step (0) of the user data - a 1 GiB swap file and update-motd masked, before the first dnf -
-  # since wireguard-v0.8.1, argued here rather than in the script because user data is capped at
-  # 16 KB (EC2's limit, enforced at plan by the provider: "expected length of user_data to be in the
-  # range (0 - 16384)"), comments count, and the rendered script was about 13.4 KB before the step.
-  # v0.8.0 carried this argument in the script, rendered to about 16.4 KB for production's peers and
-  # failed that plan: it is abandoned and never pinned (Lesson 46).
+  # Step (0) of the user data - a 1 GiB swap file and update-motd masked, before the first dnf - is
+  # argued here rather than in the script because user data is capped at 16 KB (EC2's limit,
+  # enforced at plan by the provider: "expected length of user_data to be in the range (0 -
+  # 16384)"), and comments count. With this argument inside it, the script rendered to about
+  # 16.4 KB for production's peers and failed the plan (wireguard-v0.8.0, never pinned).
   #
   # On 2026-11-21 a t3.nano's first boot lost step (1)'s dnf to the OOM killer at 25 s. It had
   # downloaded the AL2023 repository's 91 MB of metadata and held 162 MiB resident and 348 MiB
@@ -249,10 +239,9 @@ resource "aws_instance" "this" {
   # no iptables rule recovers from that - which is why every recipe that makes an instance
   # forward for somebody else disables the check.
   #
-  # So the posture is unchanged while no_masquerade_cidrs is empty, which is the default and what
-  # every reading before 2026-09-06 was taken under. A caller that fills the list trades this
-  # host's anti-spoofing for a proxy access log that can tell two devices apart, and the trade is
-  # bounded by that list plus the caller's route, not by this line.
+  # So the check is on while no_masquerade_cidrs is empty, the default. A caller that fills the
+  # list trades this host's anti-spoofing for a proxy access log that can tell two devices apart,
+  # and the trade is bounded by that list plus the caller's route, not by this line.
   source_dest_check = length(var.no_masquerade_cidrs) == 0
 
   metadata_options {
@@ -276,15 +265,13 @@ resource "aws_instance" "this" {
     Name = "awsds-${var.env}-vpn"
   }
 
-  # The one attribute this resource must not read back, measured rather than foreseen (first
-  # apply, 2026-08-17): with the host built and the [P] address associated below, the very next
-  # `terraform plan` wanted to destroy and recreate the instance, on
+  # The one attribute this resource must not read back (measured at the first apply, 2026-08-17):
+  # with the host built and the [P] address associated below, the very next `terraform plan`
+  # wanted to destroy and recreate the instance, on
   # `associate_public_ip_address = true -> false # forces replacement`. Nothing had changed.
   # The refresh reports the attribute from the instance's current public address, and the
   # aws_eip_association below is what gave it one - so the two resources disagree by
-  # construction, for as long as they both exist, and the disagreement is ForceNew. Left
-  # alone this is a permanent replacement loop: every apply rebuilds the tunnel endpoint,
-  # and `plan` stops being able to say "nothing drifted" about anything else in the slice.
+  # construction, and the disagreement is ForceNew: every apply would rebuild the tunnel endpoint.
   #
   # The argument stays as false rather than being deleted - it is load-bearing at launch, the
   # only moment it means anything: no second, auto-assigned public IPv4 to reason about or to
@@ -304,10 +291,10 @@ resource "aws_instance" "this" {
 }
 
 # The address is allocated in the caller's [P] slice and associated here, with the instance
-# that may be replaced. Verification (ii) is already answered by the documentation - an
-# Elastic IP belongs to the network interface, which persists across stop/start, so the
-# address stays associated (and bills) while the host is stopped and no re-association code
-# is needed. The residual is the make down / make up diff of ./aws/vpn.py (VP-2).
+# that may be replaced. An Elastic IP belongs to the network interface, which persists across
+# stop/start, so the address stays associated (and bills) while the host is stopped and no
+# re-association code is needed (verification (ii), from the documentation; ./aws/vpn.py VP-2
+# reads it across a make down / make up).
 resource "aws_eip_association" "this" {
   instance_id   = aws_instance.this.id
   allocation_id = var.eip_allocation_id

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --quiet
 """rename-check.py - Stage 6b's instrument: is the account that used to be `Development`
-a Workload account yet, and is anything left stranded on the way?
+a Workload account, and was anything left stranded on the way?
 
 needs:    a live SSO session, the only prerequisite:
 
@@ -25,7 +25,7 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 # and none of them answers the question an operator has mid-conversion: which side of the
 # cut is this account on, and did anything fail to cross (Lesson 31)?
 #
-# The three readings, of which the last is why the file exists:
+# The readings, of which the last is why the file exists:
 #
 #   Before   the roster still shows the old name in `Interactive`, the domain still has
 #            two associated accounts, the share still exists. Nothing has run. Every
@@ -39,10 +39,9 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 #            file proves the order was followed.
 #
 # What it cannot see, since an empty listing and a missing read look alike:
-#   - The Account Factory provisioned product's parameters. Whether Service Catalog's
-#     `AccountName` follows an out-of-band `PutAccountName` is undocumented, and the
-#     answer is only visible from Management, which holds no profile here. Read it in
-#     that account's console after step 3 and write what it says into the stage log.
+#   - The Account Factory provisioned product's parameters, visible only from Management,
+#     which holds no profile here. Service Catalog's `AccountName` does not follow an
+#     out-of-band `PutAccountName` (read in that console, Stage 6b log, 2026-09-06).
 #   - The account's OU as Control Tower sees it. This file reads Organizations; a
 #     `Moved member account` drift is a Control Tower concept and shows in its console.
 #   - The state migration (Recipe E). `./scripts/slices.py check` and an empty plan are
@@ -73,11 +72,9 @@ NEW_OU = "Workloads"
 # (D10), and every read below is a describe.
 ORG_PROFILE = "awsds-infra-identity"
 
-# The member profile. Both spellings are tried: the ~/.aws/config edit (step 5.0) and the
-# AWS-side rename do not happen in the same second, and this file has to keep reading across
-# that gap. The old row stopped resolving on 2026-09-06, when the profile was renamed; it is
-# the tolerated miss that lets the file run from a machine whose config has not been edited
-# yet.
+# The member profile. Both spellings are tried, so the file runs from a machine whose
+# ~/.aws/config still holds the old one; `awsds-infra-dev` stopped resolving on 2026-09-06, when
+# the profile was renamed (step 5.0).
 MEMBER_PROFILES = ("awsds-infra-dev", "awsds-infra-staging")
 
 # The producer of the lake share, and the account that owns the registry policies.

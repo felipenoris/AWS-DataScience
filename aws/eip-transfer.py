@@ -37,15 +37,13 @@ exits:    0 every check passed - the transfer would be accepted
 # (CLAUDE.md). The two calls are [Claude+] acts the user authorizes in chat, one at a time,
 # printed with the ids already resolved so that neither is retyped from prose (Lesson 38).
 #
-# Exit 2 is the expected reading before step 4.4 (Lesson 50). ET-2 fails while the address is
-# still associated with the Sandbox host, which is a true statement about the transfer: run
-# 4.4, then run this again. What separates "not yet" from "never" is which row is red - ET-2
+# ET-2 fails while the address is still associated with the Sandbox host, which is a true
+# statement about the transfer. What separates "not yet" from "never" is which row is red - ET-2
 # clears with one destroy; ET-4 would not clear at all.
 #
 # What it cannot see, since an empty listing and a missing read look alike:
 #   - Whether the allocation id survives the transfer. It is not documented either way, and
-#     no read taken before the transfer can answer it. That is verification 1 of this stage
-#     and it decides 4.6's `import` id: re-run this file after the accept and read section 2.
+#     no read taken before the transfer can answer it; it does not survive (SUP-062).
 #   - A quota increase request in flight. `get-service-quota` returns the applied value; a
 #     pending increase lives in `list-requested-service-quota-change-history`, which this
 #     file does not read because a pending increase is not headroom.

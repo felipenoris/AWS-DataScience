@@ -5,31 +5,22 @@ governance model's one copy is [`docs/GOVERNANCE.md`](../../../docs/GOVERNANCE.m
 `awsds-infra-data`. **`./aws/datalake.py` `DL-5` brackets every apply of this slice** — read it
 before and after; a reset `CROSS_ACCOUNT_VERSION` fails every share silently, days later (INT-11).
 
-What lands here by pass:
+The slice holds the account data CMK (`alias/awsds-data-data`); the five buckets with the perimeter and
+drop-box statements; the Lake Formation settings, registrations and LF-Tag ontology; the databases `raw`,
+`curated` and `dropbox` with the sample Iceberg table and its `restricted` column; the maintenance role,
+its LF grants, two on-demand crawlers and the compaction optimizer; the governance manager's grants; the
+cross-account shares; the catalog road's declared half; the warehouse share; and the data cells filters.
+Each file's controls are indexed below.
 
-| Pass | Content |
-|---|---|
-| 1 | the account data CMK (`alias/awsds-data-data`); the five buckets with the perimeter and drop-box statements; the settings resource (admins + parameters + emptied defaults, **before any database**); registrations + the LF-Tag ontology; databases `raw`/`curated`/`dropbox`; the sample Iceberg table with its `restricted` column; the maintenance role, its LF grants, two on-demand crawlers, the compaction optimizer |
-| 2 | step 6 — the governance manager's own grants (`governance.tf`); the consumer TBAC grants are pass 3's, with the shares they ride on |
-| 3 | step 7 — the cross-account shares (`shares.tf`) + the INT-11 after-reading |
-| Stage 11 pass 1 | steps 2.1a and 2.1b — the data cells filters and their cross-account grants (`filters.tf`); nothing is created while `filter_shares` is empty, which it is until the user names the reading principal |
-
-## The first apply is two steps
+## The settings land before any database
 
 `aws_lakeformation_data_lake_settings` must clear the two `IAM_ALLOWED_PRINCIPALS` defaults **before any
 database exists** — they act at creation time — and **the plan cannot prove it does** (both blocks are
-Computed; an explicitly empty list is not expressible in `aws ~> 6.60`). So:
-
-```bash
-AWS_PROFILE=awsds-infra-data terraform -chdir=terraform-live/data-governance/data apply -target=aws_lakeformation_data_lake_settings.this
-```
-
-then `./aws/datalake.py` (`DL-5` parameters, `DL-6` defaults) — and only then the full apply. If `DL-6`
-still names `IAM_ALLOWED_PRINCIPALS`, revoke and re-read first. The reasoning is in `lakeformation.tf`
-beside the resource and in the stage file's 5.2 callout. **Measured 2026-08-18: omission clears.** The
-read-back stays, because that is provider behaviour the plan does not state
-([Lesson 27](../../../docs/plan/lessons.md); the procedure is the terraform-changes runbook's
-**Recipe D**).
+Computed; an explicitly empty list is not expressible in `aws ~> 6.60`). The first apply therefore landed
+the settings alone, read `./aws/datalake.py` (`DL-5` parameters, `DL-6` defaults), and only then created
+a database: the terraform-changes runbook's **Recipe D**, because that is provider behaviour the plan does
+not state ([Lesson 27](../../../docs/plan/lessons.md)). **Measured 2026-08-18: omission clears.** The
+reasoning is in `lakeformation.tf` beside the resource and in the stage file's 5.2 callout.
 
 Every bucket here is **undeletable** while the Data OU SCP is attached — names are permanent.
 
@@ -75,15 +66,14 @@ exists".
 the lake CMK's key policy — three documents in two accounts, on one call. Every bucket here carries
 SSE-KMS default encryption, and S3 calls `kms:GenerateDataKey` with the **caller's** credentials, so a
 KMS half exists on every write to this slice, whoever the writer is. The KMS half is invisible on
-failure — it surfaces as a *KMS* error naming an action nobody wrote in the policy being debugged, which
-is how the first governed `INSERT` failed the day before — and legible only in a **successful**
-`PutObject`'s `SSEKMSKeyId`. Read that field, not the exit code.
+failure — it surfaces as a *KMS* error naming an action nobody wrote in the policy being debugged — and
+legible only in a **successful** `PutObject`'s `SSEKMSKeyId`. Read that field, not the exit code.
 
 ## `lakeformation.tf` — the settings, the registrations, the ontology
 
 | Resource / attribute | What it does once applied |
 |---|---|
-| `aws_lakeformation_data_lake_settings` · `admins` | `InfrastructureAccess` **alone** (decision 5). The governance manager is absent — an approver who can already grant everything exercises no control (Lesson 9, D31). Stage 6's DataZone fulfilment principal is the named revision trigger. Stage 18 read it in `Staging`: the fulfilment acted as the publishing project's role and took no seat (2026-10-22), while the first `Tooling` environment's provisioning seated two SMUS roles by a full replace of these settings (2026-10-19), which this resource, with no `ignore_changes`, would plan to remove, as `sandbox/data/`'s first plan did on 2026-08-26. **The trigger fired with Stage 6f decision 1 (2026-10-26)**: behind `LAKE_PUBLISHERS` the list also names `awsds-data-smus-provisioning` and `awsds-data-smus-manage-access` (`publishing.tf`), declared before the publishing project's first environment writes them, so its re-plan reads the full replace (6f step 11.4); each seat can grant itself anything in `raw` and `curated` (`TM-27`). `LAKE_PUBLISHERS` is empty since 6f step 11.12: the list is `InfrastructureAccess` alone again, applied 2026-12-02 at 21:57 UTC (1 changed, `DL-5` 4/`TRUE` before and after) |
+| `aws_lakeformation_data_lake_settings` · `admins` | `InfrastructureAccess` **alone** (decision 5). The governance manager is absent — an approver who can already grant everything exercises no control (Lesson 9, D31). Behind `LAKE_PUBLISHERS`, empty since 6f step 11.12, the list also names `awsds-data-smus-provisioning` and `awsds-data-smus-manage-access` (`publishing.tf`, 6f decision 1), declared before a publishing project's first environment writes them, so its re-plan reads the full replace (6f step 11.4); each seat can grant itself anything in `raw` and `curated` (`TM-27`). An account's first `Tooling` environment's provisioning seats two SMUS roles by a full replace of these settings (`SUP-106`, `SUP-170`), which this resource, with no `ignore_changes`, plans to remove, as `sandbox/data/`'s first plan did on 2026-08-26; the DataZone fulfilment acts as the publishing project's role and takes no seat (Stage 18, read in `Staging` 2026-10-22) |
 | — · `parameters` | `CROSS_ACCOUNT_VERSION = 4`, `SET_CONTEXT = TRUE`, written **from the reading** and never from memory. This resource **replaces the whole structure**: naming admins while omitting parameters resets the version to 1, after which every share appears to succeed and never arrives (INT-11, the silent failure `DL-5` brackets) |
 | — · `allow_full_table_external_data_access` | `true` (Stage 9 decision 13): Lake Formation vends S3 credentials for a whole registered table to a caller holding full-table permissions on it, outside an integrated engine, which is the one mode a consumer's Glue Spark job writes `curated` in (Stage 9 2.4, 2.5; Stage 10's workflows). The owner's flag is the one the vend reads: Production's alone, on from 2026-10-23 to 2026-10-25, left the first write refused *"Verify the data lake settings for account"*. The residual is `TM-26`: `awsds-prod-job-exec` and `DataScientistProdAccess` hold full-table `SELECT` on `curated` through the shares and can read a table's objects by a direct vend, logged as `GetDataAccess` in their account's trail |
 | — · the two default-permission blocks | **Omitted**, which clears them (measured). Their applied state grants `ALL` to `IAM_ALLOWED_PRINCIPALS` *at creation time*, so a database created before this lands is born deferring to plain IAM — D13 as decoration, with no error anywhere |
@@ -91,7 +81,7 @@ is how the first governed `INSERT` failed the day before — and legible only in
 | `aws_lakeformation_lf_tag.classification` | `public` / `internal` / `restricted` / `personal` — the DLP dimension. The default grant reaches the first two read-only; the other two travel only on enumerated grants |
 | `aws_lakeformation_lf_tag.layer` | `dropbox` / `raw` / `curated` — pipeline position. **Does not gate the default read**: both registered layers are readable by consumers, the deviation argued in `institutional-delta.md` |
 | — (absent) `businessunit` | **Reserved, not created**: an LF-Tag requires at least one value and the dimension has none at N=1 (D35) |
-| — (removed) `security-zone` | Existed 2026-08-18/19 (`zn-lab` only) and was **withdrawn**: no TBAC expression ever used it, and no AWS mechanism ties an LF-Tag to a CMK — encryption is per account (`GOVERNANCE.md` §Encryption) |
+| — (removed) `security-zone` | **Withdrawn** (it carried `zn-lab` alone): no TBAC expression ever used it, and no AWS mechanism ties an LF-Tag to a CMK — encryption is per account (`GOVERNANCE.md` §Encryption) |
 
 ## `catalog.tf` — the tag assignments
 
@@ -104,7 +94,7 @@ a database carries is what every future table there starts with.
 | database `dropbox` | `layer=dropbox`, `classification=internal` | Same rationale — user-supplied arrivals. Its own database so crawler-inferred tables do not wear `raw`'s value wrongly |
 | database `curated` | `layer=curated` — **no `classification`** | **Fail-closed by absence**, the designed asymmetry: an untagged curated table matches **no** TBAC expression and is therefore invisible to the default grants. Tables here are classified explicitly at creation |
 | table `curated.sample_trades` | `classification=internal` | Declares its own, since the database carries none |
-| table `curated.trades` | `classification=internal` | Stage 9 step 2.1: the table the governed write lands in (2.4's producer, 2.5's pickup), declared before its first write with the columns of `app-etl`'s input, its classification approved with the apply that created it, on 2026-10-22 |
+| table `curated.trades` | `classification=internal` | The table the governed write lands in (Stage 9 step 2.1; 2.4's producer, 2.5's pickup), declared before its first write with the columns of `app-etl`'s input, its classification approved with the apply that created it |
 | column `sample_trades.counterparty` | `classification=restricted` | **Most-specific wins.** This is the column the classification pair proves against: absent from a default session's result *and* from its column list, present after the explicit grant |
 
 ## `kms.tf` — the account data key policy
@@ -116,9 +106,9 @@ statements must ride on the key object itself.
 | `Sid` | What it allows, and to whom |
 |---|---|
 | `EnableIamPolicyDelegationInThisAccount` | The account root — the standard delegation that lets IAM policies in this account govern the key. Without it the key is only governed by its own policy |
-| `AllowDropBoxWritersViaS3` | The Sandbox root, narrowed by `ArnLike aws:PrincipalArn` to the writer roles: `GenerateDataKey` **and** `Decrypt`. Both are needed — SSE-KMS `PutObject` needs the first, a **multipart upload** needs the second, and the error otherwise names S3 rather than KMS. Scoped `kms:ViaService = s3`, so the persona cannot use the key outside an S3 call. **The resource half of a cross-account permission** — the identity half (`UseLakeDataKeyViaS3` in `DataScientistAccess`, the same two actions under the same `kms:ViaService = s3` condition) lives in `identity/sso/`, Stage 5a pass 4c; neither half works alone (Lesson 28). **Exercised 2026-08-20** by the first drop-box `PutObject`, whose response echoed this key's ARN as `SSEKMSKeyId` — the only place this statement is observable, since its absence would surface as a KMS error against the S3 call rather than as anything naming the drop-box |
+| `AllowDropBoxWritersViaS3` | The Sandbox root, narrowed by `ArnLike aws:PrincipalArn` to the writer roles: `GenerateDataKey` **and** `Decrypt`. Both are needed — SSE-KMS `PutObject` needs the first, a **multipart upload** needs the second, and the error otherwise names S3 rather than KMS. Scoped `kms:ViaService = s3`, so the persona cannot use the key outside an S3 call. **The resource half of a cross-account permission** — the identity half (`UseLakeDataKeyViaS3` in `DataScientistAccess`, the same two actions under the same `kms:ViaService = s3` condition) lives in `identity/sso/`, Stage 5a pass 4c; neither half works alone (Lesson 28). Observable only in a successful put's `SSEKMSKeyId`, which echoed this key's ARN when it was **exercised 2026-08-20**; its absence surfaces as a KMS error against the S3 call rather than as anything naming the drop-box |
 | `AllowCloudWatchLogsEncryptionForGlue` | The **service principal** `logs.<region>.amazonaws.com`, scoped by the log-group encryption context to `/aws-glue/*` in this account. CloudWatch Logs encrypts with the key *itself*, so the crawler role's own KMS grant does not cover it — this exists because a crawler samples object contents and its logs therefore take the lake key |
-| `AllowProductionPickupDecryptViaS3` | The Production root narrowed to `awsds-prod-job-exec`: `Decrypt`, for the drop-box pickup (INT-10, D25). **The role arrives at Stage 9** — until then the `ArnLike` matches nothing, the recorded "pickup half unexercised" state |
+| `AllowProductionPickupDecryptViaS3` | The Production root narrowed to `awsds-prod-job-exec`: `Decrypt`, for the drop-box pickup (INT-10, D25) |
 
 **What the single key costs** (decision 3's deviation): these grants land on the **account** key, so at
 the KMS layer the matched principals reach every lake bucket. The drop-box's isolation rests on the S3
@@ -159,7 +149,7 @@ build.
 
 | `Sid` | Principal | Grants | The asymmetry |
 |---|---|---|---|
-| `AllowInteractiveWriterPutOnly` | Sandbox root, `ArnLike` to the writer roles | `s3:PutObject` on the dated prefix | **No read-back, no list, no delete.** Confirmation is the `PutObject` response; re-uploading a corrected file is an ordinary overwrite and versioning keeps the prior copy internally. **The resource half of a cross-account permission** — the identity half (`WriteIngestionDropBox` + the KMS pair, mirrored scoping) lives in `identity/sso/`, Stage 5a pass 4c. **Exercised 2026-08-20** (Stage 5a pass 4d), and the asymmetry holds in **three** verbs: `PutObject` succeeds while `GetObject`, `ListObjectsV2` and `DeleteObject` are each denied *implicitly*. The delete matters as much as the read — a writer that can retract is a writer that can launder. An object the pickup does not consume stays until a deliberate cleanup, as `EXC-02`'s proofs did until 2026-10-24; an uncollected object no log entry names is a finding |
+| `AllowInteractiveWriterPutOnly` | Sandbox root, `ArnLike` to the writer roles | `s3:PutObject` on the dated prefix | **No read-back, no list, no delete.** Confirmation is the `PutObject` response; re-uploading a corrected file is an ordinary overwrite and versioning keeps the prior copy internally. **The resource half of a cross-account permission** — the identity half (`WriteIngestionDropBox` + the KMS pair, mirrored scoping) lives in `identity/sso/`, Stage 5a pass 4c. **Exercised 2026-08-20** (Stage 5a pass 4d): `PutObject` succeeds while `GetObject`, `ListObjectsV2` and `DeleteObject` are each denied *implicitly*. The delete matters as much as the read — a writer that can retract is a writer that can launder. An object the pickup does not consume stays until a deliberate cleanup (`EXC-02`'s proofs); an uncollected object no log entry names is a finding |
 | `AllowProductionPickupReadDelete` | Production root, `ArnLike` to `awsds-prod-job-exec` | `GetObject` + `DeleteObject` | Reads **and** empties — a letterbox nobody empties fills up. Stage 9's half |
 | `AllowProductionPickupList` | idem | `ListBucket`, `s3:prefix` scoped | Listing is separate because it is a **bucket** action, not an object one |
 | `AllowMaintenanceSchemaRead` | the maintenance role | `GetObject` + `ListBucket` | Reads to infer schema, **cannot delete**. Same-account IAM would suffice (its inline policy carries the read); the statement is here so the whole asymmetry is readable in **one place** |
@@ -184,9 +174,9 @@ and `awsds-prod-job-exec`, both only `ViaService s3`. So these statements are ve
 (Lesson 22): the principal they are written against is a compute role holding lake grants and calling from
 outside its VPC endpoint, which nobody can assume by hand.
 
-**A bucket policy validates its `Principal`**, so statements naming roles that do not exist yet
-(`awsds-prod-job-exec`, the Stage 6 project roles) name the **account root** and narrow with an `ArnLike`
-condition. That is why the principals above read as roots.
+**A bucket policy validates its `Principal`**, so statements naming roles that may not exist when the
+policy is applied name the **account root** and narrow with an `ArnLike` condition. That is why the
+principals above read as roots.
 
 ## `maintenance.tf` and `lakeformation.tf` — the service roles
 
@@ -197,13 +187,13 @@ condition. That is why the principals above read as roots.
 | | `CompactCuratedWarehouse` | Read **and write** on curated — compaction rewrites files (decision 4) |
 | | `UseDataKey` | The account data CMK: everything above is SSE-KMS |
 | | `CatalogReadWrite` | The Glue catalog calls a crawler and an optimizer make |
-| | `ReadOwnSecurityConfiguration` | **A role must be able to read the security configuration it runs under.** `Resource = "*"` because Glue security configurations have no ARN to scope to. Nothing in the stage text said so — the first `CreateCrawler` failed on it |
+| | `ReadOwnSecurityConfiguration` | **A role must be able to read the security configuration it runs under**: the first `CreateCrawler` failed without it. `Resource = "*"` because Glue security configurations have no ARN to scope to |
 | | `VendedDataAccess` | `lakeformation:GetDataAccess` — the registered-location read path |
 | | `CrawlerLogs` | `/aws-glue/*` only, encrypted by the key-policy statement above |
 | `awsds-data-lf-registration` | `LakeFormationService` (trust) | Trusts `lakeformation.amazonaws.com` alone, `aws:SourceAccount`-pinned to this account |
 | | `S3ReadRegisteredLocations` | How Lake Formation **vends** governed reads of `raw` and `curated` |
 | | `KmsDecryptDataKey` | The SSE-KMS half of the same path. The service-linked role cannot be granted the CMK cleanly, which is why this is a custom role |
-| | `S3WriteRegisteredLocations` | The write half of the vending ceiling. The first governed write attempted was denied on 2026-08-19, measuring that no write path existed (stage 5a log). `PutObject`+`DeleteObject` on the two registered prefixes, object ARNs only. **A ceiling, not a grant**: LF grants stay the per-principal gate, and Stage 9's cross-account job writes through a session of this same role. `DeleteObject` is reasoned rather than measured — engine failure-cleanup and Iceberg maintenance delete files, and a put-only ceiling strands every failed commit |
+| | `S3WriteRegisteredLocations` | The write half of the vending ceiling: without it the first governed write was denied (2026-08-19, the stage 5a log). `PutObject`+`DeleteObject` on the two registered prefixes, object ARNs only. **A ceiling, not a grant**: LF grants stay the per-principal gate, and Stage 9's cross-account job writes through a session of this same role. `DeleteObject` is reasoned rather than measured — engine failure-cleanup and Iceberg maintenance delete files, and a put-only ceiling strands every failed commit |
 | | `KmsGenerateDataKey` | The SSE-KMS half of the write path — the exact action the 2026-08-19 denial named. `Decrypt` alone reads; `GenerateDataKey` is what S3 calls to encrypt each new object |
 
 ### The maintenance role's own Lake Formation grants (`maintenance.tf`)
@@ -225,9 +215,9 @@ register, which already carries all four; these rows say what the **code** decla
 
 ## `governance.tf` — the governance manager's grants (pass 2, step 6)
 
-The first grants made to a **human persona**, and the delivery of decision 5's second half: the
-governance manager is never an admin and receives *specific grants* instead. The set implements the
-permission set's own one-line description — *"The catalog, never the rows."*
+Grants to a **human persona**: the governance manager is never an admin and receives *specific grants*
+instead (decision 5). The set implements the permission set's own one-line description — *"The catalog,
+never the rows."*
 
 | Grant | Principal | Permission | What it buys |
 |---|---|---|---|
@@ -241,29 +231,25 @@ catalog to the rows stay closed by the persona's own IAM deny (`DenyReadingTheRo
 `lakeformation:GetDataAccess`, `s3:Get*`). The grant option is absent because re-granting is a
 **delegation plane** nobody has decided; decision 5 named the persona's own grants and no more.
 
-What a non-administrator must hold in order to **grant data permissions** through an LF-Tag expression
-was answered 2026-08-19. AWS: *"You need to have `Grant with LF-Tag expressions` permission to grant
-data permissions on Data Catalog resources by using the LF-TBAC method. The data lake administrator and
-the LF-Tag creator implicitly receive this permission."* So this persona, holding `ASSOCIATE` and
-`DESCRIBE` and no admin seat, **tags and does not grant**, which is what decision 5 intended. **One
-ambiguity survives, still Stage 6's to settle by measurement:** the same sentence extends the implicit
-permission to the *LF-Tag creator*, and this persona's IAM half carries `lakeformation:CreateLFTag` —
-whether that makes it a "creator" for tags it did **not** create is stated nowhere. Only a real
-governance-manager session answers it (the pages, and how they were read, are in
+Granting **data permissions** through an LF-Tag expression takes the `Grant with LF-Tag expressions`
+permission, which AWS gives implicitly to *"the data lake administrator and the LF-Tag creator"* (read
+2026-08-19). So this persona, holding `ASSOCIATE` and `DESCRIBE` and no admin seat, **tags and does not
+grant**, which is what decision 5 intended. **One ambiguity survives**, open question 18 (Stage 6a's
+verification xii, unanswered): this persona's IAM half carries `lakeformation:CreateLFTag`, and whether
+that makes it a "creator" for tags it did **not** create is stated nowhere. Only a governance-manager
+session attempting the grant answers it (the pages, and how they were read, are in
 [`docs/REFERENCES.md`](../../../docs/REFERENCES.md)).
 
 ## `shares.tf` — the cross-account shares (pass 3, step 7)
 
 One grant per consumer account per resource type. The principal is an **account**, resolved from the
 aliased providers so no account id enters a tracked file. The consumers are Sandbox, Staging (read-only,
-Stage 9 decision 3) and Production, whose read rides beside the governed write below; the two Stage 9
-consumers' grants were applied on 2026-10-22.
+Stage 9 decision 3) and Production, whose read rides beside the governed write below.
 
 | Grant | Expression | Permission | Why that shape |
 |---|---|---|---|
 | `share_databases` | `layer ∈ {raw, curated}` | `DESCRIBE` **+ grant option** | The container, metadata only. It may **not** carry the classification gate: `curated`'s database has no `classification`, so an expression naming it would not match — and a database that does not match cannot be resource-linked, which is the whole consumer side |
 | `share_tables` | `layer ∈ {raw, curated}` **AND** `classification ∈ {public, internal}` | `SELECT`, `DESCRIBE` **+ grant option** | The rows. Two `expression` blocks in one grant is an **AND**; two separate grants would be an OR and would share the drop-box back |
-
 | `production_write_database` | named: database `curated` | `DESCRIBE` **+ grant option** | Stage 9 step 2.1, D22: Production is the lake's only producer. Named rather than an expression, the exception Stage 5a decision 5 reserves: an expression over `classification` alone matched the drop-box (Lesson 29), and a write is the more dangerous direction |
 | `production_write_tables` | named: every table of `curated` | `SELECT`, `INSERT`, `DELETE`, `ALTER`, `DESCRIBE` **+ grant option** | The governed write. `ALTER` rides with it, since an Iceberg commit rewrites the table's metadata; no `CREATE_TABLE`, since a curated table is declared in `catalog.tf` first. Production's administrator regrants it to `awsds-prod-job-exec` alone (`production/data/`, 2.3) |
 
@@ -286,9 +272,9 @@ or `classification` value joining every consumer share by inheritance is the wid
 
 **No Data Catalog resource policy is written by this slice.** The 7.1 prerequisite is conditional: the
 `glue:ShareResource` statement is required of an account already sharing through an AWS Glue Data Catalog
-resource policy (the version 1/2 path). Measured 2026-08-19 — `glue:GetResourcePolicy` →
-`EntityNotFoundException` — and the grants then produced four **ACTIVE** RAM shares, held by both
-consumers with no invitation, which is the falsifier not firing.
+resource policy (the version 1/2 path). Measured 2026-08-19: `glue:GetResourcePolicy` →
+`EntityNotFoundException`, and the grants then produced **ACTIVE** RAM shares, held by the consumers with
+no invitation, which is the falsifier not firing (the Stage 5a log).
 
 ## `publishing.tf` — the catalog road's declared half (Stage 6f decision 1, step 11)
 
@@ -298,13 +284,9 @@ road). This file declares what DataZone needs and does not write; the fulfilment
 and per-resource catalog policies are DataZone's, registered by reading (6f decision 2, 2026-10-27): the
 subscription is each grant's record, and `./aws/catalog.py` `CT-10` fails on a grant on a published table
 that neither this file nor an approved subscription explains.
-**Applied 2026-10-26**: the seats at 6f 11.3 (20:16 UTC: 1 changed, the admin list alone, `DL-5`
-holding), and the publisher's grant at 11.5 (21:06 UTC: 2 added) to `governed-lake`'s role,
-`datazone_usr_role_3j4l4xmvz7fggg_52webn93119ouo`, `lake_publisher_role`'s default.
-**Rolled back 2026-12-02** (6f step 11.12): the publisher's grant at 21:23 UTC (2 destroyed,
-`lake_publisher_role` back to null) and the seats at 21:57 UTC (1 changed, `LAKE_PUBLISHERS` empty), each
-re-planned `No changes`; `published_tables` is empty, and the roles the seats named were destroyed with
-`data-governance/publishing/`. Nothing in this file is applied.
+**Nothing in this file is applied**: 6f step 11.12 rolled the pilot back on 2026-12-02 (the 6f log holds
+both applies and the rollback), leaving `lake_publisher_role` null, `LAKE_PUBLISHERS` and
+`published_tables` empty, and the roles the seats named destroyed with `data-governance/publishing/`.
 
 | Resource / object | What it does once applied | The constraint behind its shape |
 |---|---|---|
@@ -318,13 +300,13 @@ re-planned `No changes`; `published_tables` is empty, and the roles the seats na
 Production's datashare `trades_lf` reaches this catalog as a federated database (decision 5's shape (ii),
 decision 14), and the lake's TBAC grants reach it as they reach `curated`: Sandbox's account read it
 through its tag grants alone (9.7). The producer's half, the authorization, is
-`production/warehouse/datashare.tf`. Written 2026-10-25 from the objects made by hand that day.
+`production/warehouse/datashare.tf`.
 
 | Resource / object | What it does once applied |
 |---|---|
 | `data.aws_redshift_data_shares.visible` | lists the shares this account sees; the share is the ARN ending in `/trades_lf`, since the ARN carries Production's namespace id, which no state here holds |
-| `aws_redshift_data_share_consumer_association.trades_lf` | the share associated with this account's Data Catalog (`consumer_arn` the catalog's ARN), `ACTIVE`. Adopted from the association of 2026-10-25 01:52 UTC by an `import` block, removed after the apply; a producer-side revoke deletes it, and this slice's apply re-created it on 2026-10-26 at 22:01 UTC (verification xxiv). While the share is revoked, the data source above lists null and no plan of the slice runs |
-| `aws_glue_catalog_database.governed_trades` | the federated database over the share (`connection_name` `aws:redshift`), with no description, which the API refuses beside a federation source, and no `create_table_default_permission`, the account's default list being empty (Recipe D). Its tables are the share's, `trades.trades_notional` today. Adopted the same way; the import plan adds the provider's five default tags and nothing else |
+| `aws_redshift_data_share_consumer_association.trades_lf` | the share associated with this account's Data Catalog (`consumer_arn` the catalog's ARN), `ACTIVE`, adopted from the association made by hand. A producer-side revoke deletes it, and this slice's apply re-creates it (verification xxiv, 2026-10-26). While the share is revoked, the data source above lists null and no plan of the slice runs |
+| `aws_glue_catalog_database.governed_trades` | the federated database over the share (`connection_name` `aws:redshift`), with no description, which the API refuses beside a federation source, and no `create_table_default_permission`, the account's default list being empty (Recipe D). Its tables are the share's, `trades.trades_notional` today. Adopted from the database made by hand |
 | — by hand: the registration | `register-resource` on the datashare's ARN, no role, `HybridAccessEnabled` and `WithPrivilegedAccess` false (2026-10-25 01:52 UTC), read back with `describe-resource`; `list-resources` does not list it. `aws_lakeformation_resource` has no importer (the provider's source at v6.60.0), deregistering is denied by the Data OU SCP, and a second registration of the ARN is a conflict, so the registration stays by hand until the provider gains an importer |
 | — by hand: the LF-Tag assignments | `layer=curated` on `governed_trades` and `classification=internal` on `trades.trades_notional` (2026-10-25 01:54 UTC), the values `catalog.tf` gives a curated table; `aws_lakeformation_resource_lf_tags` documents no import, so the assignments are read with `get-resource-lf-tags`, not declared |
 

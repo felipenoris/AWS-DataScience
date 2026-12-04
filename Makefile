@@ -19,26 +19,27 @@
 #   make check-all   check and check-ou
 #
 # `check` never runs 9.3 and says so; `check-ou` exits 2 without a session rather than passing, so an
-# unreachable organization is not reported as a clean one (Lesson 13). check-plan-refs.py joined this
-# list on 2026-09-19, once it was green: it was red on prose that predates Stage 2 (dated
-# measurements phrased as account counts) and on the untracked copies of this repository under
-# `.terraform/` and `.claude/`, which it no longer reads. `check-docs` stays as a name so the prose
-# check can be run alone. It reads the whole repository's prose rather than the tree a commit
-# touches, so it is the one entry here whose cost does not scale with the size of the commit.
+# unreachable organization is not reported as a clean one (Lesson 13). `check-docs` runs
+# check-plan-refs.py alone: it reads the whole repository's prose rather than the tree a commit
+# touches, so its cost does not scale with the size of the commit.
 #
 # The `check` list, each offline and failing on one mistake: check-tf-conventions (9.1),
 # check-iam-wildcards (9.2), check-bootstrap-parity (3.5: the five bootstrap slices are one slice
 # copied), check-copies (Stage 8 4.1: files copied across slices), model-chain.py --check (Stage 17
-# pass 9: the approval finds the release's version by its model hash in the application's group), deploy-application.py --self-check (Stage 19 step 4.9: the leg's
-# deploy fills every variable a target stage of each application's manifest reads), aws/catalog.py --self-check (Stage 19 step 6.1: the product road's rules hold on sample records), pytest (aws/tests: every aws/ script answers -h, --help and an unknown option before any call), slices.py check (8.1), check-tfvars-shape, check-index (9.4), check-network-doc, check-plan-refs (the plan's
-# relative links, stable IDs and the two size budgets),
-# check-identifiers (no account id or e-mail in a tracked file), check-provider-locks (6.3: three
-# platforms in every committed lock file), check-gitlab-ci (no job named after a GitLab CI global
-# keyword, no `needs:` naming a job its pipeline lacks, no script item `bash -n` refuses),
-# check-sg-descriptions (no security group or rule description EC2 refuses at apply),
-# check-bedrock-descriptions (no inference profile or guardrail description Bedrock refuses at
-# apply) and check-aws-supplement (docs/AWS_SUPPLEMENT.md's ids are unique, every SUP-nnn cited elsewhere
-# exists, and CLAUDE.md indexes its sections).
+# pass 9: the approval finds the release's version by its model hash in the application's group),
+# deploy-application.py --self-check (Stage 19 step 4.9: the leg's deploy fills every variable a
+# target stage of each application's manifest reads), aws/catalog.py --self-check (Stage 19 step
+# 6.1: the product road's rules hold on sample records), pytest (aws/tests: every aws/ script
+# answers -h, --help and an unknown option before any call), slices.py check (8.1),
+# check-tfvars-shape, check-index (9.4), check-network-doc, check-plan-refs (the plan's relative
+# links, stable IDs and the two size budgets), check-identifiers (no account id or e-mail in a
+# tracked file), check-provider-locks (6.3: three platforms in every committed lock file),
+# check-gitlab-ci (no job named after a GitLab CI global keyword, no `needs:` naming a job its
+# pipeline lacks, no script item `bash -n` refuses), check-sg-descriptions (no security group or
+# rule description EC2 refuses at apply), check-bedrock-descriptions (no inference profile or
+# guardrail description Bedrock refuses at apply), check-gitlab-pins (the runners' gitlab-runner
+# release keeps the GitLab server's major.minor) and check-aws-supplement (docs/AWS_SUPPLEMENT.md's
+# ids are unique, every SUP-nnn cited elsewhere exists, and CLAUDE.md indexes its sections).
 
 SHELL := /bin/bash
 
@@ -333,8 +334,8 @@ gitlab-up:
 # The reverse order is the script's: the runners are destroyed, GitLab is stopped, then the
 # endpoints are destroyed. Nothing here touches the hub, so every other session's proxy and tunnel
 # stay up.
-# RUNNERS and BUILD are ignored: destroying an absent runner is a no-op, and a forgotten one is this
-# stage's likeliest leak.
+# RUNNERS and BUILD are ignored: destroying an absent runner is a no-op, and a forgotten one is the
+# likeliest leak.
 gitlab-down:
 	@./scripts/slices.py down --env production --only tooling,egress,runners $(if $(AUTO),--auto-approve,) $(if $(DRY),--dry-run,)
 

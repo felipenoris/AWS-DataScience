@@ -1,11 +1,10 @@
 # deploy-role - one deploy role of Stage 8 step 4 (INT-08, INT-18): the role, the ceiling it carries,
-# its state access, and the alarm on anyone else assuming it. Four callers: production/, staging/ and
+# its state access, and the alarm on anyone else assuming it. The callers: production/, staging/ and
 # sandbox/ foundation/, one deploy role per account the deploy runner reaches, and sandbox/workflows/,
 # the role the pipeline's `bundle` job makes a release's bundle as, reading the `dev` project (Stage 19
-# decision 19 (c), INT-25). One
-# module because the contract ./aws/cicd.py reads across the accounts - the runner's role as the only
-# principal, sts:AssumeRole as the only action, a boundary on every role - must be one document, not
-# four copies (Lesson 33).
+# decision 19 (c), INT-25). One module because the contract ./aws/cicd.py reads across the accounts -
+# the runner's role as the only principal, sts:AssumeRole as the only action, a boundary on every
+# role - must be one document, not a copy per caller (Lesson 33).
 #
 # The trust names the runner's role by ARN, which IAM stores as the role's unique id: the runner's
 # role must outlive its host, which is why production/foundation/ holds it as an anchor.

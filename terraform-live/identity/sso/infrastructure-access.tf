@@ -7,10 +7,7 @@
 #
 # It is imported rather than left alone because an artefact nobody owns is worse than one
 # somebody owns badly (Lesson 5), and this is the set that carries AdministratorAccess on every
-# Terraform-managed account. It is also the cheap rehearsal step 5.5 asks for: the import
-# mechanism is exercised here, where the worst outcome is that somebody cannot sign in, before
-# it is pointed at org-policies/, where the worst outcome is an organization locked out of
-# itself.
+# Terraform-managed account.
 #
 # ============================================================================================
 # The import, on the command line rather than in an `import {}` block (decision 6)
@@ -60,10 +57,8 @@ resource "aws_ssoadmin_permission_set" "infrastructure" {
 
   session_duration = var.session_duration
 
-  # The one tag that is not default_tags. This set was created in Stage 1b and the directory
-  # carries CostCenter=stage-01b on it. Leaving it to default_tags (stage-02) would make the
-  # first plan after the import rewrite a tag on the administrator set - the non-empty plan
-  # step 5.5 exists to forbid.
+  # The one tag that is not default_tags: this set was created in Stage 1b and carries
+  # CostCenter=stage-01b, which default_tags (stage-02) would rewrite on the administrator set.
   tags = {
     CostCenter = "stage-01b"
   }
@@ -96,9 +91,6 @@ resource "aws_ssoadmin_managed_policy_attachment" "infrastructure_admin" {
 # One assignment per Terraform-managed account, over locals.accounts itself - the same names the
 # persona assignments resolve through. This set exists in exactly the accounts this repository
 # applies into, so a further account folder and its assignment are one edit rather than two.
-#
-# `Staging` arrived here 2026-09-06, in the same edit Stage 6b step 4.6 added it to
-# locals.accounts by renaming `development`.
 #
 # Not modelled, listed so that "not here" and "missed" stay distinguishable:
 #   - The Account Factory direct assignments (D32, 1b step 3.8) - Control Tower's

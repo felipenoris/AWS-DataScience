@@ -46,7 +46,7 @@ exits:    0 every measured account matches the document | 1 a call failed or a v
 #     answers by hand. `Management` is the one that matters: it is exempt from SCPs and RCPs,
 #     but AWS documents no such exemption for declarative policies, so a root attach is
 #     expected to reach it. That expectation is unmeasured until someone runs this there.
-#   - `Staging` is not vended; every Sandbox beyond the first has no profile until Stage 14.
+#   - Every Sandbox beyond the first has no profile until Stage 14.
 #   - EXC-01, the suspended `Sandbox` at the organization root, is not this project's.
 
 from __future__ import annotations

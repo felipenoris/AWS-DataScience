@@ -9,9 +9,9 @@
 # public halves are the network's authorization roster and a roster benefits from review and
 # history; ./scripts/check-tfvars-shape.py holds it to that shape.
 #
-# The host's private key is not a variable of this slice at all (third design review, 2026-08-16).
-# It lives in networking/'s [P] Secrets Manager secret, enrolled by the user (step 4.3) and fetched
-# by the instance at first boot, so it crosses neither tfvars nor state nor user data. Keys are
+# The host's private key is not a variable of this slice at all (Stage 4 decision 4). It lives in
+# networking/'s [P] Secrets Manager secret, enrolled by the user (6c step 4.3) and fetched by the
+# instance at first boot, so it crosses neither tfvars nor state nor user data. Keys are
 # generated on a laptop and never by Terraform (steps 4.1, 4.3): a tls_private_key resource would
 # put the key in state and make it something Terraform rotates on its own schedule. README.md
 # beside this file has the roster's shape and the enrollment command.

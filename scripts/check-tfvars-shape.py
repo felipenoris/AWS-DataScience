@@ -6,9 +6,9 @@
 #             roster on disk. No AWS session, no side effect, nothing written.
 #   exit:     0 clean | 1 at least one violation
 #
-# The wholesale `*.tfvars` ignore has one deliberate exception: the WireGuard peers roster is
-# tracked (`git add -f`), because a map of who may enter the network benefits from review and
-# history. The exception's failure mode is one line, the host's private key landing in the
+# The wholesale `*.tfvars` ignore has deliberate exceptions (TRACKED_SHAPES). The WireGuard peers
+# roster is tracked (`git add -f`), because a map of who may enter the network benefits from
+# review and history. Its failure mode is one line, the host's private key landing in the
 # tracked file, and no content scanner can catch it: a WireGuard private key and a public key
 # are indistinguishable by format (44 chars of base64 ending in '='), and pre-commit's
 # detect-private-key knows only PEM armor. So this gate checks structure:
@@ -40,9 +40,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-# A list, not one path: the tunnel moves account in 6c pass 4, and both rosters exist at once
-# until step 4.13 destroys the Sandbox slice. A constant naming one file would go on passing
-# about the old one while the roster that matters went unchecked (Lesson 31).
+# A list, not one path: a constant naming one file goes on passing about it while a roster
+# elsewhere goes unchecked (Lesson 31). The Sandbox entries name the slice 6c retired, and no file
+# on disk matches them.
 ROSTERS = [
     Path("terraform-live/sandbox/vpn/peers.auto.tfvars"),
     Path("terraform-live/production/vpn/peers.auto.tfvars"),
@@ -57,7 +57,7 @@ SIZES = [
 # `git add -f` and a reason", and the reason lands here, greppable.
 TRACKED_SHAPES: dict[str, set[str]] = {
     **{str(r): {"peers"} for r in ROSTERS},
-    # The VPN host's shape, tracked since 2026-08-20: the second exception, and the first one
+    # The VPN host's shape: the second exception, and the first one
     # .gitignore names rather than leaving to `git add -f`. Both values are sizes, so the
     # failure mode the roster's row defends against (key material arriving in a tracked tfvars)
     # has no foothold here. What this row defends is scope creep: a file committed on the

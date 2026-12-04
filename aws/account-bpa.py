@@ -25,17 +25,9 @@ reads:    s3control:GetPublicAccessBlock and sts:GetCallerIdentity. This script 
 # "every member account" has to be a list, or the account nobody had a profile for keeps the
 # hole.
 #
-# When it is read:
-#   - Before 7.4 step 1, as Stage 1c step 7.0 step 4: the plan assumes BPA is off everywhere.
-#     Where the Account Factory blueprint already set it, half of 7.4 is a no-op.
-#   - After 7.4 step 1, confirming that every row now reads four times `true`, and before 7.5
-#     attaches the SCP that denies changing it. In the other order the deny blocks the call
-#     that enables the setting it protects, in every account at once, and the repair is a
-#     detach from the management account.
-#   - At every vend (D34, D35). A new account lands with BPA unset and inherits the root deny
-#     the moment it enters a governed OU; from then on only the carved-out
-#     InfrastructureAccess role can set it (Stage 1c decision 7). Stage 14 owes a step for
-#     this, checked with this script.
+# It is read at every vend (D34, D35). A new account lands with BPA unset and inherits the root
+# deny the moment it enters a governed OU; from then on only the carved-out InfrastructureAccess
+# role can set it (Stage 1c decision 7). Stage 14 owes a step for this, checked with this script.
 #
 # This script deviates from aws/INDEX.md's "one profile per script", as AZs.py does: the
 # subject is a per-account setting compared across accounts, so a single-profile version
@@ -46,8 +38,8 @@ reads:    s3control:GetPublicAccessBlock and sts:GetCallerIdentity. This script 
 #     (guiding principle 1; docs/ORGANIZATION.md). They are invisible here. Run this script
 #     with `-` inside CloudShell in each of them, as `AWS Control Tower Admin`, and record
 #     the three answers by hand - section 4 prints the exact command.
-#   - `Staging` is not vended, and every Sandbox beyond the first has no profile until
-#     Stage 14 gives it one. Absent, not reassuring.
+#   - Every Sandbox beyond the first has no profile until Stage 14 gives it one. Absent, not
+#     reassuring.
 #   - EXC-01, the suspended `Sandbox` at the organization root, is not this project's and
 #     cannot be acted on. It has no profile and belongs in no list here.
 #   - This is the account setting only. A bucket may still be public-blocked or not on its

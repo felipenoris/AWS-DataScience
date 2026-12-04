@@ -5,53 +5,44 @@
 | **Credential** | The **Management account root user**, and nothing else ([D16](../decisions/D16-break-glass.md)) |
 | **Built by** | [Stage 1a](../stages/stage-01a-landing-zone.md) steps 1 and 5 |
 | **Detects use** | CloudWatch alarm **`AWS Break Glass Alert`** → SNS `awsds-org-break-glass-alerts` (e-mail + SMS) |
-| **Last tested** | **2026-08-14**, unplanned and counted: two root sign-ins to activate *IAM user and role access to Billing* (Stage 1d step 10) notified on **both** channels, and `AccountAccessKeysPresent` read `0` the same day, so §6 steps 3 and 4 were both exercised end to end. The last *deliberate* test is **2026-08-09** — root sign-in, no actions, delivered on both channels ([log](../../log/log-stage-01a-landing-zone.md)) |
+| **Last tested** | **2026-08-14**, unplanned: two root sign-ins to activate *IAM user and role access to Billing* (Stage 1d step 10) notified on **both** channels, and `AccountAccessKeysPresent` read `0` the same day, so §6 steps 3 and 4 were both exercised end to end. The last *deliberate* test is **2026-08-09** — root sign-in, no actions, delivered on both channels ([log](../../log/log-stage-01a-landing-zone.md)) |
 
 ---
 
 ## 0. What this is
 
-**The credential was never built.** "No IAM Users" (principle 2) has no answer for an Identity Center
-outage or a misapplied SCP, and an absolute rule with no escape hatch gets broken improvised, under
-pressure. D16 settled the escape hatch as the **Management account root**, which removes the exception
-instead of documenting one: the root is not an IAM user, it exists whether or not you want it, there is
-nothing to create and nothing for Terraform to manage. Stage 1a step 1 (secure the root) and step 5 (build
-the break-glass) are two halves of one thing; step 5 adds no credential, only what makes that credential a
-*break-glass* — this written procedure, an alarm on its use, and one test.
+**The break-glass credential is the Management account root** ([D16](../decisions/D16-break-glass.md)):
+not an IAM user, so "No IAM Users" (principle 2) keeps no exception, and there is nothing to create and
+nothing for Terraform to manage. Stage 1a step 1 secures it; step 5 adds what makes it a *break-glass* —
+this written procedure, an alarm on its use (§7), and the test (§6).
 
-**It is the only recovery path, by decision.** A second, narrower principal — standing, exempt from every
-custom `Deny` — was proposed, adopted and then reverted ([D30](../decisions/D30-scp-recovery.md)). The lab
-keeps no exemption, so this root carries the three failures in §1 alone, and no principal inside a governed
-account can work around a bad `Deny`. Two consequences: the chain in §7 must work **before** the first
-policy is attached in Stage 1c step 7, and every candidate policy is exercised against the `Policy Canary`
+**It is the only recovery path, by decision.** A narrower principal exempt from every custom `Deny` was
+adopted and then reverted ([D30](../decisions/D30-scp-recovery.md)), so this root carries the three
+failures in §1 alone, and no principal inside a governed account can work around a bad `Deny`. Every
+candidate policy is therefore exercised against the `Policy Canary`
 ([D29](../decisions/D29-policy-canary.md)) first.
 
-**It is built in Stage 1a, not later**, because every policy Stage 1c attaches is a way to lock yourself
-out of your own organization: the escape hatch has to predate the hazard.
-
-**An intention is not a control** (Lesson 5): the alarm needs a *delivery path* that can be named. A
-CloudWatch alarm cannot watch an S3 bucket, and the Control Tower organization trail delivers to the Log
-Archive account's bucket, so "alarm on root usage" is not a setting but the explicit chain in §7: trail
-→ CloudWatch Logs group → metric filter → metric → alarm → SNS topic → subscriptions. Each link can
-silently fail, which is why §6 exists.
+**The alarm is a chain, not a setting.** A CloudWatch alarm cannot watch an S3 bucket, and the Control
+Tower organization trail delivers to the Log Archive account's bucket, so the alarm hangs off the trail's
+CloudWatch Logs group, in the explicit chain of §7: trail → CloudWatch Logs group → metric filter →
+metric → alarm → SNS topic → subscriptions. Each link can silently fail, which is why §6 exists.
 
 **The subscription must not be the address that logs in.** Root sign-in *is* e-mail plus password, so
 alarming to the login address hands one person the credential and its own warning. Since
-[D33](../decisions/D33-control-tower-admin-user.md) that address is disqualified twice over: it is also the
-`AWS Control Tower Admin` login, a *routine* daily login, which would make every alarm ambiguous. **What
-that rule buys here is limited.** In an institution the alarm reaches someone who is not holding the
-credential; in this lab every address is a `+alias` on one Gmail account and there is one human, so a
-distinct address buys **routing and filterability, not separation** — the same mailbox compromise defeats
-both. The **second channel** is the genuine second factor, which is why the SMS endpoint in §7 is the only
-part of the separation that survives the one-inbox problem.
+[D33](../decisions/D33-control-tower-admin-user.md) that address is also the `AWS Control Tower Admin`
+login, a *routine* daily login, which would make every alarm ambiguous. In an institution the alarm
+reaches someone who does not hold the credential; in this lab every address is a `+alias` on one Gmail
+account and there is one human, so a distinct address buys **routing and filterability, not
+separation** — the same mailbox compromise defeats both. The **SMS channel** is the
+genuine second factor, the only part of the separation that survives the one-inbox problem.
 
-**Two SNS topics already exist and neither is this one.** Control Tower created
-`aws-controltower-SecurityNotifications` per Region and `aws-controltower-AggregateSecurityNotifications` in
-the Audit account, and subscribed the Audit account's e-mail to the aggregate topic automatically. They are
-deliberately noisy — AWS Config notifies on every resource it discovers — and an alarm that arrives in a
-stream nobody reads is not an alarm. The Audit account's *root* address being a notification endpoint has
-the same shape as the rule above, one account over; Stage 1a step 6 defuses it by removing that account's
-root credentials centrally, after which the address is a mailbox rather than a credential.
+**Control Tower's own SNS topics are not this one.** `aws-controltower-SecurityNotifications` (per Region)
+and `aws-controltower-AggregateSecurityNotifications` (in the Audit account, with the Audit account's
+e-mail subscribed automatically) are deliberately noisy — AWS Config notifies on every resource it
+discovers — and an alarm that arrives in a stream nobody reads is not an alarm. The Audit account's
+*root* address being a notification endpoint is the same shape, one account over; Stage 1a step 6
+defused it by removing that account's root credentials centrally, so the address is a mailbox rather
+than a credential.
 
 ---
 
@@ -141,15 +132,15 @@ trail, the log group, the metric filter, the alarm or the subscriptions.
    (CloudTrail → CloudWatch Logs → metric → alarm → SNS).
 3. Expect: the alarm goes to `In alarm`, and a message arrives on **both** subscriptions.
 4. **While signed in, check that the root still has no access key** — *Security credentials* → *Access
-   keys*, which must be empty. **Stage 1d decision 8 (2026-08-14)** declined the AWS Config rule D16 named
-   (`iam-root-access-key-check`) because Management carries no configuration recorder and building one
-   meant five hand-made resources there; this read replaces it, hung on this procedure rather than left to
-   memory. The alarm above sees the *act* of creating a key, this sees the *state*, and the tester is
-   already signed in as the only principal that can look. It is read-only and does not disturb the test —
-   the sign-in itself has already triggered the alarm. The equivalent from CloudShell as `AWS Control Tower
-   Admin` on Management is `aws iam get-account-summary --query 'SummaryMap.AccountAccessKeysPresent'`,
-   where `0` is the expected answer. **A non-empty list is an incident, not a finding**: that key is
-   permanent, unscoped and beyond every SCP in the organization.
+   keys*, which must be empty. This read replaces the AWS Config rule D16 named
+   (`iam-root-access-key-check`), declined by Stage 1d decision 8 because Management carries no
+   configuration recorder. The alarm above sees the *act* of creating a key, this sees the *state*, and
+   the tester is already signed in as the only principal that can look. It is read-only and does not
+   disturb the test — the sign-in itself has already triggered the alarm. The equivalent from CloudShell
+   as `AWS Control Tower Admin` on Management is
+   `aws iam get-account-summary --query 'SummaryMap.AccountAccessKeysPresent'`, where `0` is the expected
+   answer. **A non-empty list is an incident, not a finding**: that key is permanent, unscoped and beyond
+   every SCP in the organization.
 5. Update the **Last tested** row at the top of this file.
 
 ### 6.1 Attributing an alarm to an event
@@ -225,17 +216,16 @@ Control Tower organization trail  (aws-controltower-BaselineCloudTrail, multi-re
   git-ignored; neither value appears anywhere in this repository.
 ```
 
-**The alarm and the metric filter do not share a name.** Stage 1a step 5.4 named the alarm
-`awsds-org-root-activity`, matching the filter; it was created as **`AWS Break Glass Alert`**. An alarm's
-name is a label, but every command in §6.1 takes it literally, so the built name is the one recorded here.
-If it is ever renamed to match, this file and §6.1 change with it.
+**The alarm and the metric filter do not share a name.** The alarm is **`AWS Break Glass Alert`**, not
+the filter's `awsds-org-root-activity` that Stage 1a step 5.4 planned for it. Every command in §6.1 takes
+the built name literally; if the alarm is ever renamed, this file and §6.1 change with it.
 
 Properties of this chain that are load-bearing:
 
 - **It covers the whole organization, not just Management.** The trail is an organization trail, so member
   account events reach the same log group. Root use in *any* account fires this alarm. Since Stage 1a
-  step 6 (centralized root access management, done by 2026-08-09) no member account holds root
-  credentials, so in a member the alarm is a backstop.
+  step 6 (centralized root access management) no member account holds root credentials, so in a member
+  the alarm is a backstop.
 - **Root sign-in events are recorded in `us-east-1`**, because console sign-in is a global service in
   CloudTrail. They still arrive here: the trail is multi-region with global service events included, and the
   log group is a single destination for all regions. **A single-region trail in `us-west-2` would not have

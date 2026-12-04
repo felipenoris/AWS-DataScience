@@ -9,9 +9,7 @@
 #
 # Stage 2 step 6.3 requires every committed lock file to carry three platforms: the laptop is
 # darwin_arm64 and the Stage 7-8 runners are Linux on both architectures (D8 puts GitLab on
-# Graviton), while Stage 8 step 6.2's GitHub Actions job is linux_amd64. The requirement was
-# held by attention alone, which had already missed three slices: the Stage 5a `data/` ones each
-# carried a single h1: hash until the 2026-08-21 review measured them.
+# Graviton), while Stage 8 step 6.2's GitHub Actions job is linux_amd64.
 #
 # What goes wrong when a platform is missing, in two failure modes that read nothing alike and
 # of which only one is loud:
@@ -172,9 +170,9 @@ def main(argv: list) -> int:
                     f"{aws.group(1) if aws else '(absent)'} differs from "
                     f"{REFERENCE[0]}/{REFERENCE[1]}'s {ref_aws.group(1)}"
                 )
-            # A second provider is allowed and is not compared: Stage 6's three
-            # awscc-declaring slices are why this check compares two constraints rather than
-            # byte-comparing versions.tf (terraform-live/README.md says which).
+            # A second provider is allowed and is not compared: the awscc-declaring slices
+            # (`grep -l awscc terraform-live/*/*/versions.tf`) are why this check compares two
+            # constraints rather than byte-comparing versions.tf.
 
     # ------------------------------------------------------- the census, reported not gated
     print("\n== locked versions across the tree (reported, never failed) ==")

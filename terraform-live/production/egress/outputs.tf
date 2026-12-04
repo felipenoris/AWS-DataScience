@@ -41,10 +41,10 @@ output "no_proxy_entries" {
   value       = module.egress.no_proxy_entries
 }
 
-# The third output, re-exported since Stage 7 step 1.7 (2026-10-12): every optional group's names,
-# the list a client that outlives this [E] slice has to carry. In this VPC that client is the GitLab
-# host: production/tooling/ is [D] and cannot read a destroyed slice's output, so its `no_proxy`
-# variable carries a DATED COPY of this value, and ./aws/supplychain.py SC-11 compares the two in
+# `no_proxy_all_groups` (Stage 7 step 1.7): every optional group's names, the list a client that
+# outlives this [E] slice has to carry. In this VPC that client is the GitLab host:
+# production/tooling/ is [D] and cannot read a destroyed slice's output, so its `no_proxy`
+# variable carries a dated copy of this value, and ./aws/supplychain.py SC-11 compares the two in
 # both directions. Known at plan time, from the endpoint-service catalog, whether or not the
 # endpoints exist.
 output "no_proxy_all_groups" {

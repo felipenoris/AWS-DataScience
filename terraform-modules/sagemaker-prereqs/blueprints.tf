@@ -41,8 +41,7 @@
 #
 # The regional parameters are read, not pasted (step 1.4). VpcId, Subnets and AZs come from
 # this account's foundation/ state through the caller. The console recommends three subnets in
-# three AZs and D9 built two - verification (iii): the apply either accepts two or it does not,
-# and that answer is taken here rather than assumed anywhere.
+# three AZs; D9 built two, and the configuration accepted them (verification (iii)).
 
 locals {
   # The configured set: var.blueprint_names, plus RedshiftServerless while Stage 21's switch is on
@@ -70,8 +69,8 @@ resource "awscc_datazone_environment_blueprint_configuration" "enabled" {
   # environment blueprint id <Tooling's> not defined" - the project survived ACTIVE, the Tooling
   # environment failed before its CloudFormation stack existed. The console's own Enable-Tooling
   # wizard asks for this role, which is the reading the null contradicted (Lesson 16). It is the
-  # same role the other ten name, carrying AWS's SageMaker and Glue manage-access policies
-  # (roles.tf), and a second role for Tooling would be a split nothing measures.
+  # same role every other configuration names, carrying AWS's SageMaker and Glue manage-access
+  # policies (roles.tf), and a second role for Tooling would be a split nothing measures.
   manage_access_role_arn = module.manage_access_role.role_arn
 
   environment_role_permission_boundary = aws_iam_policy.project_boundary.arn
@@ -80,10 +79,10 @@ resource "awscc_datazone_environment_blueprint_configuration" "enabled" {
   # projects", whose absence deploys and deletes every project into "Invalid S3 path provided
   # null" - and KmsKeyArn, the project CMK finding its consumer (kms.tf). Both names are
   # aws-samples' SMUS-IaC Tooling block, the same source as the grant principal. The merge is
-  # not applied to the other ten: a regional-parameter change is an update to an applied
+  # not applied to the others: a regional-parameter change is an update to an applied
   # configuration, and an applied configuration is immutable through this provider
-  # (docs/SMUS.md §Blueprints (b)), so widening all eleven would manufacture twenty more
-  # impossible updates for zero behaviour.
+  # (docs/SMUS.md §Blueprints (b)), so widening them would manufacture impossible updates for
+  # zero behaviour.
   regional_parameters = [
     {
       region = var.region

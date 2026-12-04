@@ -48,14 +48,12 @@ three documents in two slices, and two of them are elsewhere:
 |---|---|---|
 | the Access **Grant** | `grants.tf` (here) | who may *ask* for a session, and over which sub-prefix |
 | the access role's **identity policy** | `iam.tf` (here) | what that session may do at all — one bucket, one key |
-| the **key policy** | `sandbox/data/`, via `consumer-data` (`v0.3.0`'s input, pinned `v0.5.0`) | whether S3 may decrypt for it — **`AllowSandboxLakeAccessRoleViaS3`, applied and read back 2026-08-26** |
+| the **key policy** | `sandbox/data/`, via `consumer-data` (`v0.3.0`'s input) | whether S3 may decrypt for it — **`AllowSandboxLakeAccessRoleViaS3`**, applied and read back 2026-08-26 |
 
 **No single file in this repository answers "what can this group do"**
-([Lesson 28](../../../docs/plan/lessons.md)). The estate passed through the state where two of the three
-were in place and nothing worked, on 2026-08-26 between the two applies, and that window is
-**unmeasured**: the persona held no SSO token, the tunnel was down, and a probe off VPN would have been
-denied by `DenyControlPlaneOffVpn` instead (Lesson 24). Step 2.3 is owed as a **contrast** rather than a
-temporal reading: direct access refused, another group's prefix refused.
+([Lesson 28](../../../docs/plan/lessons.md)). Stage 16 step 2.3 read the three layers as a contrast pair
+on 2026-08-26, with every grant standing: the persona's direct access refused, a vend for another group's
+prefix refused, and the vended session refused outside its prefix, each in its own layer's wording.
 
 ## `main.tf` — the bucket
 

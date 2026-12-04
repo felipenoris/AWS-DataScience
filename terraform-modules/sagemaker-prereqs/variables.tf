@@ -187,7 +187,7 @@ variable "s3vectors_bucket_names" {
 
 # ------------------------------------------------------------------------ the cost ceiling
 variable "allowed_instance_types" {
-  description = "Pass-through to terraform-modules/sagemaker-denies, which owns the list (Lesson 33 - structure and values are both one copy). null, the default, means \"whatever the shared module says\" - which is what every caller should want: identity/sso/ composes the same fragment for the six persona sets, and a second list here is the divergence the shared module exists to prevent."
+  description = "Pass-through to terraform-modules/sagemaker-denies, which owns the list (Lesson 33 - structure and values are both one copy). null, the default, means \"whatever the shared module says\" - which is what every caller should want: identity/sso/ composes the same fragment for the persona sets, and a second list here is the divergence the shared module exists to prevent."
   type        = list(string)
   default     = null
 }
@@ -294,11 +294,12 @@ variable "blueprint_names" {
     # kms.tf's S3 Vectors indexing statement comes with it, measured at Stage 17 7.4a (SUP-410).
     "AmazonBedrockKnowledgeBase",
     # The SageMakerAIDomain blueprint, released 2026-10-20 and out of `undefined` at 6d decision due
-    # 15 (taken 2026-10-30 by the user as (b): the pilot on `experimentation`, RStudio on). A
-    # standalone SageMaker AI domain per project beside Tooling's, whose spaces' images, idle
-    # settings, hidden instance types and volume ceiling are the profile's parameters
-    # (governance/locals.tf). No kms.tf statement comes with it: the domain uses the Tooling key,
-    # whose statements AWS's key-permissions page already names (read 2026-10-30).
+    # 15 (taken 2026-10-30 by the user as (b): the pilot on `experimentation`; RStudio given up the
+    # same day, on the Posit licence's price). A standalone SageMaker AI domain per project beside
+    # Tooling's, whose spaces' images, idle settings, hidden instance types and volume ceiling are
+    # the profile's parameters (governance/locals.tf). No kms.tf statement comes with it: the
+    # domain uses the Tooling key, whose statements AWS's key-permissions page already names (read
+    # 2026-10-30).
     "SageMakerAIDomain",
   ]
 }

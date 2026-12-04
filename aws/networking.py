@@ -5,8 +5,7 @@ gateways, the S3/DynamoDB gateway endpoints (the INT-05 anchor), VPC peerings se
 both sides, the private hosted zones with their associations and pending authorizations,
 flow logs, NACLs and security groups - plus the regional endpoint-service catalog
 (section 10, NT-9) and the [E] endpoints instantiated from it with the DNS names each
-has seized (section 11, NT-10). The preflight for Stage 3, and the standing regression
-after each of its passes.
+has seized (section 11, NT-10). The standing regression of Stage 3's network.
 
 needs:    a live SSO session, the only prerequisite:
 
@@ -33,18 +32,15 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 # account owns the zone and another owns the VPC. Same shape as AZs.py and tf-backends.py,
 # and it pays the rule back the same way - section 1 prints the caller ARN of every profile.
 #
-# What it is for, before and after Stage 3.
+# What it checks, each a check that fails rather than a listing to eyeball:
 #
-#   Before Stage 3: what networking already exists. The first run (2026-08-15) measured
-#   that every vended account carries an Account Factory VPC (172.31.0.0/16, private-only -
-#   docs/AWS_STATE.md C), which step 0 now removes. Principle 4 says private by default;
-#   D22 says Data Governance gets no VPC at all. Section 2 answers whether either sentence
-#   is true today.
+#   Section 2: whether principle 4 (private by default) and D22 (no VPC at all in Data
+#   Governance) hold. Every vended account carried an Account Factory VPC (172.31.0.0/16,
+#   private-only, measured 2026-08-15 - docs/AWS_STATE.md C), which Stage 3 step 0 removes.
 #
-#   After each Stage 3 pass: the readings that would otherwise be one console tab per
-#   account - validation 2 (no route into 10.40.0.0/16), step 6.5 (10.90.0.0/24 in no
-#   route table), step 4.4 (the four zone associations), step 5 (a flow log per VPC),
-#   step 4.1 (both DNS attributes on). Each is a check that fails, not a listing to eyeball.
+#   The Stage 3 readings that would otherwise be one console tab per account - validation 2
+#   (no route into 10.40.0.0/16), step 6.5 (10.90.0.0/24 in no route table), step 4.4 (the
+#   four zone associations), step 5 (a flow log per VPC), step 4.1 (both DNS attributes on).
 #
 # The [P]-stability deliverable is a diff of two runs of this file. Stage 3's lifecycle
 # deliverable wants every foundation/ id byte-identical across a make down / make up.
@@ -64,10 +60,6 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 # only AWS changes it, which is NT-9's job), 11 is this account's instantiation of it.
 #
 # What it cannot see, stated because an empty listing and a missing account look alike:
-#   - The account the Stage 3 deliverable called Staging was never vended - the quota refused
-#     it - so "describe-vpc-peering-connections in Staging returns empty" has no account to run
-#     in. Today's Staging is Development renamed (Stage 6b, 2026-09-06); it is measured here
-#     like any other. Absence from this report is silence, not evidence.
 #   - Management, Log Archive and Audit hold no CLI profile by design; their default VPCs
 #     (if any) are unmeasured here. None of them is meant to hold a Stage 3 VPC.
 #   - This is a control-plane reading. The stage's behavioural proofs - dnf through the
@@ -97,14 +89,11 @@ CANARY_PROFILE = "awsds-policy-canary"
 
 # The ranges the route checks are about (Stage 3 validation 2 and step 6.5).
 #
-# 10.40.0.0/16 is unallocated. It was reserved for a `Staging` account this project never vended
-# - the quota refused it - and Stage 6b made Staging by renaming `Development`, which has held
-# 10.50.0.0/16 since Stage 3 and is peered to Production, so D20's "Staging is deliberately
-# unpeered" stopped being true of the account while staying true of the range - which is what the
-# NT-3 and NT-6 legends still cite it for. Stage 6b step 4.1 says Stage 6c
-# consumes the freed range; Stage 6c step 0.2 says 10.40.0.0/16 "is free and stays unallocated",
-# and D38's hub is built from 10.30 (the existing VPC, re-labelled), 10.31 and 10.32. The stage
-# that has to build it is the one that governs (Lesson 32).
+# 10.40.0.0/16 is unallocated. It was reserved for a `Staging` account the quota refused, and
+# Stage 6b made Staging by renaming `Development`, which holds 10.50.0.0/16 and is peered to
+# Production, so D20's "Staging is deliberately unpeered" is true of the range and not of the
+# account; the NT-3 and NT-6 legends cite it for the range. Stage 6c step 0.2 keeps 10.40.0.0/16
+# unallocated, and D38's hub is built from 10.30, 10.31 and 10.32.
 #
 # The assertion is about the range, not about any account: nothing should route or peer into a
 # range nobody has allocated, and a route that does is either a mistake or an allocation somebody

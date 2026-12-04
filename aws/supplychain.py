@@ -924,7 +924,7 @@ def main(argv: list) -> int:
             elif ca_policy_state.startswith("present"):
                 checks.ok("SC-6", "the domain policy", ca_policy_state)
 
-    # SC-7: the consumer reads answer from both Interactive accounts - a deny once the
+    # SC-7: the consumer reads answer from every CONSUMER_PROFILES account - a deny once the
     # registry exists means the D35 map missed a consumer (Lesson 14).
     for p, ecr_read, ca_read in consumer_rows:
         for label, reading, exists in (

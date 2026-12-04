@@ -1,15 +1,12 @@
 """The Bedrock scope, read out of the SCP that declares it.
 
-THE SCP IS THE DECLARATION. Stage 6e decision 15 put the scoped models and the routed regions
+The SCP is the declaration. Stage 6e decision 15 put the scoped models and the routed regions
 into two statements of `awsds-org-scp-ou-interactive.json`, and that document is the ceiling an
 invocation actually meets. Every other spelling of the list - the grant slice's `models` map, the
 image's managed-settings pins, the endpoint policy - is a floor underneath it, and a script that
-carried its own copy would be one more place for the set to go stale (Lesson 33).
-
-That is not hypothetical: `bedrock.py` carried a literal, and it still named the models of the
-generation Stage 6e decision 14 abandoned on 2026-09-12 - so its `BR-4` reported `pass` about three
-profiles nobody had scoped for a day. A reader that returns None when the document is unreadable is
-what makes the difference visible instead of plausible.
+carried its own copy would be one more place for the set to go stale (Lesson 33): `bedrock.py`'s
+literal did, and its `BR-4` reported `pass` about three profiles nobody had scoped. A reader that
+returns None when the document is unreadable keeps that failure visible instead of plausible.
 """
 
 from __future__ import annotations

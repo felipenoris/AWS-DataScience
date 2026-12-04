@@ -1,9 +1,8 @@
 """Identifier hygiene over the repository's tracked files: account ids and e-mail addresses.
 
-The library behind ``scripts/check-identifiers.py``. The rule it mechanises is older than it:
-`CLAUDE.md` says a stage log carries "no account ids", and `aws/INDEX.md` rule 1 says never to
-copy an account id or an e-mail address out of a snapshot into a tracked file. Attention alone
-enforced both until 2026-08-17, by which point four files had already broken them (Lesson 14).
+The library behind ``scripts/check-identifiers.py``. It mechanises two rules attention alone did
+not hold (Lesson 14): `CLAUDE.md` says a stage log carries "no account ids", and `aws/INDEX.md`
+rule 1 says never to copy an account id or an e-mail address out of a snapshot into a tracked file.
 
 An account id in an ARN is delimited by `:`; in prose by a space, a backtick or a paren. A 12-digit
 run *inside* a token - `abc_123456789012_def` in a base64 blob, a hash, a lock-file digest - is not
