@@ -24,7 +24,7 @@ question "how many of these will exist in five years", and it splits in two:
 | Class | Accounts | Cardinality | Vending |
 |---|---|---|---|
 | **Structural** | Management, Log Archive, Audit, Identity, Policy Canary, Data Governance, **Development**, Staging, Production | **one, always** | console, by the D34 owner |
-| **Multiplied** | **Sandbox** | **one per business unit** | automated ([Stage 14](../stages/stage-14-sandbox-vending.md)) |
+| **Multiplied** | **Sandbox** | **one per business unit** | console, by the D34 owner; the automated flow, [Stage 14](../stages/stage-14-sandbox-vending.md), was removed from the plan on 2026-12-04 |
 
 **The boundary is D21's graduation boundary**, which is what makes this decision hold together. D21 draws the
 line: in Sandbox the unit of work is a *notebook* and the account is for experimentation; in Development the
@@ -69,8 +69,8 @@ nearly free to loosen while it is prose:
   account, or per-unit VPN endpoints are all live), because the answer depends on N and on whether units may
   reach each other at all. What it settles is that **Stage 4 must not write "the Sandbox account" as though
   there is one**: it names the VPN home as a role an account plays, so the topology change is a substitution
-  rather than a rewrite. [Stage 14](../stages/stage-14-sandbox-vending.md) carries it as its central open
-  question.
+  rather than a rewrite. The amendment of 2026-09-05 settles it: a designated hub, `VPC-Networking` in
+  Production ([D38](D38-single-egress-hub.md)).
 - **Identity (Stage 1b).** `DataScientistAccess` is assigned to one `sso-group-data-scientists` group on
   Sandbox and Development. The Development half is right and stays — it is the shared engineering account.
   The Sandbox half becomes **`sso-group-data-scientists-<bu>`, assigned on that unit's Sandbox only**, or every data

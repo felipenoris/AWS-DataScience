@@ -665,9 +665,9 @@ shape. The procedures are [`serverless-workflows.md`](plan/runbooks/serverless-w
   `mwaa-serverless-code-files-<AWS-owned account>-<region>-prod`. Each worker has
   `airflow-serverless.amazonaws.com` fetch that copy through the VPC's S3 gateway endpoint, whose policy
   must admit the family (`vpc-v0.4.0`, 6i decision 7).
-- **The worker** is Python 3.12.14 with boto3 1.43.1, no proxy and no internet, and a pre-installed
-  package wins over a bundled one. A processing job takes its dependencies as a folder in its code
-  input (6i verification xvi).
+- **The worker** is Python 3.12.16 with boto3 1.43.1 (read 2026-11-21, Stage 20 2.2; 3.12.14 on 2026-10-11),
+  no proxy and no internet, and a pre-installed package wins over a bundled one. A processing job takes
+  its dependencies as a folder in its code input (6i verification xvi).
 - **The workflow's log group exists from its first save**, `/aws/mwaa-serverless/<domain>-<project>/<workflow>`,
   with no retention, and outlives the workflow (`SUP-254`).
 - **A run's state lags its task instances**: `RunState` read `QUEUED` after the first task had
