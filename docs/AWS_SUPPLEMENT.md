@@ -4953,6 +4953,13 @@ entry is still true is the reading.
   same project's single update of 2026-11-24 ended `SUCCESSFUL` with that environment present. Whether a
   single update succeeds now, and which round the refusal belongs to, are unread. AWS's pages were not read
   for this behaviour. Where: `log-stage-12-observability-finops.md`, 2026-12-04.
+  A later reading (2026-12-04, with nothing up): a single update is refused too, and deleting the environment
+  ends the refusal. The owner's *Update project* at 00:42:11, with no other update running, left the
+  environment `UPDATE_FAILED` at 00:45:57, both parameters empty in its `userParameters`. `delete-environment`
+  removed the environment, its stack and its role by 00:53:35, and the owner's *Update project* at 00:57:37
+  left the project `ACTIVE`, deployment `SUCCESSFUL`: `get-project` read so at 15:35:55, `lastUpdatedAt`
+  01:05:51. Data Governance's trail holds both `UpdateProject` from the portal, neither refused. Where:
+  `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
 ## SageMaker AI spaces and images
 
