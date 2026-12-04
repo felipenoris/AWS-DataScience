@@ -33,10 +33,27 @@ locals {
     # `bedrock-agent` is the control plane for agents, flows and prompts and `bedrock-agent-runtime`
     # invokes them; only the blueprints use them. Named without `bedrock-base` beside it, the group
     # creates two endpoints with no `bedrock` control plane to resolve a model through. Excluded and
-    # named so nobody adds them by resemblance: bedrock-agentcore*, bedrock-data-automation*,
+    # named so nobody adds them by resemblance: bedrock-agentcore.gateway, bedrock-data-automation*,
     # bedrock-mantle.
     "bedrock-base"  = ["bedrock", "bedrock-runtime"]
     "bedrock-agent" = ["bedrock-agent", "bedrock-agent-runtime"]
+
+    # AgentCore Runtime in VPC mode, `app-genai`'s agent (Stage 17 10.11). The Region's catalog offers
+    # each with an endpoint policy (read 2026-11-24 and 2026-12-04):
+    #
+    #   bedrock-agentcore-control  here. The control plane: `deploy`'s CreateAgentRuntime,
+    #                              UpdateAgentRuntime and GetAgentRuntime. usw2-az1 to usw2-az4.
+    #   bedrock-agentcore          here. The data plane: `ask`'s InvokeAgentRuntime and
+    #                              StopRuntimeSession. usw2-az1 to usw2-az3 alone; every caller's
+    #                              endpoint subnet is its first zone id, usw2-az1.
+    #   ecr.api, ecr.dkr           here. AWS's VPC-mode page requires both without internet access.
+    #                              `ecr.dkr` also answers on `*.dkr-ecr.<region>.on.aws`, a family a
+    #                              DNS Firewall allow-list has to carry, or the `served` precondition
+    #                              fails at the apply that creates the endpoint.
+    #   bedrock-agentcore.gateway  not here: a gateway stays outside the targets' ceiling.
+    #
+    # The service's code bucket, `acr-code-*`, is reached through the `vpc` module's S3 gateway.
+    "bedrock-agentcore" = ["bedrock-agentcore", "bedrock-agentcore-control", "ecr.api", "ecr.dkr"]
 
     # EmrServerless, the enabled blueprint. All seven measured present in the Region.
     # `emr-containers` is EMR-on-EKS - a category 3 blueprint, not here - and `emrwal.prod`

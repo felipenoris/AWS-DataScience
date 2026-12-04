@@ -84,8 +84,8 @@ variable "optional_service_groups" {
     # A closed list, because the failure of an unknown name is silent: a group nobody defined
     # contributes no endpoints, the apply succeeds, and the blueprint fails on first use exactly
     # as it would have with no flag at all. `make up GROUPS=bedrok` must be a plan error.
-    condition     = alltrue([for g in var.optional_service_groups : contains(["bedrock-base", "bedrock-agent", "emr", "mlflow", "mwaa", "redshift", "s3tables", "sagemaker-runtime"], g)])
-    error_message = "optional_service_groups admits only: bedrock-base, bedrock-agent, emr, mlflow, mwaa, redshift, s3tables, sagemaker-runtime. An unknown name would contribute nothing and fail silently at first use."
+    condition     = alltrue([for g in var.optional_service_groups : contains(["bedrock-base", "bedrock-agent", "bedrock-agentcore", "emr", "mlflow", "mwaa", "redshift", "s3tables", "sagemaker-runtime"], g)])
+    error_message = "optional_service_groups admits only: bedrock-base, bedrock-agent, bedrock-agentcore, emr, mlflow, mwaa, redshift, s3tables, sagemaker-runtime. An unknown name would contribute nothing and fail silently at first use."
   }
 
 }
