@@ -266,8 +266,7 @@ module "role" {
           ]
         },
         # Both buckets encrypt under the registry key with bucket keys on (Stage 12 decision due
-        # 6); every write generates a data key and every read decrypts one, as this role. The GitLab
-        # key stays listed while objects written under it remain (Stage 12 step 11.2).
+        # 6); every write generates a data key and every read decrypts one, as this role.
         {
           Sid    = "UseTheBucketKeys"
           Effect = "Allow"
@@ -282,7 +281,6 @@ module "role" {
           ]
           Resource = [
             data.terraform_remote_state.foundation.outputs.gitlab_buckets_key_arn,
-            data.terraform_remote_state.foundation.outputs.gitlab_key_arn,
           ]
         },
       ]
