@@ -262,8 +262,8 @@ the objectives.
     `GetS3GenAI`, `DomainS3BucketPermissions`, `DomainS3BucketKmsPermissions`, `S3AG*` and
     `ConsumerS3AGPermission` unchanged, so the claims above stand. Pulled again on 2026-12-04 in Sandbox:
     v77, v48 and v9 unmoved, and the provisioning policy v86 (2026-11-17), its `GetS3GenAI` the same as
-    v85's; v86 adds the statement `EksPodIdentity`, drops the `Sid`s `GetRole` and `SGRevoke` and changes
-    six others, a diff no file in this repository records. Every reading so far was a hand's pull.
+    v85's; v86 adds the statement `EksPodIdentity` and folds `GetRole` and `SGRevoke` into other statements,
+    removing no permission (its diff in `upstream-releases.md`). Every reading so far was a hand's pull.
     Undecided, the user's: which policies are in scope (these, or every AWS-managed policy a principal of
     the estate carries), where the pair is stored (`docs/AWS_STATE.md` the candidate), whether the check
     joins `./aws/studio.py` beside `US-8`, and what a failure means procedurally, since a revision cannot
@@ -284,7 +284,11 @@ the objectives.
     `create-project` (2026-11-11), by a full replace of each account's settings. A data lake administrator
     can grant itself anything in the local catalog, which in Sandbox holds the resource links to `raw` and
     `curated`, and the seats cannot simply be revoked: the SMUS create path was measured with them in
-    place.
+    place. The provisioning policy's v86 (2026-11-17) lets the provisioning seat create, associate to,
+    disassociate from and delete RAM shares named `LakeFormation-*`. That is the share management of
+    `AWSLakeFormationCrossAccountManager`, the policy Lake Formation asks of a cross-account grantor, bar
+    `UpdateResourceShare` and `AssociateResourceSharePermission`; whether the seat completes a grant to
+    another account is unmeasured ([`upstream-releases.md`](upstream-releases.md)).
     - **Terraform leaves them alone**: `consumer-data-v0.5.0` declares one create-time administrator and
       `ignore_changes` over the list, and `./aws/datalake.py` `DL-13` reads the list in Data Governance and
       Sandbox, failing when the `InfrastructureAccess` seat is missing (an account with no administrator
