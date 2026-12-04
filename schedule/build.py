@@ -322,7 +322,7 @@ SITTINGS = [
         "Sem ambiente",
         f"Antes da subida do SB2. {YOU} O saldo do free trial do Redshift do Sandbox, o dia seguinte à sessão do pass 8 do Stage 21 (5b 0.3a). {CLA} Os tars do <code>app-genai</code> e do <code>app-ml</code> do <code>main</code>, cada um com o seu digest (<code>sagemaker-application.md</code> §D); o do Stage 20 foi feito em 04/12 (9.2). {CLA} Depois do meio-dia UTC (09:00 BRT), o 8.15 do Stage 21, a sua metade de Cost Explorer para 04/12 (xxvi).",
         "—",
-        "o #463 mesclado, que leva os comandos do SB2; o Cost Explorer com 04/12, a partir do meio-dia UTC (<code>SUP-142</code>)",
+        "o Cost Explorer com 04/12, a partir do meio-dia UTC (<code>SUP-142</code>)",
         ["5b", "17", "21"],
     ),
     (
@@ -362,7 +362,7 @@ SITTINGS = [
         "07 a 10/12",
         "none",
         "Sem ambiente",
-        f"{CLA} O 10.11 do Stage 17 e o pipeline de ML do 9.8 escritos sobre as leituras de 24/11 (liii, liv, lvii) e o desenho de 04/12: o código do agente e o <code>build-agent-code</code>, os workflows, a tag <code>vpc</code> com o <code>acr-code-*</code> no gateway S3 (liii), o papel de execução, os dois service-linked roles, o boundary, o Transaction Search com o seu preço e a regra do lint que lê um arquivo de definição (lxi). {YOU} A emenda do threat model, cada apply pelo nome, o push e o merge no <code>awsds-workflows</code>; depois do SB1, a imagem da casa, o <i>Update project</i> (6d 2.7 passo 8) e os espaços movidos para ela.",
+        f"{CLA} O 10.11 do Stage 17 e o pipeline de ML do 9.8 escritos sobre as leituras de 24/11 (liii, liv, lvii) e o desenho de 04/12: o código do agente e o <code>build-agent-code</code>, os workflows, a tag <code>vpc</code> com o <code>acr-code-*</code> no gateway S3 (liii), os três slices de egress no <code>vpc-egress-v0.21.1</code>, cujo grupo <code>bedrock-agentcore</code> o v0.20.0 recusa, o papel de execução, os dois service-linked roles, o boundary, o Transaction Search com o seu preço e a regra do lint que lê um arquivo de definição (lxi). {YOU} A emenda do threat model, cada apply pelo nome, o push e o merge no <code>awsds-workflows</code>; depois do SB1, a imagem da casa, o <i>Update project</i> (6d 2.7 passo 8) e os espaços movidos para ela.",
         "—",
         "as tags do R4, para que nenhum dos incrementos vá nelas; o release da imagem do R4",
         ["17", "6d"],
@@ -374,7 +374,7 @@ SITTINGS = [
         "SB3",
         "O loop do 10.11 no <code>app-genai-dev</code> (lv, lvi) com o harness do 10.8 e o seu job de avaliação, a exportação dispensada (decisão 29 (b)); o pipeline de ML do 9.8 no <code>app-ml-dev</code>.",
         raised(HUB, sandbox("mwaa", "bedrock-base", "bedrock-agent", "bedrock-agentcore")),
-        "os applies e o pin da imagem de 10/12",
+        "os applies e o pin da imagem de 10/12, e o <code>sandbox/egress</code> no <code>vpc-egress-v0.21.1</code>",
         ["17"],
     ),
     (
@@ -388,7 +388,7 @@ SITTINGS = [
             GITLAB,
             targets("bedrock-base", "bedrock-agent", "bedrock-agentcore", "sagemaker-runtime"),
         ),
-        "os loops do SB3; nos alvos, a tag <code>vpc</code>, o <code>genai.tf</code> e o boundary aplicados, e o teto simulado como cada papel de projeto de deployment (10.11)",
+        "os loops do SB3; nos alvos, o egress no <code>vpc-egress-v0.21.1</code>, a tag <code>vpc</code>, o <code>genai.tf</code> e o boundary aplicados, e o teto simulado como cada papel de projeto de deployment (10.11)",
         ["17"],
     ),
     (
@@ -596,7 +596,7 @@ ORDER = [
 USER_BEFORE = [
     (
         "Antes do SB2 e do R4",
-        "o saldo do free trial do Sandbox (5b 0.3a) e o #463 mesclado, que leva os comandos do SB2; o #451 é mesclado na sessão, no 9.4 do Stage 20. Feitos em 04/12: a emenda do <code>TM-36</code> para o papel de serviço do 10.7, aceita, e os applies do 10.7 e do 9.8; a tabela do xiv, escolhida, e as suas declarações em <code>sandbox/warehouse/</code>, aplicadas do <code>main</code> às 15:51:47 UTC.",
+        "o saldo do free trial do Sandbox (5b 0.3a); o #451 é mesclado na sessão, no 9.4 do Stage 20. Feitos em 04/12: o merge do #463, que leva os comandos do SB2; a emenda do <code>TM-36</code> para o papel de serviço do 10.7, aceita, e os applies do 10.7 e do 9.8; a tabela do xiv, escolhida, e as suas declarações em <code>sandbox/warehouse/</code>, aplicadas do <code>main</code> às 15:51:47 UTC.",
     ),
     (
         "Antes do SB1",
@@ -604,7 +604,7 @@ USER_BEFORE = [
     ),
     (
         "Antes do restante do 6d",
-        "nada novo; nele, o item 1 do passo 12 cria de novo o espaço de acesso remoto do dono, e a flag de proxy do Chrome é digitada na própria janela (<code>client-vpn-proxy-configuration.md</code> §4.1 [c]).",
+        "nada novo; nele, o item 1 do restante cria de novo o espaço de acesso remoto do dono, e a flag de proxy do Chrome é digitada na própria janela (<code>client-vpn-proxy-configuration.md</code> §4.1 [c]).",
     ),
     (
         "Antes do SB3 e do R5",
