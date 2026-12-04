@@ -7279,3 +7279,61 @@ infrastructure user (`InfrastructureAccess`) through `awsds-infra-prod` and `aws
   Production 01:44:20 to 01:44:33. Staging's `app-etl` is Stage 19's apply of 2026-11-15, whose log reads
   23:11:39.
 - **[Claude] The records**: `docs/AWS_STATE.md`'s row on Production's chain schedules.
+
+## 2026-12-04 — The deployment project roles' policies, `genai.tf`'s objects and the boundary read in both targets
+
+*Provenance: **this entry is Claude's**, in the session of the entry above, at the user's request relayed by
+the session "Limpezas de código e comentários pós-revisão": `docs/AWS_STATE.md`'s row on the deployment
+projects names the two policies 10.5 and 10.7 attach to the project role. Reads only, as the infrastructure
+user (`InfrastructureAccess`) through `awsds-infra-staging` and `awsds-infra-prod`, in `us-west-2`; nothing
+created, changed or deleted. Times UTC.*
+
+- **[Claude] The project roles**: `iam list-attached-role-policies` at 19:41:15 on each deployment project's
+  role, `datazone_usr_role_<project>_<environment>`. Staging's holds AWS's
+  `SageMakerStudioBedrockKnowledgeBaseServiceRolePolicy`, `SageMakerStudioProjectRoleMachineLearningPolicy`
+  and `SageMakerStudioProjectUserRolePolicy`, and `awsds-staging-app-genai`, `-app-genai-knowledge-base`,
+  `-notebook-run-deny`, `-person-session-deny` and `-workflows`; Production's the same three and
+  `awsds-prod-app-genai`, `-app-genai-knowledge-base`, `-notebook-run-deny`, `-person-session-deny`,
+  `-warehouse-load` and `-workflows`.
+- **[Claude] The two policies**: `iam list-policies --scope Local` at 19:41:25, each at `v1` with one
+  attachment and its `UpdateDate` equal to its `CreateDate`. `awsds-staging-app-genai` was created 2026-11-23
+  at 14:22:20 and `awsds-prod-app-genai` at 14:23:38, inside 10.5's `studio/` applies (14:22:07 to 14:22:24,
+  14:23:24 to 14:23:48); `awsds-staging-app-genai-knowledge-base` 2026-12-04 at 01:57:40 and
+  `awsds-prod-app-genai-knowledge-base` at 01:58:13, inside 10.7's (01:57:29 to 01:57:48, 01:58:01 to
+  01:58:22).
+- **[Claude] `genai.tf`'s other objects**, 19:44:29 to 19:45:30:
+  - the application inference profiles `awsds-staging-app-genai` and `awsds-prod-app-genai`, `ACTIVE`,
+    created 2026-11-23 at 14:22:18 and 14:23:37, `updatedAt` equal;
+  - the guardrails `awsds-staging-account-guardrail`, created at 12:53:42 by 10.5's first apply, and
+    `awsds-prod-account-guardrail`, created at 14:23:37, each `READY` with its `DRAFT` and version `1`;
+  - `bedrock list-enforced-guardrails-configuration`, one configuration in each account: guardrail version
+    `1`, `selectiveContentGuarding` `COMPREHENSIVE` for `system` and `messages`, `owner` `ACCOUNT`, created at
+    12:53:49 in Staging and 14:23:40 in Production, `updatedAt` its `createdAt`;
+  - the vector buckets `datascience-staging-app-genai-vectors` and `datascience-prod-app-genai-vectors`,
+    each with the index `app-genai-docs`, created 2026-12-04 at 01:57:45 and 01:58:18;
+  - the roles `awsds-staging-app-genai-kb` and `awsds-prod-app-genai-kb`, created at 01:57:40 and 01:58:12.
+
+  `list-guardrails` lists beside them `app-genai-5ido8bej1zoeq8` in Staging, created 2026-11-23 at 18:01:24,
+  and `app-genai-d7qcazihvr3s7k` in Production, at 18:38:32, which `genai.tf` does not declare.
+- **[Claude] The boundary**: `iam list-policy-versions` at 19:44:29 and `get-policy-version` at 19:46:35.
+  `awsds-<env>-project-boundary`'s default is `v8` in both targets. IAM keeps five versions, so `v4` to
+  `v8` are listed:
+
+  | Version | Staging | Production | Applied by |
+  |---|---|---|---|
+  | `v4` | 2026-11-17 16:08:08 | 2026-11-17 16:09:01 | Stage 20's 4.4, with 9.5 |
+  | `v5` | 2026-11-23 00:46:46 | 2026-11-23 00:46:58 | Stage 11, `TM-28` |
+  | `v6` | 2026-11-23 14:22:20 | 2026-11-23 14:23:39 | 10.5 |
+  | `v7` | 2026-11-24 04:46:57 | 2026-11-24 04:47:10 | Stage 11, decision 14 |
+  | `v8` | 2026-12-04 01:57:39 | 2026-12-04 01:58:11 | 10.7 |
+
+  `v8` holds 21 statements in Staging and 22 in Production; against `v7`,
+  `AllowCreatingAndListingAKnowledgeBase`, `AllowKeepingAKnowledgeBaseOfTheAccount` and
+  `AllowTheKnowledgeBasesEmbeddingsModel` joined. `CeilingIsEverythingTheIdentityPolicyGrants` is a
+  `NotAction` on `bedrock:*`; `DenyServicesNoProjectUsesHere` denies `sqlworkbench`, `redshift-data`, `q`,
+  `codewhisperer`, `bedrock-agentcore` and `agent-registry` in both targets, and `redshift` and
+  `redshift-serverless` in Staging.
+- **[Claude] What the row said before**: the boundary at `v2` and `v3`, with Bedrock denied whole, which `v6`
+  ended; the role's policies without 10.5's and 10.7's; none of `genai.tf`'s objects.
+- **[Claude] The records**: `docs/AWS_STATE.md`'s row on the domain's association and the deployment
+  projects.
