@@ -137,7 +137,7 @@ entry is still true is the reading.
   is `SUP-180`.
 
 - `SUP-005` **AWS revises the SageMaker Unified Studio managed policies on project roles every few weeks,
-  and nothing in the account announces it** (read 2026-08-23 to 2026-10-30 with `iam get-policy`, Stage 6a,
+  and nothing in the account announces it** (read 2026-08-23 to 2026-12-04 with `iam get-policy`, Stage 6a,
   Stage 17 0.1, open question 22). `SageMakerStudioProjectProvisioningRolePolicy` went from v81 (read
   2026-08-23) to v82 by 2026-08-26, `SMAppDelete` becoming `SMApp` with `sagemaker:CreateApp` and `AddTags`
   and its resource widened from four literal app-type ARNs to `arn:aws:sagemaker:*:*:app/*`, then to v84
@@ -153,7 +153,15 @@ entry is still true is the reading.
   dropped from any of them. AWS's reference pages, read at 20:02 UTC on 2026-11-13, showed v76, v47 and v84,
   and still did at 02:48 UTC on 2026-11-14, six hours after IAM listed the new versions. The admin guide's
   document history carried entries for v77 and v48 by then, dated 2026-11-13, and none for v85 nor for the
-  domain execution policy's v24 and v26. Where: `open-questions.md`
+  domain execution policy's v24 and v26. Read again 2026-12-04 in Sandbox as the infrastructure user: the
+  provisioning policy v86, of 2026-11-17 21:17 UTC, and the user role policy v77, the machine learning
+  policy v48 and the domain execution policy v27 unmoved. v86, compared with v85 as action, resource and
+  condition triples, removed no permission: the `Sid`s `GetRole` and `SGRevoke` are gone and their actions
+  sit in `GetIamRole` and `EMRCleanup` with the same resources and conditions, so a diff by `Sid` reads two
+  removals where the triples read none. It widens v85's RAM statements to shares named `LakeFormation-*`
+  and adds EKS pod identity associations, the diff in `upstream-releases.md`. AWS's reference page showed
+  v86 at 15:27 UTC; the document history names the provisioning policy last on 2026-08-24, v82's date, so
+  v83 to v86 have no entry. Where: `open-questions.md`
   question 22; `log-stage-06a-unified-studio.md`, 2026-08-23; `log-stage-17-sandbox-machine-learning.md`,
   2026-10-17; `upstream-releases.md`, the SageMaker Unified Studio table.
 
@@ -3276,6 +3284,10 @@ entry is still true is the reading.
   and becomes `DefaultUserSettings.CustomFileSystemConfigs`, an S3 mount at `shared`, the URI the project's
   `Tooling` domain mounts. A space's `shared` mount is therefore inside the project role's object grant;
   only the tag names the root. Where: `log-stage-06d-unified-studio-remainder.md`, 2026-11-18.
+  Read again 2026-12-04 on all six blueprint domains: the same root. The tag reaches every space and app the domain
+  creates, and a notebook's library composes a Glue interactive session's two log paths from it, so a session
+  opened from such a space fails at start (`SUP-519`). The bucket still holds no object or version under
+  `shared/`. Where: `log-stage-06d-unified-studio-remainder.md`, 2026-12-04.
 
 - `SUP-380` **An *Update project* did not carry a profile's new override of `enableSpaces` into an environment
   created before the override, and carried changed overrides of the image pin and the idle ceiling into the
@@ -4640,9 +4652,10 @@ entry is still true is the reading.
   `UV`); whether that panel reaches PyPI, with the proxy the VPC's one way out and no proxy variable in the
   image, is unmeasured. Where: `log-stage-06d-unified-studio-remainder.md`, 2026-11-24.
 
-- `SUP-519` **A SageMaker Unified Studio notebook can open a Glue interactive session with its log paths at the
-  root of the domain's projects bucket, where no project role writes, and the session then fails at start with
-  a message naming the Live UI whatever the Live UI's flag** (measured 2026-12-04 in Sandbox, Stage 21's 8.12,
+- `SUP-519` **A SageMaker Unified Studio notebook in a space of a `SageMakerAIDomain` blueprint domain opens a
+  Glue interactive session with its log paths at the root of the projects bucket, composed from the space's
+  `ProjectS3Path` (`SUP-379`), where no project role writes, and the session then fails at start with a message
+  naming the Live UI whatever the Live UI's flag** (measured 2026-12-04 in Sandbox, Stage 21's 8.12,
   the space `jup` in `eighth-experimentation`, the connection `project.spark.fineGrained`, Glue 5.0). The
   session's `DefaultArguments`, in `get-session` and in the trail's `CreateSession`, carry `--spark-logs-s3-uri`
   `s3://awsds-sandbox-smus-projects/shared/glue/glue-spark-system-logs/` and `--spark-event-logs-path`
@@ -4660,6 +4673,47 @@ entry is still true is the reading.
   since 2026-11-01, on 2026-11-14 in `test-experimentation` (`SUP-368`), carried both paths under its own
   project's `dev/glue/` by default; whether the project or the house image, pinned at version 12 on 2026-11-22,
   changed the default is unmeasured. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-12-04.
+  Read again 2026-12-04 after the sitting, the cause, from Sandbox's trail, tags and environments: each path is
+  the space's `ProjectS3Path` followed by `glue/glue-spark-system-logs/` or `glue/glue-spark-events-logs/`, and the
+  space takes that value from its domain. `jup` was created at 01:09:57 in `eighth-experimentation-ai-domain`
+  (`d-m8m0uefej9kb`), the project's `SageMakerAIDomain` domain, on the house image's version 13; its `CreateSpace`
+  and its app's `CreateApp` carry the domain's tag `ProjectS3Path` `s3://awsds-sandbox-smus-projects/shared/`.
+  2026-11-14's space, `jup-std`, was in `test-experimentation`'s `Tooling` domain `d-lfgbdrjncmsu`, on version 11,
+  its tag the project's `<domain>/<project>/dev`. On both dates the space called
+  `GetGlueIdentityCenterConfiguration`, `GetCatalogs` and `GetCallerIdentity` before `CreateSession` and no
+  SageMaker, DataZone or SSM API, while the same windows record the portal's `DescribeDomain`, `GetEnvironment` and
+  `GetParameter`: the library reads the value inside the space. Neither the image nor the project moved it. The six
+  `CreateSession` since 2026-11-01 carry `Boto3/1.43.75` and `lang/python#3.12.14`, the SageMaker Distribution
+  4.5.2-cpu's environment, whose lock names `sagemaker-studio-dataengineering-sessions` 1.3.25 and
+  `sagemaker-studio` 1.1.32 and which the house image's `base` pins by digest since 2026-10-14; the house
+  environment's boto3 is 1.43.92. Both projects' `Tooling` environments read `s3BucketPath`
+  `<bucket>/<domain>/<project>/dev`. What changed is the domain a space opens in: the blueprint's, since 6d
+  decision 16 (a) (2.7, 2026-11-18). All six blueprint domains, one per `experimentation` project, carry the root
+  `shared/`, `describe-domain`'s `UnifiedStudioSettings.ProjectS3Path` the same, and `EXC-26`'s three `Tooling`
+  domains their project's `dev`. A Glue session opened from a space of a blueprint domain therefore fails at start
+  unless its `%%configure` cell sets both paths, and `app-dbt-dev`, `app-ml-dev` and `app-genai-dev` hold no other
+  domain. The bucket holds no object or version under `shared/`. Unread: the function that composes the paths and
+  whether it reads the space's metadata file or an environment variable, PyPI's inspector and pypi-browser.org
+  having refused an automated read of the wheel; and a plain `%%pyspark` cell in a blueprint domain's space, every
+  session of 2026-12-04 having passed through `%%configure`, though 2026-11-14's plain cell made the same calls
+  before its `CreateSession`. Where: `log-stage-06d-unified-studio-remainder.md`, 2026-12-04.
+  Read again 2026-12-04 in the library's code, `sagemaker-studio-dataengineering-sessions` 1.3.25's wheel from PyPI
+  (339,177 bytes, SHA-256 `5694931b…56cf`), downloaded on the user's word, read and never run (6d 2.8 step 1). At
+  import, `constants.py` takes the value from `/opt/ml/metadata/resource-metadata.json`'s
+  `AdditionalMetadata.ProjectS3Path`, else from the environment variable `ProjectS3Path`, a trailing `/` stripped.
+  `glue_session.py`'s `_create_default_arguments` sets the two paths to that value followed by
+  `/glue/glue-spark-events-logs/` and `/glue/glue-spark-system-logs/`, beside `--enable-spark-live-ui`,
+  `--enable-spark-ui`, `--enable-glue-datacatalog` and `--enable-auto-scaling` `true` and `--datalake-formats`
+  `iceberg`, then lays the connection's `GlueDefaultArgument` configuration over them, and a `%%configure` cell's
+  arguments over both; with no value the session gets neither path and the library logs a warning. The kernel
+  also exports the value as `ProjectS3Path` into the session's Python (`send_to_spark_command.py`).
+  `get-connection` at 15:17 and 15:18 on `test-experimentation`'s `project.spark.fineGrained` and
+  `project.spark.compatibility`: each `configurations` holds one `GlueDefaultArgument`,
+  `--enable-lakeformation-fine-grained-access` `true` and `false`, and no path; the CLI 2.37.12's
+  `update-connection` takes `configurations` and no `sparkGlueProperties`. An environment variable the image sets
+  therefore reaches the paths only in a space whose metadata file lacks the key, and a path in a connection's
+  `GlueDefaultArgument` overrides the domain's value for every cell on that connection. Where:
+  `log-stage-06d-unified-studio-remainder.md`, 2026-12-04.
 
 ### The Bedrock IDE
 

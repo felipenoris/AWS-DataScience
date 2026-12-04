@@ -2482,6 +2482,35 @@
   run schedule in SageMaker Unified Studio's:
   <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/create-data-source.html>.
 
+- **The connection magics' library in a space (read 2026-12-04, for `SUP-519`).** The SageMaker Distribution
+  4.5.2-cpu's conda lock names `sagemaker-studio-dataengineering-sessions` 1.3.25, `sagemaker-studio` 1.1.32,
+  `sagemaker-studio-sparkmagic-lib` 0.2.0, Python 3.12.14 and boto3 1.43.75:
+  <https://raw.githubusercontent.com/aws/sagemaker-distribution/main/build_artifacts/v4/v4.5/v4.5.2/cpu.env.out>.
+  PyPI's metadata of the first links no source repository, and dates its wheels, 1.3.25 uploaded 2026-08-28 and
+  1.3.29, the newest, 2026-11-17: <https://pypi.org/pypi/sagemaker-studio-dataengineering-sessions/json>. The
+  second's README gives `proj.s3.root` as *"S3 path of project root directory"*:
+  <https://pypi.org/pypi/sagemaker-studio/1.1.32/json>. PyPI's inspector answered a client challenge and
+  pypi-browser.org HTTP 403 to an automated read, so the code was read in the 1.3.25 wheel itself, downloaded on
+  the user's word for 6d 2.8 step 1 from the URL, size and SHA-256 PyPI's metadata of 1.3.25 gives,
+  <https://pypi.org/pypi/sagemaker-studio-dataengineering-sessions/1.3.25/json>:
+  <https://files.pythonhosted.org/packages/5b/e7/aa2641b5da03737bfa360a5dea7230a736cbd5ceb3ce5b639390caa85df3/sagemaker_studio_dataengineering_sessions-1.3.25-py3-none-any.whl>.
+
+- **The provisioning policy's v86 (read 2026-12-04, for [`upstream-releases.md`](plan/upstream-releases.md),
+  `SUP-005` and open question 22).** IAM's service reference v1.5 for RAM: `ram:ListResource*` matches
+  `ListResources`, `ListResourceSharePermissions` and `ListResourceTypes`, all three list actions, and
+  `ram:ResourceShareName` is a key of the `resource-share` and `resource-share-invitation` types, which
+  `CreateResourceShare`, `AssociateResourceShare`, `DisassociateResourceShare`, `DeleteResourceShare` and
+  `AcceptResourceShareInvitation` act on:
+  <https://servicereference.us-east-1.amazonaws.com/v1/ram/ram.json>. The same for EKS:
+  `CreatePodIdentityAssociation` acts on a `cluster` and takes `aws:RequestTag`, and
+  `DeletePodIdentityAssociation` acts on a `podidentityassociation`, both types carrying
+  `aws:ResourceTag`: <https://servicereference.us-east-1.amazonaws.com/v1/eks/eks.json>. AWS's managed policy
+  reference showed v86, edited 2026-11-17 21:17 UTC, at 15:27 UTC:
+  <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectProvisioningRolePolicy.html>.
+  The admin guide's document history names the provisioning policy last on 2026-08-24, v82's date, and its
+  latest entry is of 2026-11-20, for `SageMakerStudioEMRInstanceRolePolicy`:
+  <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/doc-history.html>.
+
 ## Data platform
 
 - AWS Glue Data Catalog: <https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html>.
@@ -2849,6 +2878,18 @@
 - Lake Formation and CloudTrail (read 2026-11-22, for `SUP-416`). The vended session's name, `AWSLF-<version>-<engine code>-<account id>-<suffix>` with `AT` for Athena and the account that requested the credentials, and the consumer's opt-in that gives the owner the principal's ARN: <https://docs.aws.amazon.com/lake-formation/latest/dg/cross-account-logging.html>. The service's CloudTrail page, whose `GetDataAccess` examples carry no audit context: <https://docs.aws.amazon.com/lake-formation/latest/dg/logging-using-cloudtrail.html>. The underlying-data page, which does not mention KMS: <https://docs.aws.amazon.com/lake-formation/latest/dg/access-control-underlying-data.html>.
 
 - Lake Formation hybrid access mode (the documented exception in D13): <https://docs.aws.amazon.com/lake-formation/latest/dg/hybrid-access-mode.html>.
+
+- Granting Lake Formation data location permissions (read 2026-12-04, for
+  [Stage 19](plan/stages/stage-19-smus-native-data-product.md) xiv): they *"enable principals to create and
+  alter Data Catalog resources that point to designated registered Amazon S3 locations"*, and a grant needs the
+  location registered first: <https://docs.aws.amazon.com/lake-formation/latest/dg/granting-location-permissions.html>.
+  The page on data location permissions,
+  <https://docs.aws.amazon.com/lake-formation/latest/dg/data-location-permissions.html>, served no text to the
+  fetch that day.
+
+- Implicit Lake Formation permissions (read 2026-12-04, for Stage 19 xiv): a table's creator has *"all
+  permissions on tables that they create"*, and a database's creator none on tables others create in it:
+  <https://docs.aws.amazon.com/lake-formation/latest/dg/implicit-permissions.html>.
 
 - The actions, resources and condition keys of AWS Lake Formation, the machine-readable copy (read
   2026-11-22, for [Stage 6f](plan/stages/stage-06f-data-governance.md) 11.12's residue): no resource type,
