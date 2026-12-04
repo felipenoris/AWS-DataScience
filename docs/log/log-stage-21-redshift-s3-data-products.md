@@ -2093,3 +2093,19 @@ token valid to 15:36:42. The documents carry no AWS call. Times UTC.*
   records it. It goes to the user before section 7's close.
 - **[Claude] What waits**: 8.15's bill by usage type from Cost Explorer on 2026-12-05, with the Glue sessions'
   5447.685 DPU-seconds; the user's trial reading on the next day; the user's word on xi; then section 7.
+
+## 2026-12-04 — Decision 6 (b): xi's subscription half in SB2, and pass 9 written
+
+*Claude's hand, in the same session, nothing up and no AWS call; the user's answer on the session's card by
+15:16 UTC.*
+
+- **[user] Decision 6**: to *"A metade de assinatura da verificação xi fica registrada como não medida, por sua
+  escolha?"*, the user answered *"Medir no SB2"*. The card recommended recording it unmeasured.
+- **[Claude] Pass 9**, written in the stage file: pass 8's catalog again in SB2, `lab.stage21_fed` imported with
+  4.4's form, published and subscribed by `test-experimentation`, the producer's project role holding the grant
+  option on the table for the sitting; the consumer's Athena read only if the grant completes; everything
+  removed in the sitting. With it: decision 6, xi's steps, the cost, rollback item 8, the rows on the other
+  sessions, `promotion.md` §N.12.1's SB2 row and the waiting list's Warehouse row.
+- **[Claude] What waits**: 8.15's bill from Cost Explorer on 2026-12-05 and the trial's next-day reading; pass 9
+  in SB2 before 2026-12-19, after 9.1's readings and the user's decision on `eighth-experimentation`'s
+  `UPDATE_FAILED`; then section 7.
