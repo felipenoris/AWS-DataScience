@@ -1593,8 +1593,8 @@ entry is still true is the reading.
   `log-stage-20-dbt-lineage.md`, 2026-11-22 (5.1).
 
 - `SUP-474` **Glue's `UpdateCatalog` refuses on a federated catalog the `CustomProperties` its `GetCatalog`
-  returns, and data lake access creates a Redshift Serverless workgroup that only `ListManagedWorkgroups` shows,
-  metered under its own UUID**
+  returns, and data lake access creates a Redshift Serverless workgroup at 128 RPU that only
+  `ListManagedWorkgroups` shows, metered under its own UUID a minute at a time**
   (measured 2026-11-23 in Sandbox, Stage 21's 4.5 and 4.8). The catalog `stage21_warehouse`, federated over the
   Sandbox namespace's datashare, reads back `CatalogProperties.CustomProperties` `{"aws:PermissionsModel":
   "LAKEFORMATION"}`. An `UpdateCatalog` passing the whole `CatalogInput` with them, as Lesson 60 asks, is refused:
@@ -1621,6 +1621,19 @@ entry is still true is the reading.
   `AVAILABLE` at 01:10:40. With `DataLakeAccess` false at 02:14:35, `DeleteManagedWorkgroup` came in the same
   second; `GetCatalog` right after read `DataLakeAccessProperties` `null`, and `ListManagedWorkgroups` at
   02:14:38, the first poll, listed nothing.
+  Read again 2026-12-04 from 14:47 to 14:55 UTC in Sandbox with nothing up, Stage 21's 8.15
+  (`log-stage-21-redshift-s3-data-products.md`, 2026-12-04). CloudWatch publishes `ComputeCapacity`,
+  `ChargedSeconds`, `ComputeSeconds`, `DatabaseConnections` and the query metrics under each managed workgroup's
+  UUID, which the delete's response gives: `48260f56-…` on 2026-12-04, beside its namespace, `managedType`
+  `BYO` and a staging bucket `redshift-staging-bucket-<uuid>` that `HeadBucket` answered 404. Neither response
+  nor `ListManagedWorkgroups` carries a capacity, and no page names one. `ComputeCapacity` reads 128 in each
+  minute the workgroup computed, 01:43 and 01:44 UTC on 2026-11-23 and 01:17 on 2026-12-04, and
+  `ChargedSeconds` 7,680 per charged minute, 128 RPU for 60 s. 2026-11-23's three failed previews charged three
+  minutes. On 2026-12-04 Athena's one `SELECT` ran there as an `UNLOAD` (`QueriesSucceeded` 1, `QueryType`
+  `UNLOAD`, 01:16) after the one `GetCredentials` by `redshift-data.amazonaws.com`, at 01:16:05, and charged one
+  minute, 0.768 USD at 0.0001 USD per RPU-second; the `INSERT` of 01:16:34 left no second call and no second
+  minute, and nothing else charged from the creation at 01:09:55 to the delete at 02:14:35. The free trial
+  absorbed it with the warehouse's 3,120 RPU-seconds, its balance falling 1.08 USD, the two meters' sum.
 
 - `SUP-516` **Glue 5.0 Spark under Lake Formation's fine-grained access reads a Redshift federated catalog's
   table through the Redshift Data API from inside the session, so a session with no route to `redshift-data`

@@ -2042,3 +2042,54 @@ and read the trail again afterwards for this entry. Times UTC.*
   - `catalog.md` and `redshift-connection.md` §G with the readings, D40's file and Stage 9 decision 5's row; then
     section 7's close.
   - The user's free-trial readings after the sitting and the next day.
+
+## 2026-12-04 — 8.15's Redshift half read with nothing up, and section 6's documents for passes 2 to 4
+
+*Claude's hand, in a session the orchestrating session started for 8.15 and section 7's close, after the merge of
+pull request #444; the user's reading pasted in this session's chat at about 14:43. Reads only, as the
+infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`, from 14:45 to 14:55, the `awsds`
+token valid to 15:36:42. The documents carry no AWS call. Times UTC.*
+
+- **[user] The free trial after the sitting**, verbatim: *"Sandbox Account"*, *"Free trial credits remaining"*,
+  *"$281.57 out of $300.00"*, *"Free trial expiration"*, *"December 19, 2026"*; *"Production Account"*, *"Free trial
+  credits remaining"*, *"$299.15 out of $300.00"*, *"Free trial expiration"*, *"January 21, 2027"*. Sandbox 1.08
+  USD below the 282.65 read before the sitting, Production unchanged (computed).
+- **[Claude] The meters**: `list-metrics` names five `Workgroup` dimensions of `ChargedSeconds` in Sandbox:
+  `awsds-sandbox-warehouse`, `default`, 2.4's consumer workgroup and the two managed workgroups. The half-hour
+  sums from 2026-12-03 22:00 to 2026-12-04 14:00:
+
+  | Workgroup | Interval | `ChargedSeconds` | `ComputeSeconds` |
+  |---|---|---|---|
+  | `awsds-sandbox-warehouse` | 00:30 | 1,440 | 9 |
+  | | 01:00 | 960 | 78 |
+  | | 01:30 | 0 | 0 |
+  | | 02:00 | 720 | 15 |
+  | `48260f56-…`, pass 8's managed workgroup | 01:00 | 7,680 | 305 |
+  | | 01:30 and 02:00 | 0 | 0 |
+
+  10,800 RPU-seconds in all, 1.08 USD at 0.0001 USD per RPU-second, the trial's fall to the cent.
+- **[Claude] The managed workgroup**: `DeleteManagedWorkgroup` at 02:14:35, `invokedBy` `glue.amazonaws.com`,
+  answered the workgroup `48260f56-…` and the namespace `67cf30a0-…`, `managedType` `BYO`, the database `dev`,
+  `AWS_OWNED_KMS_KEY`, the data transfer role, the datashare and the staging bucket
+  `redshift-staging-bucket-5b9a055d-…`, which `HeadBucket` answered 404 at 14:47; `list-buckets` holds no bucket
+  named `redshift*`. By the minute: `QueriesSucceeded` 1 with `QueryType` `UNLOAD` at 01:16, `QueryDuration`
+  2,366,758 µs; `ComputeCapacity` 128 at 01:17; `ChargedSeconds` 7,680 at 01:18. The trail holds one
+  `GetCredentials` on it, by `redshift-data.amazonaws.com` for the project role at 01:16:05, during 8.11's
+  `SELECT`, and none for the `INSERT`. Pass 4's `fe7eb678-…` reads `ComputeCapacity` 128 at 01:43 and 01:44 on
+  2026-11-23 and `ChargedSeconds` 7,680 at 01:43, 01:44 and 01:45 (`SUP-474`).
+- **[Claude] What it answers**: xxvi's Redshift half, the warehouse 3,120 RPU-seconds or 0.312 USD and the managed
+  workgroup 7,680 or 0.768 USD, inside the trial. Verification xii's base capacity, unread since pass 4: 128 RPU.
+  Stage 9's xxiii: the managed workgroup's size.
+- **[Claude] Section 6's documents**, from this log's entries of 2026-11-22, 23 and 2026-12-04, no AWS call:
+  `catalog.md` §O, §A (a Redshift source; a Glue source over a federated catalog), §P, §S (the Redshift target,
+  its fulfilment and its revocation) and §L (a Redshift source's lineage; a pull over `awsdatacatalog`);
+  `redshift-connection.md` §G (a Redshift product subscribed to a workgroup of the project's own; the warehouse's
+  tables through a federated catalog); `docs/SMUS.md`'s `RedshiftServerless` row; `docs/GOVERNANCE.md`'s
+  subscription row and its paragraph on a data product, the lake and a warehouse; D40's file; Stage 9 decision
+  5, 9.5a and xxiii; the threat model's `TM-40`, 3.1's `sys:operator`; `SUP-474`; `docs/PRICING.md` §5. 6.3's
+  `warehouse.py` half has nothing to read: the lineage connection went at 3.5, and no subscription wrote a
+  datashare (`SUP-469`).
+- **[Claude] Verification xi's subscription half**: unmeasured since pass 4 left it for the hour, and no decision
+  records it. It goes to the user before section 7's close.
+- **[Claude] What waits**: 8.15's bill by usage type from Cost Explorer on 2026-12-05, with the Glue sessions'
+  5447.685 DPU-seconds; the user's trial reading on the next day; the user's word on xi; then section 7.

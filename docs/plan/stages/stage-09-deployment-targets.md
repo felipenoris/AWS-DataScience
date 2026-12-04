@@ -874,7 +874,8 @@ Sandbox code as built, `terraform-live/sandbox/warehouse/` and `warehouse-comput
   Sandbox project nothing to read. **Recommended: (b)**, taken as decision 5 on 2026-10-22. **Read
   2026-11-23 in Sandbox**, where Stage 21's pass 4 turned the switch on (`SUP-474`): no cluster, but a
   Redshift Serverless managed workgroup that Glue created through `CreateManagedWorkgroup` in the caller's
-  session, under an AWS-owned key and of unread capacity, listed by `ListManagedWorkgroups` alone; the trail
+  session, under an AWS-owned key and at 128 RPU (`ComputeCapacity`, read 2026-12-04 for both of Stage 21's
+  sittings), listed by `ListManagedWorkgroups` alone; the trail
   holds no `CreateCluster`. The path calls none of the deny's actions, so (a) has nothing to carve out. Its
   nine minutes charged 23,040 RPU-seconds, 2.30 USD, inside the free trial (xxiii). `WH-8` lists only
   serverless namespaces and workgroups, so it cannot see a provisioned cluster.
@@ -967,7 +968,14 @@ on 2026-10-24 against the recommendation.
    the field on 2026-09-20 to a mechanism Lake Formation governs: a federated catalog read by Athena, or a
    Lake Formation-managed datashare; the cross-account connection is excluded by the requirement. Taken
    2026-10-22, as recommended: the datashare, since the federated catalog's Iceberg-engine switch makes Glue
-   create a managed resource this project did not choose (9.5a).
+   create a managed resource this project did not choose (9.5a). **Read in Sandbox, the decision unchanged**
+   ([Stage 21](stage-21-redshift-s3-data-products.md) passes 4 and 8, 2026-11-23 and 2026-12-04): over a federated
+   catalog of the Sandbox namespace, Redshift read a table by `"<database>@<catalog>"` from an IAM session once
+   `AWSServiceRoleForRedshift` held Lake Formation's read-only seat (`SUP-475`); Athena read it through data lake
+   access, whose managed workgroup runs at 128 RPU and billed each statement a minute, 0.77 USD (`SUP-474`), and
+   its `INSERT` was refused by KMS (`SUP-518`); Spark read it through neither endpoint (`SUP-516`, `SUP-517`).
+   Redshift mounts such a catalog only in the account that holds it, so Sandbox keeps Production's rows through
+   the datashare.
 6. **What a governed database is in D28's terms, and who creates its tables** (9.3, 9.4). Taken
    2026-10-22, as recommended: the DDL and the load job in the repository as ordinary application code (a
    load job Glue runs is D28's class 2c), the pipeline the only runner of the DDL, and the deployer's
@@ -1071,7 +1079,7 @@ on 2026-10-24 against the recommendation.
 | xx | Does the governed pair hold: a governed schema write under the job role succeeds, and its direct `PutObject` to a lake bucket is still denied? **Yes, 2026-10-25**: the load inserted 30 rows into `trades.trades_notional` as `IAMR:awsds-prod-job-exec`; the direct put is 2.4's refusal by the lake's data key | 9.6 |
 | xxi | Which mechanism carries INT-24, and does a Lake Formation share of a federated resource preserve the TBAC expressions this estate grants by, where DataZone's Glue path refuses them (Stage 6f 3.2)? **Shape (ii), and yes, 2026-10-25**: the lake's tag grant reached the federated database in Sandbox, and a project read the governed table through it with no network path | 9.5a, 9.7 |
 | xxii | Does the promotion pipeline's second run survive an existing schema? **Yes, 2026-10-25**: `production-warehouse-ddl`'s retry ran `CREATE TABLE IF NOT EXISTS` over the table its first run had created and read back `IAMR:awsds-deploy-prod` and 30 | 9.4 |
-| xxiii | Does the Iceberg-engine switch create a managed Redshift cluster in the account, and does `DenyRedshiftProvisionedClusters` refuse it (its `CreateCluster` half's first exercise)? **No cluster, read 2026-11-23 in Sandbox** (9.5a, `SUP-474`): a Redshift Serverless managed workgroup, its size unread; the deny's `CreateCluster` half stays unexercised. Both moved 2026-11-23 to [`promotion.md`](../runbooks/promotion.md) §N.5 | 9.5, 9.5a |
+| xxiii | Does the Iceberg-engine switch create a managed Redshift cluster in the account, and does `DenyRedshiftProvisionedClusters` refuse it (its `CreateCluster` half's first exercise)? **No cluster, read 2026-11-23 in Sandbox** (9.5a, `SUP-474`): a Redshift Serverless managed workgroup, at 128 RPU by its `ComputeCapacity` (read 2026-12-04, Stage 21 8.15); the deny's `CreateCluster` half stays unexercised. Both moved 2026-11-23 to [`promotion.md`](../runbooks/promotion.md) §N.5 | 9.5, 9.5a |
 | xxiv | On the datashare path, does a producer-side revoke leave Lake Formation permissions behind, as documented, and does the register notice? **Yes, and no: read 2026-10-26** on [`promotion.md`](../runbooks/promotion.md) §N.4a (`SUP-140`). The revoke took the share out of both accounts' control plane (`InvalidDataShareFault` to the producer too), with the lake catalog's association and the federated table, and left the registration, `governed_trades`, its creator's `ALL`, its LF-Tag and Sandbox's named grants; Sandbox's read was refused by Glue (*"No glue catalog datashare is found"*), not by Lake Formation. No instrument noticed: `datalake.py` passed, and `WH-12` passed one user-role grant short. `data-governance/data/` could not plan until the re-grant, its data source reading null (`SUP-323`). `WH-16` reads the share's two associations since the same evening and fails on a revoke. The re-grant was the SQL and two applies, the authorization and the association, each re-planned `No changes`; the table's tag assignment came back with the table, and 9.7 read 30 rows again | 9.7 |
 | xxv | Which database users do the job role's and the deploy role's sessions land on, and does the job role write a row into a table the deployer's user created? **2026-10-25**: `IAMR:awsds-prod-job-exec` and `IAMR:awsds-deploy-prod`, neither a superuser; the job role wrote 30 rows into `trades.trades_notional`, owned by the deployer's user | 9.3, 9.4 |
 | xxvi | Do the Production audit groups hold a user connection and a user statement, logged while the workgroup was up (`EXC-16`)? **Yes, 2026-10-24 at 00:35**: `connectionlog` holds the admin's Data API session, `useractivitylog` its `CREATE SCHEMA trades …` statement and `userlog` three `create` events (`SUP-144`) | 9.8 |

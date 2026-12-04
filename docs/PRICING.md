@@ -598,9 +598,12 @@ optimization* is enabled, which has its own meter
 create a managed Amazon Redshift cluster** — AWS's own words, read 2026-09-20 — with *"the compute and storage
 resources required to perform read and write operations"*. What Glue created in Sandbox on 2026-11-23 is a
 Redshift Serverless managed workgroup, no cluster, so `DenyRedshiftProvisionedClusters` had nothing to refuse
-(`SUP-474`, Stage 21's pass 4). Its nine minutes with three failed reads charged 23,040 RPU-seconds, 2.30 USD,
-against 4 `ComputeSeconds`, inside the free trial; its base capacity is unread
-([log](log/log-stage-05b-redshift-serverless.md), 2026-11-23). The mechanism that needs no switch is
+(`SUP-474`, Stage 21's pass 4). It runs at **128 RPU**, the service default, and each minute it computes bills
+**7,680 RPU-seconds, 0.768 USD**: its nine minutes with three failed reads charged 23,040 RPU-seconds, 2.30 USD,
+against 4 `ComputeSeconds` ([log](log/log-stage-05b-redshift-serverless.md), 2026-11-23), and pass 8's one
+read on 2026-12-04 one minute, against 305 (`ComputeCapacity` and `ChargedSeconds`, read 2026-12-04,
+[log](log/log-stage-21-redshift-s3-data-products.md)), both inside the free trial. An Athena read through it
+therefore costs at least 0.77 USD, against a minute of the 4-RPU warehouse's 0.024. The mechanism that needs no switch is
 [Stage 9](plan/stages/stage-09-deployment-targets.md) 9.5a's recommendation (b), the datashare.
 
 **The free trial makes this stage's own cost readings unattributable while it runs.** AWS offers *"$300
