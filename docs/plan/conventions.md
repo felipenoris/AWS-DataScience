@@ -20,9 +20,11 @@ Example: `awsds-sandbox-vpc`, `awsds-data-raw` (the lake lives in Data Governanc
 beginning with `aws` or `ssm`, case-insensitive, and `awsds` begins with `aws`: `/awsds/…` is rejected at
 `PutParameter` with `AccessDeniedException: No access to reserved parameter name`, a message that reads
 like a policy problem and is a naming one. **A project parameter takes `/datascience/<env>/…` as its
-path** — the project name spelled out, since the abbreviation is what collides. The collision is specific
-to Parameter Store *names*; buckets, keys, roles, policies and permission sets all keep `awsds-`. Reading
-a public parameter — `/aws/service/ami-…` for an AMI, which `docs/plan/architecture.md` §4.1 requires — is
+path** — the project name spelled out, since the abbreviation is what collides. **S3 Vectors refused it
+too**: `CreateVectorBucket` answered `awsds-sandbox-app-genai-vectors` with *"The requested bucket name is
+reserved"* on 2026-12-04 (`SUP-501`, the prefix inferred), so a vector bucket takes `datascience-<env>-…`.
+General purpose buckets, keys, roles, policies and permission sets all keep `awsds-`. Reading a public
+parameter — `/aws/service/ami-…` for an AMI, which `docs/plan/architecture.md` §4.1 requires — is
 unaffected: that is AWS's own namespace being read, not ours being written.
 
 **Mandatory tags on every resource:**
