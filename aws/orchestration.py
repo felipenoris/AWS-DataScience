@@ -402,7 +402,7 @@ def read_workflows(cli: AwsCli, env: str, logerr) -> dict:
                 sgs=_as_list(sgs),
                 def_bucket=str(bucket or ""),
                 def_key=str(key or ""),
-                snapshot=str(snapshot or "-")[:19],
+                snapshot=utc_text(snapshot),
                 cron=str(cron or "-"),
                 encryption=str(enc or "-"),
             )
@@ -447,7 +447,7 @@ def read_workflows(cli: AwsCli, env: str, logerr) -> dict:
                 "text",
             )
             rtype = t.stdout.strip() if t.ok and t.stdout.strip() != "None" else "?"
-            d["runs"].append((str(rid), rtype, str(rstatus), str(started or "-")[:19]))
+            d["runs"].append((str(rid), rtype, str(rstatus), utc_text(started)))
         d["net"] = read_network(cli, d["subnets"])
         found[str(name)] = d
     return found
@@ -796,6 +796,16 @@ def parse_time(value) -> datetime | None:
         return datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}.{fraction}{zone}")
     except ValueError:
         return None
+
+
+def utc_text(value) -> str:
+    """A timestamp the CLI printed, in UTC to the second, or '-'. The CLI prints a JSON-protocol
+    service's times (SageMaker, SSM, Step Functions) in the laptop's zone and S3's and IAM's in UTC,
+    so a string cut at 19 characters mixes zones in one table."""
+    when = parse_time(value)
+    if when is None:
+        return str(value or "-")[:19]
+    return when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 
 
 def hours_text(age: timedelta) -> str:
@@ -1390,9 +1400,9 @@ def chain_verdicts(env: str, app: str, runs: dict, excuse) -> list:
                 )
             )
         else:
-            span = f"{r['start'][:19]} to {r['stop'][:19]}"
+            span = f"{utc_text(r['start'])} to {utc_text(r['stop'])}"
             if r["stop"] == "-":
-                span = f"since {r['start'][:19]}"
+                span = f"since {utc_text(r['start'])}"
             detail = f"{r['execution']} {r['status']}, {span}"
             if r["status"] == "SUCCEEDED":
                 lines.append(("ok", what, detail))
@@ -1433,7 +1443,7 @@ def ml_job_line(env: str, kind: str, desc: dict, tags, got: dict, home: tuple, n
         return (
             "note",
             f"{env}: {v['name']}",
-            f"{kind}, {v['status']}, created {v['created'][:19]}; describe-{kind}-job did not "
+            f"{kind}, {v['status']}, created {utc_text(v['created'])}; describe-{kind}-job did not "
             "answer (section 16).",
         )
     project = home[1]
@@ -1490,11 +1500,11 @@ def ml_job_line(env: str, kind: str, desc: dict, tags, got: dict, home: tuple, n
         if differ and created and written and created < written:
             unjudged.append(
                 "; ".join(differ) + f" - created before the record's write at "
-                f"{record['written'][:19]}"
+                f"{utc_text(record['written'])}"
             )
         else:
             problems += differ
-    summary = f"{kind}, {v['status']}, {v['itype']}, created {v['created'][:19]}"
+    summary = f"{kind}, {v['status']}, {v['itype']}, created {utc_text(v['created'])}"
     failed = v["status"] == "Failed"
     if failed and newest.get(v["name"].rsplit("-", 1)[0]) == v["name"]:
         problems.append(f"Failed, the newest of its task: {flat(v['failure'] or '-')}")
@@ -1620,7 +1630,7 @@ def or10_verdicts(env: str, got: dict, home: tuple, runs: dict, now: datetime) -
             (
                 "fail",
                 f"{env}: training job {name}",
-                f"{status}, created {created[:19]}: app-ml-train trains in the dev project alone "
+                f"{status}, created {utc_text(created)}: app-ml-train trains in the dev project alone "
                 "(9.2), and a target trains nothing.",
             )
         )
@@ -1669,7 +1679,7 @@ def or10_verdicts(env: str, got: dict, home: tuple, runs: dict, now: datetime) -
                 (
                     "note",
                     sub,
-                    f"{status} since {created[:19]}, while {endpoint_run['execution']} runs: the "
+                    f"{status} since {utc_text(created)}, while {endpoint_run['execution']} runs: the "
                     "endpoint workflow deletes it before its run ends (9.8).",
                 )
             )
@@ -1678,7 +1688,7 @@ def or10_verdicts(env: str, got: dict, home: tuple, runs: dict, now: datetime) -
                 (
                     "fail",
                     sub,
-                    f"{status} since {created[:19]}, and no endpoint run in progress: an endpoint "
+                    f"{status} since {utc_text(created)}, and no endpoint run in progress: an endpoint "
                     "bills while it stands, and no statement refuses one (9.8).",
                 )
             )
@@ -1760,7 +1770,7 @@ def or10_verdicts(env: str, got: dict, home: tuple, runs: dict, now: datetime) -
         detail = (
             f"sha256 {short_hash(got['digest'])}, {size} bytes, trained by "
             f"{model.get('training_job', '-')}, AUC {model.get('auc', '-')}, written "
-            f"{modified[:19]}"
+            f"{utc_text(modified)}"
         )
         if problems:
             lines.append(("fail", what, "; ".join(problems) + f" ({detail})."))
@@ -1831,7 +1841,7 @@ def or10_verdicts(env: str, got: dict, home: tuple, runs: dict, now: datetime) -
             )
         start, approved = parse_time(r["start"]), parse_time(pkg.get("LastModifiedTime"))
         if start and approved and start < approved:
-            when = str(pkg.get("LastModifiedTime"))[:19]
+            when = utc_text(pkg.get("LastModifiedTime"))
             return f"started before the release's version was approved at {when} (9.2)."
         return ""
 
@@ -2174,7 +2184,7 @@ def or11_verdicts(env: str, got: dict, home: tuple, runs: dict) -> list:
             else:
                 deployed, written = parse_time(released[1]), parse_time(reading["written"])
                 mismatch = (
-                    f"{ref}; the definition in {released[0]}, written {released[1][:19]}, hashes "
+                    f"{ref}; the definition in {released[0]}, written {utc_text(released[1])}, hashes "
                     f"to {short_hash(released[2])}"
                 )
                 if deployed and written and deployed <= written:
@@ -2182,7 +2192,7 @@ def or11_verdicts(env: str, got: dict, home: tuple, runs: dict) -> list:
                         (
                             "fail",
                             what,
-                            f"{mismatch}, before the report of {reading['written'][:19]}: the "
+                            f"{mismatch}, before the report of {utc_text(reading['written'])}: the "
                             "run's guardrail is not the release's (decision 24 (b)).",
                         )
                     )
@@ -2191,7 +2201,7 @@ def or11_verdicts(env: str, got: dict, home: tuple, runs: dict) -> list:
                         (
                             "note",
                             what,
-                            f"{mismatch}, after the report of {reading['written'][:19]}: the next "
+                            f"{mismatch}, after the report of {utc_text(reading['written'])}: the next "
                             "run publishes it.",
                         )
                     )
@@ -2308,7 +2318,7 @@ def or11_verdicts(env: str, got: dict, home: tuple, runs: dict) -> list:
             lines.append(("note", what, f"absent - {workflow}'s run writes it (10.6)."))
         else:
             text = got["reports"].get(name)
-            written = got["outbox"][name][1][:19]
+            written = utc_text(got["outbox"][name][1])
             parsed = parse_report(text)
             if text is None:
                 lines.append(("note", what, "unread (section 16)."))
@@ -2485,7 +2495,7 @@ def main(argv: list) -> int:
         if res.tolerated:
             state = "absent (the pre-CreateWorkflow baseline - step 0.3)"
         elif res.ok:
-            state = f"present, created {res.stdout.strip()[:19]}"
+            state = f"present, created {utc_text(res.stdout.strip())}"
         else:
             state = "(read failed)"
         slr_rows.append((env, state))
@@ -3029,6 +3039,7 @@ HOW TO READ THIS FILE
     reading a release or a run has not produced yet is a note, never a pass.
   - This is a control-plane reading. Whether a chain's schedule fires unattended or
     a failure rule notifies is behavioural, the stage's own proofs (Lesson 20).
+  - Every time is UTC, whatever zone the CLI printed it in.
 
 THIS FILE IS NOT VERSIONED (aws/output/ is in .gitignore) AND CONTAINS ACCOUNT IDS.
 Do not copy one into a tracked file.""")
@@ -3256,7 +3267,12 @@ any account.""")
                     name = chain_name(env, app, workflow)
                     r = runs.get(name) or {"state": "unread"}
                     if r["state"] == "read":
-                        row = (r["execution"], r["status"], r["start"][:19], r["stop"][:19])
+                        row = (
+                            r["execution"],
+                            r["status"],
+                            utc_text(r["start"]),
+                            utc_text(r["stop"]),
+                        )
                     else:
                         row = (f"({r['state']})", "-", "-", "-")
                     rows.append("\t".join(map(cell, (env, name, *row))))
@@ -3268,7 +3284,7 @@ any account.""")
             rep.line("Neither target measured.")
         for env, got in ml_got.items():
             record = got["variables"]
-            written = f", written {record['written'][:19]}" if record["written"] else ""
+            written = f", written {utc_text(record['written'])}" if record["written"] else ""
             rep.line(
                 f"{env}: the deployment project {homes[env][1] or '(unread)'}; "
                 f"{record['name']} {record['state']}{written}"
@@ -3277,9 +3293,9 @@ any account.""")
         for env, got in ml_got.items():
             for kind, desc, _tags in got["jobs"]:
                 v = job_view(kind, desc)
-                rows.append((env, v["name"], kind, v["status"], v["itype"], v["created"][:19]))
+                rows.append((env, v["name"], kind, v["status"], v["itype"], utc_text(v["created"])))
             for name, status, created in got["training"] or []:
-                rows.append((env, name, "training", status, "-", created[:19]))
+                rows.append((env, name, "training", status, "-", utc_text(created)))
         rep.line()
         if rows:
             rep.tabulate(
@@ -3291,9 +3307,9 @@ any account.""")
         rows = []
         for env, got in ml_got.items():
             for name, created in got["models"] or []:
-                rows.append((env, "model", name, "-", created[:19]))
+                rows.append((env, "model", name, "-", utc_text(created)))
             for name, status, created in got["endpoints"] or []:
-                rows.append((env, "endpoint", name, status, created[:19]))
+                rows.append((env, "endpoint", name, status, utc_text(created)))
         rep.line()
         if rows:
             rep.tabulate(
@@ -3316,7 +3332,7 @@ any account.""")
                         short_hash(m.group(1) if m else ""),
                         principal_name(creator),
                         principal_name(setter) if status not in (PENDING, "(unread)") else "-",
-                        str(pkg.get("CreationTime") or "-")[:19],
+                        utc_text(pkg.get("CreationTime")),
                     )
                 )
         rep.line()
@@ -3330,7 +3346,7 @@ any account.""")
         rows = []
         for env, got in ml_got.items():
             for key, (size, modified) in sorted((got["bundle"] or {}).items()):
-                rows.append((env, f"shared/{ML_BUNDLE}{key}", size, modified[:19]))
+                rows.append((env, f"shared/{ML_BUNDLE}{key}", size, utc_text(modified)))
         rep.line()
         if rows:
             rep.tabulate(
@@ -3359,7 +3375,7 @@ score or endpoint run that failed before the release's version was Approved.""")
         rows = []
         for env, got in genai_got.items():
             for g in got["guardrails"] or []:
-                rows.append((env, g["name"], g["id"], g["status"], g["updated"][:19]))
+                rows.append((env, g["name"], g["id"], g["status"], utc_text(g["updated"])))
         if rows:
             rep.tabulate(
                 ["ENV\tGUARDRAIL\tID\tSTATUS\tDRAFT UPDATED"]
@@ -3458,7 +3474,9 @@ score or endpoint run that failed before the release's version was Approved.""")
                 size, modified = got["outbox"][name]
                 report = parse_report(got["reports"].get(name))
                 passed = "(unread)" if report is None else report.get("passed", "-")
-                rows.append((env, f"shared/{appgenai.OUTBOX}{name}", size, modified[:19], passed))
+                rows.append(
+                    (env, f"shared/{appgenai.OUTBOX}{name}", size, utc_text(modified), passed)
+                )
         rep.line()
         if rows:
             rep.tabulate(
