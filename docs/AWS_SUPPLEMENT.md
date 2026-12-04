@@ -7452,8 +7452,13 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   poll waiting for the warehouse admin secret's `LastRotatedDate` to contain `2026-11-22` read six times from
   02:00:15Z to 02:05:27Z and never matched a rotation that had finished at 01:17:08Z, and `NextRotationDate`
   read `2026-12-21T22:59:59-03:00`, a date one day before UTC's. A date that is compared or written down is
-  read with `TZ=UTC` on the command. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-22;
-  `runbooks/promotion.md` §N.8.3.
+  read with `TZ=UTC` on the command. Read again 2026-12-04 with the same CLI: `sagemaker
+  list-model-packages` printed `CreationTime` at `-03:00`, and `s3api list-objects-v2` printed `LastModified`
+  at `+00:00` with and without `TZ=UTC`, S3's protocol being `rest-xml`, whose timestamps travel as text; a
+  table cutting both at 19 characters showed a model registered three hours before the archive it hashes
+  was written, so `aws/orchestration.py` converts every time to UTC before printing it. Where:
+  `log-stage-19-smus-native-data-product.md`, 2026-11-22; `runbooks/promotion.md` §N.8.3;
+  `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
 - `SUP-465` **`aws sts get-caller-identity` answering is no proof that Terraform can sign in: the CLI answers
   from its cached role credentials past the SSO token's expiry, while Terraform refreshes the token itself and

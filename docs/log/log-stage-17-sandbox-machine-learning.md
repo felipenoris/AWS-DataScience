@@ -7398,3 +7398,53 @@ Claude reviewed and integrated both.*
   `sagemaker-ai-ml.md`'s rows on the export; `promotion.md`'s SB3 row, its 2026-12-07 to 2026-12-10 row and
   N.12.4's bullet before SB3, which also drops Transaction Search as a hand act since the AWS provider
   declares it; the waiting list's row removed.
+
+## 2026-12-04 — `vpc-egress-v0.21.0` cut, the house image's next line read, and the targets' first readings
+
+*Claude's hand, with nothing up: plans and reads as the infrastructure user, the SSO token valid to 20:45:32Z;
+no apply.*
+
+- **The first runs** of `./aws/orchestration.py` and `./aws/deploytargets.py` with `OR-10`, `OR-11` and
+  `DT-14`, from 19:45 UTC: `OR-10` passes in both targets on the score jobs, the Approved version 1 of each
+  registry (sha256 `852032c55a30`, trained by `app-ml-train-20261122T193009`, AUC 0.82894), the bundle's
+  archive and the chains' newest executions, with three notes for chains no sitting has started
+  (`awsds-staging-chain-app-ml-endpoint`, `awsds-prod-chain-app-ml-register`,
+  `awsds-prod-chain-app-ml-endpoint`); `OR-11` passes on both guardrails per account, version 1 carrying
+  `6b4f68766f0b` in each, the account-level configurations, the profiles on `amazon.nova-lite-v1:0`, the
+  retention mode `none` and the reports, Staging's triage at accuracy 0.9737 against 0.8; `DT-14` passes on
+  the Bedrock exception in both boundaries. The failures are `OR-2`'s fifteen log groups without retention
+  (`EXC-25`) and the persona profiles' calls, whose sessions held no token.
+- **The snapshot's times**: `orchestration.txt` showed `awsds-staging-model-app-ml/1` registered at
+  `14:27:09` and the archive it hashes written at `17:22:56`. The CLI printed the first
+  `2026-11-23T14:27:09.469000-03:00` and S3's `LastModified` at `+00:00` with and without `TZ=UTC`
+  (`aws-cli/2.37.12`), as `SUP-435` describes, and the new sections cut both at 19 characters.
+  `utc_text()` converts through `parse_time()` first, so every time in the snapshot is UTC (commit
+  `23175c95`); comparisons already went through `parse_time()`, so no check's verdict moved.
+- **The catalog** (`ec2 describe-vpc-endpoint-services`, as `awsds-infra-staging`): `bedrock-agentcore` in
+  `us-west-2a` to `2c`, `bedrock-agentcore-control`, `ecr.api` and `ecr.dkr` in `2a` to `2d`, each with an
+  endpoint policy. The private names: `bedrock-agentcore.us-west-2.amazonaws.com`,
+  `bedrock-agentcore-control.us-west-2.amazonaws.com`, `api.ecr.us-west-2.amazonaws.com` with
+  `ecr.us-west-2.api.aws`, and `*.dkr.ecr.us-west-2.amazonaws.com` with `*.dkr-ecr.us-west-2.on.aws`. Every
+  caller's endpoint subnet is its first zone id, `usw2-az1` (`scripts/tfhygiene/backend.py`).
+- **The allow-lists**: Sandbox's DNS Firewall list carries `on.aws.` and `*.on.aws.`; Staging's and
+  VPC-Workloads' carry `amazonaws.com` and `api.aws` alone, `on.aws` having left with the `ecr.dkr`
+  endpoint at 6d step 8.8. In an apply that names the group there, the module's `declared` precondition
+  reads `*.dkr.ecr.us-west-2.amazonaws.com` and passes at plan, and its `served` one reads
+  `*.dkr-ecr.us-west-2.on.aws` once the endpoint exists and fails the apply. 10.11's target half now joins
+  `on.aws` to both lists in such an apply.
+- **The module**: `terraform-modules/vpc-egress` gains the group `bedrock-agentcore`, the four services, and
+  the validation admits the name. Before the tag, `sandbox/egress` was planned against the local module
+  (`terraform-changes.md` §3), nothing applied: `check-gitlab-mirror.py --plan` read `no_proxy_all_groups`
+  at 68 entries, and a plan with `TF_VAR_optional_service_groups='["bedrock-agentcore"]'` created 15
+  interface endpoints, Sandbox's 11 and the group's four, `exit 0`. The caller was reverted and initialised
+  again. Commit `ebc421e0` carries the module alone; `vpc-egress-v0.21.0` was tagged on it, pushed with the
+  branch, and `git ls-remote` answered `ebc421e0aab4c496bd66834f7ec52e070ad3a065 refs/tags/vpc-egress-v0.21.0`.
+  Every caller still pins `vpc-egress-v0.20.0`.
+- **The house image's line**: `./scripts/check-gitlab-mirror.py --plan` with `sandbox/egress`'s `?ref=` at
+  the tag, reverted after: `GM-3` 68 entries, sha256 `58c06a1f37a000bf`; `GM-4` fails on eight names only in
+  the account, none only in the image, the Dockerfile's 60 (sha256 `9593e5bfb3694beb`); `GM-1`, `GM-2` and
+  `GM-5` to `GM-8` pass. The eight: `bedrock-agentcore.us-west-2.amazonaws.com`,
+  `bedrock-agentcore-control.us-west-2.amazonaws.com`, `api.ecr.us-west-2.amazonaws.com`,
+  `ecr.us-west-2.api.aws`, `dkr.ecr.us-west-2.amazonaws.com` and `.dkr.ecr.us-west-2.amazonaws.com`,
+  `dkr-ecr.us-west-2.on.aws` and `.dkr-ecr.us-west-2.on.aws`. The line is R4's step 3 input
+  (`promotion.md` N.11.4).

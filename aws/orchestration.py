@@ -801,7 +801,7 @@ def parse_time(value) -> datetime | None:
 def utc_text(value) -> str:
     """A timestamp the CLI printed, in UTC to the second, or '-'. The CLI prints a JSON-protocol
     service's times (SageMaker, SSM, Step Functions) in the laptop's zone and S3's and IAM's in UTC,
-    so a string cut at 19 characters mixes zones in one table."""
+    so a string cut at 19 characters mixes zones in one table (SUP-435)."""
     when = parse_time(value)
     if when is None:
         return str(value or "-")[:19]
