@@ -5060,3 +5060,65 @@ user guide's pages. Times UTC.*
   `py311-0.5.1-cpu`, pulled from outside the organization; its cell runner is another Python environment than
   the one a cell imports (boto3 1.40.61 against 1.41.5); no record the API returns names the image, and the
   house image never reaches it (`SUP-490`). Unmeasured: whether the *Packages* panel reaches PyPI.
+
+## 2026-12-04 — `SUP-519`'s cause: a space's domain and its `ProjectS3Path`, read-only
+
+*Claude's hand, in a session the orchestrating session of 2026-12-04 started to find why Stage 21's 8.12 sessions
+logged at the projects bucket's root, apart from Stage 21. Read-only, as the infrastructure user with
+`InfrastructureAccess` through `awsds-infra-sandbox-1` (account Sandbox Account 1): CloudTrail's event history,
+SageMaker, DataZone and S3 from 14:36 to 14:52; the repository's locks; three public pages (`REFERENCES.md`).
+Nothing written in AWS. Times UTC.*
+
+- **[Claude] The sessions' Python environment.** The six `CreateSession` in Sandbox since 2026-11-01,
+  `test-experimentation`'s at 22:47:33 on 2026-11-14 and `eighth-experimentation`'s five from 01:23:27 to 01:56:30
+  on 2026-12-04, carry `Boto3/1.43.75 md/Botocore#1.43.75 … lang/python#3.12.14`. The SageMaker Distribution
+  4.5.2-cpu's lock names boto3 1.43.75, Python 3.12.14, `sagemaker-studio-dataengineering-sessions` 1.3.25 and
+  `sagemaker-studio` 1.1.32, and the house image's `base` pins that distribution by digest since 2026-10-14. The
+  house environment's lock reads boto3 1.43.92 beside `sagemaker-studio-dataengineering-sessions` 1.3.25 and
+  `sagemaker-studio` 1.0.27, the same for versions 10 to 13 (`a1c755b5`, `a0aba76c`, `1798a305`). The cells ran in
+  the distribution's kernel, the same code on both dates.
+- **[Claude] The spaces**, from `CreateSpace` and `CreateApp`:
+  - `jup-std`, created 22:34:43 on 2026-11-14 in `d-lfgbdrjncmsu`, `test-experimentation`'s `Tooling` domain, on
+    `awsds-sandbox-dev-env` version 11. Its tags read `AmazonDataZoneBlueprint` `Tooling` and `ProjectS3Path`
+    `s3://awsds-sandbox-smus-projects/dzd-d8yrvx1ko7im6o/4gqfau9xuo6e4w/dev`, and its app's `CreateApp` at
+    22:34:48 the same.
+  - `jup`, created 01:09:57 on 2026-12-04 in `d-m8m0uefej9kb`, `eighth-experimentation-ai-domain`, on version 13,
+    `ml.t3.medium`, the `shared` mount at the project's `dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/shared`. Its tags read
+    `AmazonDataZoneBlueprint` `SageMakerAIDomain` and `ProjectS3Path` `s3://awsds-sandbox-smus-projects/shared/`,
+    its app's `CreateApp` at 01:10:01 the same, as did the apps of the earlier `jup` in that domain on 2026-11-21
+    and 22.
+- **[Claude] What the space called before its first session.**
+  - 2026-11-14: `GetGlueIdentityCenterConfiguration` at 22:46:58 and 22:47:27, refused `AccessDenied`;
+    `GetCatalogs` at 22:47:28; `GetCallerIdentity` at 22:47:29; `CreateSession` at 22:47:33.
+  - 2026-12-04: `GetGlueIdentityCenterConfiguration` at 01:21:22, refused; `GetCatalogs` at 01:23:22;
+    `GetCallerIdentity` at 01:23:23; `CreateSession` at 01:23:27; nothing else from the space since its creation.
+  - The same windows hold the portal's `DescribeDomain`, `DescribeUserProfile`, `GetEnvironment` and `GetParameter`
+    (`/aws/service/sagemaker-distribution/ecr-account-id`), in a browser's user agent, so the event history
+    records those reads. No SageMaker, DataZone or SSM call came from the space: the library reads the value inside
+    it.
+- **[Claude] The composition.** Each session's `--spark-logs-s3-uri` and `--spark-event-logs-path` are its space's
+  `ProjectS3Path` followed by `glue/glue-spark-system-logs/` and `glue/glue-spark-events-logs/`:
+  `…/4gqfau9xuo6e4w/dev/glue/…` on 2026-11-14, `…/shared/glue/…` on 2026-12-04. The `Tooling` environments
+  `bi356s1sacz0cw` and `5hkjdsy3umpi1c`, updated 2026-12-04 at 00:28:15 and 00:58:40, read `s3BucketPath`
+  `<bucket>/<domain>/<project>/dev` and `nonGitProjectRepositoryLocation` `<bucket>/<domain>/<project>/shared`, so
+  the root `shared/` of 2026-12-04 has one source, the blueprint domain's tag.
+- **[Claude] The nine domains**, by `list-domains`, `list-tags` and `describe-domain`:
+  - the six `SageMakerAIDomain` domains, `d-m8m0uefej9kb`, `d-jaid1tvg20jv`, `d-kr8cbbohordz`, `d-nt4ujzbdpeqm`,
+    `d-hxxfi3od0xhm` and `d-q1bianbhckrd`, carry `ProjectS3Path` `s3://awsds-sandbox-smus-projects/shared/`,
+    `UnifiedStudioSettings.ProjectS3Path` the same, and their `shared` mount at their project's prefix;
+  - `EXC-26`'s three `Tooling` domains, `d-p6gthxc82ckg`, `d-lfgbdrjncmsu` and `d-spi9kgo6x5b4`, carry their
+    project's `<domain>/<project>/dev`.
+- **[Claude] The bucket**: `list-object-versions` on `awsds-sandbox-smus-projects` under `shared/` answers no version
+  and no delete marker, and the bucket's root holds the prefix `dzd-d8yrvx1ko7im6o/` alone.
+- **[Claude] The library's code** was not read. PyPI's metadata names no repository; its inspector answered a
+  client challenge, and pypi-browser.org HTTP 403, to an automated read. The wheel,
+  `sagemaker_studio_dataengineering_sessions-1.3.25-py3-none-any.whl`, 339,177 bytes, is a download that waits on
+  the user's word.
+- **[Claude] What the readings answer.** The space's domain decides the default. Since decision 16 (a) a project's
+  spaces open in its `SageMakerAIDomain` domain, whose template writes `ProjectS3Path` as the bucket's root
+  `shared/` (`SUP-379`), and the notebook's library composes a Glue session's log paths from it. Every space of the
+  six blueprint domains is affected, and `app-dbt-dev`, `app-ml-dev` and `app-genai-dev` hold no other domain; a
+  space of an `EXC-26` `Tooling` domain composes its project's `dev`. Neither the image nor a project parameter
+  moved the default. Unmeasured: a plain `%%pyspark` cell in a blueprint domain's space, every session of
+  2026-12-04 having passed through `%%configure`. The fix is the user's decision, its options in
+  `waiting-on-the-user.md`; `SUP-519` and `SUP-379` carry the reading.

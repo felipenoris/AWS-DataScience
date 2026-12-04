@@ -2481,6 +2481,16 @@
   run schedule in SageMaker Unified Studio's:
   <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/create-data-source.html>.
 
+- **The connection magics' library in a space (read 2026-12-04, for `SUP-519`).** The SageMaker Distribution
+  4.5.2-cpu's conda lock names `sagemaker-studio-dataengineering-sessions` 1.3.25, `sagemaker-studio` 1.1.32,
+  `sagemaker-studio-sparkmagic-lib` 0.2.0, Python 3.12.14 and boto3 1.43.75:
+  <https://raw.githubusercontent.com/aws/sagemaker-distribution/main/build_artifacts/v4/v4.5/v4.5.2/cpu.env.out>.
+  PyPI's metadata of the first links no source repository, and dates its wheels, 1.3.25 uploaded 2026-08-28 and
+  1.3.29, the newest, 2026-11-17: <https://pypi.org/pypi/sagemaker-studio-dataengineering-sessions/json>. The
+  second's README gives `proj.s3.root` as *"S3 path of project root directory"*:
+  <https://pypi.org/pypi/sagemaker-studio/1.1.32/json>. The code itself was not read: PyPI's inspector answered a
+  client challenge and pypi-browser.org HTTP 403 to an automated read.
+
 ## Data platform
 
 - AWS Glue Data Catalog: <https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html>.
