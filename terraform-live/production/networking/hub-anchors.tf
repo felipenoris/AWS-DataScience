@@ -125,14 +125,6 @@ resource "aws_eip" "wireguard" {
   })
 }
 
-# The import block adopted the transferred address (6c step 4.6). It is a block rather than a
-# `terraform import` command line so the act sits in the diff and the plan can be read before
-# anything touches state.
-import {
-  to = aws_eip.wireguard
-  id = "eipalloc-07edec7a52dc0820a"
-}
-
 # ------------------------------------------------------------- the WireGuard host key
 #
 # The container is Terraform's, the value never is (Stage 4 decision 4): no
