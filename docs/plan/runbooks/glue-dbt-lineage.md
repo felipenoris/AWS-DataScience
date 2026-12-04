@@ -246,6 +246,10 @@ load:
   ([`sagemaker-application.md`](sagemaker-application.md) §W).
 - **Glue 5.0 and later** carry OpenLineage's libraries (read 2026-12-03, AWS's page); the job here is 6.0
   and adds no jar.
+- **Glue 6.1** sends each table write's lineage to the Glue Data Catalog's own graph by default, and AWS's
+  migration page tells a job that posts to DataZone to remove *"the Amazon DataZone properties"* (read
+  2026-12-01; [`catalog.md`](catalog.md) §L, "The Glue Data Catalog's lineage"). The jobs here stay on 6.0
+  until Stage 20's pass 9 reads both graphs and decision 18 is taken.
 
 ### The script
 
@@ -1195,6 +1199,7 @@ No record in this estate holds a run of any of these.
 | A Glue job on DynamicFrames, and settings written in the script | read: the first posts nothing, and Glue may ignore the second | a job of each form |
 | The Glue job's event read for its environment properties | AWS's `sourceIdentifier` rule reads them; the facet's setting has no entry in OpenLineage 1.55.0's parameters page (§L) | `get-lineage-event` on a Glue job's event |
 | A circuit breaker, `spark.openlineage.namespace` and `spark.openlineage.transport.region` on a Glue job | read 2026-12-03 | a job that carries each |
+| Glue 6.1's lineage, and whether a 6.1 job's events still reach the domain | read 2026-12-01: each table write goes to the Glue Data Catalog's own graph by default, under `glue:PostLineageEvent`, which no project policy read grants (§G; [`catalog.md`](catalog.md) §L) | Stage 20's pass 9: `app-etl`'s job on 6.1, its settings kept and removed, both graphs read |
 | `dbt-redshift`'s and `dbt-glue`'s dataset names in the domain | read: only the Athena adapter's events carry the Glue symlink ([`catalog.md`](catalog.md) §L) | a model on each adapter |
 | An incremental model, a snapshot and a seed on the service | the seed simulated: no event and no input edge (Stage 20 0.8), where OpenLineage's dbt page gives a pair of events *"for every executed dbt node (model, seed, snapshot, or test)"* (read 2026-12-03) | a `dbt build` holding each |
 | A failing test on the service | simulated: exit code 1 and `FAIL` events (Stage 20 0.16) | a test that fails in `dev` |
