@@ -1917,3 +1917,40 @@ Step 10.2.*
 - **[Claude] Left**: `main` with the change, then the two applies on the user's word naming them, the
   catalog deletions, the owner's deletion in the portal, and the leftovers: the three databases, the
   prefix, the upload, the log groups and what the stacks leave.
+
+## 2026-12-04 — 10.2: both slices applied from `main`, and the deletion after Stage 21's pass 9
+
+*Claude's hand, on the user's "Autorizo os applies" and, after the merge of #459, "Fiz o merge do #459.
+Pode prosseguir."; and on the user's "Depois do pass 9", answering whether the project's deletion waits
+for Stage 21's pass 9 or that pass takes another consumer. As Sandbox's `InfrastructureAccess`. Step 10.2.*
+
+- **[Claude] Before the writes**: `main` at `724050a8` (#459); the other sessions told at about 17:37 UTC;
+  the `awsds` token's `expiresAt` read 18:29:22Z.
+- **[Claude] The plans from `main`**, at 17:38 UTC:
+  - `sandbox/warehouse/`, its three switches named at their defaults (`all_projects_tag_enabled=true`,
+    `data_transfer_role_enabled=false`, `federated_catalog_read_enabled=false`): `0 to add, 2 to change,
+    7 to destroy`, the branch's plan resource for resource.
+  - `sandbox/workflows/`: `0 to add, 0 to change, 1 to destroy`.
+- **[Claude⚡] The applies**, of the saved plans:
+  - `sandbox/warehouse/` from 17:38:45Z to 17:38:56Z: `0 added, 1 changed, 7 destroyed`. The planned update
+    of `eighth-experimentation`'s policy changed nothing once its document was read.
+  - `sandbox/workflows/` by 17:39:06Z: `0 added, 0 changed, 1 destroyed`.
+  - Both re-planned `No changes` by 17:39:36Z.
+- **[Claude] Read back**:
+  - The project role holds the three AWS policies alone. `awsds-sandbox-warehouse-access-4gqfau9xuo6e4w`
+    reads `NoSuchEntity`, and no customer policy names the project.
+  - The namespace wears `AmazonDataZoneProject=avhvbqn37ty7m8` and `for-use-with-all-datazone-projects=true`.
+    No workgroup exists, the compute down.
+  - The warehouse's group holds one ingress rule, `sgr-04e23a7b3a5b2e198`, `5439` from
+    `eighth-experimentation`'s group; `sgr-0a6a5eee6dd9bb596` reads `InvalidSecurityGroupRuleId.NotFound`.
+  - `./aws/warehouse.py awsds-infra-sandbox-1`: `WH-7`, `WH-9` and `WH-11` pass, the project tag
+    `['avhvbqn37ty7m8']` beside the wide tag; `WH-12` a note without `--sql`; no failure.
+- **[Claude] 6h's unwiring**: the first removal from the map (`redshift.md` §U step 3). The project's
+  `GRANT` was revoked on 2026-11-22 (6h 5.2b), so whether a `GRANT` survives the removal stays unread
+  (verification x). Its per-person user `IAMR:user-<Identity Center user id>@4gqfau9xuo6e4w` stands,
+  holding nothing; §U step 1's `DROP USER` and step 5's `WH-12` with `--sql` need the warehouse up.
+- **[Claude] The user's order**: the project's deletion follows Stage 21's pass 9 in SB2, which names it as
+  its consumer (9.1, 9.5, 9.6). Pass 9 reads through Athena, which the removed access role and rule never
+  served.
+- **[Claude] Left**: the catalog deletions, on the user's word naming them; after pass 9, the owner's
+  deletion in the portal and the leftovers; then the close.

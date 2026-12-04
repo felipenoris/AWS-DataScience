@@ -1233,7 +1233,9 @@ from `main` before it (Lessons 69, 79).
 
 **After it**: **9.9 [Claude]** the bill by usage type the next day, the managed workgroup under its UUID
 if 9.6 ran; a `SUP-nnn` per behaviour no page states; [`catalog.md`](../runbooks/catalog.md) §A's
-sentence on the source's publication and §S with the fulfilment; then section 7's close.
+sentence on the source's publication and §S with the fulfilment; then section 7's close. 6f 10.2's
+deletion of `test-experimentation`, this pass's consumer, follows 9.8: its owner's, in the portal, on the
+user's word of 2026-12-04.
 
 About 1 hour 30 minutes in the sitting: 35 minutes of pass 8's catalog without Redshift's wait, 15 of the
 data source and the publication, 10 of the subscription, 15 of data lake access and Athena if the grant

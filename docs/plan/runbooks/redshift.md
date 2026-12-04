@@ -911,8 +911,11 @@ meaning anything.
 
 Removing a project from the map removes layers 1 and 2 and the door at the next apply, and leaves layer 3
 in place. Terraform never wrote the `GRANT`, so no plan sees it, and on a shared schema the revoke is the
-only thing that tells a project that left from one that never came. No sitting has removed a project from
-the map yet: Stage 6h's verification x is owed, and this section is written and unexercised.
+only thing that tells a project that left from one that never came. Step 3 ran first on 2026-12-04, for
+`test-experimentation` ahead of its deletion (6f 10.2): the apply destroyed its access role, its two
+policies, three attachments and `5439` rule, and the namespace took `eighth-experimentation`'s tag beside
+the wide one. That project's `GRANT` had been revoked on 2026-11-22, so steps 1 and 5 wait on a raise, and
+Stage 6h's verification x keeps its `GRANT` half unread.
 
 The wide tag stands by Stage 6h's decision 8 (a), which the user answered standing on 2026-11-22, and an
 unwiring does not turn it off. A project taken out of `projects` keeps IAM's pass on the compute through
