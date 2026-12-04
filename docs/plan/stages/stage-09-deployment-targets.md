@@ -151,9 +151,9 @@ under its name.
   carried from 1.5's reading), resource links to the shared `raw` and `curated`, and 2.3's regrants. A local
   database `app_outputs` held the applications' tables until Stage 19 item 31 removed it with its grants
   (2026-11-17). Since `consumer-data-v0.5.0` the module declares the admin list once, at creation, with
-  `ignore_changes`, so the two SMUS roles each target's deployment project seated beside `InfrastructureAccess`
-  on 2026-11-11 plan no change ([Stage 19](stage-19-smus-native-data-product.md) step 4.6, `SUP-170`): three
-  administrators is the expected reading.
+  `ignore_changes`, so the two SMUS roles each target's deployment project seated beside
+  `InfrastructureAccess` on 2026-11-11 plan no change ([Stage 19](stage-19-smus-native-data-product.md) step
+  4.6, `SUP-170`): three administrators is the expected reading.
   `./aws/deploytargets.py` prints each target's seats beside `DT-5`'s parameters and create-default lists,
   and `./aws/datalake.py`'s `DL-13` reads Sandbox alone (`CONSUMER_PROFILES`). The module's
   `data_scientist_role_arn` is `DataScientistProdAccess`'s reserved role: the persona reads through Athena

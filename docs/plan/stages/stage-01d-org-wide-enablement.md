@@ -156,7 +156,7 @@ still governs that choice:
   Management, because AWS Config does not create the service-linked role in the management account by
   itself (`docs/REFERENCES.md`).
 - The rule and 1a's alarm answer different questions. `awsds-org-root-activity` (1a step 5) sees the act
-  of creating a root key, and only while the chain trail → S3 → Logs → filter → alarm is intact; the rule
+  of creating a root key, and only while the chain trail → Logs → filter → alarm is intact; the rule
   would report whether a key exists now.
 - The state read in its place is `aws iam get-account-summary --query 'SummaryMap.AccountAccessKeysPresent'`
   from Management, `0` on 2026-08-14, and step 4 of [`break-glass.md`](../runbooks/break-glass.md) §6.
@@ -244,8 +244,8 @@ statement, read with `describe-policy` from Identity, exempts four Control Tower
 `config:*`, `access-analyzer:*`, `iam:*`, `kms:*` and `organizations:*` entirely (`SUP-024`), so the Config
 aggregator and `awsds-org-external-access` in Audit are untouched in any Region. It does not exempt
 `guardduty`, `securityhub` or `macie2`: Security Hub, delegated to Audit since Stage 5a, and GuardDuty
-(Stage 15) and Macie (Stage 11), each to be delegated there, run in `us-west-2` or are denied. A reading binds to the `Sid`, never to a document
-id or name (`SUP-021`).
+(Stage 15) and Macie (Stage 11), each to be delegated there, run in `us-west-2` or are denied. A reading
+binds to the `Sid`, never to a document id or name (`SUP-021`).
 
 #### 12.2 — Measuring accounts the battery cannot reach
 

@@ -145,10 +145,13 @@ trail, the log group, the metric filter, the alarm or the subscriptions.
 
 ### 6.1 Attributing an alarm to an event
 
-**The notification's arrival time is not the event's time.** The metric filter stamps its datapoint with the
-CloudTrail `eventTime`, but the alarm can only evaluate once the record has travelled trail → S3 →
-CloudWatch Logs, which is minutes. So an alarm that lands *while you are doing something else* is usually
-reporting what you did **before** that. Consequences that decide what you are looking at:
+**The notification's arrival time is not the event's time.** Which time the metric filter gives its data
+point, the CloudTrail `eventTime` or a later one, is unmeasured: no stage log reads it, and CloudWatch's
+metric filter page does not say ([`docs/REFERENCES.md`](../../REFERENCES.md), read again 2026-12-04). The
+alarm can only evaluate once CloudTrail has delivered the record to the log group, which CloudTrail's page
+puts at about 5 minutes on average, without a guarantee (same file, read 2026-12-04). So an alarm that
+lands *while you are doing something else* is usually reporting what you did **before** that. Consequences
+that decide what you are looking at:
 
 - **Since Stage 1a step 6, the ordinary cause of this alarm is a privileged root session, not a sign-in.**
   `sts:AssumeRoot` returns credentials that *are* the member account's root, so `DeleteLoginProfile`,
@@ -164,12 +167,16 @@ reporting what you did **before** that. Consequences that decide what you are lo
   events are logged as `IdentityCenterUser` / `AssumedRole`, never as `Root`. The shared address is an
   inbox-ambiguity problem, not a detection one.
 - **The filter matches the whole root session, not the sign-in.** Every API call made while signed in as
-  root is a datapoint — and a metric filter evaluates records as they are *ingested*, so calls made before
-  the filter existed still count if they arrive after it. Building this chain from a root session therefore
-  fires the alarm with the alarm's own creation.
+  root is a datapoint. CloudWatch's metric filter page says a filter publishes data points only for events
+  that happen after its creation, and does not say whether an event's timestamp or its arrival decides
+  ([`docs/REFERENCES.md`](../../REFERENCES.md), read again 2026-12-03). Whether a call made before the
+  filter existed counts when its record arrives after it is unmeasured. Building this chain from a root
+  session therefore fires the alarm: the session's calls after the filter's creation count, the call that
+  creates the alarm among them.
 
 **Two commands settle it**, both from the Management account. Compare the datapoint timestamp in the alarm's
-history with the `eventTime` of what actually matched:
+history with the `eventTime` of what actually matched; the pair also measures which time the data point
+carries:
 
 ```bash
 aws cloudwatch describe-alarm-history --alarm-name 'AWS Break Glass Alert' --history-item-type StateUpdate --max-records 10 --region us-west-2
@@ -226,10 +233,13 @@ Properties of this chain that are load-bearing:
   account events reach the same log group. Root use in *any* account fires this alarm. Since Stage 1a
   step 6 (centralized root access management) no member account holds root credentials, so in a member
   the alarm is a backstop.
-- **Root sign-in events are recorded in `us-east-1`**, because console sign-in is a global service in
-  CloudTrail. They still arrive here: the trail is multi-region with global service events included, and the
-  log group is a single destination for all regions. **A single-region trail in `us-west-2` would not have
-  caught them** — this is the reason the chain hangs off the Control Tower trail rather than a new one.
+- **Root sign-in events are recorded in one of `us-east-1`, `us-east-2` or `us-west-2`.** CloudTrail's
+  console sign-in page names the three and gives no rule for which
+  ([`docs/REFERENCES.md`](../../REFERENCES.md), read 2026-12-03), and no stage log records the Region of a
+  root sign-in. They still arrive here: the trail is multi-region with global service events included, and
+  the log group is a single destination for all regions. **A single-region trail in `us-west-2` would miss
+  those recorded in `us-east-1` or `us-east-2`** — this is the reason the chain hangs off the Control Tower
+  trail rather than a new one.
 - **The filter catches any root API call, not only sign-in.** `ConsoleLogin` is the expected event; anything
   else under a root identity is more interesting, not less.
 - **It therefore also catches privileged root sessions, which are routine-ish rather than an emergency.**

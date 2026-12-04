@@ -1047,9 +1047,14 @@ EBS volume, not S3). The bucket is `awsds-<env>-smus-projects`, one per member a
 above is what the wizard would have defaulted to), handed to Tooling as the `S3Location` regional
 parameter, and encrypted under the **project CMK**, a key this project chose, the deliberate exception
 `docs/GOVERNANCE.md` §Encryption names beside the data-CMK rule (measured 2026-08-22). The name is free
-because the managed provisioning policy reaches content by the **path shape** (`*/dzd*/<project>/…`),
-never by bucket name. The path is `<bucket>/<domain-id>/<project-id>/<scope>/`, the documented
-structure, with **two** scopes live, `shared/` and `dev/`, and **no per-person grain anywhere**: the
+because the project role reaches the bucket through **principal tags**, never by its name:
+`SageMakerStudioProjectUserRolePolicy`'s `DomainS3BucketPermissions` allows object reads and writes on
+`${aws:PrincipalTag/DomainBucketName}/${aws:PrincipalTag/AmazonDataZoneDomain}/${aws:PrincipalTag/AmazonDataZoneProject}/*`
+(`log-stage-06a-unified-studio.md`, 2026-08-26, "OQ 21, measured"; v77 read 2026-12-04). The managed
+provisioning policy reads by path shape instead: its `GetS3GenAI` statement allows `s3:GetObject` and
+`s3:GetObjectVersion` on `*/dzd*/*/genAI/*` in any bucket of the account (v86, read 2026-12-04). The path
+is `<bucket>/<domain-id>/<project-id>/<scope>/`, the documented structure, with **two** scopes live,
+`shared/` and `dev/`, and **no per-person grain anywhere**: the
 project id is the finest division the path has (measured 2026-08-26, Stage 6 verification (xviii)).
 This path **is** the estate's derived zone ([D19](plan/decisions/D19-derived-zone.md);
 `docs/GOVERNANCE.md` §"Derived zone" carries its contracts). Two things the reading found that the
