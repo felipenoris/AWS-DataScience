@@ -1842,3 +1842,24 @@ write and after the last. Times UTC.*
   kept by the Data OU's `s3:DeleteBucket` deny; the `dev/` registration with its role gone; the domain's
   `IAM` user profile, `ACTIVATED`; `publishing/`'s state object in `awsds-data-tfstate`, 1,690 bytes,
   written 22:01:06 and holding no resource.
+
+## 2026-12-04 — 10.1: decisions due 1, 2 and 5 written as D42 to D44, with nothing up
+
+*Claude's hand, on the user's "Fiz o merge do #456. Pode prosseguir, caso o trabalho não dependa do
+ambiente no ar.", in the session executing the plan's items that need nothing up. No AWS call. Step 10.1.*
+
+- **[Claude] What 10.1 found written**: `SMUS.md` §The catalog surface holds the objects' behaviour with
+  its readings, the pilot's rollback among them; `GOVERNANCE.md` §SageMaker Catalog and §The catalog road
+  hold the model and the road, withdrawn on 2026-12-02; `AWS_STATE.md`'s grant register holds decision 2's
+  rule in its preamble and the pilot's rows struck. `./aws/catalog.py`'s `PUBLISHED_LAKE_TABLES` is empty,
+  and `data/publishing.tf` keeps `lake_publishing_enabled` `false`, `lake_publisher_role` `null` and the
+  precondition that refuses a `restricted` or `personal` table. No deny landed, decision 5 having chosen
+  detection, so `POLICIES.md` is unchanged.
+- **[Claude] The decision files**: [D42](../plan/decisions/D42-lake-in-the-catalog.md) for decision 1,
+  taken 2026-10-26 as a pilot of (b) and reverted 2026-12-02 by 11.12;
+  [D43](../plan/decisions/D43-fulfilment-grants.md) for decision 2 and
+  [D44](../plan/decisions/D44-direct-share.md) for decision 5, both taken 2026-10-27, each with the
+  products' road Stage 19 runs under the same checks. The decisions index, `GENERAL_PLAN.md` and
+  `CLAUDE.md` read D1-D44, and each decision in the stage file points at its file.
+- **[Claude] Left**: 10.2, the user's: keep or delete the consumer project `test-experimentation`, its
+  `DataLake` environment and the test listings; then the close.

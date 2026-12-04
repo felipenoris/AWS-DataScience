@@ -133,10 +133,10 @@ The route, by subject:
 
 ## 3. Decisions
 
-**D1-D41, all settled** — **D30 settled as a revert** and keeps its file so the record shows what was
-tried. One file each, with its reasoning, consequences and revision trigger. The index is
-[`docs/plan/decisions/INDEX.md`](plan/decisions/INDEX.md): one line per decision, usually all that is
-needed.
+**D1-D44, all settled** — **D30 settled as a revert** and **D42 reverted after its pilot**, each keeping
+its file so the record shows what was tried. One file each, with its reasoning, consequences and
+revision trigger. The index is [`docs/plan/decisions/INDEX.md`](plan/decisions/INDEX.md): one line per
+decision, usually all that is needed.
 
 The load-bearing few, for orientation: **D11** (pay nothing while idle — three layers), **D13** (Lake
 Formation is only real if execution roles hold no S3 on registered prefixes), **D17** (interactive compute
