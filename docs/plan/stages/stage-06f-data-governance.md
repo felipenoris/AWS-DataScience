@@ -165,7 +165,7 @@ control is the owner project's approval; on the register road, the tag and the e
 
 ### 2. Subscription and Share inside Sandbox
 
-The same-account half of INT-23, and the reading open question 24 still owes.
+The same-account half of INT-23, and the reading open question 24 owed, taken at 2.2 on 2026-11-22.
 
 - **2.0 [user] Apply `sandbox/sagemaker/` at `sagemaker-prereqs-v0.8.0`, and take decision due 6;
   [Claude⚡] delete `test-experimentation`'s failed record and create its `DataLake` environment.** Done
