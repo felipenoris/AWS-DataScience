@@ -969,13 +969,17 @@ entry is still true is the reading.
   read through remote state instead of pasted, and why an `import` block's id is read after the accept.
   Where: `log-stage-06c-networking-hub.md`, 2026-09-06 (4.3 to 4.6).
 
-- `SUP-063` **Two of the four documented refusals fire at accept time, in the destination account.**
-  `enable-address-transfer` succeeds on an address that is still associated, and on a destination at its
-  Elastic IP quota; the failure arrives at `accept-address-transfer` as `InvalidTransfer.AddressAssociated`
-  / `AddressLimitExceeded`, with the transfer already pending and a seven-day clock running that AWS
-  notifies nobody about. The eligibility reading is therefore taken across both accounts before the first
-  write, which is what `./aws/eip-transfer.py` does. Where: `log-stage-06c-networking-hub.md`,
-  2026-09-06 (4.2).
+- `SUP-063` **An ineligible Elastic IP transfer is refused at accept time, in the recipient account, after
+  `enable-address-transfer` has succeeded, as AWS's page says.** The page names the refusals
+  `InvalidTransfer.AddressAssociated`, `InvalidTransfer.AddressCustomPtrSet` and `AddressLimitExceeded`; a
+  transfer not accepted in seven days returns to the source, and AWS notifies no transfer account of a
+  pending one (read 2026-09-05 and 2026-12-04, not measured). This entry first took that timing for an
+  undocumented behaviour, and counted two refusals of four. None was provoked here: 4.2's preflight read
+  the address's pool, its PTR record, its border group and the destination's free slots, and 4.4 removed
+  the association before 4.5's transfer was accepted. `./aws/eip-transfer.py` reads both accounts before
+  the first write because a refusal lands after it. The entry stays for its id, which Stage 6c cites.
+  Where: `log-stage-06c-networking-hub.md`, 2026-09-06 (4.2, and the cut-over's 4.4 and 4.5);
+  `docs/REFERENCES.md`, the Elastic IP transfer row.
 
 - `SUP-064` **An EC2 security group description refuses an apostrophe, and a rule description refuses `>`**
   (measured 2026-09-20 and 2026-09-21). One character set governs both: `a-zA-Z0-9. _-:/()#,@[]+=&;{}!$*` —
@@ -1069,8 +1073,12 @@ entry is still true is the reading.
 
 - `SUP-070` **The SSM agent reports `Online` before the user data has finished**: the agent ships in the AMI
   and registers early. Agent registration is not a readiness signal; a check that treats it as one reads a
-  half-built host as built (measured twice on 2026-09-06, on both hub hosts). Where:
-  `log-stage-06c-networking-hub.md`, 2026-09-06 (4.7, 4.8).
+  half-built host as built. Measured on the Stage 6a build host on 2026-08-21: `docker --version`, run the
+  moment the agent registered, came back empty, with `systemctl is-active docker` `inactive` and the boot
+  log mid-install. Measured on the proxy host on 2026-09-06: a State Manager association ran seconds after
+  `RunInstances`, while the user data was about 50 seconds into `dnf install`, and exited 127 (`SUP-069`).
+  Where: `log-stage-06a-unified-studio.md`, 2026-08-21 (the build host); `log-stage-06c-networking-hub.md`,
+  2026-09-06 (4.8 (iv)).
 
 - `SUP-071` **A schedule-only State Manager association does not fire when an instance starts** (measured
   2026-09-19 on the proxy host). The association is `cron(0/30 * * * ? *)` and its `LastExecutionDate` was
@@ -1121,17 +1129,30 @@ entry is still true is the reading.
 
 ## VPC and Route 53 Resolver
 
-- `SUP-074` **A NAT never carried S3 or DynamoDB traffic here, even under design A**: a prefix-list route is
-  more specific than `0.0.0.0/0`, so the gateway endpoint always won (`docs/NETWORK.md`, measured in Stage
-  3). Removing the NAT therefore did not make that traffic cheaper; it was never paying. Design B saves on
-  the traffic that did use the NAT, internet downloads at 0.045/GB of processing, which now cross an EC2
-  proxy with no per-GB charge. Where: `log-stage-03-networking.md`, 2026-08-16;
-  `log-stage-06c-networking-hub.md`, 2026-09-06 (5.5).
+- `SUP-074` **A gateway endpoint's prefix-list route takes in-region S3 and DynamoDB traffic past any
+  `0.0.0.0/0` route, a NAT's included, as AWS documents.** AWS's gateway-endpoint page says the endpoint's
+  route takes precedence over a `0.0.0.0/0` route to an internet gateway because the service's range is
+  more specific, and its route-priority page says the most specific route wins, a prefix-list route
+  included (both read 2026-12-04, not measured). This entry first took it for an undocumented behaviour
+  measured in Stage 3: Stage 3's log states it with no AWS call, and its route tables carried both routes
+  with no reading of the path a flow took. The cost reading that rests on it is this project's design:
+  removing the NAT did not make S3 or DynamoDB cheaper, and design B's saving is on internet downloads,
+  0.045 USD/GB of NAT processing, which now cross an EC2 proxy with no per-GB charge (`docs/PRICING.md`).
+  The entry stays for its id, which Stage 3 cites. Where: `log-stage-03-networking.md`, 2026-08-16;
+  `log-stage-06c-networking-hub.md`, 2026-09-06 (5.5); `docs/REFERENCES.md`, the gateway endpoint row.
 
-- `SUP-075` **DNS Firewall needs both `example.com` and `*.example.com` to cover a domain and its
-  subdomains**: neither form implies the other. Harmless there, and fatal when the same list is transcribed
-  into a system whose wildcard already covers the apex (Lesson 53). Where: `log-stage-06a-unified-studio.md`,
-  2026-08-22; `log-stage-06c-networking-hub.md`, 2026-09-06 (4.8).
+- `SUP-075` **DNS Firewall's pages say an entry may start with `*` and never what it matches: whether
+  `*.example.com` covers `example.com` is unstated, and unmeasured here.** This estate lists both forms,
+  which covers the apex either way. The rule recorded on 2026-08-22, a `*` replacing the whole leftmost
+  label, reaching every depth and never the apex, is Route 53's for wildcard records in a hosted zone
+  (`DomainNameFormat.html`), a page that never mentions DNS Firewall; the domain-list page and
+  `UpdateFirewallDomains` state only the leading `*` (re-read 2026-12-04). Measured on DNS Firewall:
+  `sts.<region>.amazonaws.com` resolved from inside the VPC under the pair `amazonaws.com` and
+  `*.amazonaws.com`, with `google.com` blocked as the control (2026-08-23); which entry matched was not
+  isolated. Transcribed into Squid the pair is fatal: `.example.com` there already covers the apex, and an
+  apex beside its own `.x` form stops the proxy with `FATAL: Bungled` (measured 2026-09-06; Lesson 53).
+  Where: `log-stage-06a-unified-studio.md`, 2026-08-22 (the wildcard rule) and 2026-08-23 (step 4.3);
+  `log-stage-06c-networking-hub.md`, 2026-09-06 (4.8 (i)); `docs/REFERENCES.md`, the DNS Firewall row.
 
 - `SUP-076` **The Route 53 Resolver query log writes no `firewall_rule_action` for an allowed query, so an
   ALLOW is the absence of the field** (measured 2026-08-23 and re-read 2026-09-09, Stage 6 4.3 and 6d 8.2).
@@ -3084,10 +3105,16 @@ entry is still true is the reading.
 
 ### Environments and projects
 
-- `SUP-163` **The `Workflows` blueprint has three states and the bill starts at the third.** Enabling it
-  provides the CloudFormation template; the fee-bearing MWAA environment is born when a project first uses
-  the blueprint. Neither *"enabled"* nor *"a project exists"* means billing. Where:
-  `log-stage-06a-unified-studio.md`, 2026-08-19 (decisions 4 and 5).
+- `SUP-163` **The `Workflows` blueprint's page does not say when its MWAA environment is created, so the
+  moment its bill starts is an inference here, never measured.** AWS's *Supported blueprints* page says the
+  blueprint provides a CloudFormation template that creates the MWAA environment, and nothing on when the
+  template runs (read 2026-08-19 with no AWS call, re-read 2026-12-04). This entry first recorded three
+  states as a behaviour, the bill starting when a project first uses the blueprint; that was the reading of
+  one table row. No reading can be taken in this organization: the blueprint is category 3 and was never
+  enabled (D7's amendment), and `DenyProvisionedMwaa` refuses `airflow:CreateEnvironment` at the root
+  (Stage 10 step 4.3). A provisioned environment bills hourly while it exists (`docs/SMUS.md`, the
+  blueprint roster). Where: `log-stage-06a-unified-studio.md`, 2026-08-19 (decisions 4 and 5);
+  `docs/REFERENCES.md`, the *Supported blueprints* row.
 
 - `SUP-164` **A SMUS project's deploy errors for a key-policy or service-role trust defect name neither
   cause, and leave no DataZone event in either account's trail** (measured 2026-08-22, Stage 6 pass 3,
