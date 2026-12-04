@@ -31,10 +31,9 @@ from pathlib import Path
 LIVE = Path("terraform-live")
 
 # The account folders with a bootstrap slice, in the order docs/plan/conventions.md §6 lists them.
-# OPTIONAL holds a slice that is still present while its absence is the expected end state; it is
-# empty since Stage 6b step 4.7 destroyed development/bootstrap/. A bootstrap teardown commits its
-# end state: a slice with `prevent_destroy` lifted has stopped being a copy and fails this check, and
-# a name dropped early fails it the other way.
+# OPTIONAL holds a slice that is still present while its absence is the expected end state. A
+# bootstrap teardown commits its end state: a slice with `prevent_destroy` lifted has stopped being
+# a copy and fails this check, and a name dropped early fails it the other way.
 REQUIRED = ("sandbox", "staging", "data-governance", "production", "identity")
 OPTIONAL: tuple[str, ...] = ()
 

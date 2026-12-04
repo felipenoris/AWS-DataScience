@@ -2,15 +2,14 @@
 #
 # A service that creates its own log group creates it with no retention - "Never expire" - and
 # nobody is told (Lesson 17 in its cheapest form: the bill grows monotonically and the finding
-# is a line item years later). Declaring it here fixes the name (so app and space logs land
-# somewhere a person can find) and the retention, at the same 30 days Stage 3 chose for the flow
-# logs. Two different subsystems agreeing on a retention is worth more than each being
-# individually optimal.
+# is a line item years later). Declaring it here fixes its name and its retention, at the same
+# 30 days Stage 3 chose for the flow logs. Two different subsystems agreeing on a retention is
+# worth more than each being individually optimal.
 #
-# Still to verify, because a declared group is not a used one (step 9.1): that the per-project
-# SageMaker AI domain's app and space logs land here and not in a default group beside it. That
-# is a reading at pass 3, against a running app; if they land elsewhere, the answer is to point
-# them here, never to widen this.
+# A declared group is not a used one. Read 2026-09-12 (EXC-10): the apps log to AWS's default
+# `/aws/sagemaker/studio`, which never expires, and this group receives nothing. The repair taken
+# is an account-level retention policy on the name prefixes (6d decision 12), which waits on the
+# AWS provider.
 #
 # Encryption is the account default, the same call Stage 3 made for the flow logs: a CMK on a
 # log group costs a key-month and buys separation from nobody, since the only readers are

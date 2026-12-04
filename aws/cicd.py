@@ -624,7 +624,7 @@ def main(argv: list) -> int:
     # -------------------------------------------------------------------------- the checks
 
     # CI-1: the deploy runner - IMDSv2 required, an instance profile attached. Absent is
-    # [E] between sessions (D11 working) or the stage not yet run - a note either way.
+    # [E] between sessions (D11 working), a note.
     if prod_live:
         if not runner_rows:
             checks.note(

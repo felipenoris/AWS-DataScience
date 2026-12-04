@@ -369,7 +369,7 @@ SLICES = [
     # production/workloads-egress/ (rank 51), never here: a VPC and its endpoints have different
     # lifecycles, and D11 is that split.
     Slice("production", "workloads", PERSISTENT, "VPC-Workloads 3x2: private, no IGW route"),
-    # Stage 3 pass 3. The endpoint counts are step 8.3's per-role lists: core 8 + the account's
+    # Stage 3 pass 3. The endpoint counts are each slice's core_services + the account's
     # extras. The NAT left at 6c step 5.1 and these three figures moved with it: each was
     # NAT 0.045 + its Elastic IP 0.005 + the endpoints, and each is now the endpoints alone,
     # `endpoints` below, counted from the slice's own plan rather than from a list somebody might
@@ -639,7 +639,7 @@ SLICES = [
     # nothing in it is metered by the hour. Storage is metered by the GB-month and grows without
     # bound by design (there is no expiry rule - that is the requirement), so this row's 0.0 is
     # true and incomplete at once, and the bill this slice does generate is docs/PRICING.md's
-    # and the stage's Cost section rather than `make status`'s. Sandbox only today: an S3 Access
+    # and SUP-089's rather than `make status`'s. Sandbox only today: an S3 Access
     # Grants instance needs a SMUS member account to be born in, and Sandbox is the only one since
     # Stage 6b step 1.2, so the same slice elsewhere would have nothing to register a location
     # against.
@@ -687,8 +687,8 @@ SLICES = [
     # column measures: nothing in it is metered by the hour. What it DOES cost is Redshift Managed
     # Storage at 0.024 USD/GB-month (docs/PRICING.md 5), which `make down` does not remove and
     # which a schema filled to its 1 TB quota takes to 24.58 USD/month - so this row's 0.0 is true
-    # and incomplete at once, exactly as `sandbox/lake`'s is, and the bill it does generate is the
-    # stage's Cost section rather than `make status`'s.
+    # and incomplete at once, and the bill it does generate is Stage 5b's Cost section rather than
+    # `make status`'s.
     Slice(
         "sandbox",
         "warehouse",

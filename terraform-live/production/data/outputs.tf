@@ -45,7 +45,7 @@ output "workgroup_name" {
 # The governed source an application's Glue job reads through Lake Formation's full-table-access mode,
 # on an Iceberg catalog over the lake account's Glue catalog (Stage 9 2.4's recipe): the catalog's id,
 # the curated database and table, and the curated bucket its warehouse setting names. No slice reads
-# the last three since Stage 19 item 31 retired the application slices.
+# the last three: Stage 19 item 31 retired the application slices.
 output "lake_catalog_id" {
   description = "The lake account's Glue catalog id, the Iceberg catalog's glue.id."
   value       = data.aws_caller_identity.lake.account_id

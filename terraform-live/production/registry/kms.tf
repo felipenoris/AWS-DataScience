@@ -13,10 +13,9 @@
 # read decrypts them as the reader, so there the two grants have to agree - an account that may
 # read and cannot decrypt gets an AccessDenied on a path everybody believes is open.
 #
-# The key half is unmeasured. `SC-7`'s cross-account ECR read is `describe-images`, which decrypts
-# no layer, so it proves the repository policy and says nothing about the key either way. Stage 6
-# step 5.1's first real cross-account pull is the measurement; if it fails on KMS, the AWS page
-# above is wrong and the fix is one service name on the line below.
+# The key half was measured on 2026-09-10 (INT-01, Stage 6d step 2): two spaces pulled the image
+# cross-account, by digest, with no KMS grant for ECR. `SC-7`'s cross-account ECR read is
+# `describe-images`, which decrypts no layer, so it proves the repository policy alone.
 #
 # The via-service condition is what makes the second statement narrow: a consumer account holds
 # Decrypt only when the call arrives through codeartifact in this region. Handed a ciphertext blob

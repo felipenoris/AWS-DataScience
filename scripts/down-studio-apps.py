@@ -14,7 +14,7 @@
 # and churn every id. That leaves the running apps as the only [E] piece, and this script is the
 # whole of `make down`'s reach into it.
 #
-# The domain id is discovered, never pasted (conventions 6). The Tooling blueprint chose it; a
+# The domain id is discovered, never pasted (conventions 6). A blueprint chose it; a
 # paste would copy a value nobody in this repository owns (Lesson 3), and it would go stale the
 # first time a project is recreated.
 #

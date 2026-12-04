@@ -5,32 +5,21 @@
 # The line this file draws, and it applies to every persona policy in the slice
 # ============================================================================================
 #
-# These sets are written five stages before the resources they will govern. So:
+# What each set holds, by the resource an action needs:
 #
-#   granted now - every action whose resource is the service or the account: catalog metadata,
-#                 job and pipeline status, log reads, registry discovery. These are complete
-#                 and are not placeholders.
-#   denied now  - everything the design denies. The denials are the durable half (1b step 3.5
+#   granted     - every action whose resource is the service or the account: catalog metadata,
+#                 job and pipeline status, log reads, registry discovery.
+#   denied      - everything the design denies. The denials are the durable half (1b step 3.5
 #                 says so for the approvers) and none of them needs a resource to exist: they
 #                 are about actions.
-#   not granted - every action scoped to an object that does not exist yet: the Studio domains
-#                 (Stage 6), the ECR repositories (Stage 7), Production's own workgroup and
-#                 output prefixes (Stage 9). Each is named below against the stage that owes
-#                 it. Two entries left this list at Stage 5a pass 4c and the per-set ledgers
-#                 below say how - the derived zone and the two enforced workgroups as
-#                 deliveries, the lake prefixes as a correction (never owed).
+#   per object  - granted only once the object exists, by an ARN read from the creating slice's
+#                 state (data.tf) or by the exact name it creates (locals.ecr_repository_arns).
 #
-# They are not written from the naming convention instead, because that would be a guess at an
-# interface, which this stage already refuses to make for a module (step 7's reordering note:
-# "writing and tagging a module before any caller exists is guessing at an interface"). A
-# bucket named by guess produces an allow that matches nothing today - deny-by-typo, invisible
-# in a plan - or, worse, an allow carrying an `awsds-*` wildcard, which in an S3 ARN means any
-# bucket of that shape on earth, since bucket names are global. The deny fragment uses exactly
-# that wildcard, and it is safe there for the reason that makes it unsafe here.
-#
-# Nothing signs in before Stage 6 (1b step 3.9), so no persona is blocked by this. What the
-# stage delivers is the object, its name, its denials and its assignment - reviewable, with a
-# diff and a rollback.
+# A grant on an object is never written from the naming convention. A bucket named by guess
+# produces an allow that matches nothing - deny-by-typo, invisible in a plan - or, worse, an allow
+# carrying an `awsds-*` wildcard, which in an S3 ARN means any bucket of that shape on earth,
+# since bucket names are global. The deny fragment uses exactly that wildcard, and it is safe
+# there for the reason that makes it unsafe here.
 #
 # ============================================================================================
 # CKV_AWS_356 is suppressed in all six documents, for the same reason (step 6.5: decide the
@@ -54,36 +43,27 @@
 # containment; the resource list never was.
 #
 # The narrowing that is available is a condition rather than a resource - `aws:ResourceAccount`
-# equal to the caller's own account - and it is not taken yet, for two reasons. Several of these
-# services do not populate that key at all (ecr:GetAuthorizationToken has no resource), so it
-# would have to be the `IfExists` form, and a condition that silently denies every call is the
-# failure 5.1 hit with `StringEquals`, one layer down and with nobody signed in to notice. It is
-# added at Stage 6, where a real sign-in can measure it, and it is recorded here so that "not
-# done" and "not thought of" stay distinguishable.
+# equal to the caller's own account - and it is not taken. Several of these services do not
+# populate that key at all (ecr:GetAuthorizationToken has no resource), so it would have to be the
+# `IfExists` form, and a condition that silently denies every call is the failure 5.1 hit with
+# `StringEquals`, one layer down.
 
 # ============================================================================================
-# DataScientistAccess - Sandbox only since Stage 6b step 2.1 (D21)
+# DataScientistAccess - Sandbox only (D21, Stage 6b step 2.1)
 # ============================================================================================
 #
 # 1b step 3.4: not PowerUserAccess and not AmazonSageMakerFullAccess. The second is the one
 # that looks safe and is not - it grants s3:* on any bucket with "sagemaker" in the name, plus
 # a broad iam:PassRole, which is the privilege-escalation pair the IAM rules exist to prevent.
 #
-# Delivered at Stage 5a pass 4c (2026-08-19), with one line of the old ledger corrected rather
-# than delivered: the set runs queries in the two enforced workgroups, reads and writes the
-# derived zone's three prefix families, and holds the identity half of the drop-box write -
-# every ARN read from the consumer and lake slices' state (data.tf), which is what the "not
-# granted" rule above was waiting for. The old ledger also owed "s3:GetObject on the governed
-# lake through the Lake Formation share"; no such grant will ever arrive. D13 is only real
-# because tabular access goes through LF-aware engines vending credentials
-# (lakeformation:GetDataAccess, granted below), and a direct s3:GetObject on a registered
-# prefix is the bypass D13 exists to exclude. That line was Stage 2 guessing at Stage 5a's
-# interface - this file's own warning, caught by delivery.
+# The set holds the identity half of the drop-box write, its ARN read from the lake slice's state
+# (data.tf), and no s3:GetObject on the governed lake: D13 is only real because tabular access
+# goes through LF-aware engines vending credentials (lakeformation:GetDataAccess, granted below),
+# and a direct s3:GetObject on a registered prefix is the bypass D13 exists to exclude.
 #
 # Still owed, and by whom:
 #   Stage 6  SageMaker Studio use against the blueprint-provisioned domain, including
 #            sagemaker:CreatePresignedDomainUrl scoped to that domain
-#   Stage 7  ecr pull on the dev-env repository in Production (D14)
 #
 # No iam:PassRole is owed: a job runs as the project role under the D13 boundary, and no set
 # in this slice grants a SageMaker create or start, so no persona passes a role.
@@ -139,9 +119,8 @@ data "aws_iam_policy_document" "data_scientist" {
   }
 
   # ------------------------------------------------------------------------------------------
-  # Six statements left this document on 2026-08-26, and the absence is the design (D19 as
-  # revised that day - the derived zone re-homed onto the SMUS project path, awsds-<env>-derived
-  # and the enforced workgroups removed):
+  # Absent by design (D19): the derived zone is the SMUS project path, and the statements that
+  # served awsds-<env>-derived and the enforced workgroups left with them on 2026-08-26:
   #
   #   DiscoverAthenaWorkgroupsAndTables, RunQueriesInTheEnforcedWorkgroups - the persona's
   #   direct Athena path. Its result home was the derived zone; with the zone gone the grant
@@ -162,11 +141,9 @@ data "aws_iam_policy_document" "data_scientist" {
 
   # ------------------------------------------------------------------------------------------
   # The drop-box write - the identity half of a cross-account permission (D18, D25; Stage 5a
-  # pass 4c). The resource half has existed since pass 1: the drop-box bucket policy's
-  # AllowInteractiveWriterPutOnly and the lake data-key policy's AllowDropBoxWritersViaS3, both
-  # reaching this role through the Interactive account roots. Cross-account evaluation requires
-  # both policies to allow - the fact stage 6.2's reading missed when it called this statement's
-  # absence "correct rather than missing" (corrected 2026-08-19, in the stage file). The
+  # pass 4c). The resource half is the drop-box bucket policy's AllowInteractiveWriterPutOnly
+  # and the lake data-key policy's AllowDropBoxWritersViaS3, both reaching this role through the
+  # Interactive account roots. Cross-account evaluation requires both policies to allow. The
   # statement mirrors the bucket policy's asymmetry exactly: PutObject only, the dated prefix
   # only - no read-back, no list, no delete, and no multipart-abort because the resource side
   # grants none.
@@ -218,7 +195,7 @@ data "aws_iam_policy_document" "data_scientist" {
   # ------------------------------------------------------------------------------------------
   # The project-storage vending handshake is not here, and its absence is the delivery (user
   # decision of 2026-08-23, strategy 1-A; consumer: `s3-read-write/`). It is a customer-managed
-  # policy - `var.persona_vending_policy_name`, created by each member's foundation/ and
+  # policy - `var.persona_vending_policy_name`, created by sandbox/foundation/persona-vending.tf and
   # referenced in permission-sets.tf - because this document had 23 characters of headroom
   # against the size precondition and the statement costs ~251. The README's size discipline says
   # the answer is a customer-managed policy rather than a larger threshold, and the threshold is
@@ -337,18 +314,11 @@ data "aws_iam_policy_document" "data_scientist" {
 # environment a person can write to has stopped being evidence of what the pipeline actually
 # does.
 #
-# Assigned since Stage 6b (2026-09-06): step 2.1 swapped this set in for `DataScientistAccess` on
-# that account and 4.6 re-keyed the assignment's address, both recorded on locals.tf's
-# `data-scientist-staging@staging` row. It was written before there was an account to assign it
-# to, which is why six sets are written in code at all.
-#
 # Nothing is owed to this set. Stage 9 step 5.2 verifies it by reading - no Athena,
-# DenyEveryWrite intact, nothing added. The only thing still coming to this document is the
-# Stage 3 permissions boundary, owed to all six sets rather than to this one; README.md carries
-# the owed table. "Stage 5a s3:GetObject on Staging's own prefixes" is not owed: Sandbox is Stage
-# 5's only consumer since 6b step 2.4 (backend.py), and a staging environment a human can
-# read through IAM rather than through the pipeline's path is the first step back to one a human
-# can write.
+# DenyEveryWrite intact, nothing added. No s3:GetObject on Staging's own prefixes: Sandbox is
+# Stage 5's only consumer (6b step 2.4, backend.py), and a staging environment a human can read
+# through IAM rather than through the pipeline's path is the first step back to one a human can
+# write.
 
 data "aws_iam_policy_document" "data_scientist_staging" {
   # checkov:skip=CKV_AWS_356:one document, N accounts - no ARN can name the account; see the CKV_AWS_356 note in policies-data-scientists.tf
@@ -448,8 +418,8 @@ data "aws_iam_policy_document" "data_scientist_staging" {
 #
 # A different shape, not a weaker copy (1b step 3.6): data plane read, no compute, no control
 # plane. GitLab and ECR access (D14) folds into this set rather than living as a separate
-# grant. The ingestion drop-box is not here - it moved to Data Governance with the lake (D22)
-# and is granted by bucket policy to the Interactive-OU roles, not by a permission set.
+# grant. The ingestion drop-box is not here: it lives in Data Governance with the lake (D22) and
+# is granted by bucket policy to the Interactive-OU roles, not by a permission set.
 #
 # Stage 9 step 5.1's allows are the customer-managed policy production/data/ creates and this set
 # attaches by name (permission-sets.tf): the enforced workgroup, the named output prefixes, the

@@ -10,11 +10,12 @@
 #                  space read different fields of the domain's user settings. This slice's
 #
 # What is not here is deliberate. The image versions are the release pipeline's (below). The domain's
-# CustomImages lives on the SageMaker AI domain the Tooling blueprint provisions for the project, an
-# object this repository does not author and must not adopt (Lesson 17 - a service that sets itself up
-# creates principals and objects nobody chose, and Terraform would then be racing its author). The
-# attach is a hand step and its recipe, its full-replace hazard and its reconciliation reading are
-# docs/plan/runbooks/dev-env.md.
+# CustomImages lives on the project's SageMaker AI domain, an object this repository does not author
+# and must not adopt (Lesson 17 - a service that sets itself up creates principals and objects nobody
+# chose, and Terraform would then be racing its author). On a blueprint domain the `SageMakerAIDomain`
+# template writes it from the profile's pin (6d decision 16 (a)). On the three `Tooling` domains of
+# AWS_STATE.md EXC-26 the attach is a hand step, and its recipe, its full-replace hazard and its
+# reconciliation reading are docs/plan/runbooks/dev-env.md.
 #
 # The layer is [P]: an image, its versions and two configurations are metadata and cost nothing at
 # rest. What costs is a space started on them, which is [E] and dies with `make down`.
@@ -33,8 +34,9 @@ resource "aws_sagemaker_image" "dev_env" {
 # The versions are not this slice's (Stage 8 decision 18). A version is a release artifact: awsds/dev-env's
 # register job creates one per approved release with `create-image-version`, by digest and with the
 # release's semver as an alias, and its retire job deletes every version past the newest 10 that no space
-# names. The domain attaches this image with no version number, so the portal offers every version and a
-# new space pins the one it is created on (decision 7, dev-env.md §B).
+# names. A blueprint domain offers the version its profile pins; a `Tooling` domain attaches this image
+# with no version number, so its picker offers every version and a new space pins the one it is created
+# on (decision 7, dev-env.md §B).
 #
 # Version 7, the last one Terraform created, leaves the state and stays in the account.
 removed {

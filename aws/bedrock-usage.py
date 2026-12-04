@@ -18,36 +18,36 @@ reads:    cloudwatch:ListMetrics and GetMetricData on the AWS/Bedrock namespace,
 exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 """
 
-# A TIME WITH NO OFFSET IS REFUSED. `2026-09-12T21:00` is 21:00 in whatever zone the reader assumes,
+# A time with no offset is refused. `2026-09-12T21:00` is 21:00 in whatever zone the reader assumes,
 # and this machine's aws CLI renders timestamps in local time (-03:00) while the API takes UTC - the
 # reading this script replaces confused the two once, on 2026-09-12. Write `Z` or `-03:00`.
 #
-# WHERE THE NUMBERS COME FROM, AND WHY TWO CHANNELS.
+# Where the numbers come from: CloudWatch and CloudTrail.
 #
 #   CloudWatch  AWS/Bedrock publishes Invocations and four token counts per ModelId, the inference
-#               profile id, with model invocation logging OFF. For a cross-region `us.` profile every
-#               invocation lands in the SOURCE region's series, whichever region processed it -
+#               profile id, with model invocation logging off. For a cross-region `us.` profile every
+#               invocation lands in the source region's series, whichever region processed it -
 #               measured 2026-09-12, 22/20/3 against CloudTrail. That matters here: the Control Tower
 #               Region ceiling refuses cloudwatch:ListMetrics in us-east-1 and us-east-2.
 #   CloudTrail  records every call in the source region. It carries no token counts, and it is the
 #               only channel that can say the CloudWatch series missed something another region
 #               holds.
 #
-# WHAT RECONCILES, measured 2026-09-12, and what does not:
+# What reconciles, measured 2026-09-12, and what does not:
 #
 #   - Tokens: the dimensionless series equals the sum of the per-model series, exactly, for all
 #     four token metrics. A difference means a model this report did not query (BU-2).
-#   - Invocations: the dimensionless series equals the per-model sum PLUS InvocationClientErrors,
+#   - Invocations: the dimensionless series equals the per-model sum plus InvocationClientErrors,
 #     which is published only without a ModelId - 66 = 60 + 6 (BU-3).
 #   - Successful invocations per model: CloudTrail events carrying a modelId and no errorCode equal
 #     CloudWatch's per-model Invocations. InvokeModelWithResponseStream writes a second event with
 #     an empty requestParameters and InvokeModel does not; the sibling carries no modelId, so
 #     counting only events that name one counts each invocation once (BU-4).
-#   - Refusals do NOT reconcile across channels: a denied call reaches CloudTrail with no modelId,
+#   - Refusals do not reconcile across channels: a denied call reaches CloudTrail with no modelId,
 #     and one hour held 18 AccessDenied events against 6 client errors. Both are printed; neither
 #     is asserted against the other.
 #
-# WHAT THE DOLLARS ARE. Measured tokens times the rates docs/PRICING.md records - computed, not
+# What the dollars are. Measured tokens times the rates docs/PRICING.md records - computed, not
 # billed. Cache writes are priced at the 5-minute TTL rate, because CloudWatch does not separate a
 # 5-minute write from a 1-hour one and the 1-hour rate is higher (Opus 4.5: 11.00 against 6.875).
 # Cost Explorer's usage types separate them and carry the billed amount, a day late.
@@ -60,7 +60,7 @@ exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 # alone. A profile no longer in the account stays unpriced: disabling a model in the playground
 # deletes its profile, and enabling it again mints another id.
 #
-# WHAT IT CANNOT SEE (Lesson 13): which space, which user or which session spent the tokens. Every
+# What it cannot see (Lesson 13): which space, which user or which session spent the tokens. Every
 # space in a project invokes as the same project role, and neither channel names the space - so a
 # window that measures one session is one in which nothing else ran.
 

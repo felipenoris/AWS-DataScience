@@ -28,7 +28,7 @@ output "namespace_exec_role_arn" {
 }
 
 # The cost ceiling's numbers, declared here and consumed by the compute slice. They are on the [P]
-# side because they are the DECISION (5b decision 2) and the compute slice is the thing that is
+# side because they are the decision (5b decision 2) and the compute slice is the thing that is
 # destroyed and rebuilt: a value living only in an [E] slice is conventions 5.1 rule 2's failure.
 output "capacity" {
   description = "base_capacity, max_capacity, the usage limit and the per-query ceiling - read by sandbox/warehouse-compute/, which declares none of its own."

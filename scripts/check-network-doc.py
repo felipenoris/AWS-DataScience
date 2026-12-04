@@ -7,7 +7,7 @@
 #             Touches nothing, needs no AWS session.
 #   exit:     0 when the document names everything below | 1 when it is behind the code.
 #
-# docs/NETWORK.md is written to be read instead of opening six slices, so a stale copy is expensive
+# docs/NETWORK.md is written to be read instead of opening the slices, so a stale copy is expensive
 # and silent: a slice added by a later stage puts a host on the wire and nothing says the picture is
 # incomplete (Lesson 34). The three rules are derived from the code, never restated here:
 #

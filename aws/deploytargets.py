@@ -59,8 +59,7 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 #     pickup emptying the letterbox, the console fraction (INT-06) - are the stage's own
 #     (Lesson 20).
 #   - Whether the write share works is 2.4's job run; this file only shows it was granted.
-#   - `Staging` rows need the `awsds-infra-staging` profile; the account is the renamed
-#     `Development` (Stage 6b), so no vend is owed.
+#   - `Staging` rows need the `awsds-infra-staging` profile.
 
 from __future__ import annotations
 
@@ -93,7 +92,8 @@ STAGING_CMK_ALIAS = "alias/awsds-staging-data"  # staging/data/'s key (4.1)
 OUT_BUCKET = "awsds-prod-outputs"
 # consumer-data v0.6.0 (2026-08-26) dropped the derived bucket and the enforced workgroup from
 # the module: D19 was revised and the Interactive derived zone re-homed onto the SMUS project
-# path. Neither deployment target has SMUS (D17/D28), so the re-homed zone exists in neither.
+# path. Neither deployment target has an interactive SMUS project (D17; a target holds deployment
+# projects only, Stage 19 decision 6 (b)), so the re-homed zone exists in neither.
 # Where Production's and Staging's results land is Stage 9's to re-decide at revision, and
 # STAGING_WG's result location was never named anywhere. Both expectations stand as the stage
 # file wrote them and are re-read there.
@@ -1388,7 +1388,7 @@ def main(argv: list) -> int:
                 )
 
     # DT-4, Staging: the same trust, and no s3 allow reaching any lake bucket, the drop-box included
-    # (4.3, D13). Absent until 4.5 applies staging/sagemaker/.
+    # (4.3, D13). The role is staging/sagemaker/'s (step 4.5).
     if staging_live:
         if staging_job_state == "(absent)":
             checks.note("DT-4", f"role {STAGING_JOB_ROLE}", "absent - expected before step 4.5.")

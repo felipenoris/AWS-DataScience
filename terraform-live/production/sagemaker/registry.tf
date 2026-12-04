@@ -1,5 +1,5 @@
 # Stage 9 step 3.2 - the Model Registry: one package group per application or model family, each with
-# its resource policy written now rather than improvised in Stage 10 (D28 item 6).
+# its resource policy (D28 item 6).
 #
 # The registry is the promotion boundary: a version is approved here, on the far side of the gate
 # from the person who trained it. A task registers every family's versions, as the deployment
@@ -22,8 +22,7 @@
 # Inside this account a resource policy constrains nobody an identity policy already admits, and the
 # infrastructure user that writes this one is outside every claim it makes (Lesson 18).
 #
-# A package group costs nothing at rest. When the registry first holds a version, re-read EXC-11
-# (./aws/catalog.py CT-6), whose trigger is the Model Registry being used.
+# A package group costs nothing at rest.
 
 locals {
   # Each family by name, with its group's description. SageMaker has no call that updates a group,

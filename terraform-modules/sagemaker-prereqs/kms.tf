@@ -3,9 +3,9 @@
 # It encrypts the resources a blueprint provisions in this account that take a customer key -
 # the per-project SageMaker AI domain's EBS volumes and its home EFS, the blueprint's own
 # artifacts. It is not the account's data key: docs/GOVERNANCE.md §Encryption puts one data CMK
-# per account (alias/awsds-<env>-data, D31) and the derived zone lives under it. A project's
-# scratch volume and a governed copy of the lake are not the same blast radius, and the data
-# key's policy is a control this module has no business widening.
+# per account (alias/awsds-<env>-data, D31). A project's scratch volume and a governed copy of the
+# lake are not the same blast radius, and the data key's policy is a control this module has no
+# business widening.
 #
 # Two consumers name this key: Tooling's KmsKeyArn regional parameter in blueprints.tf - the
 # wizard's optional "Data encryption" field, which the API-enabled configuration had silently

@@ -18,10 +18,9 @@ data "aws_caller_identity" "current" {}
 # by the module; null here is the deliberate case, a service role authored by the identity that
 # authors boundaries (Lesson 18).
 #
-# local.name_prefix mirrors the vpc module's own local (Stage 6c step 0.4, 2026-09-06), so the
-# flow-log role and the log group keep one contract: the module creates "<prefix>-vpc-flow-logs" and
-# this policy is scoped to exactly that group. An empty suffix reproduces the pre-6c names byte for
-# byte, which is what makes this slice's plan read `No changes` on the version bump alone.
+# local.name_prefix mirrors the vpc module's own local (Stage 6c step 0.4), so the flow-log role and
+# the log group keep one contract: the module creates "<prefix>-vpc-flow-logs" and this policy is
+# scoped to exactly that group. An empty suffix reproduces the pre-6c names byte for byte.
 locals {
   name_prefix = var.name_suffix == "" ? "awsds-${var.env}" : "awsds-${var.env}-${var.name_suffix}"
 }

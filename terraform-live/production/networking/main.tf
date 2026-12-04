@@ -23,11 +23,9 @@ data "aws_region" "current" {}
 
 data "aws_caller_identity" "current" {}
 
-# The name prefix, derived once (Stage 6c step 0.4, 2026-09-06). It mirrors the vpc module's own
-# local so that the flow-log role and the log group keep one contract: the module creates
-# "<prefix>-vpc-flow-logs" and the role's policy below is scoped to exactly that group. An empty
-# suffix reproduces the pre-6c names byte for byte, which is what makes this slice's plan read
-# `No changes` on the version bump alone.
+# The name prefix, derived once (Stage 6c step 0.4). It mirrors the vpc module's own local so that
+# the flow-log role and the log group keep one contract: the module creates
+# "<prefix>-vpc-flow-logs" and the role's policy below is scoped to exactly that group.
 locals {
   name_prefix = var.name_suffix == "" ? "awsds-${var.env}" : "awsds-${var.env}-${var.name_suffix}"
 }

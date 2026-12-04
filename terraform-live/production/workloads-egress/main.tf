@@ -47,9 +47,10 @@ module "egress" {
   # dbt queries Athena from the deployment project's subnets, which have no route out (D38).
   #
   # `lakeformation` is here for decision 12 (a), taken 2026-10-22: a Glue job runs on the connection
-  # production/sagemaker/ declares, inside this VPC, and vends its Lake Formation credentials from it;
-  # the job's `vpcEndpointId` reading confirms it at step 2.4 (Stage 10 step 0.5). Stage 10 keeps its
-  # `mwaa` group empty, and no optional group is wired until a workload here names one.
+  # production/sagemaker/ declares, inside this VPC, and vends its Lake Formation credentials from it:
+  # Stage 9 2.4's proof job's `GetDataAccess` calls carried this endpoint as `vpcEndpointId` on
+  # 2026-10-23 (Stage 10 step 0.5). The `mwaa` group stays empty: an optional group is wired only
+  # when a workload here names one.
   #
   # `datazone` is here for the deployment project (Stage 19 step 4.4), as in staging/egress/: the
   # publishing task's worker and the Glue job's lineage posts call the domain from inside this VPC.

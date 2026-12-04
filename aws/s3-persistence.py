@@ -77,8 +77,7 @@ cost:     nothing. Every call is a control-plane read, and the two CloudWatch ca
 #   - Management, Log Archive and Audit hold no CLI profile and never will (guiding
 #     principle 1). Log Archive is where the CloudTrail bucket lives, so INV-14's Object
 #     Lock on it is not measured here. Section 10 names them.
-#   - `Staging` is unvended and every Sandbox beyond the first has no profile until Stage 14.
-#     Absent, not reassuring.
+#   - Every Sandbox beyond the first has no profile until Stage 14. Absent, not reassuring.
 #   - This is the configuration, never the content. No object is listed, read or counted by
 #     hand; the object count in section 6 is CloudWatch's daily metric, which lags by a day
 #     or two and is a scale reading, not an inventory.

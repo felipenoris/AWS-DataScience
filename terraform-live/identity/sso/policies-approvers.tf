@@ -3,8 +3,7 @@
 #
 # An approver who can already read everything is not exercising a control when they approve (1b
 # step 3.5). These are the sets whose denials are the substance: what each may not reach is what
-# makes its approval mean something. The denials need no resource to exist, so unlike the allows
-# they are complete here rather than owed to a later stage (the header of
+# makes its approval mean something. The denials need no resource to exist (the header of
 # policies-data-scientists.tf draws the line this slice takes).
 #
 # None of the three approval gates is an AWS permission. The deployment approval and the dev-env
@@ -160,11 +159,10 @@ data "aws_iam_policy_document" "deployment_manager" {
   #                              else's results. The whole service, because GetQueryResults is
   #                              reachable with nothing but a query execution id.
   #   kms:Decrypt                a CMK's key policy is where "who may read the copy" lives
-  #                              (D31; since D19's 2026-08-26 revision the derived zone is the
-  #                              SMUS project path under the project CMK - this deny is the
-  #                              approver-side half that survives the re-homing, and it makes
-  #                              the control apply to a principal who might otherwise be
-  #                              handed s3:GetObject later). A statement of its own,
+  #                              (D31; the derived zone is the SMUS project path under the
+  #                              project CMK, D19), and this deny makes the control apply to a
+  #                              principal who might otherwise be handed s3:GetObject later.
+  #                              A statement of its own,
   #                              DenyDecryptOutsideTheWorkflowService, because Stage 10 decision
   #                              11 admits the workflow service's encryption context.
   #   secretsmanager:GetSecretValue,
@@ -374,11 +372,8 @@ data "aws_iam_policy_document" "governance_manager" {
   #   lakeformation:GetDataAccess  vends temporary credentials for the underlying S3 objects.
   #                                The set administers this mechanism; using it is the thing it
   #                                must not do.
-  #   s3:Get*                      the direct route, denied whole rather than prefix-scoped:
-  #                                the lake prefixes do not exist yet (Stage 5a), and a
-  #                                governance manager has no legitimate object read to lose. A
-  #                                prefix-scoped deny written today would be a guess that fails
-  #                                open.
+  #   s3:Get*                      the direct route, denied whole rather than prefix-scoped: a
+  #                                governance manager has no legitimate object read to lose.
   #   athena:*                     the query route. 1b step 3.5 says "no Athena workgroup" -
   #                                written here as the service, because a workgroup that
   #                                appears later would otherwise be reachable without anyone

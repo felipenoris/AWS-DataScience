@@ -1,8 +1,7 @@
 # production/proxy/ - the estate's single internet exit (Stage 6c step 4.8, D38).
 #
-# It replaces three NAT gateways, one per account, each 0.045/h plus per-GB processing plus its own
-# Elastic IP, and three exits nobody could enumerate. This is one exit, on one host, with one
-# allow-list and one access log.
+# One exit, on one host, with one allow-list and one access log, where a NAT gateway per account
+# would bill 0.045/h each plus per-GB processing plus its own Elastic IP (D38).
 #
 # An explicit proxy rather than a shared NAT, because peering shares an address, never a path
 # (Lesson 44): a spoke cannot route its default through a peered VPC's gateway, since AWS does not
@@ -15,8 +14,7 @@
 # compromise of either off the other, for one more host.
 #
 # It is not a TLS-terminating inspector. It relays CONNECT, so it sees the host name and the byte
-# counts and never the content; an interception proxy would need a CA that every client trusts,
-# a far larger commitment than this stage is making.
+# counts and never the content; an interception proxy would need a CA that every client trusts.
 
 data "aws_partition" "current" {}
 
@@ -72,9 +70,9 @@ locals {
   })
 
   # The user data's step (0) - a 1 GiB swap file and update-motd masked, the wireguard module's
-  # commands (2026-11-22) - is argued in that module's main.tf, beside its own templatefile() call,
-  # and not in the script: EC2 caps user data at 16 KB, and this one carries squid.conf and the render
-  # script inside it, about 15.2 KB before the step. What is particular to this host: its first
+  # commands - is argued in that module's main.tf, beside its own templatefile() call, and not in
+  # the script: EC2 caps user data at 16 KB, and this one carries squid.conf and the render script
+  # inside it, about 15.2 KB without step (0). What is particular to this host: its first
   # boot's dnf was OOM-killed on a t3.nano on 2026-09-06, and on a t3.micro, about 930 MiB,
   # zram-generator creates no swap at all, so the file is the only swap there is.
   user_data = templatefile("${path.module}/user-data.sh.tftpl", {
@@ -279,10 +277,9 @@ resource "aws_ssm_association" "reconfigure" {
 
 # ------------------------------------------------------------------------------ the alarm
 #
-# The estate's only exit must not fail silently. Step 4.8 named no alarm, so this is added on the
-# WireGuard host's precedent rather than assumed, and for a stronger reason: when the tunnel dies
-# one person notices immediately; when this host dies every automated thing in four accounts
-# loses the internet at once, with no single obvious symptom.
+# The estate's only exit must not fail silently, on the WireGuard host's precedent and for a
+# stronger reason: when the tunnel dies one person notices immediately; when this host dies every
+# automated thing in the estate loses the internet at once, with no single obvious symptom.
 #
 # On the status checks and not on traffic, the same judgement the tunnel's alarm records: an alarm
 # on "no requests for N minutes" is red every night and every weekend, and an alarm that is red
@@ -312,15 +309,14 @@ resource "aws_cloudwatch_metric_alarm" "health" {
   }
 }
 
-# ------------------------------------------------- the name (6c step 2.1, written here at 4.8)
+# --------------------------------------------------------------- the name (6c step 2.1)
 #
 # `proxy.awsds.internal` is the name the whole design is configured against. Every client in every
 # spoke is told `http_proxy=http://proxy.awsds.internal:3128`, NO_PROXY carries `.awsds.internal`
 # so that name is never sent to the proxy itself, and step 6.1's closing check is `curl -x
-# proxy.awsds.internal:3128 https://checkip.amazonaws.com`. Step 2.1 said this record is "written
-# by pass 4 from the host's private address" and pass 4 did not write it (found 2026-09-06 at
-# 5.7): the name was NXDOMAIN until 4.8 declared it here, so every one of those instructions
-# named a host that did not resolve.
+# proxy.awsds.internal:3128 https://checkip.amazonaws.com`. The zone holds no record of its own:
+# without this one the name is NXDOMAIN and every one of those instructions names a host that does
+# not resolve (6c log, 2026-09-06).
 #
 # It is here and not in networking/ because the zone is [P] and belongs to production/foundation/,
 # while the address is a property of an instance this [D] slice may replace on a configuration

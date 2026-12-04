@@ -1,5 +1,5 @@
 output "json" {
-  description = "The rendered document - composed by each caller through source_policy_documents, never attached directly. There is no aws_iam_policy resource here on purpose: this module describes an intent, and the two objects that carry it are a permission-set inline policy and a permissions boundary, in two different accounts."
+  description = "The rendered document, never attached directly: the persona sets and the project boundary compose it through source_policy_documents, and identity/org-policies/ compares the Workloads OU SCP's copy with it. There is no aws_iam_policy resource here on purpose: this module describes an intent, and the objects that carry it are a permission-set inline policy, a permissions boundary and an SCP, in different accounts."
   value       = data.aws_iam_policy_document.this.json
 }
 

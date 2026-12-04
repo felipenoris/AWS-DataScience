@@ -16,7 +16,7 @@
 #   exits:    0 the report was produced from Management | 1 a call failed
 #             | 2 it ran somewhere else, so the report is not an answer - see below
 #
-# What is being asked, and why it is the last thing open in Stage 2. Step 5.1 put a
+# What is being asked. Step 5.1 put a
 # resource-based policy on the organization itself - `organizations:PutResourcePolicy`,
 # delegating the four policy types to the Identity account - and 5.1a then amended it. The
 # organization is Control Tower's own object, so the question is whether the landing zone
@@ -38,8 +38,8 @@
 #     setting. Printed whole, on purpose: nothing in it concerns organization resource
 #     policies, so IN_SYNC is silent about the 5.1 delegation rather than approving of it.
 #
-#     It is not the inventory of what drift detection compares - measured 2026-08-16, on the
-#     first real run. The manifest contains no policy of any kind, not even the
+#     It is not the inventory of what drift detection compares (measured 2026-08-16). The
+#     manifest contains no policy of any kind, not even the
 #     `aws-guardrails-*` SCPs Control Tower demonstrably owns and 1c step 7.7 read one by one.
 #     So it bounds the configuration and not the comparison: it proves resource policies are
 #     not part of what the landing zone is set up to be, which is the narrower claim, and the
@@ -74,8 +74,8 @@
 # `AWSAdministratorAccess`, paste or clone, run. It takes a profile argument in case one ever
 # exists there.
 #
-# It refuses to interpret the result from anywhere else, which was measured rather than
-# assumed (2026-08-16, run as `awsds-infra-identity` before the first real run). From a member
+# It refuses to interpret the result from anywhere else (measured 2026-08-16, run as
+# `awsds-infra-identity`). From a member
 # account both landing-zone calls succeed and return empty: `list-landing-zones` gives `None`
 # and `list-landing-zone-operations` gives `{"landingZoneOperations": []}`. Neither is an
 # error, so exit codes say nothing, and section 4 read from the wrong account would state
@@ -91,17 +91,13 @@
 # `./aws/org-delegation.py` is the fuller instrument for it. What Management is needed for is
 # everything above section 5.
 #
-# A second question, answered by a field this file already read (Stage 6b step 0.5).
-# `GetLandingZone` returns `remediationTypes` alongside the version and the drift flag, and
-# section 2 has printed it since the first run without saying what it decides. It is the
-# account auto-enrollment switch: with `INHERITANCE_DRIFT` in that array, Control Tower reacts
-# to Organizations `MoveAccount` events and re-baselines the moved account on its own; with
-# the array empty, moving an account by hand between two registered OUs leaves the source OU's
-# baseline and controls attached and raises inheritance drift. Stage 6b moves one account from
-# `Interactive` to `Workloads`, so the switch decides whether its step 3.4 has a supported
-# by-hand path at all, and the answer is a reading taken here. The feature needs landing zone
-# 3.1 or later (this one is 4.0), and turning it on is an `update-landing-zone` - a write,
-# printed in section 6 and not performed.
+# A second question, the account auto-enrollment switch (Stage 6b step 0.5). `GetLandingZone`
+# returns `remediationTypes` alongside the version and the drift flag, and section 2 prints it:
+# with `INHERITANCE_DRIFT` in that array, Control Tower reacts to Organizations `MoveAccount`
+# events and re-baselines the moved account on its own; with the array empty, moving an account
+# by hand between two registered OUs leaves the source OU's baseline and controls attached and
+# raises inheritance drift. The feature needs landing zone 3.1 or later (this one is 4.0), and
+# turning it on is an `update-landing-zone` - a write, printed in section 6 and not performed.
 #
 # No account ids are printed, in keeping with aws/INDEX.md rule 1: the report names the
 # management account only as `is Management: yes|no`, and the delegation's principal is shown

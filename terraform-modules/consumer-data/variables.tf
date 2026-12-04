@@ -1,6 +1,5 @@
-# Inputs. Everything that differs between the two callers is here and nothing else is:
-# `sandbox/data/` and `development/data/` are the same design applied twice (Stage 5a step 8,
-# "one module for both"), and D35 makes that three times at the second business unit. A setting
+# Inputs. Everything that differs between the callers is here and nothing else is: every consumer
+# account applies the same design (Stage 5a step 8), and D35 adds one per business unit. A setting
 # that lives in the slice instead of here is a setting that will differ between accounts by
 # accident (Lesson 14).
 
@@ -17,7 +16,7 @@ variable "lake_catalog_id" {
 }
 
 variable "lake_databases" {
-  description = "The shared databases to resource-link, by short key, read from data-governance/data/'s own state output rather than typed (Lesson 14). The drop-box is expected to be absent: it is gated out of the share by the `layer` expression (Lesson 29), so a link to it would resolve nothing - and its presence in this map is a finding, not a convenience."
+  description = "The shared databases to resource-link, by short key, read from data-governance/data/'s own state output rather than typed (Lesson 14). The output names the drop-box too, and lakeformation.tf links every key but it: the drop-box is gated out of the share by the `layer` expression (Lesson 29), so a link to it would resolve nothing."
   type        = map(string)
   nullable    = false
 }

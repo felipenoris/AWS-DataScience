@@ -124,7 +124,7 @@ resource "aws_lakeformation_permissions" "share_tables" {
 
   # SELECT is the read; DESCRIBE is what makes the table enumerable. No INSERT, DELETE, ALTER or
   # DROP anywhere: the consumer side of this design writes through the drop-box and its own
-  # derived zone (the SMUS project path since 2026-08-26, D19), never into raw or curated (D18,
+  # derived zone (the SMUS project path, D19), never into raw or curated (D18,
   # D19). The governed write is Stage 9's, in Production, and is a different grant to a different
   # principal.
   permissions                   = ["SELECT", "DESCRIBE"]
