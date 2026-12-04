@@ -137,7 +137,7 @@ entry is still true is the reading.
   is `SUP-180`.
 
 - `SUP-005` **AWS revises the SageMaker Unified Studio managed policies on project roles every few weeks,
-  and nothing in the account announces it** (read 2026-08-23 to 2026-10-30 with `iam get-policy`, Stage 6a,
+  and nothing in the account announces it** (read 2026-08-23 to 2026-12-04 with `iam get-policy`, Stage 6a,
   Stage 17 0.1, open question 22). `SageMakerStudioProjectProvisioningRolePolicy` went from v81 (read
   2026-08-23) to v82 by 2026-08-26, `SMAppDelete` becoming `SMApp` with `sagemaker:CreateApp` and `AddTags`
   and its resource widened from four literal app-type ARNs to `arn:aws:sagemaker:*:*:app/*`, then to v84
@@ -153,7 +153,15 @@ entry is still true is the reading.
   dropped from any of them. AWS's reference pages, read at 20:02 UTC on 2026-11-13, showed v76, v47 and v84,
   and still did at 02:48 UTC on 2026-11-14, six hours after IAM listed the new versions. The admin guide's
   document history carried entries for v77 and v48 by then, dated 2026-11-13, and none for v85 nor for the
-  domain execution policy's v24 and v26. Where: `open-questions.md`
+  domain execution policy's v24 and v26. Read again 2026-12-04 in Sandbox as the infrastructure user: the
+  provisioning policy v86, of 2026-11-17 21:17 UTC, and the user role policy v77, the machine learning
+  policy v48 and the domain execution policy v27 unmoved. v86, compared with v85 as action, resource and
+  condition triples, removed no permission: the `Sid`s `GetRole` and `SGRevoke` are gone and their actions
+  sit in `GetIamRole` and `EMRCleanup` with the same resources and conditions, so a diff by `Sid` reads two
+  removals where the triples read none. It widens v85's RAM statements to shares named `LakeFormation-*`
+  and adds EKS pod identity associations, the diff in `upstream-releases.md`. AWS's reference page showed
+  v86 at 15:27 UTC; the document history names the provisioning policy last on 2026-08-24, v82's date, so
+  v83 to v86 have no entry. Where: `open-questions.md`
   question 22; `log-stage-06a-unified-studio.md`, 2026-08-23; `log-stage-17-sandbox-machine-learning.md`,
   2026-10-17; `upstream-releases.md`, the SageMaker Unified Studio table.
 

@@ -2494,6 +2494,22 @@
   <https://pypi.org/pypi/sagemaker-studio-dataengineering-sessions/1.3.25/json>:
   <https://files.pythonhosted.org/packages/5b/e7/aa2641b5da03737bfa360a5dea7230a736cbd5ceb3ce5b639390caa85df3/sagemaker_studio_dataengineering_sessions-1.3.25-py3-none-any.whl>.
 
+- **The provisioning policy's v86 (read 2026-12-04, for [`upstream-releases.md`](plan/upstream-releases.md),
+  `SUP-005` and open question 22).** IAM's service reference v1.5 for RAM: `ram:ListResource*` matches
+  `ListResources`, `ListResourceSharePermissions` and `ListResourceTypes`, all three list actions, and
+  `ram:ResourceShareName` is a key of the `resource-share` and `resource-share-invitation` types, which
+  `CreateResourceShare`, `AssociateResourceShare`, `DisassociateResourceShare`, `DeleteResourceShare` and
+  `AcceptResourceShareInvitation` act on:
+  <https://servicereference.us-east-1.amazonaws.com/v1/ram/ram.json>. The same for EKS:
+  `CreatePodIdentityAssociation` acts on a `cluster` and takes `aws:RequestTag`, and
+  `DeletePodIdentityAssociation` acts on a `podidentityassociation`, both types carrying
+  `aws:ResourceTag`: <https://servicereference.us-east-1.amazonaws.com/v1/eks/eks.json>. AWS's managed policy
+  reference showed v86, edited 2026-11-17 21:17 UTC, at 15:27 UTC:
+  <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectProvisioningRolePolicy.html>.
+  The admin guide's document history names the provisioning policy last on 2026-08-24, v82's date, and its
+  latest entry is of 2026-11-20, for `SageMakerStudioEMRInstanceRolePolicy`:
+  <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/doc-history.html>.
+
 ## Data platform
 
 - AWS Glue Data Catalog: <https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html>.
