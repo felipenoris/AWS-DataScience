@@ -2042,3 +2042,170 @@ and read the trail again afterwards for this entry. Times UTC.*
   - `catalog.md` and `redshift-connection.md` §G with the readings, D40's file and Stage 9 decision 5's row; then
     section 7's close.
   - The user's free-trial readings after the sitting and the next day.
+
+## 2026-12-04 — 8.15's Redshift half read with nothing up, and section 6's documents for passes 2 to 4 and 8
+
+*Claude's hand, in a session the orchestrating session started for 8.15 and section 7's close, after the merge of
+pull request #444; the user's reading pasted in this session's chat at about 14:43. Reads only, as the
+infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`, from 14:45 to 14:55, the `awsds`
+token valid to 15:36:42. The documents carry no AWS call. Times UTC.*
+
+- **[user] The free trial after the sitting**, verbatim: *"Sandbox Account"*, *"Free trial credits remaining"*,
+  *"$281.57 out of $300.00"*, *"Free trial expiration"*, *"December 19, 2026"*; *"Production Account"*, *"Free trial
+  credits remaining"*, *"$299.15 out of $300.00"*, *"Free trial expiration"*, *"January 21, 2027"*. Sandbox 1.08
+  USD below the 282.65 read before the sitting, Production unchanged (computed).
+- **[Claude] The meters**: `list-metrics` names five `Workgroup` dimensions of `ChargedSeconds` in Sandbox:
+  `awsds-sandbox-warehouse`, `default`, 2.4's consumer workgroup and the two managed workgroups. The half-hour
+  sums from 2026-12-03 22:00 to 2026-12-04 14:00:
+
+  | Workgroup | Interval | `ChargedSeconds` | `ComputeSeconds` |
+  |---|---|---|---|
+  | `awsds-sandbox-warehouse` | 00:30 | 1,440 | 9 |
+  | | 01:00 | 960 | 78 |
+  | | 01:30 | 0 | 0 |
+  | | 02:00 | 720 | 15 |
+  | `48260f56-…`, pass 8's managed workgroup | 01:00 | 7,680 | 305 |
+  | | 01:30 and 02:00 | 0 | 0 |
+
+  10,800 RPU-seconds in all, 1.08 USD at 0.0001 USD per RPU-second, the trial's fall to the cent.
+- **[Claude] The managed workgroup**: `DeleteManagedWorkgroup` at 02:14:35, `invokedBy` `glue.amazonaws.com`,
+  answered the workgroup `48260f56-…` and the namespace `67cf30a0-…`, `managedType` `BYO`, the database `dev`,
+  `AWS_OWNED_KMS_KEY`, the data transfer role, the datashare and the staging bucket
+  `redshift-staging-bucket-5b9a055d-…`, which `HeadBucket` answered 404 at 14:47; `list-buckets` holds no bucket
+  named `redshift*`. By the minute: `QueriesSucceeded` 1 with `QueryType` `UNLOAD` at 01:16, `QueryDuration`
+  2,366,758 µs; `ComputeCapacity` 128 at 01:17; `ChargedSeconds` 7,680 at 01:18. The trail holds one
+  `GetCredentials` on it, by `redshift-data.amazonaws.com` for the project role at 01:16:05, during 8.11's
+  `SELECT`, and none for the `INSERT`. Pass 4's `fe7eb678-…` reads `ComputeCapacity` 128 at 01:43 and 01:44 on
+  2026-11-23 and `ChargedSeconds` 7,680 at 01:43, 01:44 and 01:45 (`SUP-474`).
+- **[Claude] What it answers**: xxvi's Redshift half, the warehouse 3,120 RPU-seconds or 0.312 USD and the managed
+  workgroup 7,680 or 0.768 USD, inside the trial. Verification xii's base capacity, unread since pass 4: 128 RPU.
+  Stage 9's xxiii: the managed workgroup's size.
+- **[Claude] Section 6's documents**, from this log's entries of 2026-11-22, 23 and 2026-12-04, no AWS call:
+  `catalog.md` §O, §A (a Redshift source; a Glue source over a federated catalog), §P, §S (the Redshift target,
+  its fulfilment and its revocation) and §L (a Redshift source's lineage; a pull over `awsdatacatalog`);
+  `redshift-connection.md` §G (a Redshift product subscribed to a workgroup of the project's own; the warehouse's
+  tables through a federated catalog); `docs/SMUS.md`'s `RedshiftServerless` row; `docs/GOVERNANCE.md`'s
+  subscription row and its paragraph on a data product, the lake and a warehouse; D40's file; Stage 9 decision
+  5, 9.5a and xxiii; the threat model's `TM-40`, 3.1's `sys:operator`; `SUP-474`; `docs/PRICING.md` §5. 6.3's
+  `warehouse.py` half has nothing to read: the lineage connection went at 3.5, and no subscription wrote a
+  datashare (`SUP-469`).
+- **[Claude] Verification xi's subscription half**: unmeasured since pass 4 left it for the hour, and no decision
+  records it. It goes to the user before section 7's close.
+- **[Claude] What waits**: 8.15's bill by usage type from Cost Explorer on 2026-12-05, with the Glue sessions'
+  5447.685 DPU-seconds; the user's trial reading on the next day; the user's word on xi; then section 7.
+
+## 2026-12-04 — Decision 6 (b): xi's subscription half in SB2, and pass 9 written
+
+*Claude's hand, in the same session, nothing up and no AWS call; the user's answer on the session's card by
+15:16 UTC.*
+
+- **[user] Decision 6**: to *"A metade de assinatura da verificação xi fica registrada como não medida, por sua
+  escolha?"*, the user answered *"Medir no SB2"*. The card recommended recording it unmeasured.
+- **[Claude] Pass 9**, written in the stage file: pass 8's catalog again in SB2, `lab.stage21_fed` imported with
+  4.4's form, published and subscribed by `test-experimentation`, the producer's project role holding the grant
+  option on the table for the sitting; the consumer's Athena read only if the grant completes; everything
+  removed in the sitting. With it: decision 6, xi's steps, the cost, rollback item 8, the rows on the other
+  sessions, `promotion.md` §N.12.1's SB2 row and the waiting list's Warehouse row.
+- **[Claude] What waits**: 8.15's bill from Cost Explorer on 2026-12-05 and the trial's next-day reading; pass 9
+  in SB2 before 2026-12-19, after 9.1's readings and the user's decision on `eighth-experimentation`'s
+  `UPDATE_FAILED`; then section 7.
+
+## 2026-12-04 — The session's hand-over: pull request #450, and what later sessions take
+
+*Claude's hand, in the same session, no AWS call; the user's word in this session's chat after 15:21 UTC.*
+
+- **[Claude] Pull request #450**, opened at 15:21, synced with `origin/main` at `d9bbcc20`, `make check` green:
+  this log's entries of 2026-12-04 after the sitting's, section 6's documents, decision 6 and pass 9.
+- **[user] The rest goes to other sessions**: *"Revise o PR com relação ao log da sessão e os itens que estamos
+  deixando em aberto para continuar em outra sessão."*
+- **[Claude] The figures 8.15's Cost Explorer half is checked against** (computed): the five Glue sessions of
+  the sitting read 5447.685 `DPUSeconds` (`SUP-368`), three of them failing at start with 60.0 each, so
+  Sandbox's Glue line for 2026-12-04 reads 1.5132 DPU-hours, 0.6658 USD at 0.44 per DPU-hour, if the failed
+  sessions bill, and 1.4632, 0.6438 USD, if they do not; Redshift has no line under the free trial. What is
+  left, and where each item is written: the stage file's `Status` row.
+
+## 2026-12-04 — `eighth-experimentation` read `ACTIVE`: pass 9 waits on no decision about the project
+
+*Claude's hand, in the same session, read-only, as the infrastructure user in Sandbox (`awsds-infra-sandbox-1`,
+`InfrastructureAccess`), on a peer session's report that the waiting list's row on the project was stale.*
+
+- **[Claude] The reading**, at 15:34:36 UTC: `datazone get-project` on `eighth-experimentation` read
+  `projectStatus` `ACTIVE`, `overallDeploymentStatus` `SUCCESSFUL`, `failureReasons` null and `lastUpdatedAt`
+  01:05:51; `get-environment` on the flow app's environment `5er1gtql9ewbgw` read `ResourceNotFoundException`,
+  the environment deleted at 00:52:58 on the user's word (Stage 17's log). The `UPDATE_FAILED` of 00:31 that
+  decision 6's entry names holds no longer.
+- **[Claude] The plan follows the reading**: 9.1 names it, pass 9 waits on 9.1's readings alone, and the
+  waiting list's row on the project's `UPDATE_FAILED` is removed. Stage 19's xiv carries the same premise in
+  its step 1, that stage's to correct.
+
+## 2026-12-04 — 8.9's two *Update project* in `eighth-experimentation`, missing from the sitting's entry
+
+*Claude's hand, in the same session, no AWS call. The two presses' times are the reading of the session that
+started this one, from Data Governance's trail as the infrastructure user (`awsds-infra-data`) at about
+15:35 UTC, relayed by message and not read again here; the rest is Stage 17's log and this log's entries above.*
+
+- **[Claude] The presses**: two portal `UpdateProject` calls on `eighth-experimentation`, each answered without
+  error.
+  - 00:42:11, run for 8.9: the redeploy failed on the flow app's environment `5er1gtql9ewbgw`, which read
+    `UPDATE_FAILED` at 00:45:57, and the portal then opened no menu of the project (Stage 17's log).
+  - 00:57:37, after the environment's deletion at 00:52:58 on the user's *"Apague o flow app"* (Stage 17's log,
+    pull request #435): the project read `SUCCESSFUL` with `lastUpdatedAt` 01:05:51 (this session's reading at
+    15:34:36).
+- **[Claude] What it adds to 8.9's record**: the user's read in an IAM session ran from 01:07:21, after the
+  second redeploy. xxii's 28 minutes after the grants is that read's first try, not a measured delay, and the
+  redeploy is a fourth change before it, besides the three `SUP-475` names (the seat, the access role's grants
+  and its Glue reads); which of the four the read needed is not separated. The stage file's `Status` row and
+  `SUP-475` carry it.
+
+## 2026-12-04 — Pass 8's sitting read again against its transcript: what its entry left out or put loosely
+
+*Claude's hand, in the same session, no AWS call, on an audit by the session that started this one, which
+compared the sitting's transcript (`efcce961`) and its side chat's with this log. Read again here in that
+transcript: the Glue sessions, the trail query's window, the admin's count, the riders and the user's request.
+The space's deletion and the hub's stop are that session's readings of the trails as the infrastructure user,
+relayed by message and not read again here. Times UTC. The sitting's entry stands as written, and this one
+corrects it.*
+
+- **[Claude] 8.12, the two Glue sessions that started**, which the entry says were stopped by hand: `a643b0f4`,
+  created 01:41:00, ended at 01:56:34, when the cell `%%configure --name project.spark.fineGrained -f` replaced
+  it with `dc5db9d7`, created 01:56:28. The sitting's session stopped `dc5db9d7`, `READY` until then, with
+  `aws glue stop-session` at 02:12:44, answered `rc=0`; its `CompletedOn` reads 02:13:57.
+- **[Claude] 8.12, the refused log pushes**, the entry's 97 `READ` and 89 `WRITE` from 01:41:46 to 02:04:54: the
+  counts come from a `lookup-events` whose window closed at 02:05:00, while `dc5db9d7` ran to 02:12:44. They
+  count the window, not the sessions, and 02:04:54 is the window's last refusal. `SUP-519` gives the same
+  window.
+- **[Claude] The admin's count after 8.12**, at 02:12:49: `source` `redshift`, `count` 3, given to the user at
+  02:19:44.
+- **[The auditing session, relayed] The space `jup` deleted**, not only stopped: `DeleteApp` at 02:24:45
+  and `DeleteSpace` at 02:24:50, by the project role `datazone_usr_role_avhvbqn37ty7m8_…` with a browser's
+  user agent, from the portal. The entry holds only `make status` at 02:36:09.
+- **[The auditing session, relayed] The hub stopped**: `StopInstances` at 02:35:27 and 02:35:30 in
+  Production, one instance each, by the infrastructure user through `aws-cli/2.37.12` from the laptop. The
+  entry names only the user's `make down ENV=sandbox`, which leaves the hub up; the trail does not say whether
+  the user or a session ran it.
+- **[Claude] The riders left out**: at 00:12:34 the sitting's session asked whether Stage 19's xiv (which table,
+  or moot) and 6h x (a project's unwiring, or moot) joined the sitting, *"Se você não disser nada, ficam de
+  fora."* The user's authorization of 00:34:54 named 8.4 to 8.14 alone, and neither ran.
+- **[user] The request behind `SUP-516` to `SUP-520`**, at 02:34:55: *"rodei o make down do sandbox e concluiu.
+  pode verificar. Sobre as falhas identificadas nesta sessão, algo saiu fora do previsto pelo plano? Alguma
+  funcionalidade foi perdida por conta da falha nos testes? Verifique se vale colocar algo no `AWS_SUPPLEMENT`
+  considerando o trabalho feito nesta sessão e faça as alterações necessárias."*
+
+## 2026-12-04 — 8.12's refused log pushes counted to the sessions' end
+
+*Claude's hand, in the same session, read-only, as the infrastructure user in Sandbox (`awsds-infra-sandbox-1`,
+`InfrastructureAccess`) at 16:05:43 UTC, after the orchestrating session's count of 16:03:17, relayed by
+message, which this reading repeats. Times UTC.*
+
+- **[Claude] `GetDataAccess` from 01:40:00 to 02:20:00**, `lookup-events` in Sandbox: 256 events, each
+  `AccessDenied`, each the project role's (`datazone_usr_role_avhvbqn37ty7m8_…`, role session
+  `GlueJobRunnerSession`, user agent `ElasticMapReduce/1.0.0 emrfs/s3n`), each on the project's own path
+  `…/avhvbqn37ty7m8/dev/sys/glue/glue-spark-system-logs/<session>`.
+  - From 01:41:00 to 02:05:00, the sitting's window: 97 `READ` and 89 `WRITE`, 01:41:46 to 02:04:54, as the
+    sitting's entry reads.
+  - From 02:05:00 to 02:20:00: 35 `READ` and 35 `WRITE`, 02:05:09 to 02:13:39, each on `dc5db9d7`'s path.
+  - By the session the path names: `a643b0f4` 62 `READ` and 58 `WRITE`, 01:41:46 to 01:56:17; `dc5db9d7` 70
+    `READ` and 66 `WRITE`, 01:57:08 to 02:13:39.
+  - In all, 132 `READ` and 124 `WRITE`. The last, at 02:13:39, came 55 s after the `stop-session` of 02:12:44
+    and 18 s before the session's `CompletedOn`, 02:13:57.
+- **[Claude] Carried to** `SUP-519`, a later reading.

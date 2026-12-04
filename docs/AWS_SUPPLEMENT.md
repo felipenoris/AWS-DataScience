@@ -1601,8 +1601,8 @@ entry is still true is the reading.
   `log-stage-20-dbt-lineage.md`, 2026-11-22 (5.1).
 
 - `SUP-474` **Glue's `UpdateCatalog` refuses on a federated catalog the `CustomProperties` its `GetCatalog`
-  returns, and data lake access creates a Redshift Serverless workgroup that only `ListManagedWorkgroups` shows,
-  metered under its own UUID**
+  returns, and data lake access creates a Redshift Serverless workgroup at 128 RPU that only
+  `ListManagedWorkgroups` shows, metered under its own UUID a minute at a time**
   (measured 2026-11-23 in Sandbox, Stage 21's 4.5 and 4.8). The catalog `stage21_warehouse`, federated over the
   Sandbox namespace's datashare, reads back `CatalogProperties.CustomProperties` `{"aws:PermissionsModel":
   "LAKEFORMATION"}`. An `UpdateCatalog` passing the whole `CatalogInput` with them, as Lesson 60 asks, is refused:
@@ -1629,6 +1629,19 @@ entry is still true is the reading.
   `AVAILABLE` at 01:10:40. With `DataLakeAccess` false at 02:14:35, `DeleteManagedWorkgroup` came in the same
   second; `GetCatalog` right after read `DataLakeAccessProperties` `null`, and `ListManagedWorkgroups` at
   02:14:38, the first poll, listed nothing.
+  Read again 2026-12-04 from 14:47 to 14:55 UTC in Sandbox with nothing up, Stage 21's 8.15
+  (`log-stage-21-redshift-s3-data-products.md`, 2026-12-04). CloudWatch publishes `ComputeCapacity`,
+  `ChargedSeconds`, `ComputeSeconds`, `DatabaseConnections` and the query metrics under each managed workgroup's
+  UUID, which the delete's response gives: `48260f56-…` on 2026-12-04, beside its namespace, `managedType`
+  `BYO` and a staging bucket `redshift-staging-bucket-<uuid>` that `HeadBucket` answered 404. Neither response
+  nor `ListManagedWorkgroups` carries a capacity, and no page names one. `ComputeCapacity` reads 128 in each
+  minute the workgroup computed, 01:43 and 01:44 UTC on 2026-11-23 and 01:17 on 2026-12-04, and
+  `ChargedSeconds` 7,680 per charged minute, 128 RPU for 60 s. 2026-11-23's three failed previews charged three
+  minutes. On 2026-12-04 Athena's one `SELECT` ran there as an `UNLOAD` (`QueriesSucceeded` 1, `QueryType`
+  `UNLOAD`, 01:16) after the one `GetCredentials` by `redshift-data.amazonaws.com`, at 01:16:05, and charged one
+  minute, 0.768 USD at 0.0001 USD per RPU-second; the `INSERT` of 01:16:34 left no second call and no second
+  minute, and nothing else charged from the creation at 01:09:55 to the delete at 02:14:35. The free trial
+  absorbed it with the warehouse's 3,120 RPU-seconds, its balance falling 1.08 USD, the two meters' sum.
 
 - `SUP-516` **Glue 5.0 Spark under Lake Formation's fine-grained access reads a Redshift federated catalog's
   table through the Redshift Data API from inside the session, so a session with no route to `redshift-data`
@@ -2424,7 +2437,9 @@ entry is still true is the reading.
   The admin's `SELECT` by the same name failed at 00:54:31: *"ERROR: Current user is not authenticated with IAM
   credentials."*. Athena read the three rows through data lake access (`SUP-518`). All three changes preceded the
   first read, so which of them pass 4 lacked is not separated. Where: `log-stage-21-redshift-s3-data-products.md`,
-  2026-12-04.
+  2026-12-04. A fourth change preceded that read: the producer project's *Update project*, pressed at 00:57:37
+  after one at 00:42:11 had failed on a flow app's environment (`SUP-500`), its deployment `SUCCESSFUL` by
+  01:05:51; the four are not separated either. Where: the same log, its later entry of 2026-12-04.
 - `SUP-493` **The Redshift query editor's metadata reads call Glue as the project role and pass a federated
   catalog's Redshift name, `<database>@<catalog>`, as the catalog id, which Glue refuses as invalid** (read
   2026-12-01 from Sandbox's trail of 2026-11-23, Stage 21's 8.1). At 01:32:57, with `sandbox@stage21_warehouse`
@@ -4761,6 +4776,13 @@ entry is still true is the reading.
   therefore reaches the paths only in a space whose metadata file lacks the key, and a path in a connection's
   `GlueDefaultArgument` overrides the domain's value for every cell on that connection. Where:
   `log-stage-06d-unified-studio-remainder.md`, 2026-12-04.
+  Read again 2026-12-04 at 16:05 UTC with nothing up, the same `lookup-events` on `GetDataAccess` in Sandbox
+  carried to 02:20:00. The 97 `READ` and 89 `WRITE` above count a window that closed at 02:05:00, while the
+  second of the two sessions that opened, `dc5db9d7`, ran to its `stop-session` at 02:12:44. Every refusal in
+  the window is the project role's `AccessDenied`, under EMRFS's user agent, on the project's own
+  `dev/sys/glue/` path named after the session: 132 `READ` and 124 `WRITE` from 01:41:46 to 02:13:39, 62 and 58
+  for `a643b0f4` to 01:56:17 and 70 and 66 for `dc5db9d7` from 01:57:08, its last 55 s after the `stop-session`
+  and 18 s before its `CompletedOn` at 02:13:57. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-12-04.
 
 ### The Bedrock IDE
 
@@ -5000,6 +5022,13 @@ entry is still true is the reading.
   same project's single update of 2026-11-24 ended `SUCCESSFUL` with that environment present. Whether a
   single update succeeds now, and which round the refusal belongs to, are unread. AWS's pages were not read
   for this behaviour. Where: `log-stage-12-observability-finops.md`, 2026-12-04.
+  A later reading (2026-12-04, with nothing up): a single update is refused too, and deleting the environment
+  ends the refusal. The owner's *Update project* at 00:42:11, with no other update running, left the
+  environment `UPDATE_FAILED` at 00:45:57, both parameters empty in its `userParameters`. `delete-environment`
+  removed the environment, its stack and its role by 00:53:35, and the owner's *Update project* at 00:57:37
+  left the project `ACTIVE`, deployment `SUCCESSFUL`: `get-project` read so at 15:35:55, `lastUpdatedAt`
+  01:05:51. Data Governance's trail holds both `UpdateProject` from the portal, neither refused. Where:
+  `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
 ## SageMaker AI spaces and images
 

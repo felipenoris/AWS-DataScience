@@ -262,7 +262,9 @@ aws datazone delete-environment --domain-identifier dzd-d8yrvx1ko7im6o --identif
 
 On 2026-12-04 the call ran at 00:52:58 UTC, and by 00:53:35 `get-environment` read
 `ResourceNotFoundException`, the stack `DataZone-Env-5er1gtql9ewbgw` was gone and so was the role
-`AmazonBedrockFlowServiceRole-5er1gtql9ewbgw`, which ends `EXC-27`'s instance.
+`AmazonBedrockFlowServiceRole-5er1gtql9ewbgw`, which ends `EXC-27`'s instance. The owner's *Update project*
+at 00:57:37 then succeeded: `get-project` read the project `ACTIVE`, deployment `SUCCESSFUL`, at 15:35
+(`SUP-500`).
 
 **What survives the deletes**, read 2026-11-22:
 
