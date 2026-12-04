@@ -7,10 +7,10 @@ OUT = Path(__file__).parent / "out" / "report.html"
 OUT.parent.mkdir(exist_ok=True)
 
 # The revision the data was read at, and the source it was read from.
-GENERATED = "04/12/2026, 17:56 BRT"
-BRANCH = "claude/stage06f-10-2-applies"
-PR = "#463"
-COMMIT = "fa4d0e3a"
+GENERATED = "04/12/2026, 18:32 BRT"
+BRANCH = "claude/schedule-time-estimates-0e7d6f"
+PR = "#473"
+COMMIT = "b08f370a"
 
 # Border and fill of each kind of entry; "cond" is a sitting that runs only if its condition holds.
 HUE = {
@@ -47,6 +47,11 @@ def chips(stages):
     return "".join(f'<span class="chip">{s}</span>' for s in stages)
 
 
+def dur(text):
+    """A step's estimated duration, from promotion.md N.12.1."""
+    return f'<span class="dur">≈ {text}</span>'
+
+
 def cmd(text):
     """A command that may wrap at its spaces and after each comma, never inside a token."""
 
@@ -77,8 +82,16 @@ TODAY = day("2026-12-04")
 CAL_FIRST = day("2026-11-30")  # a Monday
 CAL_WEEKS = 4
 CAL_EVENTS = [
-    # first day, last day, kind, title, line, stages
-    ("2026-12-01", "2026-12-01", "done", "Sem ambiente", "o 8.1 a 8.3 e o xix do Stage 21", ["21"]),
+    # first day, last day, kind, title, line, stages, estimated hours ("" for a deadline or a sitting that ran)
+    (
+        "2026-12-01",
+        "2026-12-01",
+        "done",
+        "Sem ambiente",
+        "o 8.1 a 8.3 e o xix do Stage 21",
+        ["21"],
+        "",
+    ),
     (
         "2026-12-03",
         "2026-12-04",
@@ -86,6 +99,7 @@ CAL_EVENTS = [
         "R3",
         "<code>app-genai</code> <code>v0.1.1</code> e <code>app-etl</code> <code>v0.7.1</code>; backups à mão",
         ["17"],
+        "",
     ),
     (
         "2026-12-04",
@@ -94,6 +108,7 @@ CAL_EVENTS = [
         "Pass 8 do Stage 21",
         "e, sem ambiente, os applies do 10.7, do 9.8, do xiv e do 10.2 do 6f",
         ["21", "17", "19", "6f"],
+        "",
     ),
     (
         "2026-12-05",
@@ -102,6 +117,7 @@ CAL_EVENTS = [
         "Sem ambiente",
         "o saldo do trial, os tars, o 8.15",
         ["5b", "17", "21"],
+        "45 min",
     ),
     (
         "2026-12-05",
@@ -110,6 +126,7 @@ CAL_EVENTS = [
         "SB2",
         "o xiv; os passes 9 dos Stages 20 e 21; o §U; o 10.7 e o 9.8",
         ["19", "20", "21", "6h", "17"],
+        "5,5 h",
     ),
     (
         "2026-12-06",
@@ -118,6 +135,7 @@ CAL_EVENTS = [
         "R4",
         "<code>app-genai</code> e <code>app-ml</code> <code>v0.2.0</code>; a imagem da casa; um backup à mão",
         ["17", "9"],
+        "5,5 h",
     ),
     (
         "2026-12-07",
@@ -126,6 +144,7 @@ CAL_EVENTS = [
         "SB1",
         "o pass 4; o 6.4; o 2.8 e o restante do 6d; o delete do <code>test-experimentation</code>",
         ["17", "6e", "6d", "6f"],
+        "6 h",
     ),
     (
         "2026-12-07",
@@ -134,6 +153,7 @@ CAL_EVENTS = [
         "Escrita, 07 a 10/12",
         "o 10.11 e o 9.8",
         ["17", "6d"],
+        "10 h",
     ),
     (
         "2026-12-11",
@@ -142,6 +162,7 @@ CAL_EVENTS = [
         "SB3",
         "o loop do 10.11 com o harness do 10.8; o pipeline de ML do 9.8",
         ["17"],
+        "5 h",
     ),
     (
         "2026-12-12",
@@ -150,6 +171,7 @@ CAL_EVENTS = [
         "R5",
         "<code>app-genai</code> e <code>app-ml</code> <code>v0.3.0</code>; um backup à mão",
         ["17"],
+        "5,5 h",
     ),
     (
         "2026-12-13",
@@ -158,6 +180,7 @@ CAL_EVENTS = [
         "Sem ambiente",
         "o pass 8 do Stage 17; os stages com tudo feito fecham",
         ["17"],
+        "3 h",
     ),
     (
         "2026-12-15",
@@ -166,6 +189,7 @@ CAL_EVENTS = [
         "Sem ambiente",
         "a wheel do dbt 1.12 no PyPI; a leitura quinzenal dos upstreams",
         ["20"],
+        "1 h",
     ),
     (
         "2026-12-16",
@@ -174,8 +198,17 @@ CAL_EVENTS = [
         "dbt 1.12, se houver wheel",
         "o loop no <code>app-dbt-dev</code> e o release, à sua escolha",
         ["20"],
+        "6 h",
     ),
-    ("2026-12-18", "2026-12-18", "deadline", "Fim do suporte crítico do dbt Core 1.11", "", ["20"]),
+    (
+        "2026-12-18",
+        "2026-12-18",
+        "deadline",
+        "Fim do suporte crítico do dbt Core 1.11",
+        "",
+        ["20"],
+        "",
+    ),
     (
         "2026-12-19",
         "2026-12-19",
@@ -183,6 +216,7 @@ CAL_EVENTS = [
         "Fim do free trial do Redshift no Sandbox",
         "",
         ["5b", "6h", "19", "21"],
+        "",
     ),
     (
         "2026-12-21",
@@ -191,6 +225,7 @@ CAL_EVENTS = [
         "O warehouse depois do trial",
         "uma hora sem query, depois uma query em <code>lab</code>",
         ["5b", "6h"],
+        "2 h",
     ),
     (
         "2026-12-23",
@@ -199,16 +234,20 @@ CAL_EVENTS = [
         "Sem ambiente",
         "o Cost Explorer de 20 a 22/12",
         ["5b", "6h"],
+        "30 min",
     ),
 ]
 
 
-def event(kind, title, line, stages, first):
+def event(kind, title, line, stages, hours, first):
     border, fill = HUE[kind]
     body = f'<div class="el">{line}</div>' if line and first else ""
+    took = f'<span class="eh">≈ {hours}</span>' if hours and first else ""
+    # A short title shares its line with the duration; a long one leaves it to the chips' line.
+    head, foot = (took, "") if len(title) <= 4 else ("", took)
     return (
         f'<div class="ev k-{kind}" style="border-left-color:{border};background:{fill}">'
-        f'<div class="et">{title}</div>{body}<div class="ec">{chips(stages)}</div></div>'
+        f'<div class="et">{head}{title}</div>{body}<div class="ec">{foot}{chips(stages)}</div></div>'
     )
 
 
@@ -223,9 +262,9 @@ def month():
             cls = "today" if date == TODAY else ("past" if date < TODAY else "")
             label = dm(date) + (' <span class="hoje">hoje</span>' if date == TODAY else "")
             cell = [f'<td class="{cls}"><div class="dn">{label}</div>']
-            for first, last, kind, title, line, stages in CAL_EVENTS:
+            for first, last, kind, title, line, stages, hours in CAL_EVENTS:
                 if day(first) <= date <= day(last):
-                    cell.append(event(kind, title, line, stages, date == day(first)))
+                    cell.append(event(kind, title, line, stages, hours, date == day(first)))
             cell.append("</td>")
             out.append("".join(cell))
         out.append("</tr>")
@@ -248,6 +287,7 @@ LEGEND = (
             ("done", "Feito"),
         ]
     )
+    + '<span><span class="eh">≈ 5 h</span> a duração estimada</span>'
     + '<span><span class="chip">17</span> o stage tratado</span></div>'
 )
 
@@ -267,9 +307,9 @@ def page1(p, n):
   <h1>Cronograma do que falta no plano</h1>
   <p class="sub">Replanejado em 04/12/2026 com o ambiente fora do ar: <code>make status</code> leu 0,0000 USD/h às
   12:20 BRT (15:20 UTC). As datas são as mais cedo possíveis, cada sessão no dia seguinte ao daquilo que ela espera, e
-  uma sessão pode escorregar. O calendário dá datas, não horários: cada sessão com ambiente começa na sua palavra. A
-  ordem e as datas são as do <code>promotion.md</code> §N.12, que registra em UTC. Os stages 11, 12, 13 e 15 ficam
-  fora deste cronograma, a seu pedido.</p>
+  uma sessão pode escorregar. O calendário dá datas e durações estimadas (≈), não horários: cada sessão com ambiente
+  começa na sua palavra. A ordem, as datas e as durações são as do <code>promotion.md</code> §N.12, que registra em
+  UTC. Os stages 11, 12, 13 e 15 ficam fora deste cronograma, a seu pedido.</p>
   <div class="tiles">
     <div class="tile"><div class="l">Próxima sessão</div><div class="v">Sáb 05/12</div><div class="d">as leituras sem ambiente, depois o SB2</div></div>
     <div class="tile"><div class="l">Releases</div><div class="v">06 e 12/12</div><div class="d">o R4 e o R5: <code>app-genai</code> e <code>app-ml</code></div></div>
@@ -314,12 +354,13 @@ def targets(*groups):
 
 
 SITTINGS = [
-    # first day, label of the date, kind, sitting, what runs, raise, waits on, stages
+    # first day, label of the date, kind, sitting, estimated hours, what runs, raise, waits on, stages
     (
         "2026-12-05",
         "",
         "none",
         "Sem ambiente",
+        "≈ 45 min",
         f"Antes da subida do SB2. {YOU} O saldo do free trial do Redshift do Sandbox, o dia seguinte à sessão do pass 8 do Stage 21 (5b 0.3a). {CLA} Os tars do <code>app-genai</code> e do <code>app-ml</code> do <code>main</code>, cada um com o seu digest (<code>sagemaker-application.md</code> §D); o do Stage 20 foi feito em 04/12 (9.2). {CLA} Depois do meio-dia UTC (09:00 BRT), o 8.15 do Stage 21, a sua metade de Cost Explorer para 04/12 (xxvi).",
         "—",
         "o #463 mesclado, que leva os comandos do SB2; o Cost Explorer com 04/12, a partir do meio-dia UTC (<code>SUP-142</code>)",
@@ -330,6 +371,7 @@ SITTINGS = [
         "",
         "sandbox",
         "SB2",
+        "≈ 5,5 h no ar, de 5 a 8 h",
         "O xiv do Stage 19, uma view materializada Iceberg sobre o <code>app_etl.trades_notional</code> do Sandbox, em volta do pass 9 do Stage 20, a linhagem do Glue 6.1 no <code>app-etl-dev</code>, o grant (9.4) na sua palavra depois do merge do #451; o pass 9 do Stage 21, uma assinatura da tabela do catálogo federado; o §U do <code>redshift.md</code> para o <code>test-experimentation</code>. Lado a lado, o loop do 10.7 no <code>app-genai-dev</code>, a metade <code>dev</code> do li, e o endpoint do 9.8 no <code>app-ml-dev</code>.",
         raised(
             HUB, sandbox("mwaa", "bedrock-base", "bedrock-agent", "sagemaker-runtime", "redshift")
@@ -342,6 +384,7 @@ SITTINGS = [
         "",
         "release",
         "R4",
+        "≈ 1 h sem ambiente, depois ≈ 4,5 h no ar, de 4 a 6 h",
         f"<code>app-genai</code> <code>v0.2.0</code> (10.7) e <code>app-ml</code> <code>v0.2.0</code> (o endpoint do 9.8; a cadeia de Production iniciada por {CLZ} depois do <code>app-ml-score</code>; o xvii do Stage 9 lido nas execuções dos dois alvos) pelos dois alvos; o release da imagem da casa com os nomes do grupo <code>bedrock-agentcore</code> (10.11); o <code>OR-10</code>, o <code>OR-11</code> e o <code>ListEndpoints</code> do xxxv depois dos legs; um backup do GitLab à mão.",
         raised(HUB, GITLAB, targets("bedrock-base", "bedrock-agent", "sagemaker-runtime")),
         "os loops do SB2",
@@ -352,6 +395,7 @@ SITTINGS = [
         "",
         "sandbox",
         "SB1",
+        "≈ 5,5 h no ar, de 4,5 a 7 h; o delete, ≈ 30 min",
         f"O pass 4 do Stage 17 (4.1 a 4.6), o endpoint no ar depois dele, a 2,76 USD por dia, até que o membro do projeto o apague (decisão 6); a sessão do 6.4 do 6e; os passos 2 e 3 do 2.8 do 6d no <code>test-experimentation</code>, os dois writes do passo 3 na sua palavra; o restante do 6d por último. Depois, {YOU} o <code>test-experimentation</code> apagado no portal pelo dono (6f 10.2), e as sobras na sua palavra.",
         raised(HUB, sandbox("bedrock-base", "sagemaker-runtime")),
         "nada; o delete espera também o pass 9 do SB2",
@@ -362,6 +406,7 @@ SITTINGS = [
         "07 a 10/12",
         "none",
         "Sem ambiente",
+        "Claude ≈ 8 h, de 6 a 10 h; você ≈ 2 h",
         f"{CLA} O 10.11 do Stage 17 e o pipeline de ML do 9.8 escritos sobre as leituras de 24/11 (liii, liv, lvii) e o desenho de 04/12: o código do agente e o <code>build-agent-code</code>, os workflows, a tag <code>vpc</code> com o <code>acr-code-*</code> no gateway S3 (liii), o papel de execução, os dois service-linked roles, o boundary, o Transaction Search com o seu preço e a regra do lint que lê um arquivo de definição (lxi). {YOU} A emenda do threat model, cada apply pelo nome, o push e o merge no <code>awsds-workflows</code>; depois do SB1, a imagem da casa, o <i>Update project</i> (6d 2.7 passo 8) e os espaços movidos para ela.",
         "—",
         "as tags do R4, para que nenhum dos incrementos vá nelas; o release da imagem do R4",
@@ -372,6 +417,7 @@ SITTINGS = [
         "",
         "sandbox",
         "SB3",
+        "≈ 5 h no ar, de 4,5 a 8 h",
         "O loop do 10.11 no <code>app-genai-dev</code> (lv, lvi) com o harness do 10.8 e o seu job de avaliação, a exportação dispensada (decisão 29 (b)); o pipeline de ML do 9.8 no <code>app-ml-dev</code>.",
         raised(HUB, sandbox("mwaa", "bedrock-base", "bedrock-agent", "bedrock-agentcore")),
         "os applies e o pin da imagem de 10/12",
@@ -382,6 +428,7 @@ SITTINGS = [
         "",
         "release",
         "R5",
+        "≈ 1 h sem ambiente, depois ≈ 4,5 h no ar, de 4 a 6 h",
         "<code>app-genai</code> <code>v0.3.0</code> (10.11) e <code>app-ml</code> <code>v0.3.0</code> (o pipeline de ML do 9.8) pelos dois alvos; um backup do GitLab à mão. O leg de teste de Staging roda o <code>app-ml-endpoint</code> desde o R4 e pede antes ao EC2 o endpoint <code>sagemaker.runtime</code> (9.8).",
         raised(
             HUB,
@@ -396,6 +443,7 @@ SITTINGS = [
         "",
         "none",
         "Sem ambiente",
+        "≈ 3 h",
         "O pass 8 do Stage 17, o fechamento, com as contas do MLflow App e do vector store tiradas do Cost Explorer (xx, xxiii); todo stage com os itens feitos fecha como os Stages 8, 9 e 10 fecharam (N.6 item 12).",
         "—",
         "o R5",
@@ -406,6 +454,7 @@ SITTINGS = [
         "",
         "none",
         "Sem ambiente",
+        "≈ 1 h",
         f"{CLA} O PyPI, atrás de uma wheel do <code>dbt-core-experimental-parser</code> que o dbt Core 1.12 aceite (Stage 20 decisão 6), nenhuma em 04/12; a leitura quinzenal do <code>upstream-releases.md</code>.",
         "—",
         "nada",
@@ -416,6 +465,7 @@ SITTINGS = [
         "16 e 17/12",
         "cond",
         "Se houver wheel",
+        "≈ 6 h, 4 delas no ar",
         "À sua escolha: a mudança do <code>app-dbt</code> para o 1.12, o seu loop no <code>app-dbt-dev</code> e o seu release pelos dois alvos, antes de 18/12.",
         raised(
             HUB,
@@ -430,6 +480,7 @@ SITTINGS = [
         "",
         "warehouse",
         "Warehouse",
+        "≈ 2 h no ar",
         "O warehouse depois do trial (§N.12.7): o compute no ar por uma hora sem query (a primeira metade do x do 5b), depois uma query em <code>lab</code> (o xii do 6h) e a metade de banco de dados do segredo do admin, e então a descida.",
         raised(HUB, sandbox("redshift")),
         "o fim do trial em 19/12; a sua palavra sobre a subida",
@@ -440,6 +491,7 @@ SITTINGS = [
         "",
         "none",
         "Sem ambiente",
+        "≈ 30 min",
         f"{CLA} O Cost Explorer de 20 a 22/12 (§N.12.7): o x do 5b, a linha de compute de 21/12 e o armazenamento de 20 e 22/12; o xii do 6h.",
         "—",
         "a subida de 21/12",
@@ -460,13 +512,20 @@ COST = (
     "no Sandbox e até 21/01/2027 em Production."
 )
 
+DURATION = (
+    "Estimativas de 04/12 (§N.12.1): a soma dos passos de cada sessão, cada passo pelo que uma sessão anterior "
+    "mediu ou pelo seu runbook; o teto da faixa cobre o que roda pela primeira vez. Da subida à descida, o R1 levou "
+    "4 h 14 min, o R2 cerca de 3,5 h e o R3 cerca de 2,5 h; o dia 2 do N.9, cerca de 9,5 h contra 8 planejadas. Ao "
+    "todo, ≈ 27 h no ar e ≈ 17 h sem ambiente; o dbt 1.12, se houver wheel, ≈ 6 h."
+)
+
 
 def sittings():
     out = [
-        '<table class="sched sit"><thead><tr><th>Data</th><th>O que roda</th>'
+        '<table class="sched sit"><thead><tr><th>Data</th><th>O que roda, com a duração estimada (≈)</th>'
         "<th>Subida</th><th>Espera</th></tr></thead><tbody>"
     ]
-    for first, label, kind, name, what, raise_, waits, stages in SITTINGS:
+    for first, label, kind, name, hours, what, raise_, waits, stages in SITTINGS:
         date = day(first)
         when = label or f"{wd(date)} {dm(date)}"
         border = HUE[kind][0]
@@ -475,7 +534,7 @@ def sittings():
             f'<tr><td class="when" style="border-left:1mm {style} {border}">'
             f'<div class="wd">{when}</div><div class="sn">{name}</div>'
             f'<div class="sc">{chips(stages)}</div></td>'
-            f'<td>{what}</td><td class="rz">{raise_}</td><td class="wt">{waits}</td></tr>'
+            f'<td><span class="dur">{hours}</span> {what}</td><td class="rz">{raise_}</td><td class="wt">{waits}</td></tr>'
         )
     out.append("</tbody></table>")
     return "".join(out)
@@ -500,50 +559,52 @@ SB2_BEFORE = [
     "Os espaços de 22/11 no <code>app-ml-dev</code> e no <code>app-genai-dev</code> foram apagados em 23/11: o SB2 cria cada um de novo e copia a sua aplicação de <code>examples/</code> no <code>main</code>, implantada do seu tar antes de rodar (Lesson 90).",
 ]
 SB2_WAREHOUSE = [
-    "O espaço no <code>eighth-experimentation</code>, criado no início, ao lado do passo 2: o app leva cerca de nove minutos até a primeira linha (<code>SUP-456</code>).",
-    "Os passos 1 a 3 do xiv do Stage 19, a view atualizada sobre a fonte como a execução do <code>app-etl-dev</code> de 15/11 a deixou.",
-    "A Run A do Stage 20 (9.3), com o 9.2 a 9.5 do Stage 21 na sua espera e na leitura de Claude.",
-    "O 9.4 do Stage 20, o grant, na sua palavra nomeando o apply, depois do merge do #451; então as Runs B e C e o restore (9.5 a 9.7).",
-    "O passo 4 do xiv no snapshot do restore, depois os passos 5 e 6; o 9.6 a 9.8 do Stage 21.",
-    "Os passos 1 e 5 do §U do <code>redshift.md</code> para o <code>test-experimentation</code>, o <code>DROP USER</code> na sua palavra.",
+    f"{dur('10 min')} O espaço no <code>eighth-experimentation</code>, criado no início, ao lado do passo 2: o app leva cerca de nove minutos até a primeira linha (<code>SUP-456</code>).",
+    f"{dur('45 min')} Os passos 1 a 3 do xiv do Stage 19, a view atualizada sobre a fonte como a execução do <code>app-etl-dev</code> de 15/11 a deixou.",
+    f"{dur('45 min')} A Run A do Stage 20 (9.3), com o 9.2 a 9.5 do Stage 21 na sua espera e na leitura de Claude.",
+    f"{dur('2 h')} O 9.4 do Stage 20, o grant, na sua palavra nomeando o apply, depois do merge do #451; então as Runs B e C e o restore (9.5 a 9.7).",
+    f"{dur('45 min')} O passo 4 do xiv no snapshot do restore, depois os passos 5 e 6; o 9.6 a 9.8 do Stage 21.",
+    f"{dur('15 min')} Os passos 1 e 5 do §U do <code>redshift.md</code> para o <code>test-experimentation</code>, o <code>DROP USER</code> na sua palavra.",
 ]
 SB2_BLOCK_RULE = "Num estouro do limite de uso, os passos do bloco esperam a sua palavra enquanto os loops seguem (a regra do dia 1 do N.10)."
 SB2_LOOPS = [
-    "O loop do 10.7 no <code>app-genai-dev</code>, a metade <code>dev</code> do li, e o endpoint do 9.8 no <code>app-ml-dev</code>, um espaço em cada projeto.",
+    f"{dur('2 h')} O loop do 10.7 no <code>app-genai-dev</code>, a metade <code>dev</code> do li; {dur('1,5 h')} o endpoint do 9.8 no <code>app-ml-dev</code>; um espaço em cada projeto.",
     "Um passo que espera uma criação, o <code>InService</code> do endpoint ou o job de ingestão, começa antes do passo do outro projeto que não precisa dele.",
     "A subida nomeia <code>sagemaker-runtime</code>, do <code>vpc-egress-v0.20.0</code>, para a invocação do 9.8 a partir do <code>app-ml-dev</code>.",
 ]
 R4_STEPS = [
-    f"<b>Sem ambiente, no dia.</b> As outras sessões avisadas e <code>make status</code>; {YOU} o login como o usuário de infraestrutura, conta Production, permission set <code>InfrastructureAccess</code> (<code>./aws/login.py</code>); {CLA} os registros do SB2 e de 04/12, a fonte de treino do candidato contra a da tag, os jobs <code>test</code> offline, o <code>pip-audit</code> do <code>app-ml</code> no dia da tag, antes dela (Lesson 77), o script de deploy, a cota <code>ml.m5.large for endpoint usage</code>, as duas subidas planejadas e o parâmetro do Amazon Linux contra a imagem dos runners.",
-    "<b>A subida e o mirror.</b>",
-    "<b>A imagem da casa</b>, o release do <code>awsds/dev-env</code> com os nomes do grupo <code>bedrock-agentcore</code>: começa primeiro, e os passos 4 e 5 rodam na sua espera.",
-    "<b><code>app-genai</code> <code>v0.2.0</code></b>, a knowledge base do 10.7.",
-    f"<b><code>app-ml</code> <code>v0.2.0</code></b>, o endpoint do 9.8; a cadeia de Production iniciada por {CLZ}.",
-    f"{CLA} <b>As leituras depois do último leg.</b>",
-    "<b>O backup à mão e a imagem dos runners</b>, o backup por último antes do <code>make gitlab-down</code>.",
-    f"<b>A descida</b>, as outras sessões avisadas antes, cada uma {CLZ} com <code>AUTO=1</code>.",
+    f"{dur('1 h')} <b>Sem ambiente, no dia.</b> As outras sessões avisadas e <code>make status</code>; {YOU} o login como o usuário de infraestrutura, conta Production, permission set <code>InfrastructureAccess</code> (<code>./aws/login.py</code>); {CLA} os registros do SB2 e de 04/12, a fonte de treino do candidato contra a da tag, os jobs <code>test</code> offline, o <code>pip-audit</code> do <code>app-ml</code> no dia da tag, antes dela (Lesson 77), o script de deploy, a cota <code>ml.m5.large for endpoint usage</code>, as duas subidas planejadas e o parâmetro do Amazon Linux contra a imagem dos runners.",
+    f"{dur('30 min')} <b>A subida e o mirror.</b>",
+    f"{dur('40 min')} <b>A imagem da casa</b>, o release do <code>awsds/dev-env</code> com os nomes do grupo <code>bedrock-agentcore</code>: começa primeiro, e os passos 4 e 5 rodam na sua espera.",
+    f"{dur('1 h')} <b><code>app-genai</code> <code>v0.2.0</code></b>, a knowledge base do 10.7.",
+    f"{dur('1 h 45 min')} <b><code>app-ml</code> <code>v0.2.0</code></b>, o endpoint do 9.8; a cadeia de Production iniciada por {CLZ}.",
+    f"{dur('30 min')} {CLA} <b>As leituras depois do último leg.</b>",
+    f"{dur('15 min')} <b>O backup à mão e a imagem dos runners</b>, o backup por último antes do <code>make gitlab-down</code>.",
+    f"{dur('20 min')} <b>A descida</b>, as outras sessões avisadas antes, cada uma {CLZ} com <code>AUTO=1</code>.",
 ]
 R4_NOTES = [
     "Os legs de um release levam uma hora ou mais cada, e os outros atos da sessão ficam entre eles; o runner de deploy roda um job por vez, então os jobs dos releases fazem fila.",
     "Os atos no GitLab, de Claude como administrador local numa aba do navegador, cada um na sua palavra: os merge requests, os merges e as tags do <code>awsds/dev-env</code>, do <code>awsds/app-genai</code> e do <code>awsds/app-ml</code>, os gates, o <code>production-approve</code>, as três cadeias de Production e o backup.",
 ]
 SB1_STEPS = [
-    "O endpoint do pass 4 do Stage 17, minutos para criar, começa primeiro e fica no ar depois da sessão (decisão 6), fora do <code>make status</code>, a 2,76 USD por dia; depois o transform e os negativos (4.1 a 4.6).",
-    "A hora do 6.4 do 6e não admite outra chamada ao Bedrock na conta.",
-    "Os passos 2 e 3 do 2.8 do 6d nos dois domínios do <code>test-experimentation</code>, no conjunto base da subida; cada sessão do Glue parada à mão assim que responde ou falha (Lesson 81); os dois writes do passo 3 na sua palavra.",
-    "O restante do 6d por último, cerca de 75 minutos, com os espaços do Stage 17 e do 2.8 parados, para que a janela do 7.5 não leia tráfego de terminal de Claude: num espaço de acesso remoto novo do dono (o <code>code</code> foi apagado em 23/11), a metade monitorada do 7.5 só pelo deep link (<code>SUP-398</code>) e o 7.7; a leitura do 6.1 (viii) e os registros do dia ocupam os trinta minutos do 7.7.",
+    f"{dur('2 h')} O endpoint do pass 4 do Stage 17, minutos para criar, começa primeiro e fica no ar depois da sessão (decisão 6), fora do <code>make status</code>, a 2,76 USD por dia; depois o transform e os negativos (4.1 a 4.6).",
+    f"{dur('1 h')} A hora do 6.4 do 6e não admite outra chamada ao Bedrock na conta; o pass 4 e o 2.8 não o chamam.",
+    f"{dur('1,5 h')} Os passos 2 e 3 do 2.8 do 6d nos dois domínios do <code>test-experimentation</code>, no conjunto base da subida; cada sessão do Glue parada à mão assim que responde ou falha (Lesson 81); os dois writes do passo 3 na sua palavra.",
+    f"{dur('1 h 15 min')} O restante do 6d por último, com os espaços do Stage 17 e do 2.8 parados, para que a janela do 7.5 não leia tráfego de terminal de Claude: num espaço de acesso remoto novo do dono (o <code>code</code> foi apagado em 23/11), a metade monitorada do 7.5 só pelo deep link (<code>SUP-398</code>) e o 7.7; a leitura do 6.1 (viii) e os registros do dia ocupam os trinta minutos do 7.7.",
 ]
-SB1_AFTER = f"{YOU} O delete do <code>test-experimentation</code> no portal, como dono, depois dos passos do 2.8 (6f 10.2), e as sobras na sua palavra."
+SB1_AFTER = f"{dur('30 min')} {YOU} O delete do <code>test-experimentation</code> no portal, como dono, depois dos passos do 2.8 (6f 10.2), e as sobras na sua palavra."
 
 
-def raise_line(*lines):
-    return '<p class="rl"><b>Subida:</b> ' + ", ".join(cmd(x) for x in lines) + ".</p>"
+def raise_line(*lines, took=""):
+    label = f"Subida, ≈ {took}" if took else "Subida"
+    return f'<p class="rl"><b>{label}:</b> ' + ", ".join(cmd(x) for x in lines) + ".</p>"
 
 
 def page3(p, n):
     sb2 = raise_line(
         "make hub-up",
         "make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime,redshift",
+        took="20 min",
     )
     r4 = raise_line(
         "make hub-up",
@@ -551,28 +612,30 @@ def page3(p, n):
         "make up ENV=staging ONLY=egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime",
         "make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime",
     )
-    sb1 = raise_line("make hub-up", "make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime")
+    sb1 = raise_line(
+        "make hub-up", "make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime", took="15 min"
+    )
     blue, green = HUE["sandbox"][0], HUE["release"][0]
     return f"""
 <section class="page dense">
   <div class="kicker">Sábado 05/12, domingo 06/12 e segunda 07/12</div>
   <h2>Os próximos dias, em detalhe</h2>
   <p class="sub">A ordem dentro de cada sessão é a do §N.12.2; a do R4, a do §N.11.4. Sem horários: um passo começa
-  quando o anterior termina ou quando o que ele espera chega.</p>
-  <h3 class="day" style="border-left-color:{blue}">Sábado, 05/12 · SB2</h3>
+  quando o anterior termina ou quando o que ele espera chega, e leva a duração estimada (≈) do §N.12.1.</p>
+  <h3 class="day" style="border-left-color:{blue}">Sábado, 05/12 · SB2 <span class="dh">≈ 5,5 h no ar, de 5 a 8 h, com a descida e o §R (≈ 30 min)</span></h3>
   {sb2}
   {bullets(SB2_BEFORE)}
   <div class="cols" style="margin-top:1.4mm">
-    <div class="box" style="flex:1.25"><h3>O bloco do warehouse, nesta ordem</h3>{ordered(SB2_WAREHOUSE)}<p class="note">{SB2_BLOCK_RULE}</p></div>
+    <div class="box" style="flex:1.25"><h3>O bloco do warehouse, nesta ordem <span class="dh">≈ 4,5 h</span></h3>{ordered(SB2_WAREHOUSE)}<p class="note">{SB2_BLOCK_RULE}</p></div>
     <div class="box"><h3>Os loops do Stage 17, ao lado</h3>{bullets(SB2_LOOPS)}</div>
   </div>
-  <h3 class="day" style="border-left-color:{green}">Domingo, 06/12 · R4</h3>
+  <h3 class="day" style="border-left-color:{green}">Domingo, 06/12 · R4 <span class="dh">≈ 1 h sem ambiente, depois ≈ 4,5 h no ar, de 4 a 6 h</span></h3>
   {r4}
   <div class="cols">
     <div style="flex:1.5">{ordered(R4_STEPS)}</div>
     <div>{bullets(R4_NOTES)}</div>
   </div>
-  <h3 class="day" style="border-left-color:{blue}">Segunda, 07/12 · SB1</h3>
+  <h3 class="day" style="border-left-color:{blue}">Segunda, 07/12 · SB1 <span class="dh">≈ 5,5 h no ar, de 4,5 a 7 h, com a descida e o §R (≈ 20 min)</span></h3>
   {sb1}
   <p>O <code>sagemaker-runtime</code> serve o <code>InvokeEndpoint</code> do pass 4 a partir de um espaço, que estoura
   o tempo sem ele desde que o <code>vpc-egress-v0.20.0</code> moveu <code>sagemaker.runtime</code> para esse grupo (03/12).</p>
@@ -813,6 +876,7 @@ def page5(p, n):
   <p class="sub" style="margin-top:2.4mm">Stages feitos: 0, 1a a 1d, 2, 3, 4, 5a, 6a, 6b, 6c, 6g, 6i, 7, 8, 9, 10, 16 e 18.
   Neste cronograma: 5b, 6d, 6e, 6f, 6h, 17, 19, 20 e 21. Os stages 11, 12, 13 e 15 ficam fora dele, a seu pedido, e
   as linhas deles na lista de espera continuam valendo.</p>
+  <div class="warn" style="font-size:7.5pt"><b>As durações.</b> {DURATION}</div>
   {foot(p, n)}
 </section>"""
 
@@ -871,6 +935,10 @@ code.cmd { white-space: normal; }
 .month .el { font-size: 6.1pt; line-height: 1.24; color: #3a3936; margin-top: .3mm; }
 .month .ev.k-done .el { color: #8a8984; }
 .month .ec { margin-top: .4mm; line-height: 1; }
+.eh { font-weight: 700; font-size: 6pt; color: #3a3936; white-space: nowrap; }
+.month .eh { float: right; margin-left: .6mm; font-size: 5.8pt; line-height: 1.5; }
+.month .et .eh { line-height: 1.2; font-size: 6.2pt; }
+.legend .eh { font-size: 6.8pt; }
 .month .chip { font-size: 5.7pt; padding: 0 .6mm; margin: 0 .3mm .3mm 0; }
 .month .ev.k-done .chip { color: #8a8984; border-color: #dedcd5; background: #fbfaf8; }
 .month code { font-size: 5.7pt; padding: 0 .3mm; white-space: normal; overflow-wrap: anywhere; }
@@ -898,6 +966,9 @@ td.stg { width: 21mm; }
 .sit td.when .chip { font-size: 6pt; padding: 0 .6mm; margin: 0 .3mm .3mm 0; }
 .sit td.rz { width: 30mm; }
 .nw { white-space: nowrap; }
+.dur { display: inline-block; font-size: 6.3pt; font-weight: 700; color: #1b1b1a; background: #ecebe6;
+  border-radius: .8mm; padding: 0 .8mm; margin-right: .6mm; white-space: nowrap; line-height: 1.45; vertical-align: .2mm; }
+.dh { font-size: 7.6pt; font-weight: 600; color: #52514e; margin-left: 1.2mm; }
 .sit td.wt { width: 32mm; color: #3a3936; }
 .rl { margin: .6mm 0 1.2mm; }
 .rl code { font-size: 6.8pt; }
