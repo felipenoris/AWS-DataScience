@@ -7073,3 +7073,19 @@ relayed. No AWS call. Times UTC.*
   the stage returns the switch to `false` after its reading by design.
 - **[Claude] Owed**, read with nothing up from the targets' policies, trails and Cost Explorer: whether the
   caller needs `bedrock:ApplyGuardrail` on the account's guardrail, and the second assessment's bill.
+
+## 2026-12-04 — The lint's rule `endpoint` pushed to `awsds-workflows`, pull request #32
+
+*Claude's hand, on the user's *"Yes, push it"* in this session's chat, answering whether to push the
+`awsds-workflows` lint branch and open its pull request. No AWS call.*
+
+- **[Claude] Before the push**: the branch `claude/regra-endpoint-operator` contains `awsds-workflows`'
+  `origin/main`, still `97b7aad`, and carries one commit, `30c67a3`. `ruff check` and `ruff format --check`
+  read clean. The suite on this laptop: 435 passed, 2 skipped, 7 failed, each on `prepare_offline`'s platform
+  refusal (*"esta máquina é Darwin arm64, e a pasta só serve ao job preparada em Linux x86_64"*), six in
+  `tests/test_prepare_offline.py` and one in `tests/test_examples.py`; the commit touches neither.
+- **[Claude] The push and the pull request**: the branch pushed as new; [pull request
+  #32](https://github.com/felipenoris/awsds-workflows/pull/32), *"A regra endpoint admite o
+  SageMakerEndpointOperator que só cria"*, against `main`, read `MERGEABLE` and `CLEAN` with no check
+  reported at its opening. The user merges it; `app-ml`'s `AWSDS_WORKFLOWS` pin then moves to the merge
+  commit, in this repository's pull request #436 while it is open.
