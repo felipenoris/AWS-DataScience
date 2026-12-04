@@ -194,7 +194,9 @@ disagree.""")
                     or "PolicyTypeNotEnabledException" in res.merged
                 ):
                     rep.text("""no effective EC2 declarative policy for this account.
-Before the attach this is the expected answer; after it, it is a finding.
+The document is attached to the organization root since 2026-08-14 (Stage 1c
+step 7.8): in a member account this is a finding, in Management the open reading
+section 4 names.
 
 """)
                 else:
@@ -209,7 +211,9 @@ Before the attach this is the expected answer; after it, it is a finding.
                 # EffectivePolicyNotFoundException. An empty object and a missing policy are
                 # the same fact, and neither is an error.
                 rep.text("""{}  - no EC2 declarative policy reaches this account.
-Before the attach this is the expected answer; after it, it is a finding.
+The document is attached to the organization root since 2026-08-14 (Stage 1c
+step 7.8): in a member account this is a finding, in Management the open reading
+section 4 names.
 
 """)
             else:
@@ -235,9 +239,8 @@ reach Management - the first time in this project that a root-attached document
 does - and the only way to find out is to read it there. Record the answer in
 docs/log/log-stage-01c-preventive-policies.md.
 
-Also absent, and none is a gap: `Staging` (not vended), every Sandbox beyond the
-first (no profile until Stage 14), and EXC-01, the suspended `Sandbox` that is not
-this project account.""")
+Also absent, and none is a gap: every Sandbox beyond the first (no profile until
+Stage 14), and EXC-01, the suspended `Sandbox` that is not this project account.""")
 
         rep.h1("5. Calls that failed")
         if errors:

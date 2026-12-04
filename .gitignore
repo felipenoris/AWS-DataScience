@@ -57,22 +57,15 @@ terraform-modules/*/.terraform.lock.hcl
 *.tfvars
 *.tfvars.json
 
-# THE ONE EXCEPTION DECLARED HERE RATHER THAN BY `git add -f` - added 2026-08-20 with the VPN
-# host's instance_type parameter. This file is edited to change what is RUNNING, in both
-# directions, and the way back to the default is COMMENTING A LINE OUT - a change that must
-# reach the repository as reliably as the change that set it. An exception carried only by
-# `git add -f` (the peers roster's arrangement, two lines above) survives fine once the file is
-# tracked, but says nothing to whoever creates it the next time this pattern is copied to
-# another account's vpn/ slice. Named in full rather than globbed: the negation must not admit
-# the generated terraform.auto.tfvars sitting beside it, which holds the region and the CIDR.
-!terraform-live/sandbox/vpn/instance_type.auto.tfvars
-# The same pattern in the second account (6c step 4.7, 2026-09-06): the tunnel moves to the hub,
-# so its size file and its roster move with it.
-# The roster is here rather than left to `git add -f` for exactly the reason the first exception
-# was written down - an arrangement carried only in somebody's shell says nothing to whoever
-# creates the file the next time this pattern is copied, and this IS that next time.
-# Both are held to their shape by ./scripts/check-tfvars-shape.py, which now checks BOTH
-# rosters: the two exist side by side until step 4.13 destroys the Sandbox slice.
+# The exceptions declared here rather than by `git add -f`: the VPN host's size file and its peers
+# roster, in production/vpn/ since the tunnel moved to the hub (6c step 4.7, 2026-09-06). The size
+# file is edited to change what is running, in both directions, and the way back to the default is
+# commenting a line out - a change that must reach the repository as reliably as the change that
+# set it. An exception carried only by `git add -f` survives once the file is tracked, but says
+# nothing to whoever creates the file the next time this pattern is copied to another account's
+# vpn/ slice. Named in full rather than globbed: the negation must not admit the generated
+# terraform.auto.tfvars beside them, which holds the region and the CIDR. Both are held to their
+# shape by ./scripts/check-tfvars-shape.py.
 !terraform-live/production/vpn/instance_type.auto.tfvars
 !terraform-live/production/vpn/peers.auto.tfvars
 
