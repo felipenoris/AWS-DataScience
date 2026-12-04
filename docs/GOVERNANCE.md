@@ -432,7 +432,7 @@ database holds the drop-box crawler's inferred tables is fixed at Stage 5a pass 
 
 ### `businessunit`
 
-Reserved. No values while N=1; when the second business unit arrives (D35, Stage 14), its values join
+Reserved. No values while N=1; when the second business unit arrives (D35), its values join
 the ontology and carry per-unit segregation — settled 2026-08-17: no separate `unit` key, and decoupled
 from encryption, which is per account (§Encryption).
 

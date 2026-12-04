@@ -18,8 +18,8 @@ pipelines sit on.
 
 **The consumer side is per business unit (D35).** Sandbox multiplies, so the share list is N + 2 in general
 (INT-03), the bucket policy's endpoint list is a map keyed by consumer (`var.consumers` in
-`data-governance/data/`), and `sandbox/data/` is what [Stage 14](stage-14-sandbox-vending.md)'s
-`sandbox-unit` module composes. A literal written for unit 1 is a rewrite at unit 2.
+`data-governance/data/`), and `sandbox/data/` is a call to the `consumer-data` module that a second
+unit's slice would repeat. A literal written for unit 1 is a rewrite at unit 2.
 
 ## What this stage builds, and in which accounts
 
@@ -468,7 +468,7 @@ Each was decided during the stage and written into the log (Lesson 16).
 5. **The data lake administrators, account-vs-OU grants, and the grant method** (5.3, 6.1, 7.2) — decided
    2026-08-18 by the user, the recommendation adopted whole: administrators `InfrastructureAccess` only; the
    governance manager never one (Lesson 9, D31), holding specific grants, each in the register; grants to
-   the named accounts, since an OU grant buys nothing at N=1 (revisited at Stage 14; per-account is INT-11's
+   the named accounts, since an OU grant buys nothing at N=1 (revisited at a second unit; per-account is INT-11's
    fallback shape); LF-TBAC by default, named-resource grants reserved for recorded exceptions (6.3).
    Revision trigger: the DataZone fulfilment principal joining the permission plane at Stage 6 (D26).
 6. **The grain** (6.4, open question 13) — decided 2026-08-18 by the user, by reframing the target:

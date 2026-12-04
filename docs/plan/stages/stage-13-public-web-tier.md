@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | not started. The public tier lands in **`VPC-Networking`'s public tier**, the estate's only internet-facing tier ([D38](../decisions/D38-single-egress-hub.md)), with IP targets reaching the backend in `VPC-Workloads` over the peering. The ALB becomes the **second world-open listener** in the estate (the WireGuard endpoint's UDP/51820 is the first). The gate that counts them is `./aws/vpn.py` `VP-3`, *exactly one world-open ingress rule in the whole estate*, which the ALB fails until 2.4 teaches it the second; `docs/AWS_STATE.md` names the WireGuard rule in prose and carries no enumeration row yet. The public DNS half (D15 phase 2) still needs the domain name from the user |
-| **Prerequisites** | [6c](stage-06c-networking-hub.md) (the hub and its public tier; the Networking↔Workloads peering), [Stage 9](stage-09-deployment-targets.md) (a backend to front). **The domain name from the user** — this is the only stage that needs it. It is not the plan's only blocking input: Stage 14 waits on the account quota |
+| **Prerequisites** | [6c](stage-06c-networking-hub.md) (the hub and its public tier; the Networking↔Workloads peering), [Stage 9](stage-09-deployment-targets.md) (a backend to front). **The domain name from the user** — this is the only stage that needs it |
 | **Consumes** | [D15](../decisions/D15-tls-internal.md), [D36](../decisions/D36-internal-pki.md), **[D38](../decisions/D38-single-egress-hub.md)** |
 | **Proves** | that the ingress enumeration of 6c step 1.4 survives its first real addition — the only stage that tests it |
 

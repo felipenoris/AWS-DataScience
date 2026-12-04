@@ -69,8 +69,8 @@ OUT_NAME = "datalake.txt"
 
 DATA_PROFILE = "awsds-infra-data"
 IDENTITY_PROFILE = "awsds-infra-identity"
-# The consumer side read here is per business unit (D35): unit 1's Sandbox. Add each vended unit's
-# profile here as Stage 14 vends it. Staging's and Production's consumer slices (Stage 9) are read by
+# The consumer side read here is per business unit (D35): unit 1's Sandbox. A unit vended later
+# adds its profile here. Staging's and Production's consumer slices (Stage 9) are read by
 # ./aws/deploytargets.py `DT-5`. `awsds-infra-dev` left this tuple at Stage 6b step 2.4 (2026-09-06)
 # together with the share itself, when that account became `Staging`.
 #
@@ -1444,7 +1444,7 @@ What the checks are, and where each comes from:
     ./aws/deploytargets.py does (DT-6, DT-8).
   - Security Hub's org configuration and the first-report triage live in Audit
     (no profile) - console/CloudShell readings, recorded in the stage log.
-  - Every Sandbox beyond unit 1 has no profile until Stage 14 vends it (D35);
+  - A Sandbox vended after unit 1 has no profile until one is added (D35);
     add its profile to CONSUMER_PROFILES at the vend.""")
 
         # ==============================================================================

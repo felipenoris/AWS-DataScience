@@ -61,7 +61,7 @@ nn", and an answered one says where it was answered.
       group says who is in it, while a profile names an account, and holding both shapes is consistent,
       the group on the people axis and the profile on the account axis (Lesson 9);
     - the bucket name `awsds-sandbox-lake` (Stage 16): bucket names are global, so a second unit cannot
-      reuse it, and the answer is an input of Stage 14's `sandbox-unit` module.
+      reuse it, and the answer is an input of a second unit's slices.
 11. **What `AWSOrganizationsFullAccess` reaches from inside a vended account.** Answered. Measured
     2026-08-15 ([Stage 2's log](../log/log-stage-02-terraform-foundation.md)): nearly inert in a plain
     vended account, while in `Identity` it reaches the organization's policy writes, because Stage 2 step

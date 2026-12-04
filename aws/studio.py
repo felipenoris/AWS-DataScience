@@ -2061,8 +2061,8 @@ What the checks are, and where each comes from:
         rep.h1("9. The accounts nothing here is measuring")
         rep.text("""Read this BEFORE reading section 8 as a pass.
 
-  - Every Sandbox beyond unit 1 has no profile until Stage 14 - re-run after
-    each vend; the domain association list must grow with N (D35, INT-12).
+  - A Sandbox vended after unit 1 has no profile until one is added - re-run
+    after a vend; the domain association list must grow with N (D35, INT-12).
   - The portal is a browser surface, reached from any network with an Identity
     Center session (D39); no profile reads it.
   - US-15 reads the tagging API in the domain's Region alone, where every

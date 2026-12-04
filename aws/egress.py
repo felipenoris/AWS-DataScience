@@ -45,7 +45,7 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 # an endpoint policy at all - what keeps check EG-1 from failing a service that cannot comply.
 #
 # What it cannot see, stated because an empty listing and a missing account look alike:
-#   - Every Sandbox beyond the first is unvended and has no profile (Stage 14). Absence from
+#   - A Sandbox vended after the first has no profile until one is added (D35). Absence from
 #     this report is silence, not evidence.
 #   - Whether the allow-list of 9.3 is complete is behavioural: `dnf makecache` from a probe
 #     instance with no NAT route is the honest test, and it is the stage's, not this script's.
@@ -635,7 +635,7 @@ What the checks are, and where each comes from:
 
   - Management, Log Archive and Audit hold NO CLI profile, by design (D33/D34),
     and none of them gets an egress/ slice.
-  - Every Sandbox beyond the first has no profile until Stage 14 vends it (D35).
+  - A Sandbox vended after the first has no profile until one is added (D35).
   - Data Governance IS measured and should show NOTHING here: no VPC (D22), so no
     endpoint and no NAT - its consumers bring their own endpoints.""")
 

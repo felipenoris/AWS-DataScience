@@ -3,7 +3,7 @@
 # `region` and `env` have no default, by design. `region` may not be a literal in a .tf file
 # (docs/plan/architecture.md, region portability - step 9.1 scans for it), and `env` may not be
 # hardcoded either: step 3.3 requires that nothing in this slice is written as *the* sandbox,
-# because Stage 14 vends one Sandbox per business unit (D35). Both arrive from the generated,
+# because D35 makes Sandbox one account per business unit. Both arrive from the generated,
 # untracked terraform.auto.tfvars:
 #
 #   ./scripts/gen-tfvars.py sandbox bootstrap

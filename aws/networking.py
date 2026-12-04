@@ -1501,7 +1501,7 @@ What the checks are, and where each comes from:
   - Management, Log Archive and Audit hold NO CLI profile, by design (D33/D34).
     None of them gets a Stage 3 VPC; whether they hold a DEFAULT VPC is unmeasured
     here and readable only from CloudShell (`python3 aws/networking.py -`).
-  - Every Sandbox beyond the first has no profile until Stage 14 vends it (D35).
+  - A Sandbox vended after the first has no profile until one is added (D35).
   - Data Governance IS measured and holds no VPC (D22): an empty section 2 is
     its passing answer.""")
 

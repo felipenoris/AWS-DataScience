@@ -25,7 +25,7 @@ VPC" — and because it cannot be revoked, what watches it is written down here 
 
 **Referenced by stages:** [Stage 2](../stages/stage-02-terraform-foundation.md) (step 3.4 — the PKI state
 key), [Stage 7](../stages/stage-07-gitlab-runners-ecr.md),
-[Stage 12](../stages/stage-12-observability-finops.md), [Stage 14](../stages/stage-14-sandbox-vending.md)
+[Stage 12](../stages/stage-12-observability-finops.md)
 
 ---
 
@@ -125,9 +125,9 @@ per-account associations: the per-account zone is the only shape that works.
 ## Consequences
 
 - **Per business unit (D35), the cost of a new Sandbox now includes two PKI items**, not one: the Route 53
-  associations *and* the CA root reaching that unit's `dev-env`. Both belong to
-  `terraform-modules/sandbox-unit/` (Stage 14 step 1), or they become Lesson 14 — a thing that must appear
-  in N places by hand and will be missing from one.
+  associations *and* the CA root reaching that unit's `dev-env`. Both belong in the code that builds a
+  second unit, written once, or they become Lesson 14 — a thing that must appear in N places by hand and
+  will be missing from one.
 - **`production/pki/` is `[P]` and must be excluded from every `make down` path**, like the other trust
   anchors. Rotating a root on a session boundary would invalidate three client surfaces at 09:00.
 - **The ALB-versus-nginx choice in Stage 7 does not reach this decision.** Both consume the same leaves from

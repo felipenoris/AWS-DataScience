@@ -89,3 +89,26 @@ organization's account states into [`docs/AWS_STATE.md`](../AWS_STATE.md). This 
   departure frees the slot.
 - **[Claude] `./aws/vending.py`**: `VN-1`'s note cites Stage 14 step 6 instead of D34; only the citation
   changed.
+
+## 2026-12-04 — The stage removed from the plan
+
+*Claude's sitting, no AWS call, on the user's request in chat to remove this stage from the plan and
+carry the change through the repository.*
+
+- **[Claude] The request**, verbatim: *"elimine o stage 14 so plano (vending do sandbox). Propague as
+  alterações necessárias no repositório."*
+- **[Claude] The stage file stays** as the record of the removal, because this log and Stage 6f's link to
+  it, and the number 14 is retired. The plan as it stood is
+  `git show 2c036514:docs/plan/stages/stage-14-sandbox-vending.md`.
+- **[Claude] Deleted**: `./aws/vending.py` with its checks `VN-1`..`VN-6`, its row and sections in
+  `aws/INDEX.md` and its instrument row in `docs/NETWORK.md`; the stage's row in `CLAUDE.md`'s Current
+  position, its row in `docs/plan/waiting-on-the-user.md` (the account quota, D34's rung and the Account
+  Factory product's reading) and its route in `docs/GENERAL_PLAN.md`.
+- **[Claude] Re-homed**: the vendor's readings of 2026-10-20 stay in `docs/REFERENCES.md`, which D34 now
+  cites alone; step 3b's account-level S3 Block Public Access joins D34's post-vend baseline, item 3; D35
+  is amended to N = 1 with no stage that vends a second unit. D21, D23, D34, D36, D37 and D38, the stage
+  files, the documents, the `aws/` scripts' notes and the Terraform comments that named the stage now
+  name D34, D35 or a second unit.
+- **[Claude] Kept**: `aws/cloudshell/management-quotas.sh`, because the account quota still holds D38's
+  revision trigger: a slot that frees moves `VPC-Networking` and `VPC-SharedServices` to a `shared`
+  platform account.

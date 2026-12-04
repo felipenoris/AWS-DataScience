@@ -6,7 +6,7 @@
 
 **Related decisions:** [D23](D23-ou-structure.md), [D29](D29-policy-canary.md), [D34](D34-account-vending.md), [D35](D35-sandbox-cardinality.md)
 
-**Referenced by stages:** [Stage 1c](../stages/stage-01c-preventive-policies.md), [Stage 2](../stages/stage-02-terraform-foundation.md) (5.3's authored OU→document map and check 9.3), [Stage 14](../stages/stage-14-sandbox-vending.md)
+**Referenced by stages:** [Stage 1c](../stages/stage-01c-preventive-policies.md), [Stage 2](../stages/stage-02-terraform-foundation.md) (5.3's authored OU→document map and check 9.3)
 
 ---
 
@@ -48,13 +48,12 @@ test before attaching anything there: *would this same statement be correct on `
 belongs on the parent.
 
 **It generalises to the tree, not just to this node.** D35 makes `Sandbox` the one account class that
-multiplies, and [Stage 14](../stages/stage-14-sandbox-vending.md) vends each new business unit's account
-into this OU. The same reasoning governs any OU that stage nests: a nested OU is a grouping device for
+multiplies, and a new business unit's account is vended into this OU. The same reasoning governs any
+nested OU: a nested OU is a grouping device for
 vending, and grouping is not a reason to re-state a ceiling.
 
-**Consequence for Stage 14's code:** the vending flow must not grow a per-OU policy attachment for the
-sandbox branch. `ManagedOrganizationalUnit` points at `Sandboxes` and the account is governed on arrival;
-there is nothing further to attach, and an attachment appearing there later is a finding
+**Consequence for a vend into `Sandboxes`:** nothing attaches a per-OU policy for the sandbox branch. The
+account is vended into `Sandboxes` and governed on arrival; there is nothing further to attach, and an attachment appearing there later is a finding
 ([`docs/AWS_STATE.md`](../../AWS_STATE.md), INV-11).
 
 **Revision trigger.** **An audit requirement**: if a compliance report or an auditor needs per-OU

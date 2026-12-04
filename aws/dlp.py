@@ -847,7 +847,7 @@ What the checks are, and where each comes from:
   - Management is outside every profile here; the Macie delegation itself is the
     one thing this file reads about it, through Organizations.
   - Production and Staging are outside the DLP scope until decision 3 adds
-    awsds-prod-outputs; a Stage 14 Sandbox joins the scope at its vend (D35) -
+    awsds-prod-outputs; a Sandbox vended later joins the scope at its vend (D35) -
     re-run this script after each one.""")
 
         # ==============================================================================

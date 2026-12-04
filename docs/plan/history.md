@@ -861,6 +861,14 @@ one module tag.
   declining to turn it off after reading a forgotten space's cost. The four profiles were applied at
   19:00 UTC, and each project's domains take the range at its owner's *Update project*. A forgotten app
   now bills until its member's timeout or `make down ENV=sandbox`'s app sweep.
+- **2026-12-04 — Stage 14 removed from the plan.** The user asked that the per-business-unit Sandbox
+  vending stage be removed. Nothing it planned was built. Its pre-vend half, `./aws/vending.py` and its
+  checks `VN-1`..`VN-6`, is deleted, and the stage file stays as the record of the removal, its number
+  retired. [D35](decisions/D35-sandbox-cardinality.md) is amended: `Sandbox` stays one account per
+  business unit with N at 1, and no stage vends a second unit, which would be vended like any account on
+  [D34](decisions/D34-account-vending.md)'s console flow. D34's post-vend baseline gains the account-level
+  S3 Block Public Access the stage owed every new account, and its rung waits on D34's own revision
+  trigger. Nothing in AWS changed.
 
 ---
 

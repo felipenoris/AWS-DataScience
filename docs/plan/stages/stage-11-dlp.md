@@ -115,7 +115,7 @@ discount, not a measurement window).
   documented behaviour is that auto-enable covers **new** accounts only, and existing ones are added
   explicitly (the inverse of GuardDuty's `ALL`; verification (i)). Use the console flow, which lists the
   organization's accounts — the CLI (`create-member`) requires each account's **e-mail address**, which
-  must never be copied out of `secrets/`. Set auto-enable for new accounts **on** (a Stage 14 vend arrives
+  must never be copied out of `secrets/`. Set auto-enable for new accounts **on** (an account vended later arrives
   covered), **automated sensitive data discovery off** (decision 1). Management, Log Archive, Audit's
   siblings and Staging stay out — nothing governed sits in them. **Production joins the day Stage 9
   decides where its results land** (decision 3; `awsds-prod-derived` will not exist, since D19 revised

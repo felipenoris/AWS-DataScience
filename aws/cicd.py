@@ -1054,8 +1054,8 @@ What the checks are, and where each comes from:
         rep.h1("9. The accounts nothing here is measuring")
         rep.text("""Read this BEFORE reading section 8 as a pass.
 
-  - Every Sandbox beyond unit 1 has no profile until Stage 14 - the deploy-role
-    map and section 6 must both grow with N (D35).
+  - A Sandbox vended after unit 1 has no profile until one is added - the
+    deploy-role map and section 6 must both grow with N (D35).
   - GitLab's objects (the three .gitlab-ci.yml files, protected tags, runner
     assignments) live behind gitlab.awsds.internal - the stage log records them.""")
 

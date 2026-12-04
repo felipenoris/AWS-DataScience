@@ -499,7 +499,7 @@ alias/awsds-<env>-tfstate left at Stage 12 step 11.3.3.
   - `Policy Canary` deliberately gets NO state bucket either (D29, docs/plan/architecture
     §3): an account whose point is to stay empty. Its profile authenticates, so it
     appears in section 1 with no bucket - and that is the correct reading, not a gap.
-  - Every Sandbox beyond the first has no profile until Stage 14 vends it (D35).
+  - A Sandbox vended after the first has no profile until one is added (D35).
 
 The expected shape is one state bucket per bootstrapped account: awsds-sandbox-tfstate,
 awsds-staging-tfstate, awsds-data-tfstate, awsds-prod-tfstate and awsds-org-tfstate
