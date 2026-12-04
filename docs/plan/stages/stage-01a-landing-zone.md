@@ -94,16 +94,17 @@ The deferral had owed 1b steps 3, 5 and 6, 1c steps 7.4 and 7.7, and Stage 2 ste
    (the suffix is this landing zone's) exists only in Management since landing zone 3.0, so the filter sits
    there. The organization trail `aws-controltower-BaselineCloudTrail` is multi-region with global service
    events, a field the console does not show and `aws cloudtrail get-trail` read as
-   `IncludeGlobalServiceEvents: true`; root console sign-in is recorded in `us-east-1`, and every member
-   account's events reach the same log group (runbook §7). The trail is never edited, which would be
-   landing-zone drift; a metric filter is a separate resource.
+   `IncludeGlobalServiceEvents: true`; root console sign-in is recorded in one of `us-east-1`, `us-east-2`
+   or `us-west-2`, and every member account's events reach the same log group (runbook §7). The trail is
+   never edited, which would be landing-zone drift; a metric filter is a separate resource.
 
    **5.2 — The SNS topic.** `awsds-org-break-glass-alerts`, Standard, display name `AWS Break Glass Alert`,
    which SMS requires as its sender prefix. Encryption stays off: under the AWS-managed `aws/sns` key the
    CloudWatch service principal has no `kms:GenerateDataKey`, and the alarm fails to publish, silently;
    encryption needs a customer-managed key with an explicit key policy. Its subscriptions are a confirmed
    e-mail and an SMS number verified as a sandbox destination: the account is in the SNS SMS sandbox, which
-   sends only to verified numbers ([`PRICING.md`](../../PRICING.md) carries Brazil's short-code terms). The Control Tower topics are not reused (runbook §0).
+   sends only to verified numbers ([`PRICING.md`](../../PRICING.md) carries Brazil's short-code terms). The
+   Control Tower topics are not reused (runbook §0).
 
    **5.3 — The metric filter**, on the log group: the CIS root-usage pattern, which catches any root API
    call, not only `ConsoleLogin`:
@@ -140,8 +141,8 @@ The deferral had owed 1b steps 3, 5 and 6, 1c steps 7.4 and 7.7, and Stage 2 ste
    accounts` (the way back, without which `Allow password recovery` does not exist). `Delegated
    administrator` stays empty and no user holds it (log). Its candidate is the `Identity` account, by D10's
    analogy; it was left empty because the delegation grants root sessions into every account, and
-   delegating later is one reversible API call. A page reading `Root access management is disabled` means trusted access for `iam.amazonaws.com`
-   is off in Organizations.
+   delegating later is one reversible API call. A page reading `Root access management is disabled` means
+   trusted access for `iam.amazonaws.com` is off in Organizations.
 
    **6.3 — The verification**, from CloudShell in Management: `aws iam list-organizations-features` listed
    `RootCredentialsManagement` and `RootSessions`, and `aws organizations

@@ -197,9 +197,9 @@ registry and the step 5 gates before any deploy credential exists. The chain sta
   #145). What stays in `layers.py` is refusal 8: a pipeline profile applies no slice in an Interactive
   account, so a deploy role's profile meets refusal 8 on every Sandbox `[E]` slice and refusal 1 on every
   `[P]` one (read 2026-10-18 with `DRY=1` and the policy simulator). The slice's rank 58 entry and refusal 7,
-  which kept `make up` off every application and orchestration slice, left with them at Stage 19 item 31. Since Stage 19
-  decision 19 (c) the supply chain's one write path into Sandbox is the dev-env release's API calls (1.6,
-  INT-18).
+  which kept `make up` off every application and orchestration slice, left with them at Stage 19 item 31.
+  Since Stage 19 decision 19 (c) the supply chain's one write path into Sandbox is the dev-env release's API
+  calls (1.6, INT-18).
 - **2.5** `app-etl` as a SageMaker application (D41, 2026-10-15), written 2026-10-16 and first run on `v0.2.0`
   and `v0.2.1` (2026-10-19). `manifest.yaml` and `workflows/app-etl.yaml` carry D41's four tasks in one
   workflow: `transform`, a Glue job whose Spark script writes one CSV (Spark names the file it writes, so the
@@ -233,12 +233,13 @@ registry and the step 5 gates before any deploy credential exists. The chain sta
   runs in Staging's leg. Up to `v0.4.6` the job `test-deploy` also deployed and ran the release in Sandbox's
   `test` project (`deploy --targets test --skip-validation --no-events`, the run followed with `trailLogs`
   in place of the bootstrap action `wait`, whose crash on CLI 1.0.9 no log records, and the run of the
-  workflow the CLI's *"Workflow triggered"* line names, MR !9), after emptying the project's prefix and checking Sandbox's endpoints
-  (verification xxiv). The job role in Staging and Production, taken by the user 2026-10-22, was Stage 9's
-  `awsds-<env>-job-exec`: the role that writes governed data stays out of the pipeline's hands, its grants name
-  a role that outlives a session, and the name was wired already. Since release F every template workflow runs
-  as its deployment project's role, and the trigger for a role per application, a second application in a
-  target, is moot (the user's word, 2026-11-23): R2's four applications share that role in each target.
+  workflow the CLI's *"Workflow triggered"* line names, MR !9), after emptying the project's prefix and
+  checking Sandbox's endpoints (verification xxiv). The job role in Staging and Production, taken by the user
+  2026-10-22, was Stage 9's `awsds-<env>-job-exec`: the role that writes governed data stays out of the
+  pipeline's hands, its grants name a role that outlives a session, and the name was wired already. Since
+  release F every template workflow runs as its deployment project's role, and the trigger for a role per
+  application, a second application in a target, is moot (the user's word, 2026-11-23): R2's four applications
+  share that role in each target.
 - **2.5a** The Terraform of decisions 19 and 20, applied 2026-10-16 from 17:28 to 17:40 UTC, each a Recipe A
   plan read before its apply: `production/foundation/` (the runner role's `releases` policy, the assume list,
   the output `deploy_role_arns_by_name`; planned with `-var-file=<project folder>/secrets/alerts.auto.tfvars`),
@@ -312,14 +313,14 @@ Release T's form, a Terraform apply of the application and orchestration slices 
   the governed table at one snapshot, the one `--SOURCE_SNAPSHOT` names or else the table's current one
   (`VERSION AS OF <id>`), and records it beside its CSV, which the processing job's summary and the run's
   report carry as `source`; written in the template (PR #269), first run on `v0.4.7`'s legs on 2026-11-15.
-  Option B, a pin carried from Staging to Production by id (Stage 9 step 4's reproducible test), waits until it
-  is a requirement. Stage 9 3.4's approval half is a manual job of this pipeline on the deploy runner.
+  Option B, a pin carried from Staging to Production by id (Stage 9 step 4's reproducible test), waits until
+  it is a requirement. Stage 9 3.4's approval half is a manual job of this pipeline on the deploy runner.
 - **3.4** Staging's teardown, retired by decision 27 (2026-10-24): the pipeline destroys nothing in Staging,
   as in Production, and the user's `make down ENV=staging` takes the account down after the leg. When it ran
   (`make down ENV=staging PROFILE=awsds-deploy-staging AUTO=1` in `after_script`), step 8.6's Studio apps
-  hook, `down-studio-apps.py`, stopped it at the mirror's `0236a99d`, signing in with a profile the runner lacks;
-  since `c60ad8d6` a deploy profile's `down` skips the hook, refusal 8 confining a deploy profile to the
-  Workloads accounts, where `DenyInteractiveSageMakerSurface` refuses `CreateDomain` and `CreateApp`
+  hook, `down-studio-apps.py`, stopped it at the mirror's `0236a99d`, signing in with a profile the runner
+  lacks; since `c60ad8d6` a deploy profile's `down` skips the hook, refusal 8 confining a deploy profile to
+  the Workloads accounts, where `DenyInteractiveSageMakerSurface` refuses `CreateDomain` and `CreateApp`
   (verification xii). With `--profile` naming a deploy role, `slices.py`'s `prepare()` passes `--pipeline` to
   `gen-tfvars.py` (decision 14). The first user down after a pipeline apply, 2026-10-25, met Lake Formation's
   refusal of the application table's delete, the deploy role having created it (`SUP-103`).

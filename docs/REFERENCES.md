@@ -4480,11 +4480,11 @@
   default, and only the CLI, the SDKs or the API include or exclude them:
   <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-concepts.html>.
 
-- Sending CloudTrail events to CloudWatch Logs (the delivery leg the metric filter reads): <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/send-cloudtrail-events-to-cloudwatch-logs.html>.
+- Sending CloudTrail events to CloudWatch Logs (the delivery leg the metric filter reads; read 2026-12-04: CloudTrail uses the log group as a delivery endpoint, describing no step through the trail's S3 bucket, and typically delivers within an average of about 5 minutes of the call, not guaranteed; the CloudWatch console's time column shows the delivery and `eventTime` the time CloudTrail logged the event, and the page does not say which of the two a log event's timestamp holds): <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/send-cloudtrail-events-to-cloudwatch-logs.html>.
 
 - Preparing an organization trail (why member-account events reach the management account's log group, which is what makes one metric filter cover every account): <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-an-organizational-trail-prepare.html>.
 
-- CloudWatch Logs metric filters, and the JSON filter-pattern syntax used by the root-activity filter (read again 2026-12-03: a filter publishes data points only for events that happen after its creation, and the page does not say whether an event's timestamp or its arrival counts): <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html> and <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html>.
+- CloudWatch Logs metric filters, and the JSON filter-pattern syntax used by the root-activity filter (read again 2026-12-03: a filter publishes data points only for events that happen after its creation, and the page does not say whether an event's timestamp or its arrival counts; read again 2026-12-04: nor which time a published data point carries): <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html> and <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html>.
 
 - Centralize root access for member accounts — the prerequisites, the two capabilities, the console and CLI paths, and the statement that accounts created afterwards have no root credentials at all (Stage 1a step 6): <https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html>.
 
