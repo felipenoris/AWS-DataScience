@@ -3,10 +3,11 @@ variable "allowed_instance_types" {
   type        = list(string)
   nullable    = false
 
-  # The canonical list. Both callers - the six persona sets in terraform-live/identity/sso/ and
-  # the project boundary in sagemaker-prereqs - omit the argument or pass null, which
-  # `nullable = false` resolves to this default. The module shares the structure; a values list
-  # written once at each end would be exactly the divergence it exists to prevent (Lesson 33).
+  # The canonical list. Every caller - the persona sets in terraform-live/identity/sso/, the
+  # project boundary in sagemaker-prereqs and the Workloads OU SCP in identity/org-policies/ -
+  # omits the argument or passes null, which `nullable = false` resolves to this default. The
+  # module shares the structure; a values list written once at each end would be exactly the
+  # divergence it exists to prevent (Lesson 33).
   #
   # In it: the app sizes SMUS launched when the list still reached apps (ml.t3.medium is the
   # JupyterLab and Code Editor default, USD 0.050/h - docs/PRICING.md 8; ml.t3.large 0.100 is

@@ -7,7 +7,7 @@
 #
 # Reach here is an intersection (Lesson 28) and this file writes one half. A vended read of an
 # SSE-KMS object needs both the S3 permission below and a key policy that admits this role; the key
-# lives in sandbox/data/. Step 2.3 proves the negative before pass 3 opens anything.
+# lives in sandbox/data/.
 
 locals {
   bucket_arn = "arn:${data.aws_partition.current.partition}:s3:::awsds-${var.env}-lake"
@@ -32,7 +32,7 @@ locals {
 
 # ------------------------------------------------------------------------------- the trust
 #
-# The first statement is the service, and the only one that exists before pass 4. It is AWS's
+# The first statement is the service, and the only one while no project is wired. It is AWS's
 # documented Access Grants location-role trust, with the S3 guide's stricter aws:SourceArn adopted
 # alongside the mandatory aws:SourceAccount: the pin is the instance ARN built in
 # local.access_grants_instance_arn, so this role is bound to this account's one instance.
@@ -42,12 +42,13 @@ locals {
 # association stays open question 13's decision. If OQ 13 closes the other way, this is the line
 # that changes.
 #
-# The remaining statements are the wired projects, documentation-derived and unmeasured until step
-# 4.2 answers verification (ii). The shape is AWS's connection documentation read on 2026-08-26: an
-# assume gated on the project id as sts:ExternalId, a source identity matched to the caller's own
-# datazone:userId principal tag, and session tags for the two DataZone request tags. They are
-# separate statements because they are different actions - a trust that admits sts:AssumeRole alone
-# rejects an assume that also sets tags or a source identity.
+# The remaining statements are the wired projects, in the shape of AWS's connection documentation
+# read on 2026-08-26: an assume gated on the project id as sts:ExternalId, a source identity matched
+# to the caller's own datazone:userId principal tag, and session tags for the two DataZone request
+# tags. The connection exercised them on 2026-08-26 (Stage 16 log): the project role's assume
+# carried the project id as its external id and both DataZone session tags. They are separate
+# statements because they are different actions - a trust that admits sts:AssumeRole alone rejects
+# an assume that also sets tags or a source identity.
 #
 # The TagSession statement pins AmazonDataZoneProject to this entry's project id and leaves
 # AmazonDataZoneDomain unconstrained. The principal is already one project's role and the project id
@@ -151,8 +152,8 @@ data "aws_iam_policy_document" "lake_access_trust" {
 # free forever.
 #
 # The KMS block is not a grant. It is the identity half of an intersection whose other half is the
-# key policy in sandbox/data/ (pass 2.2); until that half lands, every call here fails with an
-# AccessDenied naming KMS rather than S3, which is what step 2.3 records.
+# key policy in sandbox/data/ (pass 2.2); without that half, every call here fails with an
+# AccessDenied naming KMS rather than S3 (step 2.3's reading).
 
 data "aws_iam_policy_document" "lake_access" {
   statement {

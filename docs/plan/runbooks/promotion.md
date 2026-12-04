@@ -1249,13 +1249,9 @@ is N.12.1's.
    from which the user took 6e 6.4's window on 2026-11-22, owed to a later sitting. **Day 2 ran 2026-11-21 and 22** (Stage 17's log), and left 6d's remainder and
    verification xxiv's `Retrieve` to day 3, which raises `GROUPS=mwaa,mlflow,bedrock-base,bedrock-agent`.
    **Day 3 ran 2026-11-22** (Stage 17's log): sitting C's 9.6, 10.4's readings 1 to 5, pass 5 and xxiv's
-   `Retrieve`. 10.4's reading 6 rides with 6e 6.4's window, after the account guardrail's configuration
-   is redesigned with nothing up (`SUP-466`); Stage 17's pass 4 and 6d's remainder wait for a later
-   sitting, each the user's choice. That sitting raises `GROUPS=bedrock-base,mwaa` (N.12.2): reading 6
-   runs `app-genai-triage` and `app-genai-probe` from `app-genai-dev`'s space (Stage 17 10.4 step 6), and
-   `mwaa` is their `airflow-serverless` endpoint. The redesign is a change to `sandbox/bedrock/`, whose
-   validation refuses `ALL` and whose `excluded_models` is empty today, written, planned and merged after
-   the user's decision.
+   `Retrieve`. 10.4's reading 6, left to ride with 6e 6.4's window, is moot since 2026-12-04, the user's
+   word (Stage 17 10.4 step 6); Stage 17's pass 4 and 6d's remainder wait for a later sitting, each the
+   user's choice. That sitting raises `GROUPS=bedrock-base,sagemaker-runtime` (N.12.2).
    Day 3 depends on no other sitting, and its prerequisites, `app-ml-dev`'s MLflow App, `app-genai-dev`'s Nova
    Lite profile and the two tars, were done 2026-11-22 (N.12.5).
 8. **With nothing up, after N.9's day 3**: Stage 17 10.5, the exception and the application's names in
@@ -2894,30 +2890,33 @@ to R5 the release sittings after R1 and R2.
 
 | Date | Sitting | Raise | Waits on |
 |---|---|---|---|
-| 2026-11-24 | With nothing up. Ran: by 01:10 UTC, Sandbox's free-trial reading (5b 0.3a), 282.94 at about 01:05, unchanged (#405); Stage 17's pass 6, its APIs with `ML-7` and its pages, nothing created, and `app-genai`'s `parse_answer` fix, merged as #403; Stage 20 xxi, yes, and `./aws/catalog.py`'s `CT-21` to `CT-24`, merged as #404; from 01:47:47, [user] *Update project* in the five projects whose spaces SB1 makes, each domain's ceiling then `525600` (`SUP-380`, 6d's log); from 01:47 to 02:37, Stage 17's readings that create nothing for 10.7, 9.8's two increments and 10.11, and 9.11's loose ends, `<env>/data/`'s `models/` deploy prefix written and planned for an apply after R3, merged as #408; from 02:55 to 03:10, Stage 20's reading of the targets' `app_dbt` source runs, each asset node re-pointed to its own table's (`SUP-483`) and the curation kept, with `SUP-489`, merged as #409. Left: [user] `SUP-466`'s decision, then [Claude] `sandbox/bedrock/`'s change, written and planned before SB1. [Claude] After Staging's `app_etl` source run of about 15:37 UTC, `./aws/catalog.py` reads whether `trades_notional` re-pointed (`SUP-483`) | — | nothing |
-| 2026-11-25 | SB1, N.6 item 7's later Sandbox sitting: Stage 17's pass 4, its endpoint kept up after it at 2.76 USD a day until its member deletes it (decision 6); 6e 6.4's window; Stage 17 10.4's reading 6 after it; 6d's remainder last | `make hub-up`, `make up ENV=sandbox GROUPS=bedrock-base,mwaa,sagemaker-runtime` | for reading 6, `sandbox/bedrock/`'s change merged; without it reading 6 moves to SB2 |
+| 2026-11-24 | With nothing up. Ran: by 01:10 UTC, Sandbox's free-trial reading (5b 0.3a), 282.94 at about 01:05, unchanged (#405); Stage 17's pass 6, its APIs with `ML-7` and its pages, nothing created, and `app-genai`'s `parse_answer` fix, merged as #403; Stage 20 xxi, yes, and `./aws/catalog.py`'s `CT-21` to `CT-24`, merged as #404; from 01:47:47, [user] *Update project* in the five projects whose spaces SB1 makes, each domain's ceiling then `525600` (`SUP-380`, 6d's log); from 01:47 to 02:37, Stage 17's readings that create nothing for 10.7, 9.8's two increments and 10.11, and 9.11's loose ends, `<env>/data/`'s `models/` deploy prefix written and planned for an apply after R3, merged as #408; from 02:55 to 03:10, Stage 20's reading of the targets' `app_dbt` source runs, each asset node re-pointed to its own table's (`SUP-483`) and the curation kept, with `SUP-489`, merged as #409. Left: [user] `SUP-466`'s decision, then [Claude] `sandbox/bedrock/`'s change, both moot with reading 6 since 2026-12-04. [Claude] After Staging's `app_etl` source run of about 15:37 UTC, `./aws/catalog.py` reads whether `trades_notional` re-pointed (`SUP-483`) | — | nothing |
+| 2026-11-25 | SB1, N.6 item 7's later Sandbox sitting: Stage 17's pass 4, its endpoint kept up after it at 2.76 USD a day until its member deletes it (decision 6); 6e 6.4's window; 6d's remainder last | `make hub-up`, `make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime` | nothing |
 | 2026-11-26 | With nothing up: [Claude] Stage 21 xix, 6.5's bill by service; the supplement's entries the records review of 2026-11-23 left, three proposed and ten in the wrong subsection, in a pull request of their own | — | Cost Explorer holding 2026-11-22 and 23 |
 | 2026-11-26 | R3: `app-genai` `v0.1.1`, `parse_answer`'s fix, and `app-etl` `v0.7.1`, its tree without `--TRAIN_PATH` since #397, through both targets; a GitLab backup by hand; then [user] both targets' `shared/app-etl/work/train/` deleted (Stage 17 9.11) | `make hub-up`, `make gitlab-up BUILD=1`, `make up ENV=staging ONLY=egress GROUPS=bedrock-base`, `make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base` | nothing: the fix merged on `main` as #403 |
 | 2026-11-27 to 2026-11-30 | With nothing up: [Claude] Stage 17 10.7 and 9.8's endpoint written on the readings of 2026-11-24: the code, the egress slices' endpoint sets (`bedrock-agent` for 10.7, `sagemaker.runtime` back for 9.8), the module tags the steps name, the lint's rule for the endpoint operator in `awsds-workflows`, the targets' `studio/` with the two `AddTags` statements 9.8's endpoint lacks (`SUP-267`), the plans; [user] the threat-model amendment for the knowledge base's service role, then each apply by name, both `data/` slices' `models/` prefix among them; [Claude] Stage 21 pass 8's readings and code, 8.1 to 8.3 (decision 5 (b)) | — | R3's merge requests, so that neither increment rides R3's tags |
 | 2026-12-01 | With nothing up, the sittings of 2026-11-25 to 2026-11-30 not run. Ran: from 01:40 to 02:10 UTC, Stage 21's 8.1 and 8.2 (pass 4's trail fits the missing seat, `SUP-493`), xix's bill by service, and 8.3's code planned with its switches off and on; `./aws/catalog.py`, Staging's `trades_notional` re-pointed (`SUP-483`); dbt 1.12's parser still a source distribution alone (Stage 20 decision 6); `awscc` 1.111.0 leaving `SUP-466` as it stands; one pull request. The dates below are not re-planned | — | nothing |
-| 2026-12-01 | SB2: 10.7's loop in `app-genai-dev`, li's `dev` half; 9.8's endpoint in `app-ml-dev`; Stage 19 xiv over an external schema, if the user keeps it; reading 6, if SB1 left it | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime`, `redshift` added for xiv | the applies of 2026-11-30; xiv's table, the user's choice |
-| 2026-12-02 | R4: `app-genai` `v0.2.0` (10.7) and `app-ml` `v0.2.0` (9.8's endpoint, with Stage 9 xvii read in a target) through both targets; a GitLab backup by hand | R3's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent` | SB2's loops |
+| 2026-12-01 | SB2: 10.7's loop in `app-genai-dev`, li's `dev` half; 9.8's endpoint in `app-ml-dev`; Stage 19 xiv, an Iceberg materialized view over Sandbox's `app_etl.trades_notional` | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime`, `redshift` added for xiv | the applies of 2026-11-30; xiv's access-role pieces applied from `main` (Stage 19 §Verification xiv in SB2) |
+| 2026-12-02 | R4: `app-genai` `v0.2.0` (10.7) and `app-ml` `v0.2.0` (9.8's endpoint, with Stage 9 xvii read in a target) through both targets; a GitLab backup by hand | R3's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime` | SB2's loops |
 | 2026-12-03 to 2026-12-06 | With nothing up: [Claude] Stage 17 10.11 and 9.8's ML pipeline written on the readings of 2026-11-24 (liii, liv and lvii; the project role for a pipeline, and a parameter inside `VpcConfig`): the agent's source and `build-agent-code`, the workflows, the `vpc-egress` tag with `bedrock-agentcore`, a `vpc` tag whose S3 gateway allow-list names the service's `acr-code-*` bucket (liii), the execution role, the service-linked role, the boundary's statements and the lint's rule that reads a definition file (lxi); [user] the threat-model amendment for the execution role and `TM-28`'s tools, then each apply by name | — | R4 |
-| 2026-12-07 | SB3: 10.11's loop in `app-genai-dev` (lv, lvi) with 10.8's harness, its export and its evaluation job; 9.8's ML pipeline in `app-ml-dev` | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,bedrock-agentcore` | the applies of 2026-12-06 |
+| 2026-12-07 | SB3: 10.11's loop in `app-genai-dev` (lv, lvi) with 10.8's harness, its export and its evaluation job; 9.8's ML pipeline in `app-ml-dev`; Stage 20's pass 9, Glue 6.1's lineage in `app-etl-dev`, unless SB2 carried it | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,bedrock-agentcore` | the applies of 2026-12-06; for pass 9, its baseline and its tars (9.1, 9.2) |
 | 2026-12-08 | R5: `app-genai` `v0.3.0` (10.11) and `app-ml` `v0.3.0` (9.8's ML pipeline) through both targets; a GitLab backup by hand | R3's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent,bedrock-agentcore` | SB3's loops |
 | 2026-12-09 | With nothing up: Stage 17's pass 8, the close; every stage whose items are done closes as Stages 8, 9 and 10 did (N.6 item 12) | — | R5 |
 | 2026-12-21 | The warehouse after the trial: the compute raised for an hour with no query (5b x's first half), then a query on `lab` (6h xii), then lowered | `make hub-up`, `make up ENV=sandbox GROUPS=redshift` | the trial's end on 2026-12-19 |
 | 2026-12-23 | With nothing up: [Claude] Cost Explorer for 2026-12-20 to 22: 5b x, 6h xii | — | the raise of 2026-12-21 |
 
-The order is the dependencies'. SB1 waits on nothing but reading 6's change. R3 carries no grant change,
+The order is the dependencies'. SB1 waits on nothing. R3 carries no grant change,
 and both increments of SB2 and R4 wait on its merge requests, since each increment changes its application
 and its grants in one release (Stage 17 9.8). 10.11 follows 10.7, whose knowledge base its tool retrieves
 from, and 10.8's harness rides 10.11's loop, whose endpoint group it needs. 9.8's two increments depend on
 no step of pass 10, so each rides the sittings of a pass 10 increment: the endpoint with 10.7, the ML
-pipeline with 10.11. Stage 19 xiv needs a warehouse before 2026-12-19, so SB2 carries it, on a table the
-user chooses: 4.12's subscription made again and approved by the Governance Manager, a table of Sandbox's
-own, or xiv moot. Stage 21's pass 8 ran in a sitting of its own on 2026-12-04, under
-its decision 5 (b), its readings and code on the days before. The raise of 2026-12-21 exists for 5b x's first half and 6h xii alone; the user may make
+pipeline with 10.11. Stage 19 xiv needs a warehouse before 2026-12-19, so SB2 carries it: an Iceberg
+materialized view over Sandbox's `app_etl.trades_notional`, the user's choice of 2026-12-04, its order in
+Stage 19's §Verification xiv in SB2. Stage 21's pass 8 ran in a sitting of its own on 2026-12-04, under
+its decision 5 (b), its readings and code on the days before. Stage 20's pass 9
+waits on no other stage's step and needs the `mwaa` group alone, about 1 hour 30 minutes: it rides SB2 when
+its pull request is merged and 9.1 and 9.2 are done before, and SB3 otherwise, its grant (9.4) applied in the
+sitting on the user's word. The raise of 2026-12-21 exists for 5b x's first half and 6h xii alone; the user may make
 both moot, and 5b x's second half, the storage alone, is read from Cost Explorer either way.
 
 The dates that bound the calendar: 2026-12-18, when dbt Core 1.11's critical support ends with `app-dbt`
@@ -2977,12 +2976,11 @@ step names the other's result. A trail or a log is read once per block, after it
 minutes starts before the step that does not need it.
 
 - **SB1** (2026-11-25): one raise, `make hub-up` then
-  `make up ENV=sandbox GROUPS=bedrock-base,mwaa,sagemaker-runtime`, `mwaa` for reading 6's two workflows
-  (N.6 item 7) and `sagemaker-runtime` for pass 4's `InvokeEndpoint` from a space, which times out without
+  `make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime`, `sagemaker-runtime` for pass 4's
+  `InvokeEndpoint` from a space, which times out without
   it since `vpc-egress-v0.20.0` moved `sagemaker.runtime` into that group (2026-12-03). Pass 4's
   endpoint, minutes to create, starts first and stays up after the sitting (Stage 17 decision 6). 6e
-  6.4's hour admits no other Bedrock call in the account, so reading 6 follows it, after
-  `sandbox/bedrock/`'s change is merged. 6d's remainder comes last, Stage 17's spaces stopped, so 7.5's
+  6.4's hour admits no other Bedrock call in the account. 6d's remainder comes last, Stage 17's spaces stopped, so 7.5's
   window reads no terminal traffic of Claude's, and 6.1 (viii)'s reading and the day's records fill 7.7's
   thirty minutes.
 - **R3, R4 and R5**: a release's legs run an hour or more each, and the sitting's other acts sit between
@@ -2994,7 +2992,7 @@ minutes starts before the step that does not need it.
 - **SB2 and SB3**: the two applications' loops run side by side, a space each in `app-genai-dev` and
   `app-ml-dev`, each application deployed from its tar before it runs (Lesson 90). A step that waits on a
   create, the endpoint's `InService`, the ingestion job or the runtime's `READY`, starts before the other
-  project's step that does not need it. SB2's warehouse block, if xiv keeps its place, takes N.10's day 1
+  project's step that does not need it. SB2's warehouse block takes N.10's day 1
   rule on the usage limit: on a breach its steps wait for the user's word while the loops run on. SB2's
   raise names `sagemaker-runtime` from `vpc-egress-v0.20.0`, for 9.8's invocation from `app-ml-dev`.
 
@@ -3116,16 +3114,14 @@ The waiting list holds each as a row. In the calendar's order:
   2026-11-22 (Stage 19's log). #321 was merged by the user on 2026-11-22 at 13:28:54 UTC as `81d70158`
   (N.11.1 step 6), `make check` and `--self-check` passing on that commit.
 - **Before SB1**: *Update project* in the projects whose spaces it makes, so *Create space* offers
-  the idle timeout's range (`SUP-380`), done 2026-11-24 in the five (6d's log); `SUP-466`'s decision, then `sandbox/bedrock/`'s change
-  written, planned and merged with nothing up, for Stage 17 10.4's reading 6; without it the reading moves
-  to SB2. The spaces of 2026-11-22 in `app-ml-dev` and `app-genai-dev` were deleted on 2026-11-23 (6d's log): the
-  sitting makes each anew and copies its application from `examples/` on `main`, deployed before it runs
-  (Lesson 90).
+  the idle timeout's range (`SUP-380`), done 2026-11-24 in the five (6d's log).
 
 - **Before R3**: `parse_answer`'s fix merged on `main`, done 2026-11-24 (#403). After `app-etl`'s
   Production leg, both targets' `shared/app-etl/work/train/` deleted, an act the user names (Stage 17 9.11).
 - **Before SB2 and R4**: the threat-model amendment for 10.7's service role, then each apply by name; xiv's
-  table, or xiv moot.
+  table, or xiv moot. The spaces of 2026-11-22 in `app-ml-dev` and `app-genai-dev` were deleted on 2026-11-23
+  (6d's log): SB2 makes each anew and copies its application from `examples/` on `main`, deployed before it
+  runs (Lesson 90).
 - **Before SB3 and R5**: the threat-model amendment for 10.11's execution role and `TM-28`'s tools, then
   each apply by name.
 - **Before the raise of 2026-12-21**: the user's word on it, or 5b x's first half and 6h xii made moot.

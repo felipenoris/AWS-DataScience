@@ -66,14 +66,14 @@ test:
       for type in $LINT_INSTANCE_TYPES; do set -- "$@" --instance-type "$type"; done
       uvx --from "$AWSDS_WORKFLOWS" awsds-workflows lint . "$@"
 
-# The package's `__all__` names the four callables alone, and pdoc documents only the submodules a
+# The package's `__all__` names the callables alone, and pdoc documents only the submodules a
 # package's `__all__` lists, so each module is named.
 pages:
   extends: .gates-uv
   stage: build
   script:
     - uv sync --locked
-    - PYTHONPATH=code uv run pdoc app_genai_tasks app_genai_tasks.guardrail app_genai_tasks.triage app_genai_tasks.check app_genai_tasks.probe app_genai_tasks.common --output-directory public
+    - PYTHONPATH=code uv run pdoc app_genai_tasks app_genai_tasks.guardrail app_genai_tasks.knowledge_base app_genai_tasks.sync app_genai_tasks.triage app_genai_tasks.check app_genai_tasks.probe app_genai_tasks.common --output-directory public
   pages: true
   artifacts:
     paths: [public]
@@ -108,7 +108,8 @@ build-task-code:
 #
 # DOMAIN_ID, DOMAIN_REGION and DEV_PROJECT_NAME are CI/CD variables of the GitLab project. The CLI
 # refuses a manifest with an unset `${VAR}`, whatever the command and the stage, so every name the
-# manifest reads and this job has no value for carries a placeholder, the stages' MODEL_ID among them.
+# manifest reads and this job has no value for carries a placeholder, the stages' MODEL_ID, KB_ROLE_ARN
+# and VECTOR_INDEX_ARN among them.
 bundle:
   stage: bundle
   needs: [build-task-code]
@@ -264,8 +265,10 @@ staging-gate:
 # Staging's [E] egress/, read before the leg writes and never raised: every shared slice is the user's
 # `make up` / `make down`. check-egress.py reads the slice's state and asks EC2 and Route 53 Resolver
 # whether every endpoint it holds is available and its DNS Firewall association complete. It does not
-# say which groups the slice was raised with, so the job then asks EC2 for the two endpoints of the group
-# bedrock-base, which the workflows call: bedrock-runtime for the model, bedrock for the guardrail task.
+# say which groups the slice was raised with, so the job then asks EC2 for the endpoints of the groups
+# bedrock-base and bedrock-agent, which the workflows call: bedrock-runtime for the model and
+# ApplyGuardrail, bedrock for the guardrail task, bedrock-agent for the knowledge base and its ingestion,
+# bedrock-agent-runtime for Retrieve.
 # Then the deployment project: its Tooling environment's values, and the deploy role's membership of it.
 staging-check:
   extends: .promotion
@@ -278,9 +281,9 @@ staging-check:
       cd "$INFRA_DIR"
       export AWS_PROFILE=awsds-deploy-staging
       ./scripts/check-egress.py staging egress
-      for service in bedrock-runtime bedrock; do
+      for service in bedrock-runtime bedrock bedrock-agent bedrock-agent-runtime; do
         count="$(aws ec2 describe-vpc-endpoints --filters "Name=service-name,Values=com.amazonaws.$DOMAIN_REGION.$service" Name=vpc-endpoint-state,Values=available --query 'length(VpcEndpoints)' --output text)"
-        if [ "$count" = "0" ]; then echo "FATAL: no available $service endpoint in Staging: the user raises staging/egress with GROUPS=bedrock-base"; exit 1; fi
+        if [ "$count" = "0" ]; then echo "FATAL: no available $service endpoint in Staging: the user raises staging/egress with GROUPS=bedrock-base,bedrock-agent"; exit 1; fi
         echo "the $service endpoint is available"
       done
       ./scripts/deploy-application.py staging --check
@@ -288,12 +291,12 @@ staging-check:
 # The bundle read as the runner's own role and checked before a file of it is read, then deployed into
 # Staging's deployment project by the CI/CD CLI, as the deploy role (scripts/deploy-application.py of the
 # infrastructure repository): the bundle extracted beside this tag's manifest, the stage's variables read
-# from the project's Tooling environment and MODEL_ID from staging/studio/'s output, the bundle's files
-# under the project's shared prefix, both workflows created or updated. The job fails on the CLI's exit
-# status, on a workflow with no network of the project's and on a workflow it cannot find afterwards;
-# then it records the stage's variables, which the chains pass to each run. The bundle sits beside the
-# clone, never inside it: a job that downloads a file before cloning into infrastructure/ finds that
-# folder not empty.
+# from the project's Tooling environment and MODEL_ID, KB_ROLE_ARN and VECTOR_INDEX_ARN from
+# staging/studio/'s outputs, the bundle's files under the project's shared prefix, both workflows
+# created or updated. The job fails on the CLI's exit status, on a workflow with no network of the
+# project's and on a workflow it cannot find afterwards; then it records the stage's variables, which
+# the chains pass to each run. The bundle sits beside the clone, never inside it: a job that downloads a
+# file before cloning into infrastructure/ finds that folder not empty.
 staging-deploy:
   extends: .promotion
   stage: staging
@@ -392,10 +395,10 @@ production-gate:
     - echo "$CI_COMMIT_TAG promoted by $GITLAB_USER_LOGIN"
 
 # The same bundle, nothing rebuilt, deployed into Production's deployment project as Staging's was, with
-# MODEL_ID from production/studio/'s output. The deploy needs production/workloads-egress/ raised by the
-# user, which the job reads first and never raises. The `prod` stage's bootstrap creates
-# app-genai-triage and runs nothing: Production's first run is started from its chain, outside the
-# pipeline, and creates the application's guardrail there.
+# MODEL_ID, KB_ROLE_ARN and VECTOR_INDEX_ARN from production/studio/'s outputs. The deploy needs
+# production/workloads-egress/ raised by the user, which the job reads first and never raises. The
+# `prod` stage's bootstrap creates app-genai-triage and runs nothing: Production's first run is started
+# from its chain, outside the pipeline, and creates the application's guardrail there.
 production-deploy:
   extends: .promotion
   stage: production

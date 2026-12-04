@@ -13,7 +13,7 @@ needs:    a live SSO session, the only prerequisite:
 run:      ./aws/org-policy-baseline.py                   # awsds-infra-identity
           ./aws/org-policy-baseline.py awsds-infra-staging   # a different profile
           python3 aws/org-policy-baseline.py -           # no --profile: CloudShell on
-                                                         # MANAGEMENT, as CT Admin (no
+                                                         # Management, as CT Admin (no
                                                          # uv there; bring aws/)
 writes:   aws/output/org-policy-baseline.txt   (untracked - see .gitignore)
 reads:    organizations:DescribeOrganization, ListRoots,
@@ -22,12 +22,9 @@ reads:    organizations:DescribeOrganization, ListRoots,
           sts:GetCallerIdentity. This script never creates, updates or deletes anything.
 """
 
-# Stage 1c step 7.0 is a preflight: five measurements that every policy in 7.5-7.8 needs as
-# input, collected in one pass *before* the first `create-policy`. By hand they are a dozen
-# commands with ids threaded between them, at the start of the one landing-zone step that has
-# no in-account repair. Three of the five are here (7.0 steps 1, 2, 3) plus the quota
-# (step 5); step 4 is per-account and lives in aws/account-bpa.py, whose subject is the
-# difference between accounts.
+# Stage 1c step 7.0's preflight: the measurements every policy in 7.5-7.8 needs as input, in
+# one pass. 7.0 steps 1, 2 and 3 are here, plus the quota (step 5); step 4 is per-account and
+# lives in aws/account-bpa.py, whose subject is the difference between accounts.
 #
 # What each section is collected for:
 #   - The ids, ARNs and full OU paths that 7.5's `aws:PrincipalOrgPaths` carve-out and 7.7's
@@ -40,31 +37,27 @@ reads:    organizations:DescribeOrganization, ListRoots,
 #     (iii)).
 #   - The budget. 10 SCPs per node and 10 240 characters per document since May 2026, but
 #     RCPs are still 5 and 5 120, and 7.7 spends one more SCP slot on every OU it touches.
-#     Section 6 goes looking for those numbers rather than trusting a remembered one (Lesson 6),
-#     and its first run, 2026-08-13, found that Service Quotas publishes none of them, only
-#     account counts - a finding about the API, not about the limits. The numbers above are
-#     AWS's own, from the announcement recorded in docs/REFERENCES.md.
+#     Section 6 goes looking for those numbers rather than trusting a remembered one (Lesson 6);
+#     Service Quotas publishes none of them, only account counts (measured 2026-08-13). The
+#     numbers above are AWS's own, from the announcement recorded in docs/REFERENCES.md.
 #
 # Organizations is administered from the management account, for which there is no local
-# profile and never will be (guiding principle 1). Reads are a different matter: Stage 1b
-# step 4 measured that a delegated administrator answers the Organizations read surface, and
-# 2026-08-12 extended that to the trusted-access calls. Whether it extends to the *policy*
-# reads (ListPoliciesForTarget, DescribePolicy) is Stage 1c verification (x), so the script
-# does not assume it: a denial is reported in full in the last section, with a non-zero exit,
-# and the fallback is one line in CloudShell on the management account as
-# `AWS Control Tower Admin`:
+# profile and never will be (guiding principle 1). Reads are a different matter: a delegated
+# administrator answers the Organizations read surface (Stage 1b step 4), the trusted-access
+# calls (2026-08-12) and the *policy* reads, ListPoliciesForTarget and DescribePolicy (Stage 1c
+# verification (x)). The script still does not assume it: a denial is reported in full in the
+# last section, with a non-zero exit, and the fallback is one line in CloudShell on the
+# management account as `AWS Control Tower Admin`:
 #
 #     python3 aws/org-policy-baseline.py -
 #
-# Record in docs/log/ which identity the answer actually required. `controltower
-# list-enabled-controls` (section 5) is expected to need that fallback even if the
-# Organizations reads do not - it is not an Organizations call at all.
+# `controltower list-enabled-controls` (section 5) needs that fallback: it is not an
+# Organizations call, and from `awsds-infra-identity` it answers `ResourceNotFoundException`,
+# "you must create a landing zone first" (Stage 1c log, 7.0 step 3).
 #
 # What it cannot see, since an empty block and a missing thing look alike:
 #   - A policy type that is not ENABLED on the root cannot be listed per target: the call
 #     raises instead of returning empty, and section 3 prints `(policy type not enabled)`.
-#     Today that is the expected answer for RCP, tag and declarative policies - it is
-#     Stage 1c step 7.2's precondition, measured rather than assumed.
 #   - An unregistered target errors on list-enabled-controls rather than returning an empty
 #     list, and section 5 keeps the two apart (Lesson 13). 7.7 may not enable a control on
 #     an OU this call rejected.

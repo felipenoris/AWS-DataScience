@@ -42,7 +42,7 @@ locals {
 
 module "sagemaker_prereqs" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/sagemaker-prereqs?ref=sagemaker-prereqs-v0.17.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/sagemaker-prereqs?ref=sagemaker-prereqs-v0.18.0"
 
   env    = var.env
   region = var.region
@@ -69,12 +69,21 @@ module "sagemaker_prereqs" {
 
   # The boundary's one opening for Bedrock (Stage 17 decision 22 (a), TM-36): the application's
   # inference profile and the model behind it, under a published guardrail of the account, and the
-  # account's own guardrail, whose writes the boundary denies. The three are genai.tf's.
+  # account's own guardrail, whose writes the boundary denies; and app-genai's knowledge base (step
+  # 10.7), whose service role alone invokes the embeddings model. All are genai.tf's.
   bedrock_exception = {
     inference_profile_arn = aws_bedrock_inference_profile.app_genai.arn
     foundation_model_arns = [local.app_genai_model_arn]
     account_guardrail_arn = aws_bedrock_guardrail.account.guardrail_arn
+    knowledge_base = {
+      service_role_arns     = [local.app_genai_kb_role_arn]
+      embeddings_model_arns = [local.app_genai_embeddings_model_arn]
+    }
   }
+
+  # app-genai's vector bucket, under the project key: the key's policy lets S3 Vectors index it
+  # (SUP-410). genai.tf creates it.
+  s3vectors_bucket_names = [local.app_genai_vector_bucket_name]
 
   blueprint_names = var.blueprint_names
 

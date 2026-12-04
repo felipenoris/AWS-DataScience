@@ -14,12 +14,10 @@
 #             It never creates, updates or deletes anything, and it never REQUESTS an increase.
 #   exits:    0 the report was produced | 1 a call failed
 #
-# Why this exists, and it is one number. The `Staging` vend is the last item the landing zone
-# left open, and it is held on `Maximum number of accounts` - measured 10 during Stage 1c
-# step 7.0, against the 15 that were requested. Stage 2 step 3.2 skips staging/bootstrap/ for
-# that reason, and Stage 8 is the first stage that needs the account. "Has the increase
-# landed" is a question somebody asks every few weeks, and it should not require remembering
-# which console page shows it.
+# Why this exists, and it is one number: `Maximum number of accounts`, measured 10 during
+# Stage 1c step 7.0 against the 15 that were requested, on which Stage 14's vending is held.
+# "Has the increase landed" is a question somebody asks every few weeks, and it should not
+# require remembering which console page shows it.
 #
 # The measurement only means something from Management, and the script is built around that
 # trap. From a member account the same quota reads 0.0 - Service Quotas answers about the
@@ -38,9 +36,9 @@
 # that Service Quotas publishes no policy-size quota for `organizations`, and that absence is
 # only visible if the list is shown rather than filtered.
 #
-# The quotas of a global service live in us-east-1, measured on the first authoritative run
-# (2026-08-15): from Management, us-west-2 answers NoSuchResourceException for the whole
-# `organizations` service-code - not an empty list. Organizations is homed in N. Virginia,
+# The quotas of a global service live in us-east-1 (measured 2026-08-15): from Management,
+# us-west-2 answers NoSuchResourceException for the whole `organizations` service-code - not an
+# empty list. Organizations is homed in N. Virginia,
 # so the three service-quotas calls below carry `--region us-east-1` explicitly (the last
 # --region on a command wins), while sts/organizations stay on the script's default Region.
 # The 1a log recorded the same fact from the console: the increase had to be requested
@@ -243,9 +241,8 @@ if [ -n "${CAP_LINE:-}" ]; then
   printf 'includes the suspended account at the root that is not ours (docs/AWS_STATE.md EXC-01),\n'
   printf 'so it is one higher than the accounts this project owns.\n'
   printf '\n'
-  printf 'WHAT IS WAITING ON IT: the `Staging` vend (Stage 1a, deferred), and with it\n'
-  printf 'terraform-live/staging/bootstrap/ (Stage 2 step 3.2) and the Staging assignments of\n'
-  printf 'Stage 2 step 5. Stage 8 is the first stage that cannot proceed without the account.\n'
+  printf 'WHAT IS WAITING ON IT: Stage 14, the vend of a second Sandbox (one slot per business\n'
+  printf 'unit, D35). Staging needs no slot: Stage 6b made it by renaming Development.\n'
 else
   printf '(no quota whose name matches "number of accounts" - see section 4 for the full list,\n'
   printf 'and section 6 if the call failed. A rename is the likely cause, and it is why the\n'
@@ -297,8 +294,7 @@ printf '        --service-code organizations \\\n'
 printf '        --quota-code %s \\\n' "${CAP_CODE:-<resolve from section 2>}"
 printf '        --desired-value 15\n\n'
 printf 'Run it in CloudShell on Management as `AWS Control Tower Admin`, and record the\n'
-printf 'request id in docs/log/log-stage-01a-landing-zone.md. The deferral`s owed list lives in\n'
-printf 'docs/plan/stages/stage-01a-landing-zone.md, "What the deferral leaves owed".\n'
+printf 'request id in docs/log/log-stage-14-sandbox-vending.md, the stage the quota holds.\n'
 
 # ======================================================================================
 h1 "6. Calls that failed"

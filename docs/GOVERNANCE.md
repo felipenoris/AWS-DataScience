@@ -219,7 +219,7 @@ holds the objects, the second the permissions over them, the third the business 
 
 | | Glue Data Catalog | Lake Formation | SageMaker Catalog (DataZone V2) |
 |---|---|---|---|
-| Holds | databases, tables, schemas, S3 locations, resource links | grants on those objects, LF-Tags, registered locations, data cells filters | assets, listings, data products, glossaries, metadata forms, subscriptions, lineage nodes, domain units |
+| Holds | databases, tables, schemas, S3 locations, resource links; since 2026-11-29, a lineage graph of its own ([`catalog.md`](plan/runbooks/catalog.md) §L) | grants on those objects, LF-Tags, registered locations, data cells filters | assets, listings, data products, glossaries, metadata forms, subscriptions, lineage nodes, domain units |
 | Scope | one per account and Region | one per account and Region | the domain, across its associated accounts and Regions |
 | In this estate | the lake's, in Data Governance; each consumer's own, holding resource links and, in Sandbox, the projects' databases | the register's TBAC shares from Data Governance; the conditioned grants SMUS writes in Sandbox | the domain `awsds-studio` in Data Governance; the Sandboxes associated, and Staging and Production since 2026-11-11, one deployment project each (Stage 19 4.2, 4.6) |
 | Written by | Terraform, the crawlers (D27), the engines, the SMUS provisioning role and the project role | Terraform (the register), the SMUS service roles | the portal, as `awsds-data-studio-domain-execution`; in the deployment projects, the CI/CD CLI's catalog import and the `publish` task, as Production's project role (Stage 19) |
@@ -681,7 +681,10 @@ provides data lineage — OpenLineage-compatible, capturing derivation events fr
 and drawing the table/column graph in the portal. A Glue job's events reach the domain through a
 `datazone` endpoint: 12 from `app-etl`'s Glue task in Staging's project on 2026-10-19 (Stage 18 7.1,
 `SUP-097`), and since 2026-11-10 the domain links the job's lineage to the product's asset (Stage 19
-decision 10, pass 1). Two limitations keep the rule above human:
+decision 10, pass 1). Since 2026-11-29 the Glue Data Catalog keeps a lineage graph of its own, which a
+Glue 6.1 job feeds by default and whose relation to the domain's graph no AWS page read states;
+[Stage 20](plan/stages/stage-20-dbt-lineage.md)'s pass 9 measures it on `app-etl`'s job
+([`catalog.md`](plan/runbooks/catalog.md) §L). Two limitations keep the rule above human:
 
 1. **Lineage records the graph; it does not propagate classification.** It shows that a table derives
    from a restricted source — it does not tag, re-grant or deny the derivative. Auditing aid, not

@@ -6,11 +6,11 @@
 # and knowable: the image and its version are metadata about a container in another account's
 # repository, so the role gets that account's two repositories and nothing else.
 #
-# What the role is NOT is the principal that pulls the image when a space starts. That is the
-# project role the Tooling blueprint authors, under the D13 boundary, and the pull is a second grant
-# in a second account - the repository policy's AllowConsumerAccountsToPull is the other half
-# (Lesson 28). Step 2.5 measures which principal CloudTrail records; until it has, this role's
-# permissions are a floor, not a description.
+# The role is not the principal that pulls the image when a space starts. That is the project role
+# the Tooling blueprint authors, under the D13 boundary, and the pull is a second grant in a second
+# account - the repository policy's AllowConsumerAccountsToPull is the other half (Lesson 28). 6d
+# step 2.5 read both in CloudTrail on 2026-09-10: this role reads the repository by tag at
+# CreateImageVersion, and the project role pulls by digest when a space starts.
 #
 # No KMS statement: both repositories encrypt under the registry CMK, and ECR holds its own grants
 # on that key and decrypts on the caller's behalf (terraform-live/production/registry/kms.tf).

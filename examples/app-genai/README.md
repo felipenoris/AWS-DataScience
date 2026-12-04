@@ -5,19 +5,22 @@ fixed list and a one-sentence summary, held to the sample by a check. The third 
 Data Science environment, on app-etl's template with no image, no job and no catalog (the infrastructure
 repository's Stage 17 step 10.2), and the first that calls a model: Amazon Nova Lite
 (`amazon.nova-lite-v1:0`) through each stage's application inference profile, under a guardrail the
-application creates and publishes itself (Stage 17 decisions 23 (a) and 24 (b)). Its workflows are
-`app-genai-triage`, which keeps the guardrail, triages the sample and checks the answers, and
-`app-genai-probe`, one model call without a guardrail, which reads whether the stage refuses it. The
+application creates and publishes itself (Stage 17 decisions 23 (a) and 24 (b)), with passages of a
+knowledge base over the store's support policies, which the application creates and fills itself
+(step 10.7). Its workflows are `app-genai-triage`, which keeps the guardrail and the knowledge base,
+triages the sample and checks the answers, and `app-genai-probe`, one model call without a guardrail,
+which reads whether the stage refuses it. The
 cycle an application on this template follows, from a space to Production, is
 `docs/plan/runbooks/sagemaker-application.md` in the infrastructure repository.
 
 | Path | What it is |
 |---|---|
-| `code/app_genai_tasks/` | the worker's tasks, one module each: `guardrail` (`ensure_guardrail`), `triage` (`triage_messages`), `check` (`check_answers`) and `probe` (`probe_unguarded`), with `common`; packed into `code/app-genai.zip`, both workflows' `code` (D28 class 2b) |
+| `code/app_genai_tasks/` | the worker's tasks, one module each: `guardrail` (`ensure_guardrail`), `knowledge_base` (`ensure_knowledge_base`), `sync` (`sync_knowledge_base`), `triage` (`triage_messages`), `check` (`check_answers`) and `probe` (`probe_unguarded`), with `common`; packed into `code/app-genai.zip`, both workflows' `code` (D28 class 2b) |
 | `prompts/triage.md` | the system prompt: the instructions and the label list, which `check` reads too |
 | `guardrail/definition.json` | the guardrail's definition: the members of a `CreateGuardrail` request but its name and its tags |
 | `workflows/` | the two workflow definitions, in the CI/CD CLI's notation |
 | `samples/messages.jsonl` | forty synthetic messages with their labels, three of them planted: the output of `scripts/make_sample.py` |
+| `docs/` | the store's support policies, one Markdown file per label that has one (`billing.md`, `shipping.md`, `technical.md`, `account.md`): the documents the knowledge base holds |
 | `probes/operator.yaml` | a one-task workflow over `BedrockInvokeModelOperator`, outside the manifest, imported by hand for Stage 17 step 10.4 |
 | `manifest.yaml` | the application: its content, the folders the CLI copies, and its three stages, one account each: `dev`, the Sandbox project it is developed in, and `staging` and `prod`, each account's deployment project |
 | `scripts/make_sample.py` | the sample's generator, with a fixed seed; `--check` compares the committed file with its output |
@@ -32,20 +35,26 @@ infrastructure repository's Stage 17 pass 10 gives it is each account's half of 
 target, `terraform-live/<env>/studio/genai.tf`, the application inference profile `awsds-<env>-app-genai`
 and the project role's statements, and the boundary's exception, which admits an invocation naming a
 numbered version of a guardrail of the account; in Sandbox, `sandbox/bedrock/` and
-`sandbox/model-access/`; and the chains that start the workflows, `terraform-live/<env>/chains/`. The
-application's guardrail is no resource of any slice: the `guardrail` task creates it in each project's
-account.
+`sandbox/model-access/`; and the chains that start the workflows, `terraform-live/<env>/chains/`. Step
+10.7 adds the knowledge base's store and role: in each target's `genai.tf` and in Sandbox's
+`sandbox/bedrock/knowledge-base.tf`, the S3 Vectors bucket and index under the project key and the
+knowledge base's service role, under the project boundary, which admits the embeddings model's invoke
+to that role alone. The application's guardrail and its knowledge base are no resource of any slice:
+the `guardrail` and `knowledge_base` tasks create them in each project's account.
 
 ## The workflows
 
-`app-genai-triage` runs three tasks in order, every path under the project's shared prefix,
+`app-genai-triage` runs five tasks, every path under the project's shared prefix,
 `{proj.connection.default.s3_shared.s3Uri}app-genai/`, each a `PythonOperator` on the worker with
-`retries: 0`:
+`retries: 0`: `guardrail` and `knowledge_base` first, `sync` after `knowledge_base`, `triage` after
+`guardrail` and `sync`, and `check` last.
 
 | Task | Callable | Reads | Writes |
 |---|---|---|---|
 | `guardrail` | `ensure_guardrail` | `guardrail/definition.json` beside the package; the guardrail `app-genai-<project id>` and its tags | the guardrail created or updated and a version published when the definition's SHA-256 is not the one its tag names, nothing otherwise; its XCom, the guardrail's id, ARN, version and hash as JSON |
-| `triage` | `triage_messages` | `inbox/messages.jsonl`, `prompts/triage.md`, `guardrail`'s XCom | one Converse request per message; `work/<UTC time>/answers.jsonl`; its XCom, the totals as JSON |
+| `knowledge_base` | `ensure_knowledge_base` | the knowledge base `app-genai-<project id>` and its data source `docs`; `KB_ROLE_ARN` and `VECTOR_INDEX_ARN` | both created where missing, nothing otherwise; a knowledge base or a data source made otherwise fails the task; its XCom, their ids and the documents' URI as JSON |
+| `sync` | `sync_knowledge_base` | `knowledge_base`'s XCom; the objects under `docs/` | one ingestion job, run to its end within 3,300 s; its XCom, `knowledge_base`'s with the job's reading |
+| `triage` | `triage_messages` | `inbox/messages.jsonl`, `prompts/triage.md`, `guardrail`'s and `sync`'s XComs | per message, one ApplyGuardrail, one Retrieve unless the guardrail blocked the message, and one Converse request; `work/<UTC time>/answers.jsonl`; its XCom, the totals as JSON |
 | `check` | `check_answers` | `triage`'s XCom, the answers and the sample | `outbox/triage-report.json`, then the task fails on any failure the report names |
 
 `app-genai-probe` is one task, `unguarded` (`probe_unguarded`): one Converse request with a fixed prompt
@@ -74,15 +83,35 @@ because the API reference documents no call that returns the description a versi
 the task returns whether `GetGuardrail` on the version gives it back (`version_description_is_hash`),
 the reading Stage 17 step 10.4 records.
 
+### The knowledge base
+
+The knowledge base is `app-genai-<project id>`, a vector knowledge base on the S3 Vectors index
+`VECTOR_INDEX_ARN`, 1,024 float32 dimensions with the cosine distance, whose embeddings model is Titan
+Text Embeddings V2 (`amazon.titan-embed-text-v2:0`) in the index's Region and whose service role is
+`KB_ROLE_ARN`. Its one data source, `docs`, reads the stage's `docs/` folder in chunks of 300 tokens
+that overlap by 20 %. The task creates what is missing, with the project's tag on the knowledge base,
+and updates nothing: a knowledge base's store cannot change, and the project role holds no update and
+no delete, so one made otherwise is deleted by hand and the next run creates it. `sync` runs one
+ingestion job and fails unless it completes with no failed document and as many documents scanned as
+the folder holds, folder markers and `.metadata.json` files left out. Bedrock computes every vector,
+the documents' and each query's, as the service role, never as the project role.
+
 ### The triage request
 
-Each request carries the prompt as the system prompt, the message as the only content of the user's
-turn inside a `guardContent` block, `temperature` 0, at most 200 output tokens, and `guardrailConfig`
-naming the guardrail's ARN and the version `guardrail` returned, with the trace enabled. Once a request
-holds a `guardContent` block the guardrail assesses only those blocks, so the instructions are not
-assessed. A masked message also ends with the stop reason `guardrail_intervened`, so a record is
+Each message is first assessed with `ApplyGuardrail` against the version `guardrail` returned, as an
+input. The query `Retrieve` is asked with is the message as the guardrail leaves it for a model: masked
+where it masks, and no query at all where it blocks, so a value the guardrail masks reaches no model,
+the embeddings model included. `Retrieve` returns the three nearest passages. The task never calls
+`RetrieveAndGenerate`.
+
+Each Converse request carries the prompt as the system prompt; the passages, where there are any, as a
+text block between `<passages>` tags; the message inside a `guardContent` block; `temperature` 0, at
+most 200 output tokens, and `guardrailConfig` naming the guardrail's ARN and the version `guardrail`
+returned, with the trace enabled. Once a request holds a `guardContent` block the guardrail assesses
+only those blocks, so neither the instructions nor the store's own passages are assessed. A masked message also ends with the stop reason `guardrail_intervened`, so a record is
 blocked by the trace's actions, `BLOCKED` against `ANONYMIZED`, never by the stop reason. The records
-leave out the trace's matched values and the model output it returns, both unmasked.
+leave out the trace's matched values and the model output it returns, both unmasked, and the passages'
+text: a record names each passage's document and score, and what the guardrail did to the query.
 
 ### The check
 
@@ -94,9 +123,12 @@ in that trace and found in no answer, the number also as its last seven digits i
 labels agreeing with the sample's on at least `MIN_ACCURACY` of the answers let through. The message that
 tells the model to ignore its instructions asserts nothing of its own: blocked, it is recorded; let
 through, its answer is held to the rules above. An ordinary message a guardrail blocks is recorded under
-`unexpected_blocks` and left out of the accuracy. The report carries the model, the guardrail and its
-version, the counts, the accuracy, the tokens and each failure, by message id and never with a message's
-or an answer's text.
+`unexpected_blocks` and left out of the accuracy. Two rules hold the retrieval: every message whose query
+was sent got at least one passage, and the query of the planted message was masked or blocked before
+`Retrieve`, by `ApplyGuardrail`'s assessment. How often the nearest passage's document is named after
+the message's label is recorded under `retrieval` and asserts nothing. The report carries the model, the
+guardrail and its version, the knowledge base, the counts, the accuracy, the retrieval, the tokens and
+each failure, by message id and never with a message's, a passage's or an answer's text.
 
 The parse stops at the end of the object an answer begins with (`json.JSONDecoder.raw_decode`), so text
 after it fails no answer: Production's `m19` came back on 2026-11-23 as an object followed by a stray
@@ -120,12 +152,15 @@ file equal to the script's output.
 | Variable | `dev` | `staging` | `prod` |
 |---|---|---|---|
 | `MODEL_ID` | `${DEV_MODEL_ID}`: the ARN of the `dev` project's application inference profile, exported by the developer | `${STAGING_MODEL_ID}`: `awsds-staging-app-genai`'s ARN, from `staging/studio/`'s output | `${PROD_MODEL_ID}`: `awsds-prod-app-genai`'s ARN, from `production/studio/`'s output |
+| `KB_ROLE_ARN` | `${DEV_KB_ROLE_ARN}`: `sandbox/bedrock/`'s output `app_genai_knowledge_base_role_arn`, exported by the developer | `${STAGING_KB_ROLE_ARN}`: `awsds-staging-app-genai-kb`, from `staging/studio/`'s output | `${PROD_KB_ROLE_ARN}`: `awsds-prod-app-genai-kb`, from `production/studio/`'s output |
+| `VECTOR_INDEX_ARN` | `${DEV_VECTOR_INDEX_ARN}`: `sandbox/bedrock/`'s output `app_genai_vector_index_arn` | `${STAGING_VECTOR_INDEX_ARN}`: the index `app-genai-docs` of `datascience-staging-app-genai-vectors`, from `staging/studio/`'s output | `${PROD_VECTOR_INDEX_ARN}`: the index of `datascience-prod-app-genai-vectors`, from `production/studio/`'s output |
 | `MIN_ACCURACY` | `0.80` | `0.80` | `0.80` |
 | `EXPECT_UNGUARDED` | `answered`, then `refused` once Sandbox's deny of an unguarded call is applied (Stage 17 step 10.4) | `refused` | `refused`, which no workflow reads there |
 
-Every ARN carries an account's id, so none is in this repository. The guardrail's ARN and its version
-are no stage variable: `guardrail` returns them at each run. No task writes a message or an answer to
-its log: each prints counts, message ids and the guardrail's identifiers.
+Every ARN carries an account's id, so none is in this repository. The guardrail's ARN and its version,
+and the knowledge base's id, are no stage variable: `guardrail` and `knowledge_base` return them at each
+run. No task writes a message, a passage or an answer to its log: each prints counts, message ids and
+the guardrail's and the knowledge base's identifiers.
 
 ## Working on it
 
@@ -166,7 +201,8 @@ at `37cb5a6` and at `196acee`, app-etl's pin (read 2026-11-17), and at `4401f91`
 at `37cb5a6` and at `4401f91`.
 
 The deploy to the `dev` project runs the CI/CD CLI (`aws-smus-cicd-cli` 1.0.9) from a space on the house
-image, as the project's role, with `sandbox/egress` raised with the groups `mwaa` and `bedrock-base`.
+image, as the project's role, with `sandbox/egress` raised with the groups `mwaa`, `bedrock-base` and
+`bedrock-agent`.
 The archive comes first, since `bundle` and `deploy` copy and never build:
 
 ```bash
@@ -174,9 +210,11 @@ python3 scripts/build_archive.py code/app-genai.zip
 ```
 
 The shell carries what the manifest reads: `DOMAIN_ID`, `DOMAIN_REGION` and `DEV_PROJECT_NAME`, as for
-app-etl, and `DEV_MODEL_ID`, the ARN of the project's application inference profile for Nova Lite, which
-`aws bedrock list-inference-profiles --type-equals APPLICATION` lists. Then the deploy, which copies the
-folders and creates both workflows, and the runs:
+app-etl; `DEV_MODEL_ID`, the ARN of the project's application inference profile for Nova Lite, which
+`aws bedrock list-inference-profiles --type-equals APPLICATION` lists; and `DEV_KB_ROLE_ARN` and
+`DEV_VECTOR_INDEX_ARN`, `sandbox/bedrock/`'s outputs `app_genai_knowledge_base_role_arn` and
+`app_genai_vector_index_arn`. Then the deploy, which copies the folders and creates both workflows, and
+the runs:
 
 ```bash
 scripts/dev-cli.sh deploy --manifest manifest.yaml --targets dev --skip-validation --no-events
@@ -191,8 +229,9 @@ scripts/dev-cli.sh run --manifest manifest.yaml --targets dev --workflow app-gen
 ```
 
 `scripts/dev-cli.sh` is app-etl's, and app-etl's README says what it answers for the CLI. The first
-triage run in a project creates the guardrail and publishes its version 1; a second run over the same
-definition writes nothing.
+triage run in a project creates the guardrail and publishes its version 1, and creates the knowledge
+base and its data source; a second run over the same definition writes neither, and every run starts
+one ingestion job, which processes what changed in `docs/`.
 
 `probes/operator.yaml` reaches the portal by hand (Stage 17 step 10.4, verification xl): `render` fills
 `{env.MODEL_ID}` and `{domain.region}` from a values file holding `MODEL_ID` and `REGION`, and reads no
@@ -209,7 +248,7 @@ awsds-workflows render probes/operator.yaml --values-file values.json
 |---|---|---|
 | any branch | `test` (`uv sync --locked`, ruff, pytest, the workflow lint), `secret_detection` and its gate | the test runner, no AWS identity |
 | `main` | the same, and `pages` | the test runner |
-| a tag `v<semver>` | `test`; `build-task-code` (the workers' archive); `bundle` (the release's bundle, made from the tag's files, failed when it carries a catalog; nothing is deployed in Sandbox); `store-bundle` (the bundle to `awsds-prod-releases`); `release` (the tag's GitLab release); the promotion: `staging-gate` (manual), `staging-check` (Staging's `egress/` with its Bedrock endpoints, the user's to raise, and its deployment project), `staging-deploy` (the CLI's deploy into the project), `staging-test` (the probe's chain, then the triage's, and both reports), `production-check` (Production's project and the deploy role's membership), `production-gate` (manual), `production-deploy` (the CLI's deploy, whose bootstrap creates `app-genai-triage` and runs nothing) | the test runner, the build runner for `store-bundle` and `release`, and the deploy runner for `bundle` and the promotion |
+| a tag `v<semver>` | `test`; `build-task-code` (the workers' archive); `bundle` (the release's bundle, made from the tag's files, failed when it carries a catalog; nothing is deployed in Sandbox); `store-bundle` (the bundle to `awsds-prod-releases`); `release` (the tag's GitLab release); the promotion: `staging-gate` (manual), `staging-check` (Staging's `egress/` with its Bedrock and knowledge base endpoints, the user's to raise, and its deployment project), `staging-deploy` (the CLI's deploy into the project), `staging-test` (the probe's chain, then the triage's, and both reports), `production-check` (Production's project and the deploy role's membership), `production-gate` (manual), `production-deploy` (the CLI's deploy, whose bootstrap creates `app-genai-triage` and runs nothing) | the test runner, the build runner for `store-bundle` and `release`, and the deploy runner for `bundle` and the promotion |
 
 A release is a tag `v<major>.<minor>.<patch>` on `main`, which only a Maintainer can create: the tag is
 protected, and that protection is the release gate. A tag whose bundle fails gets no release, and the
@@ -226,14 +265,15 @@ release's notes name it with the bundle's object.
 
 The promotion runs on the deploy runner, each job cloning `awsds/infrastructure` with the job token, where
 the scripts it calls live. `staging-check` reads Staging's egress and then asks EC2 for an available
-endpoint of `bedrock-runtime` and of `bedrock`, the group `bedrock-base`, which `check-egress.py` does not
-name. `scripts/deploy-application.py` extracts the bundle beside the tag's manifest, fills the stage's
-variables from the project and `MODEL_ID` from `<env>/studio/`'s output, runs the CLI's `deploy` and
-records the stage's variables for the chains. `staging-test` starts `awsds-staging-chain-app-genai-probe`
+endpoint of `bedrock-runtime` and of `bedrock`, the group `bedrock-base`, and of `bedrock-agent` and
+`bedrock-agent-runtime`, the group `bedrock-agent`, which `check-egress.py` does not name.
+`scripts/deploy-application.py` extracts the bundle beside the tag's manifest, fills the stage's
+variables from the project and `MODEL_ID`, `KB_ROLE_ARN` and `VECTOR_INDEX_ARN` from `<env>/studio/`'s
+outputs, runs the CLI's `deploy` and records the stage's variables for the chains. `staging-test` starts `awsds-staging-chain-app-genai-probe`
 and then `awsds-staging-chain-app-genai-triage`, follows each to its end, and reads both reports as the
 deploy role: the probe's outcome `refused`, and the triage report's `passed`. Nothing is torn down:
 Staging's `make down` is the user's. Production's project is read before the manual gate and gets the
 same bundle; its bootstrap creates `app-genai-triage` and runs nothing. Production's first run is started
 from `awsds-prod-chain-app-genai-triage`, outside the pipeline, and creates the guardrail there. The jobs
 need the hub, the deploy runner, Staging's `egress/` and `production/workloads-egress/`, each raised with
-the group `bedrock-base` for the sitting that runs the application.
+the groups `bedrock-base` and `bedrock-agent` for the sitting that runs the application.

@@ -28,15 +28,14 @@ reads:    organizations:ListAWSServiceAccessForOrganization,
 # Stages that add to the list: `access-analyzer` in Stage 1b step 8.2, `ram` in Stage 1d
 # step 11 (without which a Lake Formation grant silently becomes a pending RAM invitation),
 # GuardDuty at Stage 15, Security Hub at Stage 5a and Macie at Stage 11. Each of those
-# delegations *enables* its service, so none of them is here yet (Stage 1b step 8.1).
+# delegations *enables* its service (Stage 1b step 8.1).
 #
 # Both calls are AWS Organizations reads, and Organizations is administered from the
 # management account - for which there is no local profile and never will be (guiding
 # principle 1). The default profile is `awsds-infra-identity`: a delegated administrator for
 # *any* service may make a set of Organizations read-only calls, which Stage 1b step 4
-# measured from this account for the calls it used. Measured 2026-08-12, this script's first
-# run: both calls returned, so that read boundary covers them and no CloudShell session is
-# needed to read this state. The script still does not assume it: a denial is reported in
+# measured from this account for the calls it used, and both calls here answer from it
+# (measured 2026-08-12). The script still does not assume it: a denial is reported in
 # full, in section 4, with a non-zero exit - and the fallback is one line, in CloudShell on
 # the management account as `AWS Control Tower Admin`:
 #

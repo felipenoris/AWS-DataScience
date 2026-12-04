@@ -1,10 +1,9 @@
 # The consumer side of the lake (Stage 5a pass 4, steps 8 and 9), layer [P].
 #
-# This slice is thin. Everything in it is the same design in both Interactive accounts - and in
-# every business unit's Sandbox once D35's N passes 1 - so the design lives in
-# terraform-modules/consumer-data/ and what changes per account is the values below. A setting that
-# lives here instead of in the module will differ between accounts by accident (Lesson 14); this
-# file says which account, not what.
+# This slice is thin. The design lives in terraform-modules/consumer-data/, which staging/data/ and
+# production/data/ call too, as will every business unit's Sandbox (D35), and what changes per
+# account is the values below. A setting that lives here instead of in the module will differ
+# between accounts by accident (Lesson 14); this file says which account, not what.
 #
 # The apply is staged, and this is the file the operator reads before running it (Recipe D in
 # docs/plan/runbooks/terraform-changes.md):
@@ -39,10 +38,6 @@ locals {
 
 module "consumer_data" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  # v0.6.0 no longer creates the derived zone: D19 revised, the zone re-homed onto the SMUS project
-  # path, and awsds-sandbox-derived and its enforced workgroup were destroyed 2026-08-26/27. The
-  # data CMK stays, because the sandbox lake encrypts under it, minus its persona statement. The
-  # `region` input went with the statement that consumed it.
   source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/consumer-data?ref=consumer-data-v0.7.0"
 
   env = var.env
@@ -58,8 +53,7 @@ module "consumer_data" {
   #
   # Reach is an intersection (Lesson 28) and this is the half that lives in this slice. The other
   # half is sandbox/lake/'s inline policy on the same role; neither alone lets any object in
-  # awsds-sandbox-lake be read, which is what step 2.3 records as a baseline before any of this is
-  # applied.
+  # awsds-sandbox-lake be read (Stage 16 step 2.3's baseline).
   #
   # The statement is necessary because this key's policy carries no delegate-to-IAM statement
   # (measured at step 0.3, 2026-08-26): root holds the administrative actions and none of the
@@ -87,32 +81,32 @@ module "consumer_data" {
 
     # ---------------------------------------- the warehouse's own encryption (Stage 5b step 1.1)
     #
-    # WHY IT HAS TO BE HERE. `CreateNamespace` was refused on 2026-09-20 with `ValidationException:
+    # It has to be here: `CreateNamespace` was refused on 2026-09-20 with `ValidationException:
     # Unable to create namespace. The key '...' is inaccessible`, and the cause is D31 working as
-    # designed: this key's policy grants the account root the administrative actions and NONE of the
+    # designed: this key's policy grants the account root the administrative actions and none of the
     # cryptographic ones, so no identity policy in this account can reach it. The refusal names the
     # resource-based policy in as many words - `no resource-based policy allows the kms:Encrypt
     # action` - which is also how it was separated from an identity-policy gap (Lesson 42's shape at
     # the KMS layer: read the wording, never the exit code).
     #
-    # WHY THE WAREHOUSE TAKES THIS KEY AT ALL. docs/GOVERNANCE.md's per-account encryption rule: one
+    # The warehouse takes this key by docs/GOVERNANCE.md's per-account encryption rule: one
     # data CMK per account, and a Redshift namespace in Sandbox is a data store in Sandbox exactly as
     # awsds-sandbox-lake is. The alternative - an AWS-managed key for the warehouse - would make
     # "who can read this account's data" two answers instead of one.
     #
-    # WHY THE SHAPE IS `root` + ViaService AND NOT A NAMED ROLE. A key policy naming a role ARN
+    # The shape is `root` + ViaService, not a named role. A key policy naming a role ARN
     # grants that role directly, whatever its IAM says; the `root` form delegates to IAM, so this
-    # statement admits only a principal whose own identity policy already allows the action AND whose
+    # statement admits only a principal whose own identity policy already allows the action and whose
     # call arrives through Redshift Serverless. Both halves must hold. That keeps D31's line intact
     # where D31 draws it: an approver with ReadOnlyAccess gains nothing, because ReadOnlyAccess
     # carries no kms:Decrypt, and a persona gains nothing, because reading data through this service
     # needs a database session and `redshift-serverless:GetCredentials` is withheld from
     # DataScientistAccess (Stage 5b step 2.3).
     #
-    # THE ACTION LIST IS AWS'S OWN for this service, and each one is load-bearing at a different
+    # The action list is AWS's own for this service, and each one is load-bearing at a different
     # moment: DescribeKey and Encrypt/GenerateDataKey* at `CreateNamespace`, which is where the
     # refusal above happened; CreateGrant because Redshift Serverless creates a grant and then uses
-    # THAT for every later read and write - so this statement is the door to creating the warehouse,
+    # that for every later read and write - so this statement is the door to creating the warehouse,
     # not the door the warehouse uses afterwards; ReEncrypt* and Decrypt for the key rotation path.
     # AWS's note on the service: Redshift Serverless "does not support encryption context or confused
     # deputy headers, so access for this service is scoped using kms:ViaService only" - which is why

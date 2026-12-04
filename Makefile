@@ -19,26 +19,27 @@
 #   make check-all   check and check-ou
 #
 # `check` never runs 9.3 and says so; `check-ou` exits 2 without a session rather than passing, so an
-# unreachable organization is not reported as a clean one (Lesson 13). check-plan-refs.py joined this
-# list on 2026-09-19, once it was green: it was red on prose that predates Stage 2 (dated
-# measurements phrased as account counts) and on the untracked copies of this repository under
-# `.terraform/` and `.claude/`, which it no longer reads. `check-docs` stays as a name so the prose
-# check can be run alone. It reads the whole repository's prose rather than the tree a commit
-# touches, so it is the one entry here whose cost does not scale with the size of the commit.
+# unreachable organization is not reported as a clean one (Lesson 13). `check-docs` runs
+# check-plan-refs.py alone: it reads the whole repository's prose rather than the tree a commit
+# touches, so its cost does not scale with the size of the commit.
 #
 # The `check` list, each offline and failing on one mistake: check-tf-conventions (9.1),
 # check-iam-wildcards (9.2), check-bootstrap-parity (3.5: the five bootstrap slices are one slice
 # copied), check-copies (Stage 8 4.1: files copied across slices), model-chain.py --check (Stage 17
-# pass 9: the approval finds the release's version by its model hash in the application's group), deploy-application.py --self-check (Stage 19 step 4.9: the leg's
-# deploy fills every variable a target stage of each application's manifest reads), aws/catalog.py --self-check (Stage 19 step 6.1: the product road's rules hold on sample records), pytest (aws/tests: every aws/ script answers -h, --help and an unknown option before any call), slices.py check (8.1), check-tfvars-shape, check-index (9.4), check-network-doc, check-plan-refs (the plan's
-# relative links, stable IDs and the two size budgets),
-# check-identifiers (no account id or e-mail in a tracked file), check-provider-locks (6.3: three
-# platforms in every committed lock file), check-gitlab-ci (no job named after a GitLab CI global
-# keyword, no `needs:` naming a job its pipeline lacks, no script item `bash -n` refuses),
-# check-sg-descriptions (no security group or rule description EC2 refuses at apply),
-# check-bedrock-descriptions (no inference profile or guardrail description Bedrock refuses at
-# apply) and check-aws-supplement (docs/AWS_SUPPLEMENT.md's ids are unique, every SUP-nnn cited elsewhere
-# exists, and CLAUDE.md indexes its sections).
+# pass 9: the approval finds the release's version by its model hash in the application's group),
+# deploy-application.py --self-check (Stage 19 step 4.9: the leg's deploy fills every variable a
+# target stage of each application's manifest reads), aws/catalog.py --self-check (Stage 19 step
+# 6.1: the product road's rules hold on sample records), pytest (aws/tests: every aws/ script
+# answers -h, --help and an unknown option before any call), slices.py check (8.1),
+# check-tfvars-shape, check-index (9.4), check-network-doc, check-plan-refs (the plan's relative
+# links, stable IDs and the two size budgets), check-identifiers (no account id or e-mail in a
+# tracked file), check-provider-locks (6.3: three platforms in every committed lock file),
+# check-gitlab-ci (no job named after a GitLab CI global keyword, no `needs:` naming a job its
+# pipeline lacks, no script item `bash -n` refuses), check-sg-descriptions (no security group or
+# rule description EC2 refuses at apply), check-bedrock-descriptions (no inference profile or
+# guardrail description Bedrock refuses at apply), check-gitlab-pins (the runners' gitlab-runner
+# release keeps the GitLab server's major.minor) and check-aws-supplement (docs/AWS_SUPPLEMENT.md's
+# ids are unique, every SUP-nnn cited elsewhere exists, and CLAUDE.md indexes its sections).
 
 SHELL := /bin/bash
 
@@ -57,11 +58,12 @@ help:
 	@printf '\033[1mREAD\033[0m - safe at any time; offline unless a session is named\n'
 	@printf '  help        this text\n'
 	@printf '  check       Stage 2 step 9, offline - what a commit must pass: conventions,\n'
-	@printf '              wildcard ARNs, bootstrap parity, copied files, the workflow render,\n'
-	@printf '              slice layers, tfvars shapes, the policy index, the network doc,\n'
-	@printf '              the plan references, account ids and e-mails, provider locks, the\n'
-	@printf '              GitLab CI files, security group descriptions, the --help of every\n'
-	@printf '              aws/ script\n'
+	@printf '              wildcard ARNs, bootstrap parity, copied files, the model chain,\n'
+	@printf '              each application manifest, the catalog rules, the tests (the --help\n'
+	@printf '              of every aws/ script among them), slice layers, tfvars shapes, the\n'
+	@printf '              policy index, the network doc, the plan references, the AWS\n'
+	@printf '              supplement, account ids and e-mails, provider locks, the GitLab CI\n'
+	@printf '              files, security group and Bedrock descriptions, the GitLab pins\n'
 	@printf '  check-ou    step 9.3, OU coverage - reads the Organization. Needs an SSO session\n'
 	@printf '              as the infrastructure user on Identity: exits 2 without one, never passes\n'
 	@printf '  check-docs  the plan reference check on its own; check runs it too\n'
@@ -185,14 +187,12 @@ help:
 	@printf '                   warehouse names it, the portal query editor included\n'
 	@printf '    mwaa           1 endpoint, ~0.010 USD/h - airflow-serverless, the MWAA Serverless\n'
 	@printf '                   API, whose only name is under .api.aws, which the proxy refuses.\n'
-	@printf '                   A space that deploys with the CI/CD CLI names it (Stage 10 2.1).\n'
-	@printf '                   Sandbox only: the other callers pin vpc-egress-v0.17.0, where the\n'
-	@printf '                   group is still empty\n'
+	@printf '                   A space that deploys with the CI/CD CLI names it (Stage 10 2.1)\n'
 	@printf '    sagemaker-runtime  1 endpoint, ~0.010 USD/h - sagemaker.runtime, InvokeEndpoint on\n'
 	@printf '                   a real-time endpoint. A session that invokes a model names it.\n'
-	@printf '                   Sandbox only, from vpc-egress-v0.20.0\n'
+	@printf '                   From vpc-egress-v0.20.0\n'
 	@printf '    s3tables       1 endpoint, ~0.010 USD/h - the S3 Tables API, for the\n'
-	@printf '                   S3TableCatalog blueprint. Sandbox only, from vpc-egress-v0.20.0\n'
+	@printf '                   S3TableCatalog blueprint. From vpc-egress-v0.20.0\n'
 	@printf '\n'
 	@printf '  The default is none: `make up ENV=sandbox` creates no optional endpoint and no\n'
 	@printf '  warehouse. The flag lives in the environment, not in a file, so it lasts exactly one\n'
@@ -333,8 +333,8 @@ gitlab-up:
 # The reverse order is the script's: the runners are destroyed, GitLab is stopped, then the
 # endpoints are destroyed. Nothing here touches the hub, so every other session's proxy and tunnel
 # stay up.
-# RUNNERS and BUILD are ignored: destroying an absent runner is a no-op, and a forgotten one is this
-# stage's likeliest leak.
+# RUNNERS and BUILD are ignored: destroying an absent runner is a no-op, and a forgotten one is the
+# likeliest leak.
 gitlab-down:
 	@./scripts/slices.py down --env production --only tooling,egress,runners $(if $(AUTO),--auto-approve,) $(if $(DRY),--dry-run,)
 

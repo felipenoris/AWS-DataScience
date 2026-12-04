@@ -29,16 +29,14 @@ module "egress" {
   # Single-AZ resources land in the first authored zone (D9); the maps stay keyed by zone id, so
   # this is a selection, not an anchor on list position.
   #
-  # `egress_mode`, `nat_public_subnet_id` and `private_route_table_ids` went with the NAT at
-  # `vpc-egress-v0.6.0` (6c step 5.1). Under D38 the estate has one internet exit - an explicit proxy
-  # in the hub - and no VPC anywhere carries a default route, so there is no design to select and no
-  # route table for this slice to write to.
+  # Under D38 the estate has one internet exit - an explicit proxy in the hub - and no VPC carries a
+  # default route, so this slice writes no route table.
   endpoint_subnet_id         = data.terraform_remote_state.foundation.outputs.private_subnet_ids[var.zone_ids[0]]
   endpoint_security_group_id = data.terraform_remote_state.foundation.outputs.endpoints_security_group_id
 
   # Stage 6e step 4.4 - the invocation door, narrowed on the action axis.
   #
-  # THE RUNTIME ENDPOINT ONLY, AND THE CONTROL PLANE DELIBERATELY NOT. `bedrock-runtime` carries
+  # The scope covers the runtime endpoint only, not the control plane. `bedrock-runtime` carries
   # invocation for every consumer this account has or will have, so naming the two invoke actions
   # is a statement about the service rather than about one caller: any future runtime API - an
   # async invoke, a bidirectional stream - does not silently acquire this door. `bedrock` is a
@@ -49,7 +47,7 @@ module "egress" {
   # plane keeps `Action = "*"` under the organization condition like every other endpoint. The
   # scope is keyed by service and binds only in an apply whose groups create the endpoint.
   #
-  # WHAT THIS GIVES UP, stated rather than discovered later: `PutAccountDataRetention` and
+  # What this gives up: `PutAccountDataRetention` and
   # `PutModelInvocationLoggingConfiguration` are control-plane calls and still traverse their
   # endpoint. The first is covered org-wide by Stage 6e step 7.5's SCP, which is the right layer
   # for it; the second is Stage 11 step 5.6's question and has no control here yet.
@@ -67,13 +65,13 @@ module "egress" {
   # CloudTrail's vpcEndpointId and `AWS/PrivateLinkEndpoints` on 2026-12-01 over the 33 sessions
   # from 2026-09-07 to 2026-11-24, decides the list:
   #
-  #   sagemaker.studio   NOT here. No connection in 33 sessions: it serves the Studio UI to a browser
+  #   sagemaker.studio   not here. No connection in 33 sessions: it serves the Studio UI to a browser
   #                      inside the VPC, and this estate's browser is on the client plane. Spaces
   #                      start and run without it.
-  #   ecr.api, ecr.dkr   NOT here (the module's core no longer carries them): SageMaker pulls a
-  #                      space's image from AWS's side, and none of 6,043 ECR events passed them.
-  #   ec2                NOT here: four connections in one session, 2026-09-09, and none since.
-  #   secretsmanager     NOT here: one call in 33 sessions, a refused `GetSecretValue`.
+  #   ecr.api, ecr.dkr   not here, nor in the module's core: SageMaker pulls a space's image from
+  #                      AWS's side, and none of 6,043 ECR events passed them.
+  #   ec2                not here: four connections in one session, 2026-09-09, and none since.
+  #   secretsmanager     not here: one call in 33 sessions, a refused `GetSecretValue`.
   #   sagemaker.runtime  the `sagemaker-runtime` group, and `s3tables` the `s3tables` group.
   #
   # A call to a service with no endpoint here leaves through the proxy from a client that has one,
@@ -124,11 +122,7 @@ module "egress" {
     "ec2messages",
   ]
 
-  # The optional families, empty unless `make up ENV=sandbox GROUPS=...` names one. Wired here and
-  # in no other egress slice: the blueprints these serve are SMUS blueprints and the SMUS surface
-  # lives in this account alone - 6b removed it from Staging, and Production is a deployment target.
-  # When a Production workload asks for Bedrock, that slice gets the same two lines and the module
-  # already knows the answer.
+  # The optional families, empty unless `make up ENV=sandbox GROUPS=...` names one.
   #
   # `bedrock` and `bedrock-runtime` are the `bedrock-base` group, not extras (6e decision 12,
   # 2026-10-09): a session in which a space runs Claude Code is `make up ENV=sandbox
@@ -144,7 +138,7 @@ module "egress" {
   # Squid does. Removing the route did not close the resolver: `curl https://evil.example` cannot
   # leave this VPC, but `dig secret-payload.evil.example` would have, one label at a time, through
   # the VPC's own recursive resolver. Closing that channel is this control's remaining job, which is
-  # why the list below holds AWS's namespaces and this estate's zones rather than sixty-three hosts:
+  # why the list below holds AWS's namespaces and this estate's zones rather than hosts:
   # names this VPC must resolve in order to function, and nothing else.
   dns_firewall = true
 
@@ -155,27 +149,19 @@ module "egress" {
   # remedy.
   firewall_domain_redirection_action = "TRUST_REDIRECTION_DOMAIN"
 
-  # Every package host, every console family, every sign-in name and the one CDN wildcard moved to
-  # the proxy's source-scoped allow-lists in `production/networking/` (step 4.9), where they became
-  # two filters instead of one: what a person on the tunnel may reach is no longer the same set as
-  # what a notebook may reach. A VPC has one resolver, so this list could never express that split.
+  # Package hosts, console families, sign-in names and CDN names are the proxy's source-scoped
+  # allow-lists in `production/networking/` (6c step 4.9): what a person on the tunnel may reach and
+  # what a notebook may reach are two filters there. A VPC has one resolver, so this list cannot
+  # express that split.
   #
-  # A `"*"` came off here. Commit `f6bb316` ("allow-all egress", 2026-08-23) put a single wildcard at
-  # the top of this list; `*` matches every name, so the sixty-two entries beneath it were decoration
-  # and the firewall was a default-allow. A list whose first entry is `*` reads as a configured
-  # control to every review that does not read it to the end (Lesson 5).
-  #
-  # EXC-04, EXC-05 and EXC-06 close with the old list, and EXC-05's failure mode retires outright
-  # rather than moving: it needed a resolver evaluating a redirection chain and blaming the original
-  # name for a hop's absence. The filter that replaced it never sees a chain.
+  # No `*` entry: it matches every name, so every entry beneath it is decoration and the firewall a
+  # default-allow that reads as a configured control to every review that does not read the list to
+  # the end (Lesson 5, `EXC-06`).
   dns_firewall_allow_domains = [
-    # Every entry carries a trailing dot - `EXC-04`'s repair, not a style. Route 53 Resolver
-    # canonicalises a domain list as FQDNs and returns `amazonaws.com.`; written without one, the
-    # provider compared two spellings of the same list and re-issued `UpdateFirewallDomains` on every
-    # apply, so `terraform plan` read `0 to add, 2 to change` immediately after a successful apply of
-    # this code. Measured on a live list before being written: dotting these entries alone took the
-    # plan from `2 to change` to `1 to change`, and `vpc-egress-v0.10.0` dots the module's catch-all
-    # for the other half.
+    # Every entry carries a trailing dot (`EXC-04`). Route 53 Resolver canonicalises a domain list as
+    # FQDNs and returns `amazonaws.com.`; written without one, the provider compares two spellings of
+    # the same list and re-issues `UpdateFirewallDomains` on every apply, so `terraform plan` reads
+    # `0 to add, 2 to change` immediately after a successful apply.
     #
     # AWS's own namespaces. Every regional service endpoint lives under one of these and they cannot
     # be enumerated, so they are wildcards rather than names. The apex is listed beside each wildcard
@@ -206,17 +192,13 @@ module "egress" {
     # The estate's own private zones - `proxy.awsds.internal` and `gitlab.awsds.internal` among them,
     # which is why a client can be told to use a name for the proxy rather than an address. Listed as
     # siblings because `awsds.internal` does not cover `awsds-pages.internal`: a different label, not
-    # a subdomain. The old family (`sandbox.internal`, `prod.internal`, `pages.internal`) is absent -
-    # an entry here is what would keep a retired zone alive past step 2.6.
+    # a subdomain.
     "awsds.internal.", "*.awsds.internal.",
     "awsds-pages.internal.", "*.awsds-pages.internal.",
   ]
 
   # The rule group associates to the VPC id rather than to a route table, so it filters every host
-  # in this VPC, whether or not this slice is what gives that host a path. It used to filter
-  # `sandbox/buildbox/`, whose egress left through the WireGuard NAT instance and never touched this
-  # slice, which is how "a build must run with egress/ down" became a rule; that host moved to
-  # `production/buildbox/` at 6c step 5.8.
+  # in this VPC, whether or not this slice is what gives that host a path.
 
   # Absent by decision, recorded so it reads as a control rather than an oversight (Lesson 5; Stage 6
   # decision 3, 2026-08-19): Athena Spark's three session endpoints - athena.sessions (Spark

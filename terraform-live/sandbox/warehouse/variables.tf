@@ -44,14 +44,14 @@ variable "producers" {
 
 # --------------------------------------------------------------- the class container (5b 2.1)
 #
-# A Redshift `database` is the CLASS CONTAINER, one per class per account: `sandbox` here and
+# A Redshift `database` is the class container, one per class per account: `sandbox` here and
 # `governed` in Production. A Redshift `schema` is what objectives.md calls a base, and its name is
 # thematic - chosen after the data it holds, with no necessary relation to any SageMaker project -
-# so A SCHEMA NAME CARRIES NO AUTHORIZATION INFORMATION AT ALL and no check can read a class or a
+# so a schema name carries no authorization information and no check can read a class or a
 # tenant off it (Lesson 29, read backwards: an attribute deliberately carrying no meaning cannot
 # become a selector).
 #
-# The value below is NOT the class container. It is the namespace's FIRST database, which Redshift
+# The value below is not the class container. It is the namespace's first database, which Redshift
 # creates whether one is wanted or not - the service default is `dev` - and a database nobody named
 # is a database nobody revoked PUBLIC on. `sandbox` itself is created by 6h 1.1, in SQL, because a
 # second database is not a namespace attribute.
@@ -69,10 +69,10 @@ variable "first_database" {
 variable "admin_username" {
   description = "The namespace admin's database user name - a NAME, never a person (the identity seam: nothing whose count grows with headcount is in Terraform). Its password is Redshift-managed in Secrets Manager and appears nowhere in this state."
   type        = string
-  # `dbadmin` and not `whadmin`, and the reason is a residual rather than a preference (2026-09-20).
-  # Redshift derives the managed secret's name as `redshift!<namespace>-<username>`, and a
-  # CreateNamespace that fails AFTER the secret is created ROLLS THE NAMESPACE BACK AND LEAVES THE
-  # SECRET: the first apply here failed on the data key, left
+  # `dbadmin` and not `whadmin`, because of a residual (2026-09-20). Redshift derives the managed
+  # secret's name as `redshift!<namespace>-<username>`, and a CreateNamespace that fails after the
+  # secret is created rolls the namespace back and leaves the secret: the first apply here failed on
+  # the data key, left
   # `redshift!awsds-sandbox-warehouse-whadmin` behind - service-owned, rotation enabled, tagged with
   # a namespace ARN that no longer exists - and the next attempt failed with `Unable to create secret
   # for the dbInstance because a secret with a matching name exists`. The namespace name is a
@@ -95,7 +95,7 @@ variable "log_retention_days" {
 
 # ------------------------------------------------------------------ the cost ceiling (5b 1.3)
 #
-# Read by BOTH slices: this one declares the numbers and sandbox/warehouse-compute/ reads them from
+# Read by both slices: this one declares the numbers and sandbox/warehouse-compute/ reads them from
 # this slice's state. One authored place, two consumers - Lesson 33's shape, avoided by not giving
 # the compute slice its own copy.
 variable "base_capacity" {
@@ -115,17 +115,15 @@ variable "max_capacity" {
   default     = 8
 }
 
-# 10 SINCE 2026-09-20, LOWERED BY THE USER AFTER THE FIRST RUNAWAY, and the reason it moved is the
-# only kind worth moving a limit for: a measurement. It was 40 - ten hours of query time, 14.40
-# USD/month, argued as 29% of the D12 ceiling on the assumption that query time is scarce in a lab.
-# Then one forgotten statement ran 6 h 33 min at base capacity and reached **26.3 RPU-hours in an
-# afternoon**, two thirds of the way to a ceiling that was supposed to be generous. The limit was the
-# guard meant to stop it (max_query_execution_time did not, and make status read 0.0000 USD/h
-# throughout), and at 40 it would have let 14.40 USD through first. Whether a breach stops a statement
+# 10 since 2026-09-20, lowered by the user from 40 after the first runaway. At 40 - ten hours of
+# query time, 14.40 USD/month, 29% of the D12 ceiling - one forgotten statement ran 6 h 33 min at
+# base capacity and reached 26.3 RPU-hours in an afternoon. The limit was the guard meant to stop it
+# (max_query_execution_time did not, and make status read 0.0000 USD/h throughout), and at 40 it
+# would have let 14.40 USD through first. Whether a breach stops a statement
 # already running is unmeasured: that statement read only catalog tables, ran on the leader node, and
 # kept running through the two minutes Stage 5b 5.1 held this limit breached (5b log, 2026-10-18).
 #
-# WHY A LOW LIMIT IS CHEAP HERE: `breach_action = deactivate`, so breaching costs an INTERRUPTION and
+# A low limit is cheap here: `breach_action = deactivate`, so breaching costs an interruption and
 # not money, and recovery is immediate on raising the amount - measured at Stage 5b 5.2, no wait for
 # the period to roll over. So the cost of setting this too low is one `update-usage-limit` by somebody
 # holding InfrastructureAccess, and the cost of setting it too high is the bill above.
@@ -133,11 +131,11 @@ variable "max_capacity" {
 # 10 RPU-hours is 2.5 hours of query time at base capacity = 3.60 USD/month, 7% of the D12 ceiling.
 # Raise it when a real workload has a number, not before.
 #
-# THE COUNTER IS PER USAGE LIMIT, not per month or per namespace (measured 2026-09-20): the limit
+# The counter is per usage limit, not per month or per namespace (measured 2026-09-20): the limit
 # destroyed at 1.9 reports `UsageLimitConsumed` 0.0 while its successor reports 28.0 over the same
-# namespace. So a limit created by the next `make up` starts near zero even though this month has
-# already seen 26.3 RPU-hours - which is what makes lowering it now safe rather than a warehouse that
-# is born deactivated. If that reading is wrong, the symptom is a workgroup refusing compute at the
+# namespace. So a limit created by a `make up` starts near zero whatever the month has consumed,
+# which is what makes a low limit safe rather than a warehouse born deactivated. If that reading
+# is wrong, the symptom is a workgroup refusing compute at the
 # first query, and the remedy is the same one `update-usage-limit` gives.
 variable "usage_limit_rpu_hours" {
   description = "The hard ceiling, in RPU-hours per period, with breach_action = deactivate. 10 RPU-hours = 2.5 hours of query time at 4 RPUs = 3.60 USD/month, 7% of the D12 ceiling. Lowered from 40 by the user on 2026-09-20, after a single forgotten query reached 26.3 RPU-hours in one sitting."
@@ -156,29 +154,28 @@ variable "usage_limit_period" {
   }
 }
 
-# 120 SINCE 2026-09-20, LOWERED BY THE USER from 1800 in the same sitting the ceiling was tightened.
-# THE UNIT IS SECONDS, settled the same day: the service maximum is "86,399 seconds (24 hours)" (which
+# 120 since 2026-09-20, lowered by the user from 1800 in the sitting that tightened the ceiling.
+# The unit is seconds, settled the same day: the service maximum is "86,399 seconds (24 hours)" (which
 # is this validation's ceiling), and the serverless query-queues page reads its own QMR examples as
 # "more than 60 seconds" and "more than an hour". `statement_timeout` is the millisecond parameter in
 # this family and is not in the Serverless config_parameters list, so the two cannot be confused.
 #
 # 120 s bounds one query at 4 RPU x 120 s = 0.048 USD, against 0.72 at the 1800 it replaces.
 #
-# WHAT A 2-MINUTE CEILING CAN ABORT, and it is worth knowing before a legitimate job hits it:
+# What a 2-minute ceiling can abort:
 #
 #   VACUUM   the only way to reclaim space after a DELETE, and at 4 base RPUs it is the plain form
-#            with no vacuum boost. On a large table it takes far longer than two minutes, so if this
-#            parameter is enforced at all (see warehouse-compute/main.tf - it is not yet settled that
-#            it is), space reclamation becomes impossible until the value is raised.
+#            with no vacuum boost. On a large table it takes far longer than two minutes, so if the
+#            rule binds VACUUM (it binds compute-node queries: warehouse-compute/main.tf), space
+#            reclamation becomes impossible until the value is raised.
 #   COPY     a first load of any size.
-#   an aggregation over a real table, as opposed to the empty schema this warehouse holds today.
+#   an aggregation over a real table.
 #
-# NONE OF THOSE HAS A DEMANDER YET, which is what makes 120 the right default now: the warehouse holds
-# one empty schema, every query so far has been sub-second except the deliberate runaway, and raising
-# it is one variable and one apply with a named requester. The failure it guards against has already
-# happened once and cost 9.44 USD.
+# None of those has a demander yet, which is what makes 120 the default: raising it is one variable
+# and one apply with a named requester. The failure it guards against has happened once and cost
+# 9.44 USD.
 variable "max_query_execution_time" {
-  description = "The per-query ceiling in SECONDS. 120 since 2026-09-20 (was 1800), bounding one query at 0.048 USD of compute at 4 RPUs. The service maximum is 86,399 seconds (24h), which is also what a query with no limit gets. Whether the parameter is enforced at all is not settled - see sandbox/warehouse-compute/main.tf."
+  description = "The per-query ceiling in seconds. 120 since 2026-09-20 (was 1800), bounding one query at 0.048 USD of compute at 4 RPUs. The service maximum is 86,399 seconds (24h), which is also what a query with no limit gets. Enforced as a Query Monitoring Rule on compute-node queries, a superuser included (5b step 3, 2026-11-22) - see sandbox/warehouse-compute/main.tf."
   type        = number
   default     = 120
 
@@ -213,21 +210,20 @@ variable "storage_alarm_usd" {
 #   the door     one ingress rule on the workgroup's security group, 5439/tcp from the project's own
 #                security group - not a CIDR, and not the whole private tier.
 #
-# Layer 3 - the GRANT on a schema - is NOT here and cannot be: it is SQL in the namespace, and
+# Layer 3 - the GRANT on a schema - is not here and cannot be: it is SQL in the namespace, and
 # removing a project from this map revokes layers 1 and 2 at the next apply and leaves its role
 # membership forever (6h 6.1's unwiring half, WH-12's whole reason to exist).
 #
-# BOTH NAMES IN THE VALUE ARE THE SERVICE'S, not ours: SageMaker Unified Studio mints
+# Both names in the value are the service's, not ours: SageMaker Unified Studio mints
 # `datazone_usr_role_<project>_<environment>` and `datazone-<project>-<environment>` when a project
-# is created in the portal. So this map is written by hand AFTER the project exists, exactly as
+# is created in the portal. So this map is written by hand after the project exists, exactly as
 # sandbox/bedrock/'s project_roles is, and for the same reason (Stage 6e decision 8).
 #
-# EMPTY IS LEGAL AND IT IS THE STATE PASS 1 APPLIES IN. A warehouse with no admitted project has
-# no ingress rule, no project tag, no access role and no attached policy - which is what makes 6h
-# verification (vi) readable at all: the before is a measurement, not an assumption.
+# Empty is legal: a warehouse with no admitted project has no ingress rule, no project tag, no
+# access role and no attached policy, the "before" of 6h verification (vi).
 # ------------------------------------------------- the domain the admitted project belongs to
 #
-# Needed by ONE statement: the access role's trust policy pins the session tag
+# Needed by one statement: the access role's trust policy pins the session tag
 # `aws:RequestTag/AmazonDataZoneDomain`, so a session tagged with another domain's id cannot be
 # minted through it. There is no Terraform data source for a DataZone domain, so the value is
 # written by hand after the domain exists - the same shape as `sandbox/bedrock/`'s project role list.

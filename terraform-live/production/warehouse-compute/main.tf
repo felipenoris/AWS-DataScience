@@ -98,17 +98,13 @@ resource "aws_redshiftserverless_workgroup" "this" {
     parameter_value = "true"
   }
 
-  # The per-query ceiling, in seconds, set and not relied on (Stage 9 step 9.1). In Sandbox it was
-  # 1800 s, read back as 1800, and a `count(*)` over a triple cross join ran 23,601 s at base capacity
-  # (2026-09-20, 9.44 USD). Three candidates stand for why it did not bite, and the test that separates
-  # them is a long query over a user table as a non-superuser and as the admin, owed in Sandbox with
-  # the compute up (5b): (a) a superuser exempt from the query-monitoring rules; (b) the parameter as a
-  # standalone config_parameter not enforced at all, a ceiling only existing through
-  # `wlm_json_configuration` (Lesson 56); (c) the runaway never entered WLM, a catalog-only statement
-  # running on the leader node alone, which also kept running through two minutes of a breached usage
-  # limit (5b log, 2026-10-18). It is left set because it costs nothing and under (a) it binds a
-  # non-superuser, which the job role's database user is; what is relied on is the usage limit and
-  # `make down`.
+  # The per-query ceiling, in seconds (Stage 9 step 9.1). It binds as a query-monitoring rule over a
+  # user table, for a non-superuser and the admin alike: in Sandbox on 2026-11-22 it aborted the
+  # project's query at 130 s and the admin's at 129 s (5b's status, verdict (c)). A statement that
+  # reads catalog tables alone runs on the leader node, outside it: in Sandbox a `count(*)` over a
+  # triple cross join ran 23,601 s past an 1800-s ceiling at base capacity (2026-09-20, 9.44 USD),
+  # and through two minutes of a breached usage limit (SUP-137). What is relied on is the usage
+  # limit and `make down`.
   config_parameter {
     parameter_key   = "max_query_execution_time"
     parameter_value = tostring(local.capacity.max_query_execution_time)

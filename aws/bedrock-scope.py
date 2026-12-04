@@ -1,5 +1,5 @@
 #!/usr/bin/env -S uv run --quiet
-"""bedrock-scope.py - the Bedrock scope this repository DECLARES, against what AWS actually does.
+"""bedrock-scope.py - the Bedrock scope this repository declares, against what AWS actually does.
 
 needs:    a live SSO session, the only prerequisite:
 
@@ -15,32 +15,32 @@ reads:    bedrock:ListInferenceProfiles for the SYSTEM_DEFINED type, GetInferenc
 exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 """
 
-# WHY THIS FILE EXISTS. Stage 6e's scoped set is ONE LIST WITH SEVERAL CONSUMERS, and two of the
-# facts it rests on are AWS's rather than ours:
+# Why this file exists. Stage 6e's scoped set is one list with several consumers, and the facts
+# it rests on are AWS's rather than ours:
 #
-#   - WHICH REGIONS A PROMPT IS PROCESSED IN. Every scoped model is invocable only through a
+#   - Which regions a prompt is processed in. Every scoped model is invocable only through a
 #     cross-region `us.` inference profile, and AWS owns that routing. It can add a region under a
 #     pinned model id, with no diff anywhere in this repository. Two controls are written against
 #     the routing as it was last read - the SCP's region condition, and the account's data
 #     retention mode, which is per region - so a routing change silently invalidates both. This is
 #     the drift nothing else here can see.
-#   - WHETHER A MODEL IS STILL ENABLED. A model is invocable only while the account holds an
+#   - Whether a model is still enabled. A model is invocable only while the account holds an
 #     agreement for it. An agreement can be deleted, and a model can be gated commercially with
 #     every other reading still green (AWS_STATE.md EXC-08).
-#   - WHEN A MODEL IS RETIRED. The provider moves a model to LEGACY and AWS publishes the dates on
+#   - When a model is retired. The provider moves a model to LEGACY and AWS publishes the dates on
 #     the foundation model, while its `us.` profile keeps reading ACTIVE - so BS-2 stays green.
 #     Sonnet 4.5 went LEGACY on 2026-10-08 and the only signal was an AWS Health e-mail.
 #
-# THE DECLARATION IS THE SCP, NOT THIS SCRIPT. terraform-live/identity/org-policies/policies/
+# The declaration is the SCP, not this script. terraform-live/identity/org-policies/policies/
 # awsds-org-scp-ou-interactive.json carries both halves in the two statements Stage 6e decision 15
-# added: the six ARNs of DenyBedrockInvocationOutsideTheScopedModels' NotResource, and the region
-# list of DenyBedrockReadsOutsideTheRoutedRegions' condition. Reading them from there rather than
-# from a constant is the point - a script with its own copy is one more consumer to keep in step
+# added: the ARNs of DenyBedrockInvocationOutsideTheScopedModels' NotResource, and the region list
+# of DenyBedrockReadsOutsideTheRoutedRegions' condition. This script reads them from there rather
+# than from a constant: a script with its own copy is one more consumer to keep in step
 # (Lesson 33), and the SCP is the one copy that is also a control.
 #
-# WHAT A FAILURE HERE MEANS, per check, because they are different faults:
+# What a failure here means, per check, because they are different faults:
 #
-#   BS-3  AWS routes to a region the SCP does not name -> invocation is DENIED by our own
+#   BS-3  AWS routes to a region the SCP does not name -> invocation is denied by our own
 #         statement, loudly, at the first prompt. Repair: widen the region list, then declare the
 #         retention mode there (runbook M1) before anything is invoked.
 #   BS-4  AWS stopped routing to a named region -> nothing breaks; the statement is merely wider

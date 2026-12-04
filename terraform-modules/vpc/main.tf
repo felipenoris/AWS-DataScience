@@ -20,7 +20,7 @@ locals {
   public_cidrs   = [for i in range(2) : cidrsubnet(var.vpc_cidr, 8, 160 + i)]
 }
 
-# Both DNS attributes ON (step 4.1): aws_vpc defaults hostnames to false, and endpoint
+# Both DNS attributes on (step 4.1): aws_vpc defaults hostnames to false, and endpoint
 # private DNS plus everything in step 4 silently resolves nothing without both.
 resource "aws_vpc" "this" {
   cidr_block           = var.vpc_cidr
@@ -87,9 +87,9 @@ resource "aws_subnet" "isolated" {
 }
 
 # --------------------------------------------------------------- IGW and route tables
-# One IGW (step 2.1); the public tier routes to it. The private tier's default route exists
-# only under design A and is inserted by egress/ (steps 2.2, 7, 10) - never here. The
-# isolated tier never gets one: that is what makes it isolated (step 2.2).
+# One IGW (step 2.1); the public tier routes to it unless var.public_internet_route is false.
+# The private tier carries no default route (D38). The isolated tier never gets one: that is
+# what makes it isolated (step 2.2).
 
 resource "aws_internet_gateway" "this" {
   vpc_id = aws_vpc.this.id
@@ -124,8 +124,8 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# Private route tables are per AZ, so the documented one-NAT-per-AZ switch (step 7.1) is a
-# route change, not a re-plumbing.
+# Private route tables are per AZ, so a NAT per AZ (step 7.1; under D38 only 6c step 5.9's
+# contingency) is a route change, not a re-plumbing.
 resource "aws_route_table" "private" {
   for_each = aws_subnet.private
 
@@ -164,7 +164,7 @@ resource "aws_route_table_association" "isolated" {
 
 # ------------------------------------------------------------- baseline security groups
 # Referencing each other by ID rather than by CIDR where possible (step 2.4). The tier
-# groups ship with egress only; ingress arrives with the workloads later stages put there.
+# groups ship with egress only; ingress arrives with the workloads placed there.
 
 resource "aws_security_group" "endpoints" {
   # checkov:skip=CKV2_AWS_5:consumed by egress/'s interface endpoints - a different slice by design (steps 2.4, 8.5)
@@ -209,9 +209,8 @@ resource "aws_security_group" "tier" {
 
 # ------------------------------------------------------------------------- flow logs
 # One per VPC, CloudWatch Logs, 30 days (step 5, decision 3) - for debugging, not detection
-# (GuardDuty reads flow logs on its own). No CMK on the log group: a key is ~USD 1/key-month
-# per account (docs/PRICING.md) for a debugging log, and the stage's cost table carries no
-# such line, so the group uses default encryption.
+# (GuardDuty reads flow logs on its own). No CMK on the log group, which uses default
+# encryption: a key is ~USD 1/key-month per account (docs/PRICING.md) for a debugging log.
 
 resource "aws_cloudwatch_log_group" "flow_logs" {
   # checkov:skip=CKV_AWS_158:a CMK here is USD 1/key-month per account for a debugging log - unbudgeted, declined (step 5.1)

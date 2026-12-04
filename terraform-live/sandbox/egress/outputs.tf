@@ -34,7 +34,7 @@ output "interface_endpoint_ids" {
 # unable to carry the value - ContainerEnvironmentVariables caps each value at 256 characters, and a
 # lifecycle configuration cannot be updated in place. The image serves every session whatever
 # `GROUPS=` it names, so its list is the one with every optional group's names, which no apply's
-# endpoint set changes. It carries a DATED COPY of that output as a literal, with the command that
+# endpoint set changes. It carries a dated copy of that output as a literal, with the command that
 # refreshes it in the comment beside it, and it is therefore stale the moment the list changes:
 # docs/plan/runbooks/dev-env.md E owns that chain. Every other consumer reads `no_proxy`.
 

@@ -6897,3 +6897,335 @@ Times UTC.*
 - The measured halves stay with the sittings (`promotion.md` §N.12.1): li's reads in `dev`,
   `CreateKnowledgeBase`'s authorization among them, xxxv's operator calls and Stage 9 xvii's cross-zone reach
   in SB2 and R4; liv's `Null` refusal, lvii's writer and door, and lxi's unchanged update in SB3 and R5.
+
+## 2026-12-03 — R3: `app-genai` `v0.1.1` and `app-etl` `v0.7.1` through both targets
+
+*Claude's hand, R3's GitLab sitting, on the user's words in this session's chat, *"staging e production estão
+no ar. Autorizo os atos: MR, merge e tag do app-genai; gates e chain do app-genai; MR, merge e tag do app-etl;
+gates do app-etl"*, after the user raised `staging/egress` and `production/workloads-egress` with
+`GROUPS=bedrock-base`. GitLab's API called from the user's signed-in tab; reads as `awsds-infra-staging` and
+`awsds-infra-prod` (the infrastructure user with `InfrastructureAccess`). The deploy runner takes one job at a
+time, so each application's jobs waited on the other's. Times UTC. The sitting's Stage 12 acts are in that
+stage's log.*
+
+- **[Claude] `app-genai` `v0.1.1`**, `parse_answer`'s fix of 2026-11-24 (#403):
+  - Merge request !1 from `parse-answer-raw-decode` (`af63a318`), pipeline #157 `success` (`test` *"108
+    passed"*, the lint *"ok: 3 arquivo(s)"*), merged at 22:34:36 as `be79066d`. Tag `v0.1.1` at 22:35,
+    lightweight where `v0.1.0` was annotated; no job reads the message.
+  - Pipeline #161: `test`, `build-task-code`, `bundle`, `store-bundle` (22:39:48 to 22:40:02) and `release`
+    (22:42:13 to 22:42:22), each `success`. `staging-gate` played at 22:42:45; `staging-check` 26 s;
+    `staging-deploy` 22:43:39 to 22:45:24, *"the bundle of v0.1.1: 4 file(s), no catalog export"*, *"Total files
+    deployed: 4"*; `staging-test` 22:47:39 to 22:56:11: the probe chain's execution
+    `v0-1-1-1062-app-genai-probe` `SUCCEEDED` at 22:50:53, `"outcome": "refused"` as `"expected"`, and the
+    triage chain's `v0-1-1-1062-app-genai-triage` `SUCCEEDED` at 22:56:03, accuracy 0.9737 against 0.8, 37 of
+    38 let through agreeing, 40 answers, 2 blocked, 12001 input and 952 output tokens, the guardrail
+    `ryvkg8t7mwb5` at version 1, `text_after_object` and `unexpected_blocks` empty, `"passed": true`.
+  - `production-check` 22:56:49 to 22:57:07; `production-gate` played at 22:57:27; `production-deploy` waited
+    for the runner until 23:14:48 and ended at 23:16:25, its 4 files deployed.
+  - The Production chain, started by hand as in R2: `awsds-prod-chain-app-genai-triage`, execution
+    `r3-v0-1-1-app-genai-triage`, input `{}`, 23:16:38 to 23:21:40 `SUCCEEDED`, the workflow run
+    `bwqqf0LAPA9f6YN` `SUCCESS`. The report `shared/app-genai/outbox/triage-report.json` of the deployment
+    project `d7qcazihvr3s7k`, written at 23:20:17 (1,566 bytes, SHA-256 `db3fb3a4…377d`): accuracy 0.9737
+    against 0.8, 37 of 38 agreeing (`m34` `account`, expected `feedback`), 2 blocked, no failure, 12001 input
+    and 951 output tokens, the guardrail `8fwsdhtioqe8` at version 1, `m25` anonymized, `m31` and `m36`
+    blocked, `text_after_object` and `unexpected_blocks` empty, `"passed": true`. The fix holds in both
+    targets: no answer failed on text after its object.
+- **[Claude] `app-etl` `v0.7.1`**, 9.11's tree without `--TRAIN_PATH` (#397):
+  - Merge request !19 from `drop-train-path` (`d75231ec`), pipeline #158 `success` (`test` *"92 passed, 1
+    skipped"*, the lint *"ok: 8 arquivo(s)"*, `pip-audit` 1 of 1, 0 blocking), merged at 22:34:37 as
+    `6c4ab636`. Tag `v0.7.1` at 22:35, lightweight.
+  - Pipeline #162: `build-image` 208 s, `awsds-prod-ecr-app-etl@sha256:d2bf05ed…f258`; `scan-gate` failed in
+    130 s under `allow_failure`, *"Number of vulnerabilities for this image exceeds the maximum supported with
+    Basic Scanning"* (`SUP-437`); `bundle`, `store-bundle` and `release` `success`.
+  - `staging-gate` played at 22:43:07; `staging-check` 22:43:17 to 22:43:39; `staging-deploy` 22:45:24 to
+    22:47:18, *"the bundle of v0.7.1: 10 file(s), a catalog export"*, *"Total files deployed: 9"*, the import
+    *"0 created, 1 updated, 2 skipped (extra in target), 0 failed, 0 published"*; `staging-test` 22:57:08 to 23:14:48: the execution `v0-7-1-1077-app-etl` of
+    `awsds-staging-chain-app-etl` `SUCCEEDED` from 22:57:18 to 23:14:22, the report 10 rows of `trades.csv`
+    (SHA-256 `a84e2ff3…2dac`), `notional` 49850.5, `quantity` 1530. `staging-catalog` 23:16:25 to 23:16:34.
+  - `production-check` 23:16:37 to 23:16:56; `production-gate` played at 23:17:04; `production-deploy` from
+    23:17:14 to 23:35:48, the same bundle and *"Total files deployed: 9"*, the import *"0 created, 1 updated,
+    3 skipped (extra in target), 0 failed, 0 published"* as in R2, and the bootstrap run `zlOmLtuH5YqzbL3` of
+    `app_etl_deploy_production_app_etl` `SUCCESS` from 23:19:35 to 23:34:51 (`transform`, `process`,
+    `summarize`, `write_result`); `production-catalog` 23:35:52 to 23:36:01. `production-warehouse-ddl` left
+    unplayed: the warehouse is down and no word named it.
+- **[Claude] Left by the releases**: 9.11's leftovers, the user's (`waiting-on-the-user.md`), `work/train/` among
+  them now that `v0.7.1` runs in both targets without `--TRAIN_PATH`; both `data/` slices' applies.
+- **[Claude] 9.11's leftovers: both `data/` slices**, on the user's *"Autorizo … applies de staging/data e
+  production/data"*, from this branch, whose Terraform equals `main`'s but for the house image's pin. Both
+  planned at 23:43, *"Plan: 0 to add, 2 to change, 0 to destroy."*: `module.outputs_bucket.aws_s3_bucket_policy.this`
+  loses `models/*` from its `NotResource` and its `s3:prefix`, and the data key's `enable_key_rotation` goes
+  from true to false (Stage 12 decision due 5). `staging/data/` applied 23:44:04 to 23:44:21 and
+  `production/data/` 23:44:21 to 23:44:37, *"Resources: 0 added, 2 changed, 0 destroyed."* each; both
+  re-planned `No changes`, and `get-key-rotation-status` reads `False` on `alias/awsds-staging-data` and
+  `alias/awsds-prod-data`.
+- **[Claude] 9.11's leftovers: `shared/app-etl/work/train/`**, on the user's *"D2 apagar train nos dois
+  alvos"*. The projects buckets held 3 objects under the prefix in each target, project `5ido8bej1zoeq8` in
+  Staging and `d7qcazihvr3s7k` in Production: `batch/batch.csv` 90 B, `train/train.csv` 126 B,
+  `validation/validation.csv` 33 B, written on 2026-11-23 (Staging 18:42:28, Production 19:11:10) and none by
+  `v0.7.1`'s runs. Both buckets are versioned. `delete-object` without a version id from 23:46:01 to
+  23:46:08, each answered `DeleteMarker: true`. After: no current object under either prefix, 3 delete markers
+  in each, and the 12 versions in Staging and 15 in Production recoverable.
+  Left of 9.11's leftovers, the user's: the two `_train` log groups, the 18 objects under the outputs buckets'
+  `models/app-etl/`, and the workflow `app_etl_app_etl_dev_app_etl_train`.
+
+## 2026-12-04 — The 7.4b flow app's environment deleted after it failed an *Update project*
+
+*Claude's hand, on the user's word in a side chat of Stage 21's pass 8 session, "Apague o flow app", as the
+infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`. Times UTC.*
+
+- **[user] The failure**: *Update project* in `eighth-experimentation`, run for Stage 21's 8.9, failed on the
+  environment `5er1gtql9ewbgw` (`AmazonBedrockFlow`, blueprint `aikbw1fj3myki8`, created 2026-11-22 for
+  7.4b): *"Stack creation failed with Parameters: [flowDefinitionS3KeyName, flowDefinitionS3BucketName] must
+  have values"*. The environment read `UPDATE_FAILED` at 00:45:57, both parameters empty in its
+  `userParameters`, and the portal opened no menu of the project.
+- **[Claude] The deletion**: `datazone delete-environment` at 00:52:58. By 00:53:35 `get-environment` read
+  `ResourceNotFoundException`, the stack `DataZone-Env-5er1gtql9ewbgw` did not exist, and `iam get-role` on
+  `AmazonBedrockFlowServiceRole-5er1gtql9ewbgw` read `NoSuchEntity`. `EXC-27` stays, since it is judged by the
+  role's shape; this instance of it is gone.
+- **[Claude] Recorded**: `bedrock-generative-ai.md` §X and `EXC-27`'s row, pull request #435.
+
+## 2026-12-04 — 10.7 and 9.8 written and planned: `app-genai`'s knowledge base and `app-ml`'s endpoint, nothing applied
+
+*Claude's hand, in a session the orchestrating session started for the two increments SB2 and R4 wait on, as
+the infrastructure user with `InfrastructureAccess` through `awsds-infra-staging`, `awsds-infra-prod` and
+`awsds-infra-sandbox-1`: plans alone, saved outside the repository, on the readings of 2026-11-24 above.
+Nothing was created or applied in AWS. No account id is written. Times UTC.*
+
+- **[Claude] 10.7's code**: `app-genai` gains the storage item `docs` (four documents), the stage variables
+  `KB_ROLE_ARN` and `VECTOR_INDEX_ARN`, and the tasks `knowledge_base` and `sync` before `triage`.
+  `knowledge_base` finds the knowledge base and its data source by name and creates what is missing; `sync`
+  runs one ingestion job to its end and fails where it did not complete, a document failed, or the scan and
+  the prefix disagree; `triage` applies the application's guardrail to each message with `ApplyGuardrail`,
+  retrieves with the masked query, never a blocked one, and gives the passages to `Converse`; `check` fails a
+  message let through with no passage and a query sent to `Retrieve` that kept a planted value.
+  `scripts/deploy-application.py` fills the two variables from `studio/`'s outputs, and its `--self-check`
+  read `OK` at 01:01:48. 155 tests pass.
+- **[Claude] 9.8's code**: the workflow `app-ml-endpoint`, `clear`, `resolve`, `create`, `invoke`, `delete`,
+  `check`, with `delete` before `check` and `invoke` deleting the three on a failure of its own, since the
+  service runs no task after a failed one; the chain's definition in both `chains/`; Staging's test leg runs
+  the chain after `app-ml-score` and asks EC2 first for an available `sagemaker.runtime` endpoint. 113 tests
+  pass.
+- **[Claude] The module**: `sagemaker-prereqs` committed at 00:56:59 as `f84fd9c`, the exception's knowledge
+  base half (`AllowCreatingAndListingAKnowledgeBase`, `AllowKeepingAKnowledgeBaseOfTheAccount`,
+  `AllowTheKnowledgeBasesEmbeddingsModel`, by `aws:PrincipalArn`), the key statement
+  `AllowS3VectorsIndexingOfTheApplicationsVectorBuckets` for the buckets `s3vectors_bucket_names` names, and
+  the output `projects_bucket_arn`. The tag `sagemaker-prereqs-v0.18.0`, the next one `git ls-remote --tags
+  origin` read, was pushed at 00:57:14 and reads `f84fd9c` on origin. `staging/studio`, `production/studio`
+  and `sandbox/sagemaker` pin it.
+- **[Claude] The plans**, each `Plan:` line as Terraform printed it:
+  - `sandbox/bedrock`, 00:45: *"Plan: 6 to add, 0 to change, 0 to destroy."*: the vector bucket and its
+    index, the service role and its policy, the project role's policy and its attachment to `app-genai-dev`'s
+    role.
+  - `staging/studio` and `production/studio`, 00:59, at the tag: *"Plan: 8 to add, 3 to change, 2 to
+    destroy."* each, the numbers the 00:45 plans read from a copy of the tree with the module by path.
+    Created: the vector bucket, the index, the service role, its policy, the policy
+    `awsds-<env>-app-genai-knowledge-base` and its attachment. Replaced: the `workflows` policy, whose
+    description now names the endpoint's two `AddTags` statements, and its attachment; the file's comment
+    accepts the replacement. Updated in place: the boundary, the project key's policy, and the person
+    session's policy, whose document is read during apply through its data source's `depends_on`.
+  - `sandbox/sagemaker`, 00:59, at the tag: *"Plan: 0 to add, 1 to change, 0 to destroy."*, the project key's
+    policy.
+  - `staging/chains` and `production/chains`, 00:52: *"Plan: 6 to add, 1 to change, 0 to destroy."* each: the
+    chain `app-ml-endpoint`'s state machine and schedule, the two failure rules and their targets, and the
+    chain role's inline policy.
+  - `staging/egress`, 00:56, and `production/workloads-egress`, 00:54, both up with `bedrock-base` since R3's
+    sitting, planned with `optional_service_groups` `bedrock-base`, `bedrock-agent` and `sagemaker-runtime`:
+    *"Plan: 3 to add, 0 to change, 0 to destroy."* each, the interface endpoints `bedrock-agent`,
+    `bedrock-agent-runtime` and `sagemaker.runtime`, each policy narrowed by `endpoint_action_scopes` at
+    `vpc-egress-v0.20.0`.
+- **[Claude] The lint**, 01:01:16: `awsds-workflows` at `4401f91`, `app-ml`'s pin, refuses `app-ml-endpoint`'s
+  `create` (rule `operador`). The rule `endpoint`, written on the branch `claude/regra-endpoint-operator` off
+  `97b7aad` and committed locally as `30c67a3`, admits a `SageMakerEndpointOperator` that only creates,
+  carries no `Model`, names a listed instance type and a volume key and, in the authoring mode, the project
+  tag on both requests; its 200 lint tests pass, and the seven failures of `tests/test_prepare_offline.py` on
+  this laptop are in a module the commit does not touch. With it, at 01:05:57, `app-ml` reads *"ok: 7 arquivo(s)"* and `app-genai` *"ok: 3
+  arquivo(s)"*. It is pushed, and its pull request opened, on the user's word alone; `app-ml`'s pin moves to
+  its merge.
+- **[Claude] The branch**: `5238e68` committed at 01:02:59 and pushed; `origin/main` at `e69fa77` merged at
+  01:06:09 with no conflict. The `awsds` token expired at 01:08:23, and nothing after it called AWS.
+- **[Claude] Written**: 10.7's amendment of `TM-36`, the knowledge base's service role as one more principal
+  that calls a model, for the user's acceptance before any apply; the rows of `waiting-on-the-user.md`: the
+  amendment, then each apply by name, and the push of the lint's branch.
+
+## 2026-12-04 — 10.4's reading 6 made moot by the user, recorded
+
+*Claude's hand, recording a decision the user took in the orchestrating session's chat and that session
+relayed. No AWS call. Times UTC.*
+
+- **[user] The decision**, in the orchestrating session's chat: *"Ok para a leitura 6 virar moot."* The
+  reasoning put to the user: decision 27's measurement in Sandbox existed to take the risk out of the targets'
+  floor before it was applied, and both targets hold the configuration with no model list since 2026-11-23,
+  under which R2 and R3 ran. The caveat put to the user: an account-level floor in Sandbox over Claude Code's
+  prompts would be a Stage 11 decision, measured in the every-model shape.
+- **[Claude] The evidence, re-read in this log** before verification l was written: xlii's 40 `Converse` in
+  Production, 2026-11-23 from 18:37 to 18:42, each answer naming the account-enforced `aml52z7rpznt` version 1
+  beside the application's `8fwsdhtioqe8`; Staging's configuration `dastwpv6xpqh`, created at 12:53:49.175 that
+  day with no `modelEnforcement`; `app-genai-probe` `refused` as expected under it, R2's
+  `v0-1-0-984-app-genai-probe` from 17:57:18 to 18:00:22 and R3's `v0-1-1-1062-app-genai-probe` at 22:50:53 on
+  2026-12-03.
+- **[Claude] Recorded**: 10.4 step 6 and verification l; `promotion.md`'s N.6 item 7, §N.12.1, §N.12.2 and
+  §N.12.4, where SB1 raises `bedrock-base,sagemaker-runtime`: `mwaa` served reading 6's two workflows alone,
+  since pass 4 runs from the SDK and the portal in `eighth-experimentation`, 6e 6.4 is a Claude Code session
+  and 6d's remainder runs on the base endpoint set; the note on `app-ml-dev`'s and `app-genai-dev`'s spaces
+  moved to SB2, which runs both loops; `sagemaker-ai-ml.md`; the waiting list's `SUP-466` row, removed, and its
+  Sandbox sitting row's groups; `CLAUDE.md`'s Stage 17 row. `sandbox/bedrock/`'s switch
+  `account_guardrail_enabled` and its `enforced_models` validation stay, at `false`: they create nothing, and
+  the stage returns the switch to `false` after its reading by design.
+- **[Claude] Owed**, read with nothing up from the targets' policies, trails and Cost Explorer: whether the
+  caller needs `bedrock:ApplyGuardrail` on the account's guardrail, and the second assessment's bill.
+
+## 2026-12-04 — The lint's rule `endpoint` pushed to `awsds-workflows`, pull request #32
+
+*Claude's hand, on the user's *"Yes, push it"* in this session's chat, answering whether to push the
+`awsds-workflows` lint branch and open its pull request. No AWS call.*
+
+- **[Claude] Before the push**: the branch `claude/regra-endpoint-operator` contains `awsds-workflows`'
+  `origin/main`, still `97b7aad`, and carries one commit, `30c67a3`. `ruff check` and `ruff format --check`
+  read clean. The suite on this laptop: 435 passed, 2 skipped, 7 failed, each on `prepare_offline`'s platform
+  refusal (*"esta máquina é Darwin arm64, e a pasta só serve ao job preparada em Linux x86_64"*), six in
+  `tests/test_prepare_offline.py` and one in `tests/test_examples.py`; the commit touches neither.
+- **[Claude] The push and the pull request**: the branch pushed as new; [pull request
+  #32](https://github.com/felipenoris/awsds-workflows/pull/32), *"A regra endpoint admite o
+  SageMakerEndpointOperator que só cria"*, against `main`, read `MERGEABLE` and `CLEAN` with no check
+  reported at its opening. The user merges it; `app-ml`'s `AWSDS_WORKFLOWS` pin then moves to the merge
+  commit, in this repository's pull request #436 while it is open.
+
+## 2026-12-04 — `app-ml`'s lint pin moved to `awsds-workflows` `5ea7964`
+
+*Claude's hand, on the user's *"Merged, move the pin"* in this session's chat, answering whether to move
+`app-ml`'s lint pin once pull request #32 merged. No AWS call. Times UTC.*
+
+- **[Claude] The merge, read before the pin moved** (Lesson 86): `awsds-workflows` [pull request
+  #32](https://github.com/felipenoris/awsds-workflows/pull/32) reads `MERGED` at 01:28:51 as
+  `5ea79646e3868bd70a11ba66bcc596f2e86b0103`, `main`'s tip on `git ls-remote`. From `4401f91`, the previous
+  pin, it carries three commits: `8b14f6d` (pull request #30, the rules `treino` and `modelo` leave network
+  isolation to the task), `97b7aad` (#31, the guide, the notes and the memory) and `5ea7964` (#32).
+  `src/awsds_workflows/lint.py` is the one source file the three change. The user's checkout of
+  `awsds-workflows`, clean on `main`, fast-forwarded to `5ea7964`.
+- **[Claude] The lint over `app-ml`**, with the README's arguments: at `5ea7964`, `ok: 7 arquivo(s)`, exit 0;
+  at `4401f91`, exit 1 and *"workflows/app-ml-endpoint.yaml: operador: task create: SageMakerEndpointOperator:
+  cria o modelo e a configuração que o config traz sem conferir os nomes e, num endpoint que já existe, chama
+  UpdateEndpoint sem as etiquetas; o lint não lê o pedido dele"*. `app-ml`'s suite: 113 passed.
+- **[Claude] Changed**: `AWSDS_WORKFLOWS` in `examples/app-ml/.gitlab-ci.yml` and its comment; the README's
+  paragraph on the pin, which now names the processing jobs, the training job and the model `resolve` creates
+  as keeping `EnableNetworkIsolation: true`; `TM-38`, where `app-ml` leaves isolation to the task from
+  `5ea7964`; the stage's Status row and 9.8; `CLAUDE.md`'s Stage 17 row; the waiting list's row for #32's
+  merge, removed. `app-etl`, `app-genai` and `app-dbt` keep `4401f91`.
+
+## 2026-12-04 — 10.7 and 9.8 applied in part: `sandbox/bedrock`'s vector bucket name refused as reserved
+
+*Claude's hand, on the user's message in this session's chat, *"Merged #436. Aceito a emenda do TM-36.
+Autorizo o apply do item 2."*, item 2 of the session's previous answer naming `sandbox/sagemaker` before
+`sandbox/bedrock`, then both `studio/` and both `chains/`. Times UTC.*
+
+- **[user] The acceptance and the authorization**, verbatim above: `TM-36`'s amendment, the knowledge base's
+  service role, is accepted.
+- **[Claude] Before the applies**: pull request #436 reads `MERGED` at 01:36:36 as `8ff2539`, `origin/main`'s
+  tip, whose tree is the merged branch's; the applies ran from it, on a branch
+  `claude/distracted-galileo-6861ec-applies` cut there. The `awsds` token's `expiresAt` read 02:37:21;
+  `awsds-infra-sandbox-1`, `awsds-infra-staging` and `awsds-infra-prod` answered as `InfrastructureAccess`.
+  Told before the first write: Stage 21 pass 8's session, which holds Sandbox's warehouse and named neither
+  Sandbox slice here, the documentation review's session and the orchestrating session.
+- **[Claude] Re-planned from `main`**, 01:39:44 to 01:41:00, each count the plans' of the night before:
+  `sandbox/sagemaker` 0 to add, 1 to change, 0 to destroy; `sandbox/bedrock` 6, 0, 0; `staging/studio` and
+  `production/studio` 8, 3, 2 each; `staging/chains` and `production/chains` 6, 1, 0 each, each new schedule
+  `DISABLED`.
+- **[Claude] Applied**:
+  - `sandbox/sagemaker`, 01:41:20 to 01:41:39: *"Apply complete! Resources: 0 added, 1 changed, 0
+    destroyed."*, the project key's statement `AllowS3VectorsIndexingOfTheApplicationsVectorBuckets` naming
+    `awsds-sandbox-app-genai-vectors`.
+  - `sandbox/bedrock`, 01:41:41 to 01:41:53, exit 1. Created: the role `awsds-sandbox-app-genai-kb`, the
+    policy `awsds-sandbox-app-genai-knowledge-base` and its attachment to `app-genai-dev`'s project role.
+    Then *"Error: creating S3 Vectors Vector Bucket (awsds-sandbox-app-genai-vectors)"*, *"operation error
+    S3Vectors: CreateVectorBucket, https response error StatusCode: 400, RequestID: , ValidationException: The
+    requested bucket name is reserved"*. The index and the role's inline policy, which read the bucket, were
+    not created.
+  - `staging/chains`, 01:43:59 to 01:44:13, and `production/chains`, 01:44:20 to 01:44:33: *"Apply complete!
+    Resources: 6 added, 1 changed, 0 destroyed."* each.
+  - Not applied: `staging/studio` and `production/studio`, whose plans create a vector bucket of the same
+    form, `awsds-<env>-app-genai-vectors`.
+- **[Claude] The refusal, read**: S3 Vectors' naming page lists no reserved prefix; S3 Tables' page reserves
+  `aws`, and Parameter Store refuses a name beginning with `aws` (`conventions.md`, "Naming"). Recorded as
+  `SUP-501`, the prefix inferred. Sandbox's one vector bucket, `list-vector-buckets` read after the refusal,
+  is the Bedrock IDE's `amazon-bedrock-ide-…`.
+- **[Claude] The rename**: `datascience-<env>-app-genai-vectors`, the project name spelled out as in
+  Parameter Store's paths, in `sandbox/sagemaker/main.tf`, `sandbox/bedrock/knowledge-base.tf` and both
+  `studio/genai.tf`; `conventions.md`'s naming paragraph, `examples/app-genai`'s test and README, `TM-36` and
+  the stage's 10.7 follow. `app-genai`'s suite: 155 passed. Planned from the branch, 01:46:07 to 01:47:05:
+  `sandbox/sagemaker` 0, 1, 0, the key statement's two ARNs moving to the new name; `sandbox/bedrock` 3, 0, 0,
+  the bucket, the index and the role's inline policy; `staging/studio` and `production/studio` 8, 3, 2 each.
+- **[Claude] What Sandbox holds until the re-apply**: the role `awsds-sandbox-app-genai-kb` under the project
+  boundary with no policy of its own; the project role's policy, attached; the key statement naming the
+  refused bucket. No store exists, so nothing is embedded or kept.
+- **[Claude] Owed**: the rename's merge; then, each named by the user and re-planned from `main`,
+  `sandbox/sagemaker`, `sandbox/bedrock`, `staging/studio` and `production/studio`.
+
+## 2026-12-04 — 10.7 and 9.8 applied: the renamed vector buckets in the three accounts
+
+*Claude's hand, on the user's *"Fiz o merge do #438. Pode prosseguir com os applies."* in this session's
+chat, answering whether to apply `sandbox/sagemaker`, `sandbox/bedrock` and both `studio/` after that merge.
+Times UTC.*
+
+- **[Claude] Before the applies**: pull request #438 reads `MERGED` at 01:54:28 as `11ce558`, `origin/main`'s
+  tip; the applies ran from it, on a branch `claude/distracted-galileo-6861ec-kb-applies` cut there. The
+  `awsds` token's `expiresAt` read 02:54:13. Told before the first write: Stage 21 pass 8's session, which had
+  answered that it plans and measures neither Sandbox slice, and the documentation review's session.
+- **[Claude] Re-planned from `main`**, 01:55:32 to 01:56:25, each count the branch's: `sandbox/sagemaker` 0 to
+  add, 1 to change, 0 to destroy; `sandbox/bedrock` 3, 0, 0; `staging/studio` and `production/studio` 8, 3, 2
+  each; every vector bucket named `datascience-<env>-app-genai-vectors`.
+- **[Claude] Applied**:
+  - `sandbox/sagemaker`, 01:56:47 to 01:57:05: *"Apply complete! Resources: 0 added, 1 changed, 0
+    destroyed."*, the key statement's two ARNs moved to the new name.
+  - `sandbox/bedrock`, 01:57:10 to 01:57:23: *"Apply complete! Resources: 3 added, 0 changed, 0 destroyed."*
+  - `staging/studio`, 01:57:29 to 01:57:48, and `production/studio`, 01:58:01 to 01:58:22: *"Apply complete!
+    Resources: 8 added, 2 changed, 2 destroyed."* each. The plan's third change, `person_session`'s policy,
+    shown because its data source is read during apply, changed nothing: the apply lists the boundary and the
+    project key as modified, and the `workflows` policy and its attachment as replaced.
+- **[Claude] Read back** in each account: the bucket `datascience-<env>-app-genai-vectors`, created at 01:57:20
+  in Sandbox, 01:57:45 in Staging and 01:58:18 in Production, `aws:kms` under the key `alias/awsds-<env>-project`
+  resolves to; its index `app-genai-docs`, `float32`, 1,024 dimensions, `cosine`, `AMAZON_BEDROCK_METADATA` and
+  `AMAZON_BEDROCK_TEXT` non-filterable; the role `awsds-<env>-app-genai-kb` under
+  `awsds-<env>-project-boundary`, with its inline policy `awsds-<env>-app-genai-kb`. Planned again from
+  01:58:36 to 01:59:33, the four slices read *"No changes. Your infrastructure matches the configuration."*
+- **[Claude] `SUP-501`'s reading**: `CreateVectorBucket` accepted `datascience-sandbox-app-genai-vectors`, a
+  name differing from the refused `awsds-sandbox-app-genai-vectors` in its first token alone.
+- **[Claude] Recorded**: the stage's Status row, 10.7 and 9.8; `TM-36`; `SUP-501`; the waiting list's row,
+  removed; `CLAUDE.md`'s Stage 17 row; `promotion.md`'s R4 row, whose targets' egress groups gain
+  `sagemaker-runtime`, the door of 9.8's `InvokeEndpoint`, as the removed row named it.
+- **[Claude] Owed**: 10.7's and 9.8's runs, SB2's in `dev` and R4's in the targets (`promotion.md` §N.12.1).
+
+## 2026-12-04 — 10.7 in CloudTrail: the provider's key policy wait and the indexing principal's `Decrypt`
+
+*Claude's hand, on the user's *"Verifique se vale colocar algo no `AWS_SUPPLEMENT` considerando o trabalho
+feito nesta sessão."* in this session's chat. Reads only, as the infrastructure user (`InfrastructureAccess`):
+`cloudtrail lookup-events` in `us-west-2` with `TZ=UTC` (`SUP-435`). Times UTC.*
+
+- **[Claude] The project key's policy writes**, event source `kms.amazonaws.com`, each call the
+  infrastructure user's unless its caller is named; the windows' other callers, `fas.s3.amazonaws.com`,
+  Config and Access Analyzer, are left out:
+  - Sandbox, 01:56:50 to 01:57:30: `PutKeyPolicy` at 01:56:56 (`sandbox/sagemaker`,
+    `terraform-provider-aws/6.61.0`); `GetKeyPolicy` at 01:56:57, 01:56:58, 01:56:59, 01:57:00 and twice at
+    01:57:02, with `DescribeKey`, `GetKeyRotationStatus` and `ListResourceTags` at 01:57:02. Then
+    `sandbox/bedrock`'s apply: `GenerateDataKey` by `AWS Internal` at 01:57:20, the second of
+    `CreateVectorBucket`; `Decrypt` by `indexing.s3vectors.amazonaws.com` and by `AWS Internal` at 01:57:21,
+    the second of `CreateIndex`.
+  - Staging, 01:57:00 to 01:59:00: `PutKeyPolicy` at 01:57:38 (`6.69.1`); `GetKeyPolicy` once a second from
+    01:57:39 to 01:57:43 and again at 01:57:44, with `DescribeKey`, `GetKeyRotationStatus` and
+    `ListResourceTags`; `GenerateDataKey` by `AWS Internal` at 01:57:45; `Decrypt` by
+    `indexing.s3vectors.amazonaws.com` and by `AWS Internal` at 01:57:46.
+  - Production, 01:57:00 to 01:59:00: `PutKeyPolicy` at 01:58:11 (`6.69.1`); `GetKeyPolicy` at 01:58:11,
+    01:58:12, 01:58:13, 01:58:15 and twice at 01:58:16, the resource's read ending at 01:58:17; `Decrypt` by
+    `indexing.s3vectors.amazonaws.com`, `Decrypt` and `GenerateDataKey` by `AWS Internal` at 01:58:18.
+- **[Claude] The refused bucket**, `CreateVectorBucket` in Sandbox from 01:41:00 to 01:42:30: one event, at
+  01:41:50, `errorCode` `ValidationException`, `errorMessage` *"ValidationException: The requested bucket
+  name is reserved"*, `requestID` `190ac79e-37b0-881c-a781-0baf96364048`, `vectorBucketName`
+  `awsds-sandbox-app-genai-vectors`, user agent `terraform-provider-aws/6.64.0`. The provider's error had
+  printed `RequestID: ` empty.
+- **[Claude] The provider's source and pages**, read on `main` through a page-reading agent: `updateKeyPolicy`
+  in `internal/service/kms/key.go` calls `waitKeyPolicyPropagated` after `PutKeyPolicy`; the waiter compares
+  `GetKeyPolicy`'s document with the written policy by `awspolicy.PoliciesAreEquivalent` until five
+  consecutive reads match, `MinTimeout` 1 s, timeout 10 minutes. The pages for `aws_kms_key` and
+  `aws_kms_key_policy` name no wait. KMS's eventual-consistency section gives a few seconds typically and
+  several minutes in some cases; S3 Vectors' encryption page names no delay after the indexing principal's
+  grant.
+- **[Claude] Recorded**: `SUP-502`; readings appended to `SUP-410` and `SUP-501`; the references.

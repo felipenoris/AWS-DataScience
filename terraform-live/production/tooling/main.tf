@@ -266,8 +266,7 @@ module "role" {
           ]
         },
         # Both buckets encrypt under the registry key with bucket keys on (Stage 12 decision due
-        # 6); every write generates a data key and every read decrypts one, as this role. The GitLab
-        # key stays listed while objects written under it remain (Stage 12 step 11.2).
+        # 6); every write generates a data key and every read decrypts one, as this role.
         {
           Sid    = "UseTheBucketKeys"
           Effect = "Allow"
@@ -282,7 +281,6 @@ module "role" {
           ]
           Resource = [
             data.terraform_remote_state.foundation.outputs.gitlab_buckets_key_arn,
-            data.terraform_remote_state.foundation.outputs.gitlab_key_arn,
           ]
         },
       ]
@@ -347,14 +345,15 @@ resource "aws_s3_object" "gitlab_rb" {
 #
 # /var/opt/gitlab - repositories, PostgreSQL, Redis, local Pages deployments. A resource of its own
 # rather than a block device of the instance, so a replacement of the instance re-attaches the same
-# volume and a stop/start never touches it. Encrypted under the GitLab key (foundation/), snapshotted
-# daily by the DLM policy below, which finds it by the tag.
+# volume and a stop/start never touches it. Encrypted under the registry key, foundation/'s
+# gitlab_buckets_key_arn (Stage 12 step 11.2.2), snapshotted daily by the DLM policy below, which
+# finds it by the tag.
 resource "aws_ebs_volume" "data" {
   availability_zone = data.aws_subnet.private.availability_zone
   size              = var.data_volume_size
   type              = "gp3"
   encrypted         = true
-  kms_key_id        = data.terraform_remote_state.foundation.outputs.gitlab_key_arn
+  kms_key_id        = data.terraform_remote_state.foundation.outputs.gitlab_buckets_key_arn
 
   tags = {
     Name        = "awsds-${var.env}-gitlab-data"

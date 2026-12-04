@@ -5,7 +5,7 @@
             ./aws/probes/scp-battery.py --phase ou      # one phase
             ./aws/probes/scp-battery.py --list          # what would run, and where
             ./aws/probes/scp-battery.py --no-readback   # every phase, no read-back first
-  probes:   aws/probes/probes.py - the data. Amending the battery means editing THAT file.
+  probes:   aws/probes/probes.py - the data. Amending the battery means editing that file.
   writes:   aws/output/scp-battery-<stamp>.txt (untracked), account ids masked.
   exit:     0 when every probe met its expectation; 1 on a regression, an overreach or
             a broken floor; 2 when the run could not be trusted (dead SSO session) or
@@ -408,7 +408,7 @@ class Battery:
         # the exception message, and this project sets a custom one. Matching that marker
         # first distinguishes "the policy fired and delivered our message" from "the policy
         # fired with AWS's default", and the second is a finding.
-        # Measured 2026-08-14: the custom message is also echoed back by a SUCCESSFUL read
+        # Measured 2026-08-14: the custom message is also echoed back by a successful read
         # of a setting the policy manages. `ec2 get-instance-metadata-defaults` returns
         # rc=0 with "ManagedBy": "declarative-policy" and "ManagedExceptionMessage": <our
         # text>, so matching the marker alone classified the two decl floor probes - the

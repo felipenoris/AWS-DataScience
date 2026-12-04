@@ -8,7 +8,7 @@ needs:    a live SSO session, the only prerequisite:
 
 run:      ./aws/org-policies.py                   # awsds-infra-identity
           python3 aws/org-policies.py -           # no --profile: CloudShell on
-                                                  # MANAGEMENT, as CT Admin (no uv
+                                                  # Management, as CT Admin (no uv
                                                   # there; bring the aws/ folder)
 writes:   aws/output/org-policies.txt   (untracked - see .gitignore)
 reads:    organizations:ListRoots, ListOrganizationalUnitsForParent, ListAccountsForParent,

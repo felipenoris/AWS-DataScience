@@ -41,11 +41,11 @@ locals {
   ]
   trusted_vpce_ids = sort(distinct(local.consumer_vpce_ids))
 
-  # The peer account roots the cross-account statements hang off. A bucket policy VALIDATES
-  # its Principal, so a role that does not exist yet (awsds-prod-job-exec, Stage 9's
-  # contract) cannot be a Principal - the account root is, and the ArnLike condition narrows
-  # it to the one role. The same idiom covers the writers, whose project execution roles
-  # (Stage 6) do not exist either.
+  # The peer account roots the cross-account statements hang off. A bucket policy validates
+  # its Principal, so a role that does not exist when the policy is applied cannot be a
+  # Principal - the account root is, and the ArnLike condition narrows it to the one role
+  # (awsds-prod-job-exec, Stage 9's contract). The same idiom covers the writers' project
+  # execution roles (Stage 6).
   sandbox_root    = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.sandbox.account_id}:root"
   production_root = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.production.account_id}:root"
 

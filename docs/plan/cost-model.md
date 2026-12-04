@@ -62,7 +62,7 @@ What a session adds, from the same lines, with the rates the hours are counted a
 
 | Item | Invoice line | Rate (`docs/PRICING.md`) | Aug | Sep | Oct 1-17 | What the bill says about the hours |
 |---|---|---|---|---|---|---|
-| **Interface endpoints** | `USW2-VpcEndpoint-Hours`, `-Bytes` | 0.010 per endpoint-hour; Sandbox's 11 are 0.110/h (18 and 0.180 until 2026-12-03), Staging's 8 0.080/h (11 and 0.110 until Stage 9 4.3a, 7 until Stage 19 4.4's `datazone`, 9 from Stage 20's `athena` until `secretsmanager` left on 2026-12-03), `VPC-SharedServices`' 10 0.100/h (12 until 2026-12-03), `VPC-Workloads`' 8 0.080/h (7 until the same step, 9 over the same span as Staging's); an optional group 0.010-0.070/h when named | 10.16 | 19.92 | 9.70 | Sandbox 991, 1,945 and 506 endpoint-hours: about 108 hours of its set in September and 28 in October's first 17 days. Production 435 in October, about 36 hours of `VPC-SharedServices`' |
+| **Interface endpoints** | `USW2-VpcEndpoint-Hours`, `-Bytes` | 0.010 per endpoint-hour; Sandbox's 11 are 0.110/h (18 and 0.180 until 2026-12-03, the set the hours here are counted in), Staging's 8 0.080/h, `VPC-SharedServices`' 10 0.100/h (12 until 2026-12-03), `VPC-Workloads`' 8 0.080/h; an optional group 0.010-0.070/h when named | 10.16 | 19.92 | 9.70 | Sandbox 991, 1,945 and 506 endpoint-hours: about 108 hours of its set in September and 28 in October's first 17 days. Production 435 in October, about 36 hours of `VPC-SharedServices`' |
 | **AWS Config** | `USW2-ConfigurationItemRecorded` | 0.003 per item: 0.36-0.87 per Sandbox `[E]` cycle, 0.21-0.38 per GitLab cycle | 9.61 | 10.87 | 9.77 | a cycle costs the same whatever its length, so two short sessions cost twice one long one |
 | EC2 hosts | `USW2-BoxUsage:*` | proxy `t3.small` 0.0208, a `t3.micro` at 0.0104 in the months billed here; WireGuard `t3.nano` 0.0052, GitLab `t4g.large` 0.0672, build runner `m8i.xlarge` 0.2117, deploy and test runners `t3a.small` 0.0188 each, probes `t4g.nano` 0.0042 | 16.10 | 3.74 | 10.26 | August's 14.31 is the buildbox, 86 h of `t3.xlarge`; the hub ran 132 h in September and 64 h in October 1-17; October's build runner 27 h (5.76) and GitLab 38 h (2.54) |
 | SageMaker apps | `USW2-Studio:<app>-<type>` | `ml.t3.medium` 0.050, `ml.t3.large` 0.100, `ml.t3.xlarge` 0.200 | 0.23 | 4.74 | 3.44 | JupyterLab on `ml.t3.medium` billed 0 for 17.5 h and 26.9 h in August and September and 1.26 for 25.2 h in October (the SageMaker free tier's two months, inferred) |
@@ -114,8 +114,8 @@ Each line names the invoice line that corrected it (Stage 12 validation 3).
 - **Staging holds a zone.** `staging.awsds.internal` bills 0.50 a month (`HostedZone`), where the floor said
   Staging held none.
 - **The KMS row** read ~13 for a year-one set; `us-west-2-KMS-Keys` billed 11.13 in September. `alias/awsds-staging-project` joined on 2026-10-19 for Stage 18's life (`staging/studio/`), +1.00 a month while it exists; it is `PendingDeletion` since 2026-10-22, its deletion date 2026-11-21, and whether a key pending deletion bills is November's invoice to read. Stage 19 step 4.4 created the deployment projects' keys on 2026-11-11, a new `alias/awsds-staging-project` and `alias/awsds-prod-project`, +2.00 a month.
-- **The warehouse's first bill.** This file said no free trial absorbed its 9.48 USD; the Redshift
-  Serverless trial did, and no Amazon Redshift line appears through October 17 (*The warehouse*).
+- **The warehouse's first bill.** The Redshift Serverless free trial absorbed its 9.48 USD, and no Amazon
+  Redshift line appears through October 17 (*The warehouse*).
 
 ### The projection, from the bill
 
@@ -128,7 +128,7 @@ ceiling holds about 49 such hours a month.
 The levers, in the order the bill ranks them:
 
 - **Endpoint hours.** A Sandbox session left up bills 0.11 USD an hour in endpoints alone, 2.64 for a
-  forgotten day (0.18 and 4.32 until 2026-12-03); `make down` is the guard, and `make status` the meter.
+  forgotten day; `make down` is the guard, and `make status` the meter.
 - **The number of `[E]` cycles.** Each costs 0.36-0.87 of Config whatever its length.
 - **Spaces nobody deletes.** 0.112 per GB-month with every app stopped.
 - **Apps left running.** A space's app bills its instance until its idle timeout, which its member picks
@@ -190,22 +190,18 @@ keeping the data between sessions.
 **It exists in Sandbox since 2026-09-20, and its free trial has absorbed every cent.** Stage 5b's execution
 measured **9.4767 USD**, 26.32 RPU-hours by `ComputeSeconds`, of which **6 h 33 min was one query nobody
 was watching**, running at base capacity after its client stopped polling: 19% of the D12 ceiling in one
-sitting. The Redshift Serverless console read *"Free trial credits remaining $287.90 out of $300.00"* and an
-expiry of December 19, 2026 on 2026-10-17, and Cost Explorer carries no Amazon Redshift line through
-October 17 (`docs/PRICING.md` §5, Stage 5b verification xiii). After that date the warehouse bills at the
-rates above. On 2026-10-25 Sandbox read *"$287.51 out of $300.00"* and Production *"$299.71 out of $300.00"*, its window closing 2027-01-21, 90 days after its namespace (Stage 9's log); on 2026-10-26 Production read 299.69 after a sitting of two short statements, 0.02 USD where `ComputeSeconds` read 0.0079: the 60-second minimum per query is billed from the balance and absent from the metric. Stage 9 xxiv's sitting the same evening read 299.66 then 299.54, 0.12 USD against 0.0078 by the metric, and 299.50 on 2026-10-30 with no workgroup in between: 0.16 USD in all. Production read 299.18 on 2026-11-21, release F's sitting of 2026-11-16 the only workgroup since: 0.32 USD against 0.0139 by the metric.
+sitting. The trial runs to 2026-12-19 in Sandbox and to 2027-01-21 in Production, 90 days after its
+namespace; after that the warehouse bills at the rates above. The balance's readings, and the 60-second
+minimum per query that the balance bills and `ComputeSeconds` omits, are in `docs/PRICING.md` §5.
 
-Three guards did not catch the runaway. `max_query_execution_time` did not stop the query, and three
-explanations are live: Redshift exempts a superuser from the rule, the standalone parameter is not
-enforced at all, or the statement, which read catalog tables alone, ran on the leader node and never
-entered WLM, so neither the per-query limit nor the usage limit's refusal reached it. The test that
-separates the three is a long query over a user table, run as a non-superuser and as the admin
-([Stage 5b's log](../log/log-stage-05b-redshift-serverless.md), 2026-10-18, *A third candidate for the
-runaway*). The usage limit is the second guard, and it did not stop the statement either: it kept
-running through the two minutes the workgroup was breached on 2026-09-20, while the breach refused
-every query that needed the compute. And `make status` read `0.0000 USD/h` throughout, because the
-slice's authored `usd_per_hour` was 0.0. The workgroup's **1.44 per query-hour** is `make status`'s
-active burn, printed for as long as the workgroup exists, whether or not a query runs.
+Three guards did not catch the runaway. `max_query_execution_time` did not stop it: the statement read
+catalog tables alone, which run on the leader node outside the rule; over a user table the rule cancels a
+query about ten seconds past its value, a superuser included (`SUP-137`, settled 2026-11-22). The usage
+limit did not stop it either: it kept running through the two minutes the workgroup was breached on
+2026-09-20, while the breach refused every query that needed the compute. And `make status` read
+`0.0000 USD/h` throughout, the slice's `usd_per_hour` then authored as 0.0. The workgroup's **1.44 per
+query-hour** is `make status`'s active burn, printed for as long as the workgroup exists, whether or not a
+query runs.
 
 **The warehouse's storage has its own ceiling, and it is not small.** A sandbox schema carries a **1 TB**
 quota (`objectives.md`, 2026-09-20), which at 0.024 USD/GB-month is **24.58 USD a month if filled — 49% of
@@ -216,11 +212,10 @@ and what bounds the bill is an alarm on the namespace's `DataStorage` metric
 
 ### The guardrail
 
-AWS Budgets with e-mail alerts was to exist before any compute (Stage 1a). **D12's budget notifies
-nobody**: the alerts were skipped by decision on 2026-08-09, [Stage 6e](stages/stage-06e-claude-code-bedrock.md)
-8.3 re-opened it, and Stage 12 step 2.1 supplies the spend curve above. For the warehouse a budget is not
-enough even when wired, since it notifies after the money is spent; the usage limit is the guard that
-refuses.
+**D12's budget notifies nobody**: its e-mail alerts were skipped by decision on 2026-08-09, and
+[Stage 6e](stages/stage-06e-claude-code-bedrock.md) 8.3 re-opened the question. The spend curve above is
+Stage 12 step 2.1's. For the warehouse a budget is not enough even when wired, since it notifies after the
+money is spent; the usage limit is the guard that refuses.
 
 ---
 

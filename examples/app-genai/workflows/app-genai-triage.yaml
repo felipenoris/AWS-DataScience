@@ -1,4 +1,4 @@
-# {"guardrail":{"x":120,"y":200},"triage":{"x":420,"y":200},"check":{"x":720,"y":200}}
+# {"guardrail":{"x":120,"y":120},"knowledge_base":{"x":120,"y":300},"sync":{"x":420,"y":300},"triage":{"x":720,"y":200},"check":{"x":1020,"y":200}}
 app-genai-triage:
   dag_id: app-genai-triage
   tasks:
@@ -9,12 +9,31 @@ app-genai-triage:
         project: "{proj.id}"
         region: "{domain.region}"
       retries: 0
+    knowledge_base:
+      operator: airflow.providers.standard.operators.python.PythonOperator
+      python_callable: app_genai_tasks.ensure_knowledge_base
+      op_kwargs:
+        project: "{proj.id}"
+        role: "{env.KB_ROLE_ARN}"
+        index: "{env.VECTOR_INDEX_ARN}"
+        docs: "{proj.connection.default.s3_shared.s3Uri}app-genai/docs/"
+        region: "{domain.region}"
+      retries: 0
+    sync:
+      operator: airflow.providers.standard.operators.python.PythonOperator
+      dependencies: [knowledge_base]
+      python_callable: app_genai_tasks.sync_knowledge_base
+      op_kwargs:
+        knowledge_base: "{{ ti.xcom_pull(task_ids='knowledge_base') }}"
+        region: "{domain.region}"
+      retries: 0
     triage:
       operator: airflow.providers.standard.operators.python.PythonOperator
-      dependencies: [guardrail]
+      dependencies: [guardrail, sync]
       python_callable: app_genai_tasks.triage_messages
       op_kwargs:
         guardrail: "{{ ti.xcom_pull(task_ids='guardrail') }}"
+        knowledge_base: "{{ ti.xcom_pull(task_ids='sync') }}"
         model: "{env.MODEL_ID}"
         sample: "{proj.connection.default.s3_shared.s3Uri}app-genai/inbox/messages.jsonl"
         work: "{proj.connection.default.s3_shared.s3Uri}app-genai/work/"

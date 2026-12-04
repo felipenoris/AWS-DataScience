@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Status** | **2026-12-01, two readings with nothing up** ([the log](../../log/log-stage-20-dbt-lineage.md)): Staging's `trades_notional` hangs from its own table's node, as `SUP-483` predicted; dbt-core 1.12.7's parser, `dbt-core-experimental-parser` 2.0.11, is still a source distribution alone, so 1.12 does not build and decision 6 stays (a), read again 2026-12-15. Before it, **2026-11-24, the targets' source runs read, nothing up** ([the log](../../log/log-stage-20-dbt-lineage.md)): each target's scheduled `app_dbt` source run (Staging 02:25:56, Production 02:36:55 UTC) wrote revision 3 of `trades` and `notional_by_desk`, naming the target's own table and keeping `app-dbt-dev`'s description, README and `classification`, so xxi's yes holds past the import's window (`SUP-454`). Each asset node then hung from its own table's node, and every version of it reads the new edge: a revision re-points the edge (`SUP-483`). A source's scheduled run starts at a fixed offset after its cron, 2 min 56 s to 11 min 41 s (`SUP-489`). Sandbox's run at 02:54:41 imported pass 5's `notional_by_desk_prod` again as `53a3ed7nxyk1sg`, which each later tag deletes first. `./aws/catalog.py` read 15 `pass` and 10 `note` again at 03:01 to 03:05 UTC, `CT-23` at 4 orphan nodes from 9. Staging's `trades_notional` names Sandbox's table until its source's run at about 15:37 UTC. Left: 7.1 and Rollback's step 6 on `SUP-401`'s identity. Before it, **2026-11-24, xxi read and 6.1 done, nothing up** ([the log](../../log/log-stage-20-dbt-lineage.md)): xxi reads yes, each target's `trades` and `notional_by_desk` at revision 2, the `*-catalog` job's second import, carrying `app-dbt-dev`'s description, README and `classification` `internal`; the import also wrote Sandbox's `GlueTableForm` and `sourceIdentifier`, which the target's source writes back at its next run (`SUP-454`). Production's second run re-created `notional_by_desk` by the swap, one version and the project role's two grants as 2.5 read in Sandbox, and wrote two versions on Production's table node, the asset and its graph unchanged (x). An asset node's upstream reads as the node of the table its asset's current revision names, and every version shows the current edge: `app-etl`'s `trades_notional` hangs from Production's own node in Production, whose `publish` task ran the source after the import, and from Sandbox's in Staging (`SUP-483`). 6.1 done: `./aws/catalog.py`'s `CT-21` to `CT-24`, with `aws/tests/test_catalog_lineage.py`, run live, `CT-21` a pass and the other three notes on the import's window. Left: the reading of the targets' source runs of 2026-11-24 (02:23 and 02:27 UTC for `app_dbt`, 15:28 for Staging's `app_etl`); 7.1 and Rollback's step 6 on `SUP-401`'s identity. Before it, **2026-11-23, pass 8 run in R2 (8.7 to 8.9)** ([the log](../../log/log-stage-20-dbt-lineage.md)): `app-dbt`'s first push onto `awsds/app-dbt` (`395940e8`, the tree `71a3400d`); the tag `v0.1.0`'s pipeline #143 stopped at `build-task-code` (job 909) on *"FATAL: run-dbt.sh at mode 0o100777"*, the runner's checkout leaving the file at `0777`, so nothing deployed and the tag spent; the fix, `chmod 0755` before `package-task` (`360d9a39`), merged by merge request !1 as `71d23ffb`; `v0.1.1`'s pipeline #148 through both targets, the bundle's SHA-256 `3bc08854…356b`, the CI/CD CLI deploying each leg and the project's source importing `trades` and `notional_by_desk` in `deploy-staging` and `deploy-production`, `app-etl`'s assets skipped as extras. 8.9 read in both targets: the statements, the tables `ICEBERG` and registered, the trail's endpoints (xviii) and six lineage events per run under `app-dbt-staging` and `app-dbt-prod` (xix); the probe's first run read `TABLE_NOT_FOUND` before the Glue job made `trades` (xxii); xx reads no, each target's asset hanging from Sandbox's table node and not its own (`SUP-483`). The release stays deployed, the schedules `DISABLED` (8.10). Left: xxi's metadata comparison and `./aws/catalog.py`'s rows, read with nothing up; 7.1 and Rollback's step 6 on `SUP-401`'s identity. Before it, **2026-11-23, 8.6's deletion done in R2, nothing up** (the log): pass 5's table asset `notional_by_desk_prod` (`5p014tr72zikcw`), which the source's run of 02:54:41 UTC imported, deleted at 16:16:36 UTC by `delete-asset` as `awsds-infra-sandbox-1`, a contributor of `app-dbt-dev`, on the user's word; `trades` and `notional_by_desk` alone left. Its Glue table stays, so the source's run at 02:43 UTC re-imports it: `app-dbt`'s tag `v0.1.0` comes before then. Next: 8.7's first push and 8.8. Before it, **2026-11-23, 5.0's subscription revoked at `promotion.md` §N.10's day 2's end** (the log): `6n3yg1rsytsemo`, from the request `6oy7kvmszacaa8`, at 02:20:52 UTC after Stage 19 4.12's, the last subscription to Sandbox's account, so Production's share and its three catalog policies went with it (`SUP-195`); the link `app_dbt.trades_notional` deleted at 02:20:56 UTC, before any run of the project's source, so 8.6's link asset never existed and pass 5's table asset is the one left. Next: pass 8 in R2. Before it, **2026-11-22, 5.2 and 5.3 done on `promotion.md` §N.10's day 1** (the log): 5.1's tar deployed from `jup-app-dbt-dev` and `app-dbt` run (`aDQs9e9XhwPTr1j`, `SUCCESS`, *"PASS=4"*, ten events), `notional_by_desk_prod` written from Production's `app_etl.trades_notional` under the subscription's grant, `GetDataAccess` in Production's trail; the event's input the link's name in Sandbox's catalog; the graph one from Production's job run through its table, the asset, the listing and the subscription target to the dbt job, so xiv's first half yes and the transformer not needed; 5.3 read in `eighth-experimentation`, the 11 nodes drawn for a consumer, with the limit that its reader also owns `app-dbt-dev`. Before it, **5.1 done with nothing up** (the log): the link `trades_notional` read in `app_dbt`, its target Production's `app_etl.trades_notional`; the source and the model `notional_by_desk_prod` on the branch `claude/stage-20-5.1-notional-by-desk-prod` at `2de42b7a`, which no tag carries and which never merges, 88 tests passing and the lint *"ok: 4 arquivo(s)"*; from it the archive, `5103 82846577 ['0o100755', '0o100755']`, and the tar `$HOME/tmp/stage20/app-dbt.tar`, `52 38 []`, SHA256 `b86bec1e…`; `SUP-453` for the link's empty `TableType`, which `dbt-athena`'s cache admits. Before it, `app-dbt-dev`'s `6oy7kvmszacaa8` (requested 08:28:16Z) approved by the Governance Manager at 14:05:14Z after Stage 19's xxvi portal half and fulfilled at 14:05:21Z. **Written 2026-11-16; step 1.1's facts and decisions 1 to 7, 10 and 13 taken the same day; decisions 9 (b) and 11 (a) taken 2026-11-17, 9 moving 7 to (b); the application's draft run against simulated services on 2026-11-17 (0.15, 0.16), pass 1 and 4.1 to 4.3 done the same day with nothing up, 4.4's applies run and 4.6 written after them; the three stages and pass 8, the promotion, written 2026-11-18 with nothing up, 8.4's applies run and decisions 14 to 17 taken the same day; no Sandbox sitting yet** ([log](../../log/log-stage-20-dbt-lineage.md)): the plan, the user's questions answered from dated vendor pages, OpenLineage's released code and this estate's measurements, and each decision in the user's words. dbt runs on Athena, in a Bash task on the worker, on dbt Core 1.11, in a new application `app-dbt` in a Sandbox project of its own, promoted to Staging and Production by the CI/CD CLI (decision 9 (b)), whose passes are written before their sitting; Redshift and Glue with Spark are a later revision's, and a run past the worker's hour is compared in the runbook, measured by no pass. Decision 13 takes a processing job out of the network-isolation statement in Sandbox, Staging and Production, applied 2026-11-17. Pass 1 runs with nothing up; passes 2 and 3 are Sandbox sittings; pass 4 is decision 13's change, a laptop session's tags and applies on the user's word, with the SCP battery; pass 5 waits on [Stage 19](stage-19-smus-native-data-product.md) step 4.12 (decision 11 (a)); pass 8 is a GitLab sitting and a release sitting: R1 of [`promotion.md`](../runbooks/promotion.md) §N.11 created the project on 2026-11-22 (8.7), and R2 carries the rest. On 2026-11-17: `examples/app-dbt/` written from the stage's prose, step 1.3's three criteria met by the simulation on the laptop's host archive (`aarch64-apple-darwin`, 28,621,986 bytes, 88,429,087 unzipped), 51 tests passing (1.2 to 1.4); `catalog.md`'s first version with 1.6's desk readings (1.5, 1.6); `upstream-releases.md`'s dbt and OpenLineage section (1.7); `sagemaker-denies-v0.3.0` and `sagemaker-prereqs-v0.11.0` tagged at `5f121541`, the callers pinned and the battery's rows written (4.1 to 4.3), each slice planned, then applied on the user's word from 16:01 to 16:09 UTC with `production/registry` first, every re-plan `No changes`, and the battery's processing row authorized and its training row refused, 53 as expected (4.4); the documents and checks that state the rule rewritten and `TM-35` written (4.6). The lint's `job` rule, the item 6.4 hands `awsds-workflows` after pass 4, relaxed the same day by that project's pull request #27, merged as `1a50ceb`, which `app-dbt` pinned until #28's merge. On 2026-11-18, with nothing up: `examples/app-dbt/` extended to the three stages of decisions 7 (b) and 9 (b), with the catalog block, `product.json` and its guard, the pipeline from the template, and the lock cut for Linux and macOS so the gates' `pip-audit` audits every pin; 84 tests passing, the lint *"ok: 4 arquivo(s)"*, and the simulation's thirteen cases as on 2026-11-17; passes 2, 3 and 5 rewritten for the application's own `dev` project, `app-dbt-dev`; pass 8 written, its four `[P]` slices written and planned (8.2); after PR #318's merge, the four applied on the user's word from 10:43 to 10:44 UTC, each re-planned `No changes` (8.4); decisions 14 (a), 15 (a), 16 (c) and 17 (b) taken at 14:02 UTC, and what each changes written with nothing up (8.5): `athena` in both egress slices' `core_services`, each slice planned 17 to add before and 18 after; the stage variable `LINEAGE_NAMESPACE` and `run-dbt.sh`'s `--namespace`, 86 tests passing, the lint *"ok: 4 arquivo(s)"* and the simulation's thirteen cases run again; `awsds-workflows`' change for 17 (b) opened as its pull request #28 on the user's word, and 17 (b)'s change in `app-dbt` written, the simulation run again, and pinned to #28's merge `4613ddc`, the lint *"ok: 4 arquivo(s)"*. 8.1 written on pull request #321, merged by the user on 2026-11-22 at 13:28:54 UTC as `81d70158`, R1 having run release G without it (`promotion.md` §N.11.1 step 6, §N.11.2). On 2026-11-19 the user created `app-dbt-dev`, born with the blueprint's domain alone, its role carrying the boundary; its `sandbox/workflows/` line was applied with Stage 17's two on the user's word, `3 added` and re-planned `No changes`, and `CHAIN_DEV_PROJECTS` took its id (2.0, 8.1). The user added its two contributors the same night, and 2.0's starting state read as expected. After pull request #320's merge, 2.0's archive and tar were built from `main` at `103b4acc` and checked, the modes `['0o100755', '0o100755']` and no `._` member, closing 2.0. On 2026-11-19, on the user's word, 8.3's `DataLake` environments created, `deploy-staging-app-dbt` (`bg5ndpa5etujo0`) at 02:23 UTC and `deploy-production-app-dbt` (`adscxpx574cas0`) at 02:27, both `ACTIVE`, each with the database `app_dbt`, its conditioned grants and one daily source, and no subscription target (`SUP-184`); `staging/studio/`'s `product_databases` line applied at 02:27 from 8.3's branch, re-planned `No changes` (8.4). On 2026-11-19, with nothing up, sitting A's pre-flight read the archive and the tar unchanged since `103b4acc`, `app-dbt-dev` as 2.0 left it, `sandbox/workflows/` re-planned `No changes` and the endpoints, `mwaa` the one group the sitting needs; §2 took the sitting's order and its corrected commands, the dbt job's node under `app-dbt-dev` and 4.5's pin `4613ddc`. The same day 4.5's workflow `app-dbt-job`, its script and the manifest's lines were written on pull request #335, 97 tests passing and the lint *"ok: 6 arquivo(s)"*, and the second tar `app-dbt-job.tar` built from its commit `30ab3539`. On 2026-11-21, with nothing up, 2.1 done: `app_dbt` created at 02:42:55 UTC as the project's first `DataLake` environment, with its subscription target, its conditioned grants and its daily source at 02:43, and the editor's create and drop `SUCCEEDED` (the log). On 2026-11-21 sitting A ran in full in Sandbox ([the log](../../log/log-stage-20-dbt-lineage.md)): 2.2 to 2.6, 3.3, 3.4 and 4.5; i to vii, x, xii, xiii and xvi answered by their Sandbox halves (`SUP-391`, `SUP-400`), viii moot since 2.4 read one graph; ix read and decision 5 kept (a) on the user's word; xi yes with a limit (`SUP-402`); xv unanswered, `DeleteLineageEvent` refused to the infrastructure user in both accounts (`SUP-401`), so 7.1 and Rollback's step 6 wait on an identity the root domain unit's owners admit, and 3.4's foreign event stays in `notional_by_desk`'s graph on the user's word. 2.7's downs read 0.0000 USD/h, and `$HOME/tmp/stage20` went to the Trash. On 2026-11-21, after sitting A, 8.6's tree written on [pull request #349](https://github.com/felipenoris/AWS-DataScience/pull/349): `examples/app-dbt/` back at the tree 2.0's archive was built from, 4.5's job off it, the lint pin at `awsds-workflows` `4401f91`; the bundle rehearsed from the laptop before the curation, the guard *"OK"* on the two assets; 5.0's request ordered after 8.8's `bundle` job in R1, its link being an asset the bundle would carry (`SUP-197`); R1 of 2026-11-22 left pass 8 to R2, so 5.0 waits on no bundle job and R2's tag first deletes the link's asset (8.6). Then 8.6's curation saved by Claude through the portal session on the user's word, both assets at revision 5 with their description, README and `classification` `internal`, and the bundle rehearsed after it, the guard *"OK"* on the two assets: 8.6 done for a tag before 5.0. On 2026-11-22, with nothing up, 5.0's request made and approved and 5.1 done, then 5.2 and 5.3 on §N.10's day 1 (the log). Left: pass 8's remainder in R2 (`promotion.md` §N.11.2) before 2026-12-18 |
-| **Prerequisites** | [6i](stage-06i-sandbox-orchestration.md) steps 4 and 5, a Python and a Bash task run from a code archive on the worker (2026-10-11), and `awsds-workflows package-task`, which builds that archive ([`serverless-workflows.md`](../runbooks/serverless-workflows.md) §C). [Stage 19](stage-19-smus-native-data-product.md) pass 1's recipe: a workflow's Glue job writing an Iceberg table into a project database and posting OpenLineage events through Sandbox's `datazone` endpoint (2026-11-10), the graph drawn on the asset's page (2026-11-14). The application's own Sandbox project, `app-dbt-dev` (decision 7 (b)), the user's to create, with the workflows grant once its role joins `sandbox/workflows/`'s `project_roles` (2.0), and spaces on the house image's version 12 (since 2026-11-22) with the CI/CD CLI 1.0.9. `sandbox/egress/`'s `athena`, `glue`, `lakeformation`, `sts` and `datazone` endpoints, the first four in the endpoint module's core set and the fifth among the slice's extra services, and its `mwaa` group for a deploy from a space. For pass 4, a laptop session as the infrastructure user and the SCP battery ([`scp-battery.md`](../runbooks/scp-battery.md)). For pass 8, the deploy script taught an application with no image and its workgroup (step 8.1, pull request #321, merged at R2's opening, [`promotion.md`](../runbooks/promotion.md) §N.11.2), the GitLab project `awsds/app-dbt` (8.7), and the hub, GitLab and both targets' egress slices with an `athena` endpoint (decision 15). Nothing blocks pass 1 |
+| **Status** | **2026-12-01, pass 9 written, nothing up** ([the log](../../log/log-stage-20-dbt-lineage.md)): Glue 6.1, released 2026-11-29, posts each table write's lineage to the Glue Data Catalog's own graph as the job's role, which needs `glue:PostLineageEvent`, and AWS's migration checklist clears a job's DataZone settings. Pass 9 runs `app-etl`'s Glue job on 6.1 in `app-etl-dev` from tars built outside the repository, the listener's settings kept (A, B) and removed (C), reads both graphs after each run and deploys the committed tree back (xxiii to xxvii); decision 18, the applications' jobs on 6.1, waits on its readings. Nothing ran in AWS. Left: pass 9's sitting and decision 18; 7.1 and Rollback's step 6 on `SUP-401`'s identity. Before it, **2026-12-01, two readings with nothing up** ([the log](../../log/log-stage-20-dbt-lineage.md)): Staging's `trades_notional` hangs from its own table's node, as `SUP-483` predicted; dbt-core 1.12.7's parser, `dbt-core-experimental-parser` 2.0.11, is still a source distribution alone, so 1.12 does not build and decision 6 stays (a), read again 2026-12-15. Before it, **2026-11-24, the targets' source runs read, nothing up** ([the log](../../log/log-stage-20-dbt-lineage.md)): each target's scheduled `app_dbt` source run (Staging 02:25:56, Production 02:36:55 UTC) wrote revision 3 of `trades` and `notional_by_desk`, naming the target's own table and keeping `app-dbt-dev`'s description, README and `classification`, so xxi's yes holds past the import's window (`SUP-454`). Each asset node then hung from its own table's node, and every version of it reads the new edge: a revision re-points the edge (`SUP-483`). A source's scheduled run starts at a fixed offset after its cron, 2 min 56 s to 11 min 41 s (`SUP-489`). Sandbox's run at 02:54:41 imported pass 5's `notional_by_desk_prod` again as `53a3ed7nxyk1sg`, which each later tag deletes first. `./aws/catalog.py` read 15 `pass` and 10 `note` again at 03:01 to 03:05 UTC, `CT-23` at 4 orphan nodes from 9. Staging's `trades_notional` names Sandbox's table until its source's run at about 15:37 UTC. Left: 7.1 and Rollback's step 6 on `SUP-401`'s identity. Before it, **2026-11-24, xxi read and 6.1 done, nothing up** ([the log](../../log/log-stage-20-dbt-lineage.md)): xxi reads yes, each target's `trades` and `notional_by_desk` at revision 2, the `*-catalog` job's second import, carrying `app-dbt-dev`'s description, README and `classification` `internal`; the import also wrote Sandbox's `GlueTableForm` and `sourceIdentifier`, which the target's source writes back at its next run (`SUP-454`). Production's second run re-created `notional_by_desk` by the swap, one version and the project role's two grants as 2.5 read in Sandbox, and wrote two versions on Production's table node, the asset and its graph unchanged (x). An asset node's upstream reads as the node of the table its asset's current revision names, and every version shows the current edge: `app-etl`'s `trades_notional` hangs from Production's own node in Production, whose `publish` task ran the source after the import, and from Sandbox's in Staging (`SUP-483`). 6.1 done: `./aws/catalog.py`'s `CT-21` to `CT-24`, with `aws/tests/test_catalog_lineage.py`, run live, `CT-21` a pass and the other three notes on the import's window. Left: the reading of the targets' source runs of 2026-11-24 (02:23 and 02:27 UTC for `app_dbt`, 15:28 for Staging's `app_etl`); 7.1 and Rollback's step 6 on `SUP-401`'s identity. Before it, **2026-11-23, pass 8 run in R2 (8.7 to 8.9)** ([the log](../../log/log-stage-20-dbt-lineage.md)): `app-dbt`'s first push onto `awsds/app-dbt` (`395940e8`, the tree `71a3400d`); the tag `v0.1.0`'s pipeline #143 stopped at `build-task-code` (job 909) on *"FATAL: run-dbt.sh at mode 0o100777"*, the runner's checkout leaving the file at `0777`, so nothing deployed and the tag spent; the fix, `chmod 0755` before `package-task` (`360d9a39`), merged by merge request !1 as `71d23ffb`; `v0.1.1`'s pipeline #148 through both targets, the bundle's SHA-256 `3bc08854…356b`, the CI/CD CLI deploying each leg and the project's source importing `trades` and `notional_by_desk` in `deploy-staging` and `deploy-production`, `app-etl`'s assets skipped as extras. 8.9 read in both targets: the statements, the tables `ICEBERG` and registered, the trail's endpoints (xviii) and six lineage events per run under `app-dbt-staging` and `app-dbt-prod` (xix); the probe's first run read `TABLE_NOT_FOUND` before the Glue job made `trades` (xxii); xx reads no, each target's asset hanging from Sandbox's table node and not its own (`SUP-483`). The release stays deployed, the schedules `DISABLED` (8.10). Left: xxi's metadata comparison and `./aws/catalog.py`'s rows, read with nothing up; 7.1 and Rollback's step 6 on `SUP-401`'s identity. Before it, **2026-11-23, 8.6's deletion done in R2, nothing up** (the log): pass 5's table asset `notional_by_desk_prod` (`5p014tr72zikcw`), which the source's run of 02:54:41 UTC imported, deleted at 16:16:36 UTC by `delete-asset` as `awsds-infra-sandbox-1`, a contributor of `app-dbt-dev`, on the user's word; `trades` and `notional_by_desk` alone left. Its Glue table stays, so the source's run at 02:43 UTC re-imports it: `app-dbt`'s tag `v0.1.0` comes before then. Next: 8.7's first push and 8.8. Before it, **2026-11-23, 5.0's subscription revoked at `promotion.md` §N.10's day 2's end** (the log): `6n3yg1rsytsemo`, from the request `6oy7kvmszacaa8`, at 02:20:52 UTC after Stage 19 4.12's, the last subscription to Sandbox's account, so Production's share and its three catalog policies went with it (`SUP-195`); the link `app_dbt.trades_notional` deleted at 02:20:56 UTC, before any run of the project's source, so 8.6's link asset never existed and pass 5's table asset is the one left. Next: pass 8 in R2. Before it, **2026-11-22, 5.2 and 5.3 done on `promotion.md` §N.10's day 1** (the log): 5.1's tar deployed from `jup-app-dbt-dev` and `app-dbt` run (`aDQs9e9XhwPTr1j`, `SUCCESS`, *"PASS=4"*, ten events), `notional_by_desk_prod` written from Production's `app_etl.trades_notional` under the subscription's grant, `GetDataAccess` in Production's trail; the event's input the link's name in Sandbox's catalog; the graph one from Production's job run through its table, the asset, the listing and the subscription target to the dbt job, so xiv's first half yes and the transformer not needed; 5.3 read in `eighth-experimentation`, the 11 nodes drawn for a consumer, with the limit that its reader also owns `app-dbt-dev`. Before it, **5.1 done with nothing up** (the log): the link `trades_notional` read in `app_dbt`, its target Production's `app_etl.trades_notional`; the source and the model `notional_by_desk_prod` on the branch `claude/stage-20-5.1-notional-by-desk-prod` at `2de42b7a`, which no tag carries and which never merges, 88 tests passing and the lint *"ok: 4 arquivo(s)"*; from it the archive, `5103 82846577 ['0o100755', '0o100755']`, and the tar `$HOME/tmp/stage20/app-dbt.tar`, `52 38 []`, SHA256 `b86bec1e…`; `SUP-453` for the link's empty `TableType`, which `dbt-athena`'s cache admits. Before it, `app-dbt-dev`'s `6oy7kvmszacaa8` (requested 08:28:16Z) approved by the Governance Manager at 14:05:14Z after Stage 19's xxvi portal half and fulfilled at 14:05:21Z. **Written 2026-11-16; step 1.1's facts and decisions 1 to 7, 10 and 13 taken the same day; decisions 9 (b) and 11 (a) taken 2026-11-17, 9 moving 7 to (b); the application's draft run against simulated services on 2026-11-17 (0.15, 0.16), pass 1 and 4.1 to 4.3 done the same day with nothing up, 4.4's applies run and 4.6 written after them; the three stages and pass 8, the promotion, written 2026-11-18 with nothing up, 8.4's applies run and decisions 14 to 17 taken the same day; no Sandbox sitting yet** ([log](../../log/log-stage-20-dbt-lineage.md)): the plan, the user's questions answered from dated vendor pages, OpenLineage's released code and this estate's measurements, and each decision in the user's words. dbt runs on Athena, in a Bash task on the worker, on dbt Core 1.11, in a new application `app-dbt` in a Sandbox project of its own, promoted to Staging and Production by the CI/CD CLI (decision 9 (b)), whose passes are written before their sitting; Redshift and Glue with Spark are a later revision's, and a run past the worker's hour is compared in the runbook, measured by no pass. Decision 13 takes a processing job out of the network-isolation statement in Sandbox, Staging and Production, applied 2026-11-17. Pass 1 runs with nothing up; passes 2 and 3 are Sandbox sittings; pass 4 is decision 13's change, a laptop session's tags and applies on the user's word, with the SCP battery; pass 5 waits on [Stage 19](stage-19-smus-native-data-product.md) step 4.12 (decision 11 (a)); pass 8 is a GitLab sitting and a release sitting: R1 of [`promotion.md`](../runbooks/promotion.md) §N.11 created the project on 2026-11-22 (8.7), and R2 carries the rest. On 2026-11-17: `examples/app-dbt/` written from the stage's prose, step 1.3's three criteria met by the simulation on the laptop's host archive (`aarch64-apple-darwin`, 28,621,986 bytes, 88,429,087 unzipped), 51 tests passing (1.2 to 1.4); `catalog.md`'s first version with 1.6's desk readings (1.5, 1.6); `upstream-releases.md`'s dbt and OpenLineage section (1.7); `sagemaker-denies-v0.3.0` and `sagemaker-prereqs-v0.11.0` tagged at `5f121541`, the callers pinned and the battery's rows written (4.1 to 4.3), each slice planned, then applied on the user's word from 16:01 to 16:09 UTC with `production/registry` first, every re-plan `No changes`, and the battery's processing row authorized and its training row refused, 53 as expected (4.4); the documents and checks that state the rule rewritten and `TM-35` written (4.6). The lint's `job` rule, the item 6.4 hands `awsds-workflows` after pass 4, relaxed the same day by that project's pull request #27, merged as `1a50ceb`, which `app-dbt` pinned until #28's merge. On 2026-11-18, with nothing up: `examples/app-dbt/` extended to the three stages of decisions 7 (b) and 9 (b), with the catalog block, `product.json` and its guard, the pipeline from the template, and the lock cut for Linux and macOS so the gates' `pip-audit` audits every pin; 84 tests passing, the lint *"ok: 4 arquivo(s)"*, and the simulation's thirteen cases as on 2026-11-17; passes 2, 3 and 5 rewritten for the application's own `dev` project, `app-dbt-dev`; pass 8 written, its four `[P]` slices written and planned (8.2); after PR #318's merge, the four applied on the user's word from 10:43 to 10:44 UTC, each re-planned `No changes` (8.4); decisions 14 (a), 15 (a), 16 (c) and 17 (b) taken at 14:02 UTC, and what each changes written with nothing up (8.5): `athena` in both egress slices' `core_services`, each slice planned 17 to add before and 18 after; the stage variable `LINEAGE_NAMESPACE` and `run-dbt.sh`'s `--namespace`, 86 tests passing, the lint *"ok: 4 arquivo(s)"* and the simulation's thirteen cases run again; `awsds-workflows`' change for 17 (b) opened as its pull request #28 on the user's word, and 17 (b)'s change in `app-dbt` written, the simulation run again, and pinned to #28's merge `4613ddc`, the lint *"ok: 4 arquivo(s)"*. 8.1 written on pull request #321, merged by the user on 2026-11-22 at 13:28:54 UTC as `81d70158`, R1 having run release G without it (`promotion.md` §N.11.1 step 6, §N.11.2). On 2026-11-19 the user created `app-dbt-dev`, born with the blueprint's domain alone, its role carrying the boundary; its `sandbox/workflows/` line was applied with Stage 17's two on the user's word, `3 added` and re-planned `No changes`, and `CHAIN_DEV_PROJECTS` took its id (2.0, 8.1). The user added its two contributors the same night, and 2.0's starting state read as expected. After pull request #320's merge, 2.0's archive and tar were built from `main` at `103b4acc` and checked, the modes `['0o100755', '0o100755']` and no `._` member, closing 2.0. On 2026-11-19, on the user's word, 8.3's `DataLake` environments created, `deploy-staging-app-dbt` (`bg5ndpa5etujo0`) at 02:23 UTC and `deploy-production-app-dbt` (`adscxpx574cas0`) at 02:27, both `ACTIVE`, each with the database `app_dbt`, its conditioned grants and one daily source, and no subscription target (`SUP-184`); `staging/studio/`'s `product_databases` line applied at 02:27 from 8.3's branch, re-planned `No changes` (8.4). On 2026-11-19, with nothing up, sitting A's pre-flight read the archive and the tar unchanged since `103b4acc`, `app-dbt-dev` as 2.0 left it, `sandbox/workflows/` re-planned `No changes` and the endpoints, `mwaa` the one group the sitting needs; §2 took the sitting's order and its corrected commands, the dbt job's node under `app-dbt-dev` and 4.5's pin `4613ddc`. The same day 4.5's workflow `app-dbt-job`, its script and the manifest's lines were written on pull request #335, 97 tests passing and the lint *"ok: 6 arquivo(s)"*, and the second tar `app-dbt-job.tar` built from its commit `30ab3539`. On 2026-11-21, with nothing up, 2.1 done: `app_dbt` created at 02:42:55 UTC as the project's first `DataLake` environment, with its subscription target, its conditioned grants and its daily source at 02:43, and the editor's create and drop `SUCCEEDED` (the log). On 2026-11-21 sitting A ran in full in Sandbox ([the log](../../log/log-stage-20-dbt-lineage.md)): 2.2 to 2.6, 3.3, 3.4 and 4.5; i to vii, x, xii, xiii and xvi answered by their Sandbox halves (`SUP-391`, `SUP-400`), viii moot since 2.4 read one graph; ix read and decision 5 kept (a) on the user's word; xi yes with a limit (`SUP-402`); xv unanswered, `DeleteLineageEvent` refused to the infrastructure user in both accounts (`SUP-401`), so 7.1 and Rollback's step 6 wait on an identity the root domain unit's owners admit, and 3.4's foreign event stays in `notional_by_desk`'s graph on the user's word. 2.7's downs read 0.0000 USD/h, and `$HOME/tmp/stage20` went to the Trash. On 2026-11-21, after sitting A, 8.6's tree written on [pull request #349](https://github.com/felipenoris/AWS-DataScience/pull/349): `examples/app-dbt/` back at the tree 2.0's archive was built from, 4.5's job off it, the lint pin at `awsds-workflows` `4401f91`; the bundle rehearsed from the laptop before the curation, the guard *"OK"* on the two assets; 5.0's request ordered after 8.8's `bundle` job in R1, its link being an asset the bundle would carry (`SUP-197`); R1 of 2026-11-22 left pass 8 to R2, so 5.0 waits on no bundle job and R2's tag first deletes the link's asset (8.6). Then 8.6's curation saved by Claude through the portal session on the user's word, both assets at revision 5 with their description, README and `classification` `internal`, and the bundle rehearsed after it, the guard *"OK"* on the two assets: 8.6 done for a tag before 5.0. On 2026-11-22, with nothing up, 5.0's request made and approved and 5.1 done, then 5.2 and 5.3 on §N.10's day 1 (the log). Left: pass 8's remainder in R2 (`promotion.md` §N.11.2) before 2026-12-18 |
+| **Prerequisites** | [6i](stage-06i-sandbox-orchestration.md) steps 4 and 5, a Python and a Bash task run from a code archive on the worker (2026-10-11), and `awsds-workflows package-task`, which builds that archive ([`serverless-workflows.md`](../runbooks/serverless-workflows.md) §C). [Stage 19](stage-19-smus-native-data-product.md) pass 1's recipe: a workflow's Glue job writing an Iceberg table into a project database and posting OpenLineage events through Sandbox's `datazone` endpoint (2026-11-10), the graph drawn on the asset's page (2026-11-14). The application's own Sandbox project, `app-dbt-dev` (decision 7 (b)), the user's to create, with the workflows grant once its role joins `sandbox/workflows/`'s `project_roles` (2.0), and spaces on the house image's version 12 (since 2026-11-22) with the CI/CD CLI 1.0.9. `sandbox/egress/`'s `athena`, `glue`, `lakeformation`, `sts` and `datazone` endpoints, the first four in the endpoint module's core set and the fifth among the slice's extra services, and its `mwaa` group for a deploy from a space. For pass 4, a laptop session as the infrastructure user and the SCP battery ([`scp-battery.md`](../runbooks/scp-battery.md)). For pass 8, the deploy script taught an application with no image and its workgroup (step 8.1, pull request #321, merged at R2's opening, [`promotion.md`](../runbooks/promotion.md) §N.11.2), the GitLab project `awsds/app-dbt` (8.7), and the hub, GitLab and both targets' egress slices with an `athena` endpoint (decision 15). For pass 9, `app-etl-dev` holding Stage 19's `app-etl` (its step 1.5) with its role in `sandbox/workflows/`'s list, a space there on the house image, and `sandbox/egress/`'s `glue` and `datazone` endpoints with the `mwaa` group. Nothing blocks pass 1 |
 | **Consumes** | [D7](../decisions/D07-orchestration.md), [D13](../decisions/D13-lake-formation-enforcement.md), [D17](../decisions/D17-interactive-vs-runtime.md), [D26](../decisions/D26-unified-studio.md), [D28](../decisions/D28-workflow-contract.md), [D41](../decisions/D41-sagemaker-application.md); [D12](../decisions/D12-budget-ceiling.md) for the cost |
-| **Proves** | — (no `INT-nn` row: the worker's post reaches the domain in Data Governance through the `datazone` endpoint a Glue job's lineage already crosses, and no new wiring between accounts is built). What it does prove: whether a dbt project run as a task of a SageMaker application's workflow reads and writes the project's tables through an engine SageMaker Unified Studio itself uses, and whether the OpenLineage events dbt's wrapper posts land on the graph the portal draws for the assets, beside a Glue job's; and, under decision 9 (b), whether the application released by the CI/CD CLI does both in each deployment project |
+| **Proves** | — (no `INT-nn` row: the worker's post reaches the domain in Data Governance through the `datazone` endpoint a Glue job's lineage already crosses, and no new wiring between accounts is built). What it does prove: whether a dbt project run as a task of a SageMaker application's workflow reads and writes the project's tables through an engine SageMaker Unified Studio itself uses, and whether the OpenLineage events dbt's wrapper posts land on the graph the portal draws for the assets, beside a Glue job's; and, under decision 9 (b), whether the application released by the CI/CD CLI does both in each deployment project; and, at pass 9, whether a Glue 6.1 job's lineage still reaches the domain's graph, the Glue Data Catalog's own graph, or both |
 
 *Read with [`docs/GOVERNANCE.md`](../../GOVERNANCE.md) §Data lineage, [`docs/SMUS.md`](../../SMUS.md)
 §The workflow surface and §The catalog surface,
@@ -25,7 +25,8 @@ the events reach the domain through `PostLineageEvent`, and the portal draws the
 runbook: how an asset is defined, what a data product is, how publication and sharing between projects
 run, and how lineage works, with every capture mechanism listed and the dbt case worked through. Decide,
 by measurement, whether a dbt project run inside SageMaker Unified Studio joins its lineage and catalog,
-with dbt on Athena in a Bash task of the workflow (decisions 1 and 2), and what that costs.
+with dbt on Athena in a Bash task of the workflow (decisions 1 and 2), and what that costs. Pass 9
+measures whether a Glue 6.1 job's lineage still reaches the SageMaker Catalog.
 
 ## The premises
 
@@ -78,6 +79,11 @@ And on the network isolation of a processing job in this estate (22:32 UTC):
 > Um Processing Job deveria ter a mesma capacidade que um cientista de dados teria se ele mesmo abrir um
 > space no projeto. A única diferença é que no caso do Processing job este processamento é comandado por
 > um workflow.
+
+And on Glue 6.1, on 2026-12-01 at 02:01 UTC, which pass 9 answers:
+
+> Planeje rodar o `app-etl` com o Glue 6.1, para medir se o lineage chega até o DataZone (SageMaker
+> Catalog).
 
 The premises every item below is read against: **P1** SageMaker Unified Studio's standard path and AWS's
 recommendation wherever one exists, each deviation named with its reason; **P2** dbt is one task of a
@@ -1847,6 +1853,223 @@ manager's, the user's hands.
 - **8.10 [user] Keep**: the release stays deployed in both targets, the schedules `DISABLED`, the tables
   billing their storage alone. Rollback's pass 8 half removes it.
 
+### 9. Glue 6.1's lineage: `app-etl`'s Glue job against both graphs
+
+Glue 6.1, released 2026-11-29, sends the lineage of every table write to the Glue Data Catalog's own
+graph, by default and as the job's role, which needs `glue:PostLineageEvent`; AWS's migration checklist
+tells a job that posts to DataZone to clear its settings, *"because 6.1 emits lineage to the AWS Glue Data
+Catalog by default"* ([`upstream-releases.md`](../upstream-releases.md), the row of Glue 6.1;
+[`catalog.md`](../runbooks/catalog.md) §L). No page read says whether the catalog's graph reaches the
+SageMaker Catalog, and the user asked on 2026-12-01 to measure it on `app-etl`. The pass runs Stage 19's
+`app-etl` in `app-etl-dev`, the project its `dev` stage names, from tars built outside the repository,
+and reads both graphs after each run. No file of `examples/app-etl/` changes, and the applications' jobs
+move by decision 18:
+
+| Run | Tar | The Glue job | The project role |
+|---|---|---|---|
+| A | `app-etl-a.tar` | `GlueVersion: "6.1"`, the listener's seven settings kept | as it stands: no project policy read grants `glue:PostLineageEvent` (9.1 reads it) |
+| B | A's deploy, run again | as A | with 9.4's statement |
+| C | `app-etl-c.tar` | `GlueVersion: "6.1"`, the seven settings removed: AWS's checklist | as B |
+| Restore | `app-etl-restore.tar` | the committed tree, `GlueVersion: "6.0"` | as B, until decision 18 or Rollback's item 15 |
+
+The values, as `awsds-infra-sandbox-1` in `Sandbox Account 1`, the account id read into a variable and
+never written down:
+
+```bash
+D=dzd-d8yrvx1ko7im6o; E=ceweti7jbiu1hs; P=awsds-infra-sandbox-1; B=awsds-sandbox-smus-projects; J=app-etl-$E; N=app_etl_app_etl_dev_app_etl; R=datazone_usr_role_${E}_6kvndq6t2757rk
+A=$(aws sts get-caller-identity --profile $P --query Account --output text); T="arn:aws:glue:us-west-2:$A:table/app_etl/trades_notional"
+```
+
+The laptop's AWS CLI 2.37.12 predates Glue's lineage operations, so the catalog's graph is read through
+boto3 1.44.15 in a scratch environment outside the repository:
+
+```bash
+mkdir -p "$HOME/tmp/stage20-9" && uv venv --python 3.14 "$HOME/tmp/stage20-9/venv" && uv pip install --python "$HOME/tmp/stage20-9/venv/bin/python" 'boto3==1.44.15'
+G="$HOME/tmp/stage20-9/venv/bin/python"
+```
+
+```bash
+"$G" -c 'import sys, json, boto3; g = boto3.Session(profile_name=sys.argv[1], region_name="us-west-2").client("glue"); print(json.dumps(g.get_lineage_node(Identifier=sys.argv[2]), default=str, indent=1))' $P "$T"
+```
+
+`GetLineageNode` takes a node's id or its `sourceIdentifier`, the table's ARN for a Data Catalog table,
+and answers with the ids of the nodes upstream and downstream, each read again by the same command with
+its id; an `EntityNotFoundException` is the reading of a node the graph does not hold.
+
+**With nothing up:**
+
+- **9.1 [Claude] The baseline**:
+  - the project role's managed policies pulled from IAM, each default version searched for a lineage
+    action, then the simulation of both Glue lineage actions with `SUP-008`'s context key, `implicitDeny`
+    expected for each:
+
+    ```bash
+    for a in $(aws iam list-attached-role-policies --role-name $R --profile $P --query 'AttachedPolicies[].PolicyArn' --output text); do v=$(aws iam get-policy --policy-arn $a --profile $P --query Policy.DefaultVersionId --output text); echo "$a $v"; aws iam get-policy-version --policy-arn $a --version-id $v --profile $P --query PolicyVersion.Document --output json | jq -r '.Statement[] | .Action // empty | if type == "array" then .[] else . end' | grep -i lineage; done
+    aws iam simulate-principal-policy --policy-source-arn "$(aws iam get-role --role-name $R --profile $P --query Role.Arn --output text)" --action-names glue:PostLineageEvent glue:GetLineageNode --context-entries ContextKeyName=aws:RequestedRegion,ContextKeyValues=us-west-2,ContextKeyType=string --profile $P --query 'EvaluationResults[].[EvalActionName, EvalDecision]' --output text
+    ```
+
+  - the job and its last runs, the workflow with its `WorkflowVersion`, three of whose 50 versions the
+    pass's deploys spend (`SUP-266`), the table, and the versions of `trades.csv` and `report.json`:
+
+    ```bash
+    aws glue get-job --job-name $J --profile $P --region us-west-2 --query 'Job.[GlueVersion, WorkerType, NumberOfWorkers, DefaultArguments."--conf"]' --output text
+    aws glue get-job-runs --job-name $J --max-results 3 --no-paginate --profile $P --region us-west-2 --query 'JobRuns[].[Id, JobRunState, GlueVersion, StartedOn, ExecutionTime]' --output text
+    aws mwaa-serverless list-workflows --profile $P --region us-west-2 --query "Workflows[?Name=='$N']" --output json
+    aws glue get-table --database-name app_etl --name trades_notional --profile $P --region us-west-2 --query 'Table.[VersionId, UpdateTime, Parameters.metadata_location, StorageDescriptor.Columns[].[Name, Type]]' --output json
+    for k in work/glue/trades.csv outbox/report.json; do aws s3api list-object-versions --bucket $B --prefix $D/$E/shared/app-etl/$k --profile $P --region us-west-2 --query 'Versions[0:3].[LastModified, Size, IsLatest]' --output text; done
+    ```
+
+  - the asset and its graph in the domain: `trades_notional`'s asset by 2.4's search, its node, whose
+    upstream is the node of the table its revision names (`SUP-483`), and that node's versions:
+
+    ```bash
+    aws datazone search --domain-identifier $D --search-scope ASSET --owning-project-identifier $E --profile $P --region us-west-2 --query 'items[].assetItem.[identifier, name, externalIdentifier]' --output text
+    aws datazone get-lineage-node --domain-identifier $D --identifier amazon.datazone.asset/<the asset's id> --profile $P --region us-west-2 --query '[id, typeName, sourceIdentifier, eventTimestamp, upstreamNodes[].id]'
+    aws datazone list-lineage-node-history --domain-identifier $D --identifier <the table node's id> --profile $P --region us-west-2 --query 'nodes[].[id, eventTimestamp]' --output text
+    ```
+
+  - the catalog's node for the table, by the command above with `$T`, before any 6.1 run: whatever it
+    answers is the baseline, an `EntityNotFoundException` included.
+- **9.2 [Claude] The tars and the grant, written**:
+  - the three tars, built on the laptop from `origin/main`'s commit read at the step and named in the log,
+    outside the repository and by Stage 19's recipe (`SUP-348`), A's and C's workflow edited by a script
+    that refuses a tree whose strings moved:
+
+    ```bash
+    W="$HOME/tmp/stage20-9"; C=$(git rev-parse origin/main)
+    for v in a c restore; do rm -rf "${W:?}/${v:?}" && mkdir -p "$W/$v" && git archive $C examples/app-etl | tar -x -C "$W/$v"; done
+    ```
+
+    ```bash
+    python3 - "$W/a/examples/app-etl/workflows/app-etl.yaml" "$W/c/examples/app-etl/workflows/app-etl.yaml" <<'EOF'
+    import sys
+    OLD = 'GlueVersion: "6.0"'
+    START = ' --conf spark.extraListeners='
+    END = 'spark.glue.JOB_NAME=app-etl-{proj.id}'
+    for i, path in enumerate(sys.argv[1:]):
+        text = open(path).read()
+        assert text.count(OLD) == 1 and text.count(START) == 1 and text.count(END) == 1, path
+        text = text.replace(OLD, 'GlueVersion: "6.1"')
+        if i == 1:
+            text = text[: text.index(START)] + text[text.index(END) + len(END):]
+        open(path, "w").write(text)
+    EOF
+    ```
+
+    ```bash
+    diff -r "$W/restore" "$W/a"; diff -r "$W/a" "$W/c"
+    for v in a c restore; do (cd "$W/$v/examples" && COPYFILE_DISABLE=1 tar --no-xattrs --no-acls --no-mac-metadata -c -f "$W/app-etl-$v.tar" app-etl); done
+    for v in a c restore; do python3 -c 'import sys, tarfile; t = tarfile.open(sys.argv[1]); print(len(t.getnames()), sum(m.isfile() for m in t.getmembers()), [n for n in t.getnames() if n.split("/")[-1].startswith("._")])' "$W/app-etl-$v.tar"; done
+    shasum -a 256 "$W"/app-etl-*.tar
+    ```
+
+    Measured on `c8f13be`'s tree on 2026-12-01, in a cloud session on Linux, whose GNU tar built the tars
+    without the macOS flags: the first `diff` reads line 24 alone (`GlueVersion`), the second line 38
+    alone (`--conf`, ending at the Iceberg catalog's warehouse), and each tar holds 37 members, 27 of
+    them files, none `._`.
+  - the grant, on a branch and a pull request of its own, opened ready and left unmerged until 9.4, so
+    that no other session's plan of `sandbox/workflows/` carries it (Lessons 69 and 79): one statement in
+    [`main.tf`](../../../terraform-live/sandbox/workflows/main.tf) after `GetAGlueJobNoProjectHolds`,
+    planned from the branch with nothing up, `0 to add, 1 to change, 0 to destroy` expected, the policy's
+    document alone. It reaches every role in `project_roles`, as the slice's other statements do:
+
+    ```hcl
+    # Glue 6.1 posts each table write's lineage to the Glue Data Catalog as the job's role, which needs
+    # glue:PostLineageEvent (AWS's lineage guide); the action names no resource type (Stage 20 pass 9).
+    statement {
+      sid       = "PostTheGlueJobsLineageToTheCatalog"
+      effect    = "Allow"
+      actions   = ["glue:PostLineageEvent"]
+      resources = ["*"]
+    }
+    ```
+
+**The sitting**, a Sandbox sitting with the `mwaa` group ([`promotion.md`](../runbooks/promotion.md)
+§N.12.1), about 1 hour 30 minutes for four runs of 14 to 16 minutes, their deploys and their reads:
+
+- **9.3 [user] Run A**: `make hub-up` and `make up ENV=sandbox ONLY=egress GROUPS=mwaa`, **[Claude]** the
+  other sessions told first; a JupyterLab space in `app-etl-dev` as the Data Scientist User, on the house
+  image; `app-etl-a.tar` dropped on its file browser and checked against 9.2's digest; then
+  [`sagemaker-application.md`](../runbooks/sagemaker-application.md) §D's steps 3 to 7 from its folder,
+  with `DEV_PROJECT_NAME=app-etl-dev`, `JOB_IMAGE_URI` the digest the last `app-etl` release's notes name,
+  typed and never written down, and a placeholder for each name of the other stages:
+
+  ```bash
+  echo '<9.2's digest of app-etl-a.tar>  app-etl-a.tar' | sha256sum -c && mkdir a && tar -x -f app-etl-a.tar -C a && cd a/app-etl
+  ```
+
+  ```bash
+  python3 -m zipfile -c code/app-etl.zip code/app_etl_tasks.py
+  scripts/dev-cli.sh deploy --manifest manifest.yaml --targets dev --skip-validation --no-events
+  scripts/dev-cli.sh run --manifest manifest.yaml --targets dev --workflow app-etl
+  ```
+
+  **[Claude] reads** the run by [§V](../runbooks/sagemaker-application.md) with `N`, each task's state,
+  then, after the trail's delay (Lesson 62), this block, the one every run of the pass is read by:
+
+  ```bash
+  aws glue get-job-runs --job-name $J --max-results 1 --no-paginate --profile $P --region us-west-2 --query 'JobRuns[0].[Id, JobRunState, GlueVersion, WorkerType, NumberOfWorkers, ExecutionTime, DPUSeconds, ErrorMessage]' --output text
+  aws logs filter-log-events --log-group-name datazone-$E-dev/error --log-stream-name-prefix <the job run's id> --filter-pattern '?lineage ?Lineage ?OpenLineage' --profile $P --region us-west-2 --query 'events[].message' --output text
+  aws datazone list-lineage-events --domain-identifier $D --timestamp-after <the run's first minute> --profile $P --region us-west-2 --query 'items[].[processingStatus, eventTime, eventSummary.openLineageRunEventSummary.eventType, eventSummary.openLineageRunEventSummary.job.name]' --output text
+  aws datazone get-lineage-node --domain-identifier $D --identifier amazon.datazone.asset/<the asset's id> --profile $P --region us-west-2 --query '[eventTimestamp, upstreamNodes[].id]'
+  aws datazone list-lineage-node-history --domain-identifier $D --identifier <the table node's id> --event-timestamp-gte <the run's first minute> --profile $P --region us-west-2 --query 'nodes[].[id, eventTimestamp]' --output text
+  aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=PostLineageEvent --start-time <the run's first minute> --profile $P --region us-west-2 --query 'Events[].CloudTrailEvent' --output json | jq -r '.[] | fromjson | [.eventSource, (.errorCode // "-"), (.userIdentity.arn // "-" | split("/")[1:] | join("/")), .sourceIPAddress, (.vpcEndpointId // "-")] | @tsv' | sort | uniq -c
+  aws glue get-table --database-name app_etl --name trades_notional --profile $P --region us-west-2 --query 'Table.[VersionId, UpdateTime, Parameters.metadata_location, StorageDescriptor.Columns[].[Name, Type]]' --output json
+  ```
+
+  then the catalog's node for `$T` and each node upstream of it, by the command above, and, in the
+  space's terminal, the outputs:
+
+  ```bash
+  sha256sum ~/shared/app-etl/work/glue/trades.csv && sort ~/shared/app-etl/work/glue/trades.csv | sha256sum && cat ~/shared/app-etl/outbox/report.json
+  ```
+
+  The readings: the job's run on `6.1` with `G.1X`, the listener's lines in the driver's log, the
+  domain's events with their `processingStatus`, a new version of the table's node and the asset's
+  upstream (xxiii); a Glue `PostLineageEvent` from the job, its identity, its address or endpoint, and its
+  error code, the catalog's node for `$T`, and what a refusal left in the driver's log and in the job's
+  state and time (xxiv); and the outputs (xxvii). Whether the trail records Glue's `PostLineageEvent` is
+  unread: with no record, the driver's log and the catalog's node decide (Lesson 62). A `transform` that
+  fails on anything but lineage stops the pass at 9.7, its error xxvii's reading; a refused post is
+  xxiv's reading, whatever it does to the run.
+- **9.4 [Claude⚡] The grant**, on the user's word naming the apply, if 9.1's simulation read
+  `implicitDeny` for `glue:PostLineageEvent`: **[user]** merges 9.2's pull request; the slice applied from
+  `main` as `awsds-infra-sandbox-1`, the other sessions told first, re-planned `No changes`, and the
+  simulation run again, `allowed` expected. If 9.1 read `allowed`, the pull request is closed, A stands for
+  B and 9.5 is skipped.
+- **9.5 [user] Run B**: §D step 7's `run` again from the space, with no deploy. **[Claude] reads** it by
+  9.3's block: whether one run feeds both graphs, the domain's events and the table node's new version as
+  A read them, and the catalog's node for `$T` with the job's run upstream (xxv).
+- **9.6 [user] Run C**: `app-etl-c.tar` checked against its digest and extracted into a folder `c`, then
+  §D's steps 5 to 7 from `c/app-etl` in the same terminal, step 3's values still exported; then the
+  database's source run in the portal (the project's data sources, `app_etl`'s, *Run*), as 2.4 runs
+  `app_dbt`'s. **[Claude] reads** the run by 9.3's block, and the source's run by 2.4's commands with its
+  id:
+
+  ```bash
+  aws datazone list-data-source-runs --domain-identifier $D --data-source-identifier <app_etl's source id> --profile $P --region us-west-2 --query 'items[0:2].[id, type, status, runStatisticsForAssets, lineageSummary.importStatus]'
+  aws datazone list-data-source-run-activities --domain-identifier $D --identifier <the run's id> --profile $P --region us-west-2 --query 'items[].[technicalName, dataAssetStatus, lineageSummary.eventStatus]' --output text
+  ```
+
+  The readings: what the catalog's graph holds for the run, the table's node, the job and its run, the S3
+  outputs and the columns; whether any event reaches the domain, none expected from the job; and whether
+  the asset's graph changes, through the job or through the source's run and its `lineageSummary` (xxvi).
+- **9.7 [user] The restore**: `app-etl-restore.tar` by 9.6's steps, the committed tree's job on 6.0 with
+  the listener, deployed and run. **[Claude] reads** it by 9.3's block: the job back on `6.0`, the outputs
+  and the time on 6.0 (xxvii), and whether a 6.0 run adds anything to the catalog's graph, nothing
+  expected. Then the sitting's downs, if it ends there: the space deleted, every portal tab closed and
+  `make down ENV=sandbox` (§D).
+
+**After the sitting:**
+
+- **9.8 [Claude] The records**: the log, each run with its readings; an
+  [`AWS_SUPPLEMENT.md`](../../AWS_SUPPLEMENT.md) entry for each behaviour AWS's pages do not state;
+  [`catalog.md`](../runbooks/catalog.md) §L's subsection on the catalog's graph,
+  [`glue-dbt-lineage.md`](../runbooks/glue-dbt-lineage.md) §G's bullet and §U's row on Glue 6.1 and the
+  row of Glue 6.1 in [`upstream-releases.md`](../upstream-releases.md) brought to the measurement; and
+  decision 18's card, with the readings beside each option. The tars and the scratch environment are
+  deleted.
+
 ### 6. The checks and the documents
 
 - **6.1 [Claude] [`./aws/catalog.py`](../../../aws/catalog.py)** gains lineage readings as new `CT-`
@@ -1903,6 +2126,11 @@ manager's, the user's hands.
 | xx | Are a target's job and dataset nodes its own, apart from Sandbox's and the other target's, and does each target's asset carry its own account's dbt run upstream? | 8.9 |
 | xxi | Do a target's two assets carry `app-dbt-dev`'s curated metadata after the catalog import and its follow-up, and what does Production's second run do to the asset and to the graph (x)? | 8.8, 8.9 |
 | xxii | What does Staging's probe read on a deployment project's worker against 2.2's reading in Sandbox: the glibc, the tools, the identity, the workgroup and `SELECT 1`? | 8.8 |
+| xxiii | On Glue 6.1 with the listener's settings kept, does the job still post to the domain through its `datazone` endpoint: how many events, with which `processingStatus`, and does `trades_notional`'s asset read the run upstream? | 9.3 |
+| xxiv | Does a 6.1 job post to the Glue Data Catalog unasked: under which identity, from which address or endpoint, admitted or refused without `glue:PostLineageEvent`, and what does a refusal do to the job's state, its time and its log? | 9.1, 9.3 |
+| xxv | With the grant and the settings kept, does one run feed both graphs, and does either change the other's nodes? | 9.4, 9.5 |
+| xxvi | Under AWS's checklist, what does the catalog's graph hold for the run, and does anything reach the domain or the asset's graph, through the job or through the source's run? | 9.6 |
+| xxvii | Does the job write the same outputs on 6.1 as on 6.0, `trades.csv`'s sorted digest, `report.json` and the table's columns, and with what time, workers and DPU-seconds? | 9.3, 9.6, 9.7 |
 
 ## Decisions due
 
@@ -1910,7 +2138,8 @@ The user took decisions 1 to 7, 10 and 13 one at a time on 2026-11-16, in the cl
 after step 1.1's facts, 9 and 11 on 2026-11-17, on cards in the review of the plan's open decisions,
 and 14 to 17 on 2026-11-18 in a laptop session's chat, after each was presented with its context, its
 options and its recommendation; the log carries each question as it was asked and each answer in the
-user's words. Taken: 1 to 7, 9 to 11 and 13 to 17. Settled by other decisions: 8. Moot: 12.
+user's words. Taken: 1 to 7, 9 to 11 and 13 to 17. Settled by other decisions: 8. Moot: 12. Open: 18,
+after pass 9.
 
 1. **The engine, and so the adapter.** **Taken 2026-11-16: (a)**, in the user's words *"(a).
    Futuramente podemos revisar o plano para incluir outros conectores."* (a) Athena over the project's
@@ -2130,6 +2359,21 @@ user's words. Taken: 1 to 7, 9 to 11 and 13 to 17. Settled by other decisions: 8
     [felipenoris/awsds-workflows#28](https://github.com/felipenoris/awsds-workflows/pull/28) on the
     user's word in this repository's chat (*"Autorizo push e PR"*, 15:29 UTC), and merged by the user at
     15:50:35 UTC as `4613ddc`, which `app-dbt` pins since, its side written the same day (8.5).
+18. **Glue 6.1 for the applications' Glue jobs** (pass 9, xxiii to xxvii). Every Glue job the plan runs
+    names `GlueVersion: "6.0"`: `app-etl`'s `transform` and `app-dbt`'s `load`, each with the listener
+    that posts to the domain, and `app-etl-warehouse`'s `load` and Stage 9's producer proof
+    (`production/sagemaker/producer-proof.tf`, as `awsds-prod-job-exec`), without it. 6.1 bills 6.0's
+    rate on `G.1X`, 0.308 USD per DPU-hour; Graviton's 0.277 applies only to a job created without a
+    worker type (the `AWSGlue` offer of 2026-12-01). (a) AWS's path: 6.1 with the listener's settings
+    removed, and `glue:PostLineageEvent` on every role that runs a job, the project roles of
+    `sandbox/workflows/`, `staging/studio/` and `production/studio/` and `awsds-prod-job-exec`; the
+    domain's graph then holds what xxvi reads, and where the producer proof's write through the
+    Production share posts its lineage is unread. (b) 6.1 with the settings kept and the grant, where
+    xxv reads both graphs fed. (c) 6.0 kept, until AWS's pages say how the catalog's graph meets the
+    SageMaker Catalog. **Recommended after the readings**: (a) if xxvi reads the run on
+    `trades_notional`'s graph; otherwise the card shows (a) as AWS's path with the graph it costs, beside
+    (b); (c) if xxvii reads different outputs. Due after 9.8; the release that moves a job is its
+    application's.
 
 ## Cost
 
@@ -2155,6 +2399,11 @@ Measured rates, `us-west-2`, from [`docs/PRICING.md`](../../PRICING.md):
   of Config per `staging/egress` up and down; each leg's worker task-hours and Glue run at the rates
   above, Production's bootstrap and follow-up running `app-dbt` twice; each import's source run in
   compute units.
+- Pass 9's sitting: four runs of `app-etl` at the rates above, a few cents each: the Glue run on two
+  `G.1X` workers at 0.308 per DPU-hour, 6.0's rate and 6.1's, the processing job on `ml.t3.medium` at
+  0.050 per hour, and the worker's tasks. The `AWSGlue` offer of 2026-12-01 carries no usage type for
+  lineage, and the lineage guide points at Glue's pricing page, unread; the catalog's export to S3
+  Tables stays off.
 - At rest: nothing new. A database, its `DataLake` environment, an asset, a lineage event, a workflow
   and a chain are metadata or bill by use, the chains' schedules `DISABLED`, and the Glue job bills only
   while it runs; each project's tables bill their kilobytes. The stage's one `[E]` resource is decision
@@ -2164,7 +2413,8 @@ Measured rates, `us-west-2`, from [`docs/PRICING.md`](../../PRICING.md):
 
 ## Rollback
 
-Each write is on the user's word, in this order: `app-dbt-dev`'s half, then pass 8's in each target.
+Each write is on the user's word, in this order: `app-dbt-dev`'s half, then pass 8's in each target,
+then pass 9's in `app-etl-dev`.
 The laptop's commands run as `awsds-infra-sandbox-1` with pass 2's values, in the forms that retired
 `app-etl` from `eighth-experimentation` on 2026-11-14 (Stage 19's sitting), each object read before its
 delete.
@@ -2262,15 +2512,24 @@ with 8.9's values, Staging's first:
 `app-dbt-<project id>`; `0` under `shared/app-dbt/`; no parameter; the project's assets, sources and
 environments without `app-dbt`'s; no database `app_dbt`; no chain `awsds-<env>-chain-app-dbt*`.
 
-What stays: the trails' records; the runs' log groups, which carry no retention
-([`serverless-workflows.md`](../runbooks/serverless-workflows.md) §X); the CLI's copies of the archive
-under `shared/operatorFiles/`, one for each deploy; the noncurrent versions of the removed objects and of
-the dropped tables' files, for the 90 days of the bucket's lifecycle; and whatever xv reads that a
-deleted event leaves. Pass 4 is rolled back on its own: each caller's pin returned to the tag it held and
-applied by 4.4's commands, the OU document's copy with it, and the battery's `ou` phase run again. A tag
-never moves. Pass 8 leaves the bundle under `awsds-prod-releases/app-dbt/v0.1.0/`, the GitLab release
-and its tag, and the project `awsds/app-dbt`, which the user archives or keeps; decision 15 (a)'s
-endpoint leaves both slices' lists by a commit, taken by the next `make up`.
+Pass 9's half:
+
+15. **[user] The committed tree back, then [Claude⚡] the statement**: if the pass stopped before 9.7,
+    `app-etl-restore.tar` deployed and run from a space by 9.7's steps, and **[Claude] reads** the job
+    back on `6.0` with the listener's settings by 9.1's `get-job`; then, unless decision 18 keeps it,
+    `PostTheGlueJobsLineageToTheCatalog` leaves `sandbox/workflows/main.tf` by a commit and the slice
+    is applied from `main`, or 9.2's pull request is closed if it was never merged. The catalog's
+    events stay: Glue's model holds no operation that deletes one.
+
+What stays: the trails' records; pass 9's events in the Glue Data Catalog's graph; the runs' log groups,
+which carry no retention ([`serverless-workflows.md`](../runbooks/serverless-workflows.md) §X); the CLI's
+copies of the archive under `shared/operatorFiles/`, one for each deploy; the noncurrent versions of the
+removed objects and of the dropped tables' files, for the 90 days of the bucket's lifecycle; and whatever
+xv reads that a deleted event leaves. Pass 4 is rolled back on its own: each caller's pin returned to the
+tag it held and applied by 4.4's commands, the OU document's copy with it, and the battery's `ou` phase
+run again. A tag never moves. Pass 8 leaves the bundle under `awsds-prod-releases/app-dbt/v0.1.0/`, the
+GitLab release and its tag, and the project `awsds/app-dbt`, which the user archives or keeps; decision 15
+(a)'s endpoint leaves both slices' lists by a commit, taken by the next `make up`.
 
 ## What this stage does not do
 
@@ -2286,8 +2545,12 @@ endpoint leaves both slices' lists by a commit, taken by the next `make up`.
 - Enable provisioned MWAA or Airflow's OpenLineage provider (D7), or use dbt's hosted platform.
 - Publish a listing or a data product before pass 5, or assign an LF-Tag: the graph needs an inventory
   asset, and the runbook's publication and sharing sections are written from Stage 19's measurements.
-- Touch `app-etl`, `app-etl-dev` or `app-etl`'s release: the deployment projects gain `app-dbt`'s
-  database, source, assets and workflows beside `app-etl`'s.
+- Change `app-etl`'s committed tree or its release, or touch `app-etl-dev` beyond pass 9's runs: the
+  deployment projects gain `app-dbt`'s database, source, assets and workflows beside `app-etl`'s, and
+  pass 9 runs variants of `app-etl` in `app-etl-dev` from tars built outside the repository, the
+  committed tree deployed back at 9.7.
+- Enable the Glue Data Catalog's lineage export to S3 Tables (`aws-catalog.lineage.events`), or move a
+  job to Glue 6.1 before decision 18.
 - Change how a project role gets the workflows grant: `app-dbt-dev`'s role joins
   `sandbox/workflows/`'s list by its one line (2.0), and a form that serves every project is
   [open question 27](../open-questions.md).
@@ -2325,6 +2588,10 @@ endpoint leaves both slices' lists by a commit, taken by the next `make up`.
   and `sagemaker-prereqs`, and read the module's next tag at tagging, so `sagemaker-prereqs-v0.11.0` goes
   to whichever stage tags first, and the four shared slices carry both stages' changes in one apply once
   both are on `main` (Lesson 69).
+- **Stage 19 and whoever deploys to `app-etl-dev`** (pass 9): a deploy of `app-etl` there between 9.3
+  and 9.7 replaces the variant the next run reads, and a variant replaces theirs; 9.4's statement
+  reaches every role in `sandbox/workflows/`'s `project_roles`, Stage 17's projects among them, and a
+  plan of the slice from any branch carries it once 9.2's pull request is merged (Lesson 69).
 - **The `awsds-workflows` project** (6.4): a way to hand `package-task` a wheel fetched by hand, for a
   dependency published as a download-at-install source distribution, which it refuses today
   (`dbt-core-experimental-parser`, decision 6 (b)); an `--include` that takes a folder and a destination

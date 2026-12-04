@@ -3,8 +3,8 @@
 #
 # The default policy delegates to IAM in the caller's account - the bootstrap key's shape
 # (Stage 2 step 2.4): the account's IAM policies decide who may use the key, which today
-# means InfrastructureAccess. A caller with a narrower answer (D19's derived-zone CMK, D36's
-# PKI state key) passes its own document through var.policy.
+# means InfrastructureAccess. A caller with a narrower answer passes its own document through
+# var.policy.
 
 data "aws_caller_identity" "current" {}
 

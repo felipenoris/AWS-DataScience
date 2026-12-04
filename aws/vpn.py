@@ -31,9 +31,8 @@ sends:    nothing in AWS, unless --on-host is typed. That flag adds ssm:SendComm
 exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 """
 
-# The GuardDuty reading is ./aws/guardduty.py (GD-1..GD-3) since 2026-08-18, the day
-# GuardDuty left Stage 4 for Stage 15. VP-8 is retired here, not renumbered - the Stage 4
-# log cites it by that name.
+# The GuardDuty reading is ./aws/guardduty.py (GD-1..GD-3). VP-8 is retired here, not
+# renumbered: the Stage 4 log cites it by that name.
 #
 # It is two-profile, which aws/INDEX.md admits only for a reason: the WireGuard host and its
 # anchors live in the VPN home, while VP-7 reads the permission sets in the Identity account.
@@ -63,18 +62,18 @@ from awslib.report import Checks, Report, failed_calls_epilogue, note
 
 OUT_NAME = "vpn.txt"
 
-# The VPN home is a role an account plays (D35, Stage 4's forward constraint). Sandbox played
-# it from Stage 4 until 6c step 4.7; Production plays it since 2026-09-06, because D38 puts the
-# tunnel endpoint in VPC-Networking beside the proxy.
+# The VPN home is a role an account plays (D35, Stage 4's forward constraint). Production plays
+# it since 6c step 4.7 (2026-09-06; Sandbox before it), because D38 puts the tunnel endpoint in
+# VPC-Networking beside the proxy.
 #
 # This constant moves with the host. Left pointing at an account with no tunnel in it, every
 # check here goes on describing the wrong place - VP-3 reading `pass` about a world-open rule
 # guarding nothing, VP-1 finding no host and calling it a finding - while the live tunnel goes
 # unmeasured (Lesson 31).
 #
-# NAME_TAG_PATTERN below needs no such edit: `awsds-*-vpn` matched `awsds-sandbox-vpn` and
-# matches `awsds-prod-vpn`, where a literal would have been a second edit nobody would find
-# until a check came back empty.
+# NAME_TAG_PATTERN below needs no such edit: `awsds-*-vpn` matches `awsds-prod-vpn` and matched
+# `awsds-sandbox-vpn` before it, where a literal would be a second edit nobody finds until a
+# check comes back empty.
 VPN_HOME_PROFILE = "awsds-infra-prod"
 IDENTITY_PROFILE = "awsds-infra-identity"
 
@@ -96,8 +95,7 @@ HOST_KEY_DENY_SID = "DenyValueReadExceptHostAndInfrastructure"
 # company (a t3.medium is eight times the rate).
 #
 # The family is t3, not t4g: the wireguard module's AMI is AL2023 x86_64. This constant follows
-# the module, never the running host - a host still reading t4g here after that apply is not
-# drift this check is measuring, it is an apply that has not happened yet.
+# the module, never the running host.
 BASELINE_INSTANCE_TYPE = "t3.nano"
 
 # The disk the cost model is written against - the wireguard module's default, and the size

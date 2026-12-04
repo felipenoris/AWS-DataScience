@@ -59,6 +59,10 @@
   7.4's applies in the package's guide, lab notes and memory:
   <https://github.com/felipenoris/awsds-workflows/pull/31>.
 
+- `aws s3api copy-object` CLI reference, AWS CLI 2.43.2, read 2026-12-03 (Stage 12 step 11.2.2, `SUP-499`):
+  `--copy-source` *"The value must be URL-encoded."*, while the CLI encodes the value itself:
+  <https://docs.aws.amazon.com/cli/latest/reference/s3api/copy-object.html>.
+
 ## Organization and identity
 
 - AWS Control Tower: <https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html>.
@@ -331,6 +335,8 @@
 
 - Terraform AWS provider: <https://registry.terraform.io/providers/hashicorp/aws/latest/docs>.
 
+- `aws_vpc_peering_connection_accepter` — removing it from the configuration drops it from the state and never destroys the peering, which only the requester's `aws_vpc_peering_connection` deletes (`terraform-changes.md` Recipe E step 5b): <https://github.com/hashicorp/terraform-provider-aws/blob/main/website/docs/r/vpc_peering_connection_accepter.html.markdown>.
+
 - `aws_organizations_organizational_units` — returns the direct children of one parent, which is why a single `for_each` over the root misses the nested `Sandboxes` OU (Stage 2 step 5.3): <https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/organizations_organizational_units>.
 
 - `aws_organizations_organizational_unit_descendant_organizational_units` — the recursive counterpart, given the root ID (Stage 2 step 5.3; confirmed against the pinned provider in Stage 2 verification (iv)): <https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/organizations_organizational_unit_descendant_organizational_units>.
@@ -429,6 +435,18 @@
   `encrypt = true` without `kms_key_id` writes the state and its lock file with `ServerSideEncryption`
   `AES256`, and `encrypt = false` sends no header, leaving the bucket's default (`SUP-491`):
   <https://github.com/hashicorp/terraform/blob/v1.17.2/internal/backend/remote-state/s3/client.go>.
+
+- The `aws` provider's key policy write in its source on `main`, and the pages of `aws_kms_key` and
+  `aws_kms_key_policy` (read 2026-12-04 through a page-reading agent, Stage 17 10.7): `updateKeyPolicy` waits
+  in `waitKeyPolicyPropagated` for five consecutive `GetKeyPolicy` reads equivalent to the written policy,
+  and neither page names the wait (`SUP-502`):
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/internal/service/kms/key.go>,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/internal/service/kms/key_policy.go>,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/internal/service/kms/wait.go>,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/kms_key.html.markdown>,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/kms_key_policy.html.markdown>.
+  KMS's eventual-consistency section, a change typically propagating within seconds and in some cases in
+  several minutes: <https://docs.aws.amazon.com/kms/latest/developerguide/accessing-kms.html#programming-eventual-consistency>.
 
 ## Networking and access
 
@@ -1566,6 +1584,7 @@
 - The knowledge base's promotion and the menu it opens, read 2026-10-19 for Stage 17 7.0a and 7.2. The key permissions a provisioned resource needs, one policy for the Tooling blueprint naming no knowledge-base, OpenSearch Serverless or S3 Vectors statement: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/sagemaker-unified-studio-provisioned-resources-key-permissions.html>. The console's two model roles, the provisioning role that creates the inference profile a project needs to reach a model: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/AmazonDataZoneBedrockModelManagementRole.html>; the consumption role a model needs in the playground: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/AmazonDataZoneBedrockFMConsumptionRole.html>. The DataZone console's bundle, downloaded from its public CDN and never run, whose *Set up generative AI* Submit writes an OpenSearch Serverless encryption policy over `collection/bedrock-ide-*`: `a.b.cdn.console.awsstatic.com/a/v1/TDTEDU4FYQYQUV2Q7YXPJZAE2IFRJHB6CPMAXB2DTWLNL6YLKQAQ/main.js`; the path changes with a console release.
 - The key a knowledge base's S3 Vectors store needs, read 2026-11-22 for Stage 17 7.4a after the index was refused (`SUP-410`). S3 Vectors' encryption page, whose key-policy example grants `indexing.s3vectors.amazonaws.com` `kms:Decrypt`, and which says a bucket's and an index's encryption cannot change after creation: <https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-data-encryption.html>. SMUS's key-permissions page, re-read: ten statements, none for S3 Vectors, a knowledge base or OpenSearch Serverless: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/sagemaker-unified-studio-provisioned-resources-key-permissions.html>. Bedrock's knowledge-base setup page, which names no key policy for an S3 Vectors store: <https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html>.
 - The metadata a knowledge base's S3 Vectors index must leave non-filterable, read 2026-11-22 for Stage 17 7.4a after 18 of 20 documents failed (`SUP-411`). Bedrock's chunking page, which says to add `AMAZON_BEDROCK_TEXT` and `AMAZON_BEDROCK_METADATA` as non-filterable keys when the index is created and advises against hierarchical chunking on S3 Vectors: <https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html>. The setup page's S3 Vectors tab says the same (cited above). S3 Vectors' limits page, each filterable string value up to 2 KB: <https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html>. Its metadata-filtering page, non-filterable keys configured at the index's creation, and ENHANCED indexes in a bucket created on or after 2026-09-30: <https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-metadata-filtering.html>. Its page on Bedrock knowledge bases, the metadata limits a high token count with hierarchical chunking can exceed: <https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-bedrock-kb.html>.
+- The names S3 Vectors accepts for a vector bucket, read 2026-12-04 for Stage 17 10.7 after `CreateVectorBucket` refused `awsds-sandbox-app-genai-vectors` as reserved (`SUP-501`). S3 Vectors' naming page, which lists no reserved prefix: <https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-buckets-naming.html>. S3 Tables' naming page, which reserves `xn--`, `sthree-`, `amzn-s3-demo-` and `aws`: <https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-buckets-naming.html>.
 - The key a guardrail's creator needs, read 2026-11-22 for Stage 17 7.4 after the IDE's guardrail was refused (`SUP-417`). Bedrock's guardrail encryption page, whose `PermissionsForGuardrailsCreators` grants `kms:Decrypt`, `kms:GenerateDataKey`, `kms:DescribeKey` and `kms:CreateGrant` with no condition, and for its users `kms:Decrypt`: <https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-kms.html>. Its permissions page, re-read (cited below): <https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions.html>.
 - What the Bedrock IDE's guardrail and evaluation forms offer, read 2026-11-22 for Stage 17 7.4 through a page-reading agent (`SUP-418`, `SUP-419`). SMUS's guardrail pages, *"A guardrail consists of the following policies"*, content filters (Hate, Insults, Sexual, Violence) and up to five denied topics, silent on word filters, sensitive information and contextual grounding, with blocked messaging for prompts and responses: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/guardrails.html>, and the component's create page in its Markdown form: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/creating-a-guardrail-component.md>. The evaluation pages, re-read (cited below): a custom dataset *"for each metric you select"*, `referenceResponse` required for question-and-answer prompts and for accuracy and robustness, and *"You can change Max tokens, temperature, and Top P inference parameters"*. The question-and-answer task page, which names a Cohere toxicity issue as its only model restriction: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/model-evaluation-tasks-question-answer.md>.
 - What the Bedrock IDE's flow app does on *Save* and on a test, and whether it shares, read 2026-11-22 for Stage 17 7.4b through a page-reading agent (`SUP-448`, `SUP-426`). SMUS's flow app pages, where *Save* saves the app and the run button tests it, and a knowledge base node takes a knowledge base, a response model and an optional guardrail: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/create-flows-app.html>, <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/build-flow.html>, <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/add-kb-component-prompt-flow-app.html>, <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/nodes.html>; its share page, for chat agent apps alone: <https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/app-share.html>. CloudTrail's record contents, where an event AWS originates through a service's VPC usually carries `AWS Internal` or the service name in `vpcEndpointId` and `vpcEndpointAccountId`: <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html>; Bedrock's CloudTrail page, where `InvokeFlow`, `Retrieve` and `RetrieveAndGenerate` are data events (`AWS::Bedrock::FlowAlias`, `AWS::Bedrock::KnowledgeBase`) and `InvokeModel` and `Converse` management events: <https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html>.
@@ -2533,6 +2552,19 @@
   free, Athena's example rate: <https://aws.amazon.com/glue/pricing/>,
   <https://aws.amazon.com/lake-formation/pricing/>, <https://aws.amazon.com/athena/pricing/>.
 
+- Iceberg materialized views, Redshift's and Glue's (read 2026-12-04, Glue's and Lake Formation's pages by
+  a subagent, for [Stage 19](plan/stages/stage-19-smus-native-data-product.md) xiv's table). Redshift's
+  `USING ICEBERG` over `awsdatacatalog`, its sources Iceberg at format version 2 or lower in the view's own
+  account and Region with no Lake Formation filter, the caller's `CREATE TABLE` in the target database and
+  the definer's `SELECT` on the sources, the refresh by hand:
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-iceberg.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-create-sql-command.html>,
+  <https://aws.amazon.com/about-aws/whats-new/2026/10/redshift-iceberg-materialized-views>. Glue's own,
+  built by Spark on Glue 5.1 and later and refreshed on managed Spark compute, under the same account and
+  Region rule: <https://docs.aws.amazon.com/glue/latest/dg/materialized-views.html>,
+  <https://docs.aws.amazon.com/lake-formation/latest/dg/materialized-views.html>,
+  <https://aws.amazon.com/about-aws/whats-new/2025/11/aws-glue-apache-iceberg-based-materialized-views>.
+
 - **Redshift-managed VPC endpoints and their billing (read 2026-11-22 by a subagent, for `SUP-455`).** The
   page on Redshift-managed VPC endpoints, which PrivateLink powers, says under its considerations *"For
   information about pricing, see AWS PrivateLink pricing."*:
@@ -3104,6 +3136,24 @@
   <https://docs.aws.amazon.com/glue/latest/dg/interactive-sessions-overview.html>. The job parameters a
   session's `DefaultArguments` carries, a page that names no `--custom-logGroup-prefix`:
   <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-glue-arguments.html>.
+- **Glue 6.1 and the Glue Data Catalog's lineage** — read 2026-12-01 for
+  [Stage 20](plan/stages/stage-20-dbt-lineage.md) pass 9, [`upstream-releases.md`](plan/upstream-releases.md)
+  and [`catalog.md`](plan/runbooks/catalog.md) §L, on the user's question whether `app-etl`'s lineage reaches
+  the SageMaker Catalog on Glue 6.1. What's New:
+  <https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-61-lower-costs-lineage-iceberg/>,
+  <https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-data-catalog-lineage/>; the lineage guide, its
+  support matrix and the 6.1 migration page: <https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-what-is.html>,
+  <https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-support-matrix.html>,
+  <https://docs.aws.amazon.com/glue/latest/dg/migrating-version-61.html>; the `us-west-2` and `sa-east-1` offer
+  files of that day: <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/us-west-2/index.json>,
+  <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/sa-east-1/index.json>; IAM's service
+  reference for Glue: <https://servicereference.us-east-1.amazonaws.com/v1/glue/glue.json>; botocore's changelog,
+  its release list and the 1.44.13 and 1.44.15 wheels, whose Glue and DataZone models were read (`UpdateAssetOwner`
+  among them): <https://raw.githubusercontent.com/boto/botocore/develop/CHANGELOG.rst>,
+  <https://pypi.org/pypi/botocore/json>, <https://pypi.org/project/botocore/1.44.13/>,
+  <https://pypi.org/project/botocore/1.44.15/>; the project role's managed policies, for `glue:PostLineageEvent`:
+  <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectUserRolePolicy.html>,
+  <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectRoleMachineLearningPolicy.html>.
 
 ## Containers, CI/CD and orchestration
 
@@ -5103,6 +5153,14 @@
 - IAM's page on troubleshooting access denied error messages, which says that when several policy types
   deny a request the message names one of them, without saying which (read 2026-12-03, Stage 12 step
   11.3.2, `SUP-497`): <https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html>.
+
+- CloudWatch Logs `DisassociateKmsKey` API reference (Stage 12 step 11.1, `SUP-498`): events written under
+  the disassociated key stay readable while CloudWatch Logs can use the key; the page names no pending
+  deletion: <https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_DisassociateKmsKey.html>.
+
+- Encrypting log data in CloudWatch Logs with AWS KMS (Stage 12 step 11.1, `SUP-498`): log data under a key
+  that is disabled or deleted cannot be read; the page says nothing of a key pending deletion:
+  <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html>.
 
 ## Databricks
 

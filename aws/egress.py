@@ -33,13 +33,10 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 #   than a listing to eyeball, and step 9's failure mode in real life is a package manager that
 #   hangs, which no error message attributes to an endpoint policy.
 #
-#   At make down, and whenever in doubt: section 6 is the burn meter. A forgotten egress/ costs
-#   ~USD 3.84/day and no budget alert exists to catch it (D12), so this section is the manual
-#   instrument that risk gets. Zero everywhere is the correct between-sessions answer (D11).
-#
-#   The figure is re-derived rather than copied (2026-08-25): 11 interface endpoints x 0.010 plus
-#   the NAT and its IPv4 at 0.050 = 0.160/h = 3.84/day, at the Sandbox list. Section 6's own text
-#   states it from the same arithmetic, so a change moves both together (docs/PRICING.md 3).
+#   At make down, and whenever in doubt: section 6 is the burn meter. A forgotten egress/ bills
+#   every interface endpoint by the hour and no budget alert exists to catch it (D12), so this
+#   section is the manual instrument that risk gets. Zero everywhere is the correct
+#   between-sessions answer (D11). The rates below are docs/PRICING.md's.
 #
 # Section 7 is the preflight before anything is paid for: it lists the region's endpoint service
 # names, which answers stage verification (i) (is SageMaker Studio's endpoint
@@ -69,8 +66,8 @@ from awslib.report import Checks, Report, note
 
 OUT_NAME = "egress.txt"
 
-# Hourly rates, from the Stage 3 cost table (measured for docs/PRICING.md, not reasoned -
-# Lesson 6; re-measure there if these look stale). The NAT figure includes its public IPv4.
+# Hourly rates, docs/PRICING.md's (measured, not reasoned: Lesson 6; re-measure there if these
+# look stale). The NAT figure includes its public IPv4.
 RATE_IFEP = 0.010
 RATE_NAT = 0.050
 
@@ -374,8 +371,7 @@ def main(argv: list) -> int:
         checks.note(
             "EG-5",
             "metered egress alive",
-            "none - the correct between-sessions state (D11), and the expected "
-            "one before Stage 3 pass 3.",
+            "none - the correct between-sessions state (D11).",
         )
     else:
         checks.note(
@@ -449,8 +445,8 @@ never a compliant one.
 SUBNETS should read 1 everywhere (D9, check EG-2) and the AZ IDS column says which
 datacenter; PRIV DNS should read True (8.5, check EG-3).""")
         else:
-            rep.text("""NONE IN ANY MEASURED ACCOUNT - the correct answer between sessions (D11) and
-before Stage 3 pass 3. The report is then worth its sections 6 and 7.""")
+            rep.text("""None in any measured account - the correct answer between sessions (D11). The
+report is then worth its sections 6 and 7.""")
 
         # ==============================================================================
         rep.h1("3. NAT gateways and elastic IPs")
@@ -514,7 +510,10 @@ statement most likely to be trimmed by somebody tidying up (step 9.5).
                 else:
                     rep.line("(policy not readable - see section 10)")
         else:
-            rep.line("(no endpoint in any measured account - expected before Stage 3 step 3)")
+            rep.line(
+                "(no endpoint in any measured account - a regression wherever a project "
+                "VPC exists: its gateway endpoints are [P], networking.py section 5)"
+            )
 
         # ==============================================================================
         rep.h1("5. The endpoint matrix - service x account (step 8)")
@@ -543,8 +542,8 @@ that cannot execute a single query (8.2).
         # ==============================================================================
         rep.h1("6. The burn meter - what metered egress costs right now")
 
-        rep.text(f"""THE ONE SECTION TO READ AT THE END OF A SESSION. A forgotten egress/ costs ~USD
-3.84/day at the Sandbox list, and BY DECISION no budget alert exists to catch it
+        rep.text(f"""THE ONE SECTION TO READ AT THE END OF A SESSION. A forgotten egress/ bills every
+interface endpoint by the hour, and BY DECISION no budget alert exists to catch it
 (D12) - this reading is the instrument that risk gets. Rates: interface endpoint
 USD {RATE_IFEP:.3f}/h, NAT (with its IPv4) USD {RATE_NAT:.3f}/h; data-processing charges are on top and
 not visible here.
@@ -610,9 +609,9 @@ evidence - and the Sandbox row multiplies per business unit (D35).""")
         rep.h1("8. CHECKS")
 
         if not ifeps and not eppol:
-            rep.text("""NO ENDPOINT WAS MEASURED, so EG-1 through EG-4 are vacuous rather than passing
-(Lesson 13). Between sessions and before Stage 3 pass 3 that is the expected
-state; EG-5 below is the reading that still means something.
+            rep.text("""No endpoint was measured, so EG-1 through EG-4 are vacuous rather than passing
+(Lesson 13). The gateway endpoints are [P] and outlive every session, so this is a
+regression or a run that reached no project VPC; EG-5 below still means something.
 """)
 
         rep.checks_table(checks)

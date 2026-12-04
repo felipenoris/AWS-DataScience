@@ -5,8 +5,8 @@ data CMK, BPA, the TLS-only statement, no expiry on current objects - permanence
 design), the access role and its trust (enumerated, never a wildcard), the S3 Access
 Grants location and every grant on the bucket classified by shape against the contract
 (group folders, the two grantee classes, orphans) - a grant whose project role no
-longer exists is a dead project that skipped runbook §R. The preflight for Stage 16,
-and the standing regression after it.
+longer exists is a dead project that skipped runbook §R. The standing regression after
+Stage 16.
 
 needs:    a live SSO session, the only prerequisite:
 

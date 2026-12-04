@@ -26,15 +26,13 @@ REGION = "us-west-2"
 #
 #   folder            name token   Environment tag
 #   sandbox           sandbox      sandbox
-#   development       dev          development
 #   data-governance   data         data
 #   staging           staging      staging
 #   production        prod         production
 #   identity          org          org
 #
-# Only the middle column builds a resource name. Conflating it with the first produces
-# `awsds-production-tfstate`, a bucket nobody created; conflating it with the third produces
-# `awsds-development-tfstate`, the same failure spelled differently.
+# Only the middle column builds a resource name. Conflating it with the first or the third
+# produces `awsds-production-tfstate`, a bucket nobody created.
 ENV_TOKENS = {
     "sandbox": "sandbox",
     "data-governance": "data",
@@ -44,8 +42,7 @@ ENV_TOKENS = {
 }
 
 # The third column of the table above, kept separate because it is a different vocabulary and
-# not a transformation of the second: `dev` names a bucket, `development` tags one, and a map
-# that derived one from the other would be a rule with three exceptions.
+# not a transformation of the second: `prod` names a bucket and `production` tags one.
 ENVIRONMENT_TAGS = {
     "sandbox": "sandbox",
     "data-governance": "data",
@@ -115,9 +112,7 @@ SANDBOX_SUPERNET = "10.16.0.0/13"  # room for 8 business units; avoids 10.30/10.
 # belongs to nobody. `./aws/networking.py`'s NT-3/NT-5/NT-6 measure that AWS agrees.
 # 10.60.0.0/16 is D38's reservation for the day an account slot frees.
 #
-# The two Production rows with no folder yet are here under the same rule as `layers.py`'s ranks:
-# declared before the slice arrives, because the address plan is the part that gets got wrong
-# once. `networking` is D38's hub (the estate's only IGW); `workloads` is the production runtime.
+# `networking` is D38's hub (the estate's only IGW); `workloads` is the production runtime.
 VPC_CIDRS = {
     ("sandbox", "foundation"): "10.20.0.0/16",  # unit 1 - the literal Stage 4 and the views use
     ("production", "foundation"): "10.30.0.0/16",  # VPC-SharedServices after 6c step 1.1
@@ -151,9 +146,8 @@ def vpc_name_suffix_of(account: str, slice_name: str) -> str:
 
 # The peering matrix (Stage 6c step 3.1). Each row is (requester account, requester slice,
 # accepter account, accepter slice). Both sides of every peering are generated from this one
-# list, which is what 0.6 asked for: the requester lives in the spoke and the accepter in
-# Production, and each side used to be hand-written in its own file with nothing tying them
-# together (Lesson 14).
+# list (step 0.6): the requester lives in the spoke and the accepter in Production, and two
+# hand-written sides would have nothing tying them together (Lesson 14).
 #
 # What is not here is a control, not a backlog, and is named so it is not "fixed" by someone who
 # reads a gap as an oversight:
@@ -291,11 +285,8 @@ VPN_HOST_SLICE = ("production", "networking")
 # by two emissions - `consumers` and `producers` to data-governance/data, where each row becomes
 # a terraform_remote_state read (the [P] gateway-endpoint ids) or an aliased-provider identity read (the account ids the drop-box statements are built
 # from, which aws/INDEX.md rule 1 keeps out of tracked files) - and by the `lake` map to each
-# consumer's own data/ slice (pass 4). The `data_consumers` emission to identity/sso, pass 4c's
-# workgroup and derived-bucket ARNs, left on 2026-08-26 with the derived zone itself (D19
-# revised), so no emission reaches identity/sso from here any more, and Stage 9 step 1.4 no
-# longer has to split this list before adding Production. Production joins at Stage 9; a vended
-# Sandbox unit at Stage 14.
+# consumer's own data/ slice (pass 4). No emission reaches identity/sso from this list (D19
+# revised). A vended Sandbox unit joins at Stage 14.
 #
 # Three consumers since Stage 9: Sandbox; Staging, read-only by Stage 9 decision 3, the share 6b step
 # 2.3 revoked returning for the read alone; and Production, whose read rides beside the governed write.
@@ -353,18 +344,17 @@ DATA_LAKE = ["data-governance"]
 # lake, and who pulls images and packages. Stage 9 adds production to the first and must not add
 # it to the second (the registry lives there).
 #
-# Interactive accounts only, since Stage 7 decision 7 (the user, 2026-10-12): this map grants the
-# dev-env image and the package proxy, which a deployment target has no use for. Staging stood here
-# from 6b's rename until then, on a comment that called it deliberate without arguing it; it pulls
-# an APPLICATION image through Stage 8's own deploy grant, never through this map, which keeps the
-# two intents apart (Lesson 51). N Sandboxes, N = 1.
+# Interactive accounts only (Stage 7 decision 7): this map grants the dev-env image and the package
+# proxy, which a deployment target has no use for. Staging pulls an application image through
+# Stage 8's own deploy grant, never through this map, which keeps the two intents apart
+# (Lesson 51). N Sandboxes, N = 1.
 REGISTRY_CONSUMERS = ["sandbox"]
 
-# The accounts that pull an APPLICATION image (`awsds-prod-ecr-app-*`): Stage 8's app-consumer entry,
+# The accounts that pull an application image (`awsds-prod-ecr-app-*`): Stage 8's app-consumer entry,
 # authored apart from REGISTRY_CONSUMERS because the two grant different things to different accounts
-# (Lesson 51). Sandbox's projects pull it when their workflows run (Stage 8 decision 21); Staging joins
-# at Stage 8 step 3.0 (INT-07). The registry account is never a row: its own roles pull by identity.
-# Staging's row is that step's first half, written 2026-10-19 for Stage 18's 4.4.
+# (Lesson 51). Sandbox's projects pull it when their workflows run (Stage 8 decision 21); Staging's
+# row is Stage 8 step 3.0's (INT-07). The registry account is never a row: its own roles pull by
+# identity.
 APP_REGISTRY_CONSUMERS = ["sandbox", "staging"]
 
 # The account the two ECR repositories live in - the other end of REGISTRY_CONSUMERS, kept as a
@@ -387,8 +377,7 @@ REGISTRY_HOME = ["production"]
 # data-governance/governance/'s state.
 #
 # Merging the other two would make it impossible to tell "we have not associated this account
-# yet" from "this account was never meant to be a member" (D28: Staging and Production never
-# are).
+# yet" from "this account was never meant to be a member".
 #
 #   SMUS_MEMBERS     the accounts people work in that are meant to be associated - D26/D35's
 #                    answer. With SMUS_DEPLOYMENT_MEMBERS it makes the map the project profiles'
@@ -423,11 +412,9 @@ REGISTRY_HOME = ["production"]
 # file's to carry: the stage that performs it is Stage 14 step 4, for a vended unit.
 
 SMUS_DOMAIN = ["data-governance"]
-# One member since Stage 6b step 1.2: `development` left because the account stops being
-# Interactive and becomes the headless `Staging`. The row is what generates `blueprints_enabled`
-# for its sagemaker/ slice, so removing it is not bookkeeping after the fact - it is the edit
-# that destroys the eleven blueprint configurations, taken in the same commit as the
-# SMUS_ASSOCIATED row below.
+# A row is what generates `blueprints_enabled` for its account's sagemaker/ slice, so removing one
+# is the edit that destroys that account's blueprint configurations, taken in the same commit as its
+# SMUS_ASSOCIATED row (Stage 6b step 1.2).
 SMUS_MEMBERS = ["sandbox"]
 # Measured 2026-08-21, not assumed: the association raised no invitation (organization-scoped
 # share, Stage 1d's org-wide RAM enablement), so the console's "Associated" label is not the
@@ -436,18 +423,16 @@ SMUS_MEMBERS = ["sandbox"]
 # cannot succeed at all before the association. The apply order is what is staged, not this list
 # (Stage 6 step 1.4 before 1.5).
 #
-# Rows leave in one edit (Stage 6b step 1.2): `profiles_enabled` is
-# `set(SMUS_MEMBERS) <= set(SMUS_ASSOCIATED)`, so shrinking either list alone flips it false and
-# the next governance/ apply destroys the `experimentation` project profile as well. The empty
-# governance/ plan is the proof that it did not.
+# `profiles_enabled` holds while every account of SMUS_MEMBERS and SMUS_DEPLOYMENT_MEMBERS is in
+# SMUS_ASSOCIATED, so an account's rows leave in one edit (Stage 6b step 1.2): its SMUS_ASSOCIATED
+# row removed alone flips the flag false, and the next governance/ apply destroys the project
+# profiles as well.
 #
-# This list means "should carry blueprint configurations", which is not "is associated", and for
-# one pass the two differ: the console disassociation is Stage 6b step 1.4 and it comes after
-# the configurations are destroyed - necessarily, since only the member can delete them and only
-# while the association still exists.
+# This list means "should carry blueprint configurations", which is not "is associated": an
+# account leaving is disassociated in the console after its configurations are destroyed (Stage 6b
+# step 1.4), since only the member can delete them and only while the association still exists.
 #
-# Staging was associated for Stage 18's window, from step 2.1 (2026-10-19) to step 8.4. Staging
-# and Production are associated since 2026-11-11 (Stage 19 step 4.2, decision 6 (b)), by
+# Staging and Production are associated since 2026-11-11 (Stage 19 step 4.2, decision 6 (b)), by
 # `ram associate-resource-share` on the domain's share, the call the console makes; RAM reads both
 # ASSOCIATED, with no invitation, and each account sees the share as ACTIVE.
 SMUS_ASSOCIATED: list = ["sandbox", "staging", "production"]
@@ -496,14 +481,13 @@ PERSONA_VENDING_POLICY_NAME = "awsds-org-project-storage-vending"
 # DataScientistAccess is provisioned into", which is authored in identity/sso/locals.tf's
 # `assignments` map and cannot be read from here. Derived from SMUS_MEMBERS rather than authored
 # a third time: only a SMUS member account can hold an S3 Access Grants instance to vend from,
-# and the set's two assignment rows name exactly these accounts today. If the two ever diverge,
+# and the set's assignment rows name exactly these accounts today. If the two ever diverge,
 # this list follows the assignments, not the members - the symptom of getting it wrong is a
 # provisioning error in the account that was left out, not a plan failure here.
 #
-# An account leaving opens that window. Stage 6b step 1.2 took `development` out of SMUS_MEMBERS
-# while `DataScientistAccess` was still assigned to that account until step 2.1, so this was the
-# literal ["sandbox", "development"] until 2.1 removed the assignment and 2.2 removed the object.
-# The next account to leave re-opens the same window between its 1.2 and its 2.1.
+# An account leaving opens that window: between the removal of its SMUS_MEMBERS row (Stage 6b
+# step 1.2) and of its `DataScientistAccess` assignment (step 2.1), this list is a literal that
+# still names it; step 2.2 then removes the object.
 PERSONA_VENDING_ACCOUNTS = list(SMUS_MEMBERS)
 
 # ------------------------------------------------- Stage 8 step 4: the deploy credential layer
@@ -517,8 +501,7 @@ PERSONA_VENDING_ACCOUNTS = list(SMUS_MEMBERS)
 # home's profile, from which its trust names the runner's role.
 #
 # A vended Sandbox unit adds a row (D35) and an alias in production/foundation/deploy-anchors.tf,
-# since Terraform cannot for_each a provider. Development has no row: 6b made it Staging, which
-# registers no image.
+# since Terraform cannot for_each a provider.
 DEPLOY_RUNNER_HOME = ["production"]
 DEPLOY_ROLES = {
     "staging": "awsds-deploy-staging",
@@ -827,12 +810,8 @@ def tfvars_values(account: str, slice_name: str, pipeline: bool = False) -> dict
             # .tf file may re-derive from the env token: the reverse map would be a
             # second copy of ENV_TOKENS (Lesson 14). So the folder name rides along.
             values["account_folder"] = account
-            # The private address space, to the two hub [D] slices that enforce it (6c 4.7/4.8).
-            # Scoped to Production explicitly rather than to the slice name alone, because
-            # `sandbox/vpn/` is a `vpn` slice too and declares no such variable - an emission it
-            # cannot consume is a warning on every plan of a slice that is about to be destroyed.
-            # When a second business unit terminates its own tunnel (D35), this becomes the set
-            # VPN_HOST_SLICE becomes a list.
+            # The private address space, to the two hub [D] slices that enforce it (6c 4.7/4.8),
+            # scoped to Production, the account that terminates the tunnel (VPN_HOST_SLICE).
             if account == "production" and slice_name in ("vpn", "proxy"):
                 values["rfc1918_cidrs"] = RFC1918_CIDRS
             if slice_name == "vpn":
@@ -913,7 +892,7 @@ def tfvars_values(account: str, slice_name: str, pipeline: bool = False) -> dict
             values["deploy_role_name"] = DEPLOY_ROLES[account]
 
     # Stage 5b step 1.7 - the two warehouse slices. Both read a sibling's state through
-    # terraform_remote_state, and the state key is built from the ACCOUNT FOLDER, which no .tf file
+    # terraform_remote_state, and the state key is built from the account folder, which no .tf file
     # may re-derive from the env token (Lesson 14) - so the folder name rides along, exactly as it
     # does for every non-foundation network slice above.
     #
@@ -1111,11 +1090,7 @@ def tfvars_values(account: str, slice_name: str, pipeline: bool = False) -> dict
         }
 
     if account == "identity" and slice_name == "sso":
-        # Stage 5a pass 4c put two cross-account reads here. The `data_consumers` map (each
-        # consumer's workgroup + derived-bucket ARNs) left on 2026-08-26 with the derived zone
-        # itself (D19 revised - the zone re-homed onto the SMUS project path, the persona's
-        # Athena and derived statements removed). The lake map stays: the drop-box write and its
-        # key are the ingestion path, untouched by the revision.
+        # The lake map (Stage 5a pass 4c): the drop-box write and its key are the ingestion path.
         values["lake"] = {
             acct: {"profile": PROFILES[acct], "env": ENV_TOKENS[acct]} for acct in DATA_LAKE
         }

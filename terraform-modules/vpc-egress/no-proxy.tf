@@ -1,12 +1,12 @@
 # NO_PROXY, generated from this VPC's own endpoint list (6c step 5.6).
 #
 # Not a blanket `.us-west-2.amazonaws.com`. That suffix tells a client to reach every AWS service
-# directly, and under design B there is no default route, so a service without an endpoint has no
-# path at all: the call leaves the SDK, finds no route, and ends as a socket timeout with no message
+# directly, and under D38 there is no default route, so a service without an endpoint has no path
+# at all: the call leaves the SDK, finds no route, and ends as a socket timeout with no message
 # (Lesson 42 - a network failure is the absence of a response). Generated per VPC, the same call
-# reaches the proxy and comes back as a 403 naming the host, which a person can act on.
+# reaches the proxy, and the plane's allow-list decides it (below).
 #
-# The names come from the ENDPOINT, not from the service, because the two readings differ:
+# The names come from the endpoint, not from the service, because the two readings differ:
 #
 #   data.aws_vpc_endpoint_service.private_dns_name   one name - the service's canonical spelling
 #   aws_vpc_endpoint.dns_entry[*].dns_name           every name the endpoint answers for
@@ -26,21 +26,21 @@
 #
 #   `.api.aws`, `.app.aws`, `.on.aws`   on no compute plane  -> 403, visible, naming the host
 #   `.amazonaws.com`                    is on the plane      -> 200. The call leaves through the
-#                                       hub's IGW as a PUBLIC call and arrives carrying neither
+#                                       hub's IGW as a public call and arrives carrying neither
 #                                       aws:SourceVpc nor aws:SourceVpce
 #
-# So the loud case was luck of the domain family. `streaming-logs.<region>.amazonaws.com` is the
-# second row: a different label under a family this list already carries, which no suffix rule covers
-# and no 403 would report. The symptom that found the defect was the first row - 11 refusals of
-# `datazone.<region>.api.aws` in the proxy log, for a service holding an interface endpoint in that
-# very VPC, which broke DataZone inside a Studio space (2026-09-08).
+# So a missing name is loud only by luck of its domain family. `streaming-logs.<region>.amazonaws.com`
+# is the second row: a different label under a family this list already carries, which no suffix rule
+# covers and no 403 would report. The first row is the symptom that found the defect: 11 refusals of
+# `datazone.<region>.api.aws` in the proxy log on 2026-09-08, for a service holding an interface
+# endpoint in that very VPC, which broke DataZone inside a Studio space.
 #
 # `dns_entry` is an attribute of a resource this module creates, so its value is known only after
-# apply. Nothing consumes it during an apply - the three egress slices publish it as an output, read
-# by hand and by production/buildbox's user-data through terraform_remote_state - so the cost is a
-# first plan printing (known after apply).
+# apply. Nothing consumes it during an apply - the egress slices publish it as an output, read by hand
+# and by production/runners through terraform_remote_state - so the cost is a first plan printing
+# (known after apply).
 #
-# The service reading has two jobs, and both need an answer at PLAN time, which `dns_entry` cannot give
+# The service reading has two jobs, and both need an answer at plan time, which `dns_entry` cannot give
 # on a VPC whose endpoints do not exist yet:
 #
 #   The DNS Firewall coverage guard below. Measured (staging/egress, torn down, 2026-09-09): with the
@@ -152,8 +152,7 @@ locals {
   # The two internal zones are named in full because they are siblings, not parent and child:
   # `awsds.internal` does not cover `awsds-pages.internal` (a different label, not a subdomain), and
   # a suffix covering both would have to be `.internal`. The old family - `sandbox.internal`,
-  # `prod.internal`, `pages.internal` - is absent: 6c step 2.6 retires it, and an entry here would
-  # keep it alive.
+  # `prod.internal`, `pages.internal` - is absent: 6c step 2.6 retired it.
   #
   # The dualstack spellings are different names, not labels under the ones above:
   # `al2023-repos-<region>-xxxx.s3.dualstack.<region>.amazonaws.com` does not end in
@@ -182,13 +181,12 @@ locals {
 
   # ------------------------------------------------- the same reading, put to a second question
   #
-  # Which of this VPC's endpoints the DNS Firewall would make unreachable (6c step 5.7). That step
-  # shrinks the allow-list from sixty-odd names to four families, and an interface endpoint whose
-  # private DNS name falls outside them is then paid for hourly and cannot be resolved: the catch-all
-  # returns NXDOMAIN and the tool reports "no such host", which reads as a network fault rather than
-  # a policy decision. `sagemaker.studio` answers on `*.studio.<region>.sagemaker.aws`, a TLD neither
-  # `*.amazonaws.com` nor `*.api.aws` covers, so the obvious short list orphans an endpoint in both
-  # Interactive slices.
+  # Which of this VPC's endpoints the DNS Firewall would make unreachable (6c step 5.7). Since that
+  # step the allow-list holds a few families of names rather than sixty-odd hosts, and an interface
+  # endpoint whose private DNS name falls outside them is paid for hourly and cannot be resolved: the
+  # catch-all returns NXDOMAIN and the tool reports "no such host", which reads as a network fault
+  # rather than a policy decision. `sagemaker.studio` answers on `*.studio.<region>.sagemaker.aws`, a
+  # TLD neither `*.amazonaws.com` nor `*.api.aws` covers, so the obvious short list orphans it.
   #
   # The names are used here as AWS gives them, wildcard and all, kept as their own local rather than
   # re-derived from `no_proxy_by_reading`, which has already forked each wildcard into NO_PROXY's two
@@ -198,10 +196,9 @@ locals {
   # This check and NO_PROXY are one intent asked twice - is every name this VPC pays for usable in it
   # - so the check reads `endpoint_dns_names` too; leaving it on the service's single canonical name
   # would keep the blind spot in the guard after removing it from the output (Lesson 51). Widening it
-  # found, in both firewalled VPCs, `studio.sagemaker.<region>.app.aws` and `dkr-ecr.<region>.on.aws`:
-  # two endpoints paid for hourly, answering on families the allow-list did not carry, hence NXDOMAIN.
-  # Both families were added the same day by the user's decision, and the two calling slices carry
-  # the argument.
+  # found `studio.sagemaker.<region>.app.aws` and `dkr-ecr.<region>.on.aws` in the VPCs then
+  # firewalled: endpoints paid for hourly, answering on families the allow-list did not carry, hence
+  # NXDOMAIN. The user added both families (6d step 8.8, 2026-09-09).
   #
   # Matching here is the firewall's, not NO_PROXY's: an entry matches a name exactly, and `*.x`
   # matches every nesting level beneath `x` and never `x` itself. A service whose own name is
@@ -244,7 +241,7 @@ locals {
 }
 
 output "no_proxy_entries" {
-  description = "This VPC's NO_PROXY as a list: every name its interface endpoints answer for, plus the fixed entries. Consumed by whatever configures a client in this VPC (the buildbox's docker daemon and SSM agent, a runner, a Studio app image configuration), through terraform_remote_state so the list cannot be transcribed (Lesson 3)."
+  description = "This VPC's NO_PROXY as a list: every name its interface endpoints answer for, plus the fixed entries. A client Terraform configures in this VPC, such as a runner's user data, reads it or the joined `no_proxy` through terraform_remote_state, so the list cannot be transcribed (Lesson 3)."
   value       = local.no_proxy_entries
 }
 

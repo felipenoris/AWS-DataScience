@@ -1,9 +1,9 @@
 # app-genai's manifest (the infrastructure repository's Stage 17 step 10.2): app-etl's form, with no
 # image, no job, no Glue job and no catalog item. The storage items are folders of this tree, each
 # synced by `deploy` to its stage's `targetDirectory` under the project's shared prefix: the workers'
-# package, which the pipeline builds before the bundle, the sample the triage reads from `inbox/`, and
-# the workflows. An include names a file or a folder, never a glob, which `bundle` (CLI 1.0.9) does not
-# expand.
+# package, which the pipeline builds before the bundle, the sample the triage reads from `inbox/`, the
+# documents the knowledge base holds, in `docs/` (step 10.7), and the workflows. An include names a
+# file or a folder, never a glob, which `bundle` (CLI 1.0.9) does not expand.
 #
 # Three stages, one account each: `dev`, the Sandbox project the application is developed in, and
 # `staging` and `prod`, each account's deployment project, which the pipeline's legs deploy the bundle
@@ -12,9 +12,10 @@
 # workflow.
 #
 # A stage reads `${VAR}` from the shell, every stage's whatever the target, so a caller exports each
-# name: the developer `DEV_MODEL_ID`, the ARN of the `dev` project's application inference profile;
-# the pipeline's legs a target's MODEL_ID from the outputs of its `<env>/studio/` slice, with a
-# placeholder for the other stages' names. Each `{env.VAR}` a workflow names is a stage variable of
+# name: the developer `DEV_MODEL_ID`, the ARN of the `dev` project's application inference profile,
+# and `DEV_KB_ROLE_ARN` and `DEV_VECTOR_INDEX_ARN`, the knowledge base's service role and index from
+# sandbox/bedrock/'s outputs; the pipeline's legs a target's three from the outputs of its
+# `<env>/studio/` slice, with a placeholder for the other stages' names. Each `{env.VAR}` a workflow names is a stage variable of
 # every stage: the CLI writes it into the deployed definition as a parameter and fills it on a run it
 # starts, and a chain's machine fills it from the record the leg keeps of the last deploy.
 # EXPECT_UNGUARDED is the outcome app-genai-probe expects: `answered` in `dev` until the deny of an
@@ -30,6 +31,9 @@ content:
     - name: samples
       include:
         - "samples/"
+    - name: docs
+      include:
+        - "docs/"
     - name: workflows
       include:
         - "workflows/"
@@ -51,6 +55,8 @@ stages:
       name: ${DEV_PROJECT_NAME}
     environment_variables:
       MODEL_ID: ${DEV_MODEL_ID}
+      KB_ROLE_ARN: ${DEV_KB_ROLE_ARN}
+      VECTOR_INDEX_ARN: ${DEV_VECTOR_INDEX_ARN}
       MIN_ACCURACY: "0.80"
       EXPECT_UNGUARDED: answered
     bootstrap:
@@ -67,6 +73,9 @@ stages:
         - name: samples
           connectionName: default.s3_shared
           targetDirectory: app-genai/inbox
+        - name: docs
+          connectionName: default.s3_shared
+          targetDirectory: app-genai/docs
         - name: workflows
           connectionName: default.s3_shared
           targetDirectory: app-genai/workflows
@@ -80,6 +89,8 @@ stages:
       name: deploy-staging
     environment_variables:
       MODEL_ID: ${STAGING_MODEL_ID}
+      KB_ROLE_ARN: ${STAGING_KB_ROLE_ARN}
+      VECTOR_INDEX_ARN: ${STAGING_VECTOR_INDEX_ARN}
       MIN_ACCURACY: "0.80"
       EXPECT_UNGUARDED: refused
     bootstrap:
@@ -96,6 +107,9 @@ stages:
         - name: samples
           connectionName: default.s3_shared
           targetDirectory: app-genai/inbox
+        - name: docs
+          connectionName: default.s3_shared
+          targetDirectory: app-genai/docs
         - name: workflows
           connectionName: default.s3_shared
           targetDirectory: app-genai/workflows
@@ -109,6 +123,8 @@ stages:
       name: deploy-production
     environment_variables:
       MODEL_ID: ${PROD_MODEL_ID}
+      KB_ROLE_ARN: ${PROD_KB_ROLE_ARN}
+      VECTOR_INDEX_ARN: ${PROD_VECTOR_INDEX_ARN}
       MIN_ACCURACY: "0.80"
       EXPECT_UNGUARDED: refused
     bootstrap:
@@ -123,6 +139,9 @@ stages:
         - name: samples
           connectionName: default.s3_shared
           targetDirectory: app-genai/inbox
+        - name: docs
+          connectionName: default.s3_shared
+          targetDirectory: app-genai/docs
         - name: workflows
           connectionName: default.s3_shared
           targetDirectory: app-genai/workflows

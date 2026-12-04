@@ -14,11 +14,10 @@
 #
 #   exit: 0 clean | 1 something failed | 2 a usage or refusal error
 #
-# The Makefile calls this and owns none of it, the same division step 9 established: `make`
-# names the bundles, scripts do the work, and Stage 8 moves them into a pipeline by adding a
-# .gitlab-ci.yml line rather than by rewriting anything.
+# The Makefile calls this and owns none of it, the division step 9 established: `make` names the
+# bundles and scripts do the work.
 #
-# The refusals - 8.3's four, and the one Stage 4's first [D] row exposed:
+# The refusals (step 8.3 lists the first four):
 #
 #   1. never touch a [P] slice          layers.is_refused, per slice, reason printed
 #   2. `down` with no ENV must fail     argparse `required=True` and the Makefile guard - two
@@ -27,9 +26,9 @@
 #   3. production/pki/ never destroyed  layers.NEVER_DESTROY (D36), independent of its layer
 #   4. bootstrap/ unreachable, both     layers.NEVER_ANY_TARGET_SLICE_NAMES - it holds its own
 #      targets                          state (step 2.2)
-#   5. a [D] slice is never destroyed   layers.is_refused on the layer. Nothing said this while
-#      and never applied from here      nothing was [D], so a [D] row would have joined the
-#                                       list `down` destroys - against D11 and conventions 5.1
+#   5. a [D] slice is never destroyed   layers.is_refused on the layer. Without it a [D] row
+#      and never applied from here      joins the list `down` destroys, against D11 and
+#                                       conventions 5.1
 #   6. ENV=production leaves the hub    the dormant hook skips `vpn` and `proxy` unless `--only`
 #      alone (Stage 7 step 1.6)         names them (`make hub-up`/`hub-down` do). A `make down
 #                                       ENV=production` that stopped the proxy would blackhole
@@ -41,8 +40,7 @@
 #      sandbox/ slice                   CI never applies into the account people work in (2.4,
 #                                       decision 18)
 #   9. an [E] slice held from up        layers.HELD_FROM_UP, keyed (account, slice), while the [P]
-#      until its [P] state exists       state it reads is unapplied (Stage 9 pass 6's compute, held
-#                                       until 2026-10-23); the table is empty today. `down` is unaffected
+#      until its [P] state exists       state it reads is unapplied. `down` is unaffected
 #  10. no pipeline profile applies a    layers.pipeline_refusal, when --profile names a deploy role:
 #      deployment target's slice        the leg deploys through the CI/CD CLI (Stage 19 item 31), and
 #                                       every shared slice is the user's make up/down in every account
@@ -53,8 +51,8 @@
 #
 # How it authenticates: AWS_PROFILE is set on each command, from backend.PROFILES or from --profile
 # (Stage 8 step 4.4, the deploy runner's profiles), and no credential is ever exported into this
-# process's environment. A borrowed session outlives the
-# command that needed it and every later error names the wrong account (Lesson 25). --dry-run
+# process's environment: a borrowed session outlives the command that needed it and every later
+# error names the wrong account (Lesson 25). --dry-run
 # prints the exact commands and runs none of them, which is also how the Validation reads the
 # plan instead of trusting the target list.
 
@@ -312,10 +310,9 @@ def hub_state(dry: bool) -> list:
 def refuse_if_hub_down(env: str, dry: bool, only: list | None = None) -> bool:
     """True to proceed. Every `up` checks the hub except the one that starts it.
 
-    The hub's own env was exempt until Stage 7 step 1.6, when `make up ENV=production` stopped
-    starting the hub (refusal 6): the runner it raises reaches the internet only through the
-    proxy, so Production's `up` is a spoke's in this respect. The exemption is now `--only`
-    naming a hub slice, which is `make hub-up` itself.
+    `make up ENV=production` does not start the hub (refusal 6, Stage 7 step 1.6), and the runner
+    it raises reaches the internet only through the proxy, so Production's `up` is a spoke's in
+    this respect. The exemption is `--only` naming a hub slice, which is `make hub-up` itself.
 
     UNREADABLE is not a refusal, and the asymmetry is deliberate: a spoke operator may hold no
     session on Production at all (the profiles are per account), so a failed read here would make
@@ -479,8 +476,8 @@ def cmd_envs(args) -> int:
     check reads `make help`.
 
     It prints the [D]/[E] counts beside each name, because the name on its own answers the
-    wrong question. Three of the five folders hold nothing but [P] slices today, so `make
-    down ENV=identity` is a target that correctly does nothing, and an operator who cannot
+    wrong question. The identity and data-governance folders hold nothing but [P] slices, so
+    `make down ENV=identity` is a target that correctly does nothing, and an operator who cannot
     tell that from a target that silently did nothing is reading the shape Lesson 13 warns
     about. The counts say which one they are about to get, before they type it.
     """

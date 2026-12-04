@@ -3,9 +3,9 @@
 # There is no port 22 anywhere in this design (step 3), so this role is the shell: the AL2023
 # AMI ships the SSM agent, and with AmazonSSMManagedInstanceCore it registers itself and
 # `aws ssm start-session` works over the agent's outbound connection - no inbound rule, no
-# key pair, no bastion. Verification (iii) asks whether that holds with no ssm* interface
-# endpoint anywhere in the account, which is the state this account is in: egress/ is [E] and
-# may be down, so the agent's path is the public subnet's internet gateway.
+# key pair, no bastion. The agent needs no ssm* interface endpoint: with none in the account it
+# registered and ran a command over the public subnet's internet gateway (verification (iii),
+# 2026-08-17).
 #
 # The boundary is null by decision rather than by omission - the iam-role module requires the
 # argument (Stage 2 step 7). This is an EC2 service role authored by the identity that authors

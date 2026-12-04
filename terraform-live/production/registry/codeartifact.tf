@@ -1,5 +1,5 @@
 # CodeArtifact (Stage 7 step 5.3, the 5.a half) - the package path design B reads from when there
-# is no NAT at all (D5(B), INT-02's consumer half, proven at Stage 6 pass 4).
+# is no NAT at all (D5(B); INT-02: the authorization half answered, a `pip install` unproven).
 #
 # One domain, two repositories, one external connection each. A CodeArtifact repository may carry
 # at most one external connection, which is why `pypi` and `crates` are two repositories rather
@@ -8,14 +8,15 @@
 #   pypi     public:pypi        - Python, the ecosystem every notebook uses
 #   crates   public:crates-io   - Cargo, GA 2024-06 (open question 5's note, confirmed)
 #
-# Julia and R are uncovered. CodeArtifact has no external connection for either, so under design B
-# they arrive baked into the dev-env image (docs/plan/architecture.md 4.3) - a constraint on the
-# image rather than a gap in this slice, and Stage 6's comparison prices it.
+# Julia and R are uncovered. CodeArtifact has no external connection for either, so they arrive
+# baked into the dev-env image (docs/plan/architecture.md 4.3) or through the proxy's compute-plane
+# list (production/networking/hub-anchors.tf).
 #
 # The first fetch of any package reaches the public internet from CodeArtifact's side, not from the
-# consumer's, and Production's NAT is not involved either: the external connection is the service's
-# own egress. What the consumer needs is the interface endpoints (Stage 3 step 8.4) and the grants
-# below.
+# consumer's: the external connection is the service's own egress. What a consumer needs is the
+# interface endpoints (Stage 3 step 8.4) and the grants below. The domain is kept idle, with no
+# consumer and no endpoints, until a build that must not reach public PyPI needs it (Stage 7
+# decision 6).
 
 resource "aws_codeartifact_domain" "packages" {
   domain         = "awsds-${var.env}-packages"

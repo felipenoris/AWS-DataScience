@@ -209,18 +209,18 @@ group, reserved and empty until `vpc-egress-v0.19.0` (2026-10-26), carries `airf
 only name is `airflow-serverless.<region>.api.aws`: without the endpoint a space's MWAA Serverless calls
 reach the proxy and are refused, `403 TCP_DENIED` five times for the CI/CD CLI's `CreateWorkflow` on
 2026-10-26, so a session that deploys from a space is `make up ENV=sandbox ONLY=egress GROUPS=mwaa`. The
-name joins the image's literal (73 entries) with the next house image; until then the session exports it
-beside the image's list.
+name is in the image's literal since `default-v0.10.0`.
 
 **Sandbox's always-on set is eleven endpoints since `vpc-egress-v0.20.0`** (written 2026-12-03).
 `sagemaker.studio`, `ecr.api`, `ecr.dkr`, `ec2` and `secretsmanager` left it, idle in CloudTrail's
 `vpcEndpointId` and in `AWS/PrivateLinkEndpoints` over the 33 sessions from 2026-09-07 to 2026-11-24,
 and `sagemaker.runtime` and `s3tables` became the groups `sagemaker-runtime` and `s3tables`.
-`no_proxy_all_groups` loses the five services' 13 names, 60 entries where `default-v0.10.1`'s literal
-carries 73. Until the next house image, a space's call to one of the five bypasses the proxy and finds
-no endpoint: it times out, or fails to resolve under `sagemaker.aws`, which left the firewall's list
-with the endpoint. `DE-5` reads the difference; the recipe's copy under `gitlab/` carries the 60, so
-`DE-3` and `GM-4` pass.
+`no_proxy_all_groups` loses the five services' 13 names, 60 entries, and the house image carries the
+same 60 since `default-v0.11.0` (version 13, 2026-12-03), so a space's call to one of the five goes to
+the proxy. A space on version 12, whose literal carries 73, keeps it until its project takes the pin
+(*Update project*) and the space restarts; its call to one of the five bypasses the proxy and finds no
+endpoint: it times out, or fails to resolve under `sagemaker.aws`, which left the firewall's list with
+the endpoint. `DE-5` read version 13 at 60 names on 2026-12-03, and `DE-3` and `GM-4` pass.
 
 **A missing entry fails two different ways and only one of them is visible:**
 
@@ -393,7 +393,13 @@ since Stage 17 step 10.5 (written 2026-11-23, created by 10.6's raises): without
 `bedrock:InvokeModel` and `bedrock:ApplyGuardrail`, `bedrock` to the `guardrail` task's seven. Each raise
 planned 20 to add where the plain `make up` plans 18 (2026-11-23, both slices down). `secretsmanager`
 left both on 2026-12-03: it carried no connection in Staging's 10 sessions or VPC-Workloads' 8
-(`AWS/PrivateLinkEndpoints`, read 2026-12-01), so the plain `make up` plans 17.
+(`AWS/PrivateLinkEndpoints`, read 2026-12-01), so the plain `make up` plans 17. Both move from
+`vpc-egress-v0.17.0` to `v0.20.0` for Stage 17 steps 10.7 and 9.8 (written 2026-12-04, unapplied), whose
+groups they take per sitting: `bedrock-agent` for `app-genai`'s knowledge base, its `bedrock-agent` door
+narrowed to the `knowledge_base` and `sync` tasks' eight calls and the three `CreateKnowledgeBase` is also
+authorized as, `bedrock-agent-runtime` to `bedrock:Retrieve`; `sagemaker-runtime` for `app-ml`'s endpoint,
+`sagemaker.runtime` narrowed to `sagemaker:InvokeEndpoint`. A raise naming `bedrock-base` and the two
+groups planned 3 to add on each slice, up with `bedrock-base` (2026-12-04).
 `VPC-Networking` carries none: the proxy has to resolve.
 
 **It was ten until 2026-09-09**, when the same reading that repaired `NO_PROXY` was pointed at this

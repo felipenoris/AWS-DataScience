@@ -11,9 +11,8 @@
 #   - the drop-box writers (D18): SSE-KMS PutObject needs GenerateDataKey, and a multipart
 #     upload needs Decrypt with it (the error otherwise names S3, not KMS - stage step 1.4's
 #     warning). Scoped kms:ViaService=S3, so the persona cannot use the key outside an S3 call.
-#   - the pickup (D25, INT-10): awsds-prod-job-exec reads SSE-KMS objects, so kms:Decrypt.
-#     The role exists at Stage 9; until then the ArnLike matches nothing, which is the
-#     recorded "pickup half unexercised" state.
+#   - the pickup (D25, INT-10): awsds-prod-job-exec (Stage 9) reads SSE-KMS objects, so
+#     kms:Decrypt.
 #
 # What the single key costs (decision 3's deviation, docs/GOVERNANCE.md "Encryption"): these
 # grants land on the account key, so at the KMS layer the matched principals reach every lake

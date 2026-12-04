@@ -56,9 +56,9 @@ converted tasks.
 
 `awsds-studio` is an Identity Center domain (`IAM_IDC`), yet its portal shows Feature Store, which AWS
 documents for IAM-based domains alone ([Stage 17](plan/stages/stage-17-sandbox-machine-learning.md)
-verification xxvii). Whether *Create Workflow* offers the import here is therefore a reading for Stage 17's
-pass 5, and so, if it does, is whether the converted tasks keep each step's network, key and tags, which
-the D13 boundary requires of every job.
+verification xxvii). Whether *Create Workflow* offers the import here is therefore read in the portal, and
+so, if it does, is whether the converted tasks keep each step's network, key and tags, which the D13
+boundary requires of every job.
 
 ### A pipeline started by a workflow
 
@@ -79,9 +79,12 @@ The service shapes that wait:
 - The service ignores `deferrable`, so the wait holds a worker, billed at 0.088 USD per task-hour.
 - `execution_timeout` is at most 3,600 s, so one task cannot wait for a pipeline that runs longer than an
   hour.
-- Each step's job is created by the pipeline's role, the project role in the design, under the D13
-  boundary, so the definition carries each step's network, key and tags. Whether a definition admits a
-  parameter inside `VpcConfig` and `Tags` is unmeasured (verification lxi).
+- Each step's job is created by the pipeline's role, the project role in the design, in the session
+  `sagemaker-pipeline-<execution id>-<step name>`, under the D13 boundary, so the definition carries each
+  step's network and key. The job carries the pipeline's tags but `AmazonDataZoneUser`, a step names no
+  `Tags`, and a step naming an `AmazonDataZone*` key fails when it starts (`SUP-467`); the definition's
+  schema admits a parameter inside a step's `VpcConfig` (verification lxi, read 2026-11-22 and
+  2026-11-24).
 
 ### The links compared
 
@@ -123,10 +126,11 @@ release candidate is a run that was tracked. The app's ARN reaches the task as t
 `MLFLOW_APP_ARN`, the literal `none` in a target; AWS's `ml/training` example uses an `MLFLOW` connection
 instead, whose one property is a `trackingServerArn` (DataZone's service model).
 
-The workflow has never run. The application's lock pins `mlflow-skinny` 3.16.0, the app's version; the
-archive built and imported by CPython 3.12 on a build host on 2026-11-16 carried 3.10.1, 15,288,232 bytes
-against the service's 250 MB. The import on a worker and the tracking call through the endpoint are Stage
-17 verification xxxii.
+`track` logged its first run on 2026-11-22, in `app-ml-train`'s run `hO8zhGFdi8vlso5`: the training job
+`app-ml-train-20261122T193009` as a run of the experiment `app-ml` in `app-ml-dev-mlflow`, with
+`validation_auc` 0.829 (the Stage 17 log). The application's lock pins `mlflow-skinny` 3.16.0, the app's
+version; the archive built and imported by CPython 3.12 on a build host on 2026-11-16 carried 3.10.1,
+15,288,232 bytes against the service's 250 MB.
 
 A training job's container never logs its run. The D13 boundary refuses a training job without network
 isolation, so the container reaches no MLflow App, and the run is logged from outside it: by a notebook,
@@ -155,9 +159,10 @@ writes the run, and says nothing on isolation. `CreateMlflowApp` carries `Accoun
 Both links are unmeasured here, and both meet the boundary. A run the service writes would track a job
 with no task, since the job's container reaches nothing; a run the step's code writes would fail on the
 isolation every training job carries. An app the editor creates on entry would be an object nobody chose
-([Lesson 17](plan/lessons.md)), in an account whose quota is three MLflow Apps (`ML-7`, Stage 17 1.7):
-`ml-demo-mlflow` holds one, and `app-ml-dev`'s designed app would hold a second. Stage 17's step 5.3 enters
-the editor.
+([Lesson 17](plan/lessons.md)), in an account whose quota is three MLflow Apps (`ML-7`, Stage 17 1.7),
+two held by `ml-demo-mlflow` and `app-ml-dev-mlflow`. Entering the editor created no MLflow App in this
+project's domain, and its forms write no network setting or volume key into a step (Stage 17 step 5.3,
+2026-11-22, `SUP-468`).
 
 ### The writers of a run
 
@@ -166,7 +171,7 @@ the editor.
 | What calls MLflow | the data scientist's code, through the `mlflow` endpoint | the task's code on the worker, through the same endpoint | the service or the step's code, unread |
 | What the run holds | what the notebook logs: the parameters, the metrics read back, the model downloaded from the output path | `track`'s run: the hyperparameters, the AUC, the tags, the evaluation file | the pipeline's metrics, by the editor's page |
 | Where in this estate | a Sandbox project with an app (Stage 17 1.6 and 3.1) | `app-ml-dev` alone (decision 17) | nowhere designed |
-| State | unmeasured | designed, never run | unread |
+| State | logged 2026-11-21 and 2026-11-22 (Stage 17 1.6, 3.1) | run 2026-11-22 in `app-ml-dev` | unread |
 
 ### MLflow's registry and SageMaker's
 
@@ -179,7 +184,8 @@ leaves the sync off unless asked, and `ml-demo-mlflow` reads `AutoModelRegistrat
 1.7); `UpdateMlflowApp`'s documentation gives the opposite default to a call that omits the field (the
 same service model), unmeasured. `app-ml`'s `register` task proposes each version in its stage's group,
 and `track` logs no model, so the sync has nothing to copy. AWS's `ml/training` example registers through
-MLflow, which Stage 17 verification lx reads.
+MLflow; with `AutoModelRegistrationDisabled`, a model logged under a registered name stays in MLflow's
+registry and creates no SageMaker group or version (Stage 17 verification lx, read 2026-11-22).
 
 ## The workflow in a SageMaker application
 
@@ -228,16 +234,9 @@ and MLflow records the training runs of `dev` and starts nothing.
 
 - A Visual ETL task or schedule in this estate ([`SMUS.md`](SMUS.md), the workflow surface).
 - Whether *Create Workflow* offers the import in `awsds-studio`, and what the converted tasks carry.
-- An ML pipeline started by a task: who creates each step's job, whether the pipeline's tags reach it, and
-  a parameter inside `VpcConfig` and `Tags` (Stage 17 verification lxi).
-- The ML pipelines editor's step forms against the D13 boundary (Stage 17 step 5.3).
-- A run logged to an MLflow App: from a space (Stage 17 1.6 and 3.1) and from a worker's Bash task
-  (verification xxxii).
+- An ML pipeline started by a task: `app-ml-pipeline` has never run.
 - The run SageMaker records for a training job's or a pipeline execution's MLflow configuration under the
-  D13 boundary, and whether this portal's ML pipelines editor creates an MLflow App on entry, as which
-  principal and as whose default (Stage 17 step 5.3 enters the editor).
-- A model registered through MLflow reaching the SageMaker Model Registry, and under which group
-  (verification lx).
+  D13 boundary.
 
 ## Where each fact is kept
 

@@ -1,0 +1,91 @@
+# {"clear":{"x":120,"y":200},"resolve":{"x":420,"y":200},"create":{"x":720,"y":200},"invoke":{"x":1020,"y":200},"delete":{"x":1320,"y":200},"check":{"x":1620,"y":200}}
+# Stage 17 step 9.8: a real-time endpoint over the stage's model, created, invoked with the batch set
+# the last app-ml-score run wrote, and deleted inside one run. The endpoint, its configuration and its
+# model share the workflow's constant name. `delete` runs before `check`, so a check that fails leaves
+# nothing billing; a failed `invoke` deletes the three itself (app_ml_tasks.endpoint).
+app-ml-endpoint:
+  dag_id: app-ml-endpoint
+  tasks:
+    clear:
+      operator: airflow.providers.standard.operators.python.PythonOperator
+      python_callable: app_ml_tasks.clear
+      op_kwargs:
+        name: "app-ml-endpoint-{proj.id}"
+        batch: "{proj.connection.default.s3_shared.s3Uri}app-ml/work/score/batch/batch.csv"
+        labels: "{proj.connection.default.s3_shared.s3Uri}app-ml/work/score/labels/labels.csv"
+      retries: 0
+    resolve:
+      operator: airflow.providers.standard.operators.python.PythonOperator
+      dependencies: [clear]
+      python_callable: app_ml_tasks.resolve
+      op_kwargs:
+        model_prefix: "{proj.connection.default.s3_shared.s3Uri}{env.MODEL_PREFIX}/"
+        source: "{env.MODEL_SOURCE}"
+        group: "{env.MODEL_PACKAGE_GROUP}"
+        serving_image: "{env.TRAINING_IMAGE_URI}"
+        model_name: "app-ml-endpoint-{proj.id}"
+        role: "{proj.iam_role_arn}"
+        subnet_az1: "{env.SUBNET_AZ1}"
+        subnet_az2: "{env.SUBNET_AZ2}"
+        security_group: "{env.PROJECT_SG}"
+        project: "{proj.id}"
+      retries: 0
+    # CreateEndpointConfig and CreateEndpoint over the model resolve created, and the wait for
+    # InService inside the task's 3,600 s: no Model key, so the operator creates no model (SUP-372).
+    # `clear` ran first, so the operator meets no endpoint of its name and never takes its
+    # UpdateEndpoint path, which drops the tags. The volume is under the project key.
+    create:
+      operator: airflow.providers.amazon.aws.operators.sagemaker.SageMakerEndpointOperator
+      dependencies: [resolve]
+      operation: create
+      wait_for_completion: true
+      check_interval: 30
+      max_ingestion_time: 3000
+      retries: 0
+      config:
+        EndpointConfig:
+          EndpointConfigName: "app-ml-endpoint-{proj.id}"
+          ProductionVariants:
+            - VariantName: AllTraffic
+              ModelName: "app-ml-endpoint-{proj.id}"
+              InstanceType: ml.m5.large
+              InitialInstanceCount: 1
+          KmsKeyId: "{env.PROJECT_KEY_ARN}"
+          Tags:
+            - Key: AmazonDataZoneProject
+              Value: "{proj.id}"
+        Endpoint:
+          EndpointName: "app-ml-endpoint-{proj.id}"
+          EndpointConfigName: "app-ml-endpoint-{proj.id}"
+          Tags:
+            - Key: AmazonDataZoneProject
+              Value: "{proj.id}"
+    invoke:
+      operator: airflow.providers.standard.operators.python.PythonOperator
+      dependencies: [create]
+      python_callable: app_ml_tasks.invoke
+      op_kwargs:
+        created: "{{ ti.xcom_pull(task_ids='create') }}"
+        name: "app-ml-endpoint-{proj.id}"
+        batch: "{proj.connection.default.s3_shared.s3Uri}app-ml/work/score/batch/batch.csv"
+        predictions: "{proj.connection.default.s3_shared.s3Uri}app-ml/predictions/{{ ds_nodash }}/endpoint.csv"
+      retries: 0
+    delete:
+      operator: airflow.providers.standard.operators.python.PythonOperator
+      dependencies: [invoke]
+      python_callable: app_ml_tasks.delete
+      op_kwargs:
+        name: "app-ml-endpoint-{proj.id}"
+      retries: 0
+    check:
+      operator: airflow.providers.standard.operators.python.PythonOperator
+      dependencies: [delete]
+      python_callable: app_ml_tasks.check_endpoint
+      op_kwargs:
+        invoked: "{{ ti.xcom_pull(task_ids='invoke') }}"
+        removed: "{{ ti.xcom_pull(task_ids='delete') }}"
+        resolved: "{{ ti.xcom_pull(task_ids='resolve') }}"
+        labels: "{proj.connection.default.s3_shared.s3Uri}app-ml/work/score/labels/labels.csv"
+        report: "{proj.connection.default.s3_shared.s3Uri}app-ml/outbox/endpoint-report.json"
+        min_auc: "{env.MIN_AUC}"
+      retries: 0

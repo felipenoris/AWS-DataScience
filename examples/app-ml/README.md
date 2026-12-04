@@ -10,14 +10,15 @@ repository's `examples/app-ml/` (Stage 17 step 9.5).
 The model is trained in the `dev` project alone. A release's bundle carries it; each target proposes it
 as a version of the account's model package group, `PendingManualApproval`; the account's deploy role
 approves the version that carries the release's hash; and a batch transform serves that version and
-checks its AUC on a labelled holdout the training never reads.
+checks its AUC on a labelled holdout the training never reads, as a real-time endpoint created and
+deleted inside one run does.
 
 | Path | What it is |
 |---|---|
 | `src/app_ml/` | the processing jobs' code, the standard library alone: `prepare.py`, whose `train` mode writes XGBoost's training and validation sets from `churn.csv` and whose `score` mode writes the batch set and its labels from `holdout.csv`. The job reads it as its input, never from the image (D28 class 2d) |
-| `code/app_ml_tasks/` | the worker's tasks, a project with a lock of its own (`code/pyproject.toml`, `code/uv.lock`): `evaluate`, `publish`, `register`, `resolve` and `check`, each a workflow's Python task, and `track`, the module app-ml-train's Bash task runs with the MLflow client |
-| `code/app-ml-*.zip` | built before a bundle and never committed, each workflow's `code` (class 2b): `app-ml-train.zip` is `awsds-workflows package-task` over `code/`, the package and the MLflow client's closure; the other two are the package alone |
-| `workflows/` | the three workflow definitions, in the CI/CD CLI's notation |
+| `code/app_ml_tasks/` | the worker's tasks, a project with a lock of its own (`code/pyproject.toml`, `code/uv.lock`): `evaluate`, `publish`, `register`, `resolve`, `check`, `clear`, `invoke`, `delete` and `check_endpoint`, each a workflow's Python task, and `track`, the module app-ml-train's Bash task runs with the MLflow client |
+| `code/app-ml-*.zip` | built before a bundle and never committed, each workflow's `code` (class 2b): `app-ml-train.zip` is `awsds-workflows package-task` over `code/`, the package and the MLflow client's closure; the other three are the package alone |
+| `workflows/` | the four workflow definitions, in the CI/CD CLI's notation |
 | `manifest.yaml` | the application: four folders of this tree, the item `model` that reads the `dev` project's candidate into a bundle, the three workflows, and three stages, one account each |
 | `samples/` | the synthetic churn table (`churn.csv`, 400 rows) and the labelled holdout (`holdout.csv`, 200 other customers), deployed to each project's `app-ml/inbox/` |
 | `scripts/make-samples.py` | the generator of `samples/`, seed `20261117` |
@@ -67,6 +68,19 @@ Every task has `retries: 0`, and every path below is under the project's shared 
 | `check` | Python | one probability between 0 and 1 per batch line, their AUC against the labels by rank, the report `app-ml/outbox/score-report.json` with the model's hash and version; fails under `MIN_AUC` |
 | `cleanup` | DeleteModel | the model `resolve` created; the service ignores `trigger_rule`, so a failed run leaves it, which bills nothing, for the next `resolve` to delete |
 
+**app-ml-endpoint** (Stage 17 step 9.8), over the batch set the last app-ml-score run wrote. The
+endpoint, its configuration and its model share the workflow's constant name,
+`app-ml-endpoint-<project id>`:
+
+| Task | Runs | What it does |
+|---|---|---|
+| `clear` | Python | counts the batch set and its labels, failing before an endpoint bills where they disagree or no scoring run wrote them; then deletes an endpoint, a configuration and a model of the constant name a failed run left, found with ListEndpoints, ListEndpointConfigs and ListModels, since a describe of a free name is refused (SUP-267), the endpoint first and waited for until no list names it |
+| `resolve` | Python | app-ml-score's `resolve`, creating the model `app-ml-endpoint-<project id>` |
+| `create` | `SageMakerEndpointOperator` | CreateEndpointConfig, one `ml.m5.large` instance with its volume under `PROJECT_KEY_ARN`, and CreateEndpoint, each with the project tag, then the wait for `InService` inside the task's 3,600 s. Its `config` holds no `Model`, so it creates no model; after `clear` it meets no endpoint of its name, so it never takes the UpdateEndpoint path that drops the tags (SUP-372) |
+| `invoke` | Python | one InvokeEndpoint per batch line, `text/csv`, one probability per answer, into `app-ml/predictions/<ds_nodash>/endpoint.csv`, with the calls' median and longest latency. A failure of its own deletes the three before the task fails: the service ignores `trigger_rule`, and the endpoint bills 0.115 USD per hour while it stands |
+| `delete` | Python | the endpoint, the configuration and the model, each required, since the run created them |
+| `check` | Python | the predictions' AUC against the labels by rank, the report `app-ml/outbox/endpoint-report.json` with the model's hash, version and the deletions; fails under `MIN_AUC` or where the run left anything |
+
 The stage variables, which the workflows read as `{env.VAR}`:
 
 | Variable | `dev` | `staging` | `prod` |
@@ -79,9 +93,9 @@ The stage variables, which the workflows read as `{env.VAR}`:
 | `TRAINING_SOURCE` | `scripts/dev-cli.sh`'s | `none` | `none` |
 | `JOB_IMAGE_URI`, `TRAINING_IMAGE_URI`, `SUBNET_AZ1`, `SUBNET_AZ2`, `PROJECT_SG`, `PROJECT_KEY_ARN` | the shell's | the leg's, from the project's Tooling environment | the same |
 
-`dev` creates the three workflows and runs none. `staging` and `prod` create app-ml-register and
-app-ml-score and write the bundle's `model/` to `app-ml/bundle/model/`; `prod`'s bootstrap then runs
-app-ml-register and follows its log. `MIN_AUC` takes one value in every stage, which the release's guard
+`dev` creates the four workflows and runs none. `staging` and `prod` create app-ml-register,
+app-ml-score and app-ml-endpoint and write the bundle's `model/` to `app-ml/bundle/model/`; `prod`'s
+bootstrap then runs app-ml-register and follows its log. `MIN_AUC` takes one value in every stage, which the release's guard
 reads.
 
 ## The model's path
@@ -96,8 +110,9 @@ reads.
    job go down the pipeline with the bundle's SHA256, and the release's notes name them.
 3. Staging: the deploy writes the model under `app-ml/bundle/model/`; `staging-test` starts the chain
    app-ml-register, approves the proposed version as Staging's deploy role (`scripts/model-chain.py
-   approve` in the infrastructure repository), starts the chain app-ml-score and fails unless the report
-   names the release's hash.
+   approve` in the infrastructure repository), starts the chains app-ml-score and app-ml-endpoint and
+   fails unless each report names the release's hash. `staging-check` refuses the leg where Staging's
+   egress holds no `sagemaker.runtime` endpoint: the user raises it with `GROUPS=sagemaker-runtime`.
 4. Production: the deploy's bootstrap runs app-ml-register, which proposes the version; the manual job
    `production-approve` approves it as Production's deploy role, and Production's chain app-ml-score
    serves it from then on.
@@ -137,11 +152,17 @@ XGBoost's as the ones an image may name and the ceiling's instance types:
 awsds-workflows lint . --image-repository awsds-prod-ecr-app-ml --model-item model --algorithm-repository sagemaker-xgboost --instance-type ml.t3.medium --instance-type ml.t3.large --instance-type ml.t3.xlarge --instance-type ml.m5.large --instance-type ml.m5.xlarge --instance-type ml.c5.large --instance-type ml.c5.xlarge
 ```
 
-The pipeline pins the tooling at `4401f91`, the merge of `awsds-workflows` pull request #29, whose rule
-`operador` refuses the native notebook operator (the infrastructure repository's Stage 8 5.6). Since pull
-request #26 (`37cb5a6`, Stage 17 step 9.3) the rule `manifest` refuses a storage item that names a
+The pipeline pins the tooling at `5ea7964`, the merge of `awsds-workflows` pull request #32, whose rule
+`endpoint` admits app-ml-endpoint's `create`: an operator that only creates, carries no `Model`, names a
+listed instance type and the volume's key, and the project tag on both requests (Stage 17 step 9.8). The
+rule `operador` of pull request #29 refuses the native notebook operator (the infrastructure repository's
+Stage 8 5.6), and refused app-ml-endpoint's `create` at `4401f91`, the previous pin (read 2026-12-04). Since
+pull request #26 (`37cb5a6`, Stage 17 step 9.3) the rule `manifest` refuses a storage item that names a
 connection, and `--model-item model` admits the one that carries the model; the application passes it at
-`37cb5a6` (read 2026-11-17) and at `4401f91` (read 2026-11-23).
+`37cb5a6` (read 2026-11-17), at `4401f91` (read 2026-11-23) and at `5ea7964` (read 2026-12-04). Since pull
+request #30 the rules `treino` and `modelo` leave network isolation to the task (Stage 11 decision 14):
+the processing jobs, the training job and the model `resolve` creates keep `EnableNetworkIsolation: true`,
+and the tests assert the model's.
 
 The deploy to the `dev` project runs the CI/CD CLI (`aws-smus-cicd-cli` 1.0.9) from a space on the house
 image, as the project's role, with the shell variables the manifest reads: `DOMAIN_ID`, `DOMAIN_REGION`,
@@ -157,6 +178,7 @@ awsds-workflows package-task code code/app-ml-train.zip
 find code/app_ml_tasks -name __pycache__ -prune -exec rm -rf {} +
 python3 -m zipfile -c code/app-ml-register.zip code/app_ml_tasks
 python3 -m zipfile -c code/app-ml-score.zip code/app_ml_tasks
+python3 -m zipfile -c code/app-ml-endpoint.zip code/app_ml_tasks
 ```
 
 Then a bundle, since the item `model` names a connection and a deploy reads the model from a bundle, the

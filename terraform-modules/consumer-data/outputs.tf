@@ -2,8 +2,7 @@
 # terraform_remote_state rather than paste.
 #
 # No derived-zone outputs: D19 as revised (2026-08-26) makes the derived zone the SMUS project
-# path, owned by terraform-modules/sagemaker-prereqs/, and identity/sso/ no longer reads this
-# state.
+# path, owned by terraform-modules/sagemaker-prereqs/.
 
 output "data_key_arn" {
   description = "The account's data CMK - in Sandbox, the key of the sandbox lake (Stage 16) and the warehouse namespace (Stage 5b)."

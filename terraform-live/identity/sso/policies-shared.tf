@@ -9,14 +9,12 @@
 # from any network (D39).
 #
 # A deny and not a boundary. Step 5.2 asks for two of these denies to live in a permissions
-# boundary, and decision 4 (settled 2026-08-16) defers the boundary object to Stage 3: a
+# boundary; decision 4 (settled 2026-08-16) deferred the boundary, and no set carries one. A
 # customer-managed boundary must exist as an aws_iam_policy of the same name and path in every
-# account a set is provisioned into, and no governed account has a foundation/ slice yet, so
-# the reference would fail provisioning per account, in an account nobody is watching. What is
-# deferred is the container, not the content: the denies land here because the carve-outs they
-# defend are attached. A boundary would make them inescapable; an inline deny makes them
-# present, which is the whole of what a set can do to itself. Stage 3 adds one
-# aws_ssoadmin_permissions_boundary_attachment per set.
+# account a set is provisioned into, or the reference fails provisioning per account, in an
+# account nobody is watching. What is deferred is the container, not the content: the denies land
+# here because the carve-outs they defend are attached. A boundary would make them inescapable;
+# an inline deny makes them present, which is the whole of what a set can do to itself.
 #
 # Not in this fragment (Lesson 20): anything the attached SCP set already denies for these
 # principals. When two policies deny the same call only one of them is ever exercised, and a
@@ -41,9 +39,8 @@ data "aws_iam_policy_document" "shared_denies" {
   #     exemption without ever having to be it. That is how IAM works and needs no
   #     verification.
   #
-  # Neither is exploitable by the identities that exist today - iam:CreateRole lives with
-  # InfrastructureAccess, which is already the exempted one, and the maintenance role does not
-  # exist yet. Both become exploitable the moment this slice creates a set that is neither.
+  # Neither is exploitable through InfrastructureAccess, which holds iam:CreateRole and is already
+  # the exempted one. Both are exploitable by any set that is neither.
   #
   # The resource is `*` rather than the /aws-reserved/ path the step names, because a permission
   # set is one document provisioned into many accounts: a path-scoped ARN would have to leave
@@ -143,17 +140,14 @@ data "aws_iam_policy_document" "shared_denies" {
 
   # ---------------------------------------------------------------------------------------
   # No persona stands up compute, and none of them opens a path to the internet. 1b step 3.4
-  # names the failure this closes: an earlier draft gave DataScientistAccess `PowerUserAccess`
-  # "until Stage 6", which would have let it create a public bucket or an internet-facing
-  # instance and walk around the whole design for five stages. The public bucket is the
-  # statement above; this is the other half.
+  # names the failure this closes: `PowerUserAccess` on DataScientistAccess would let it create a
+  # public bucket or an internet-facing instance and walk around the whole design. The public
+  # bucket is the statement above; this is the other half.
   #
-  # It is a forward deny, like the one above: none of the six is granted a single ec2 action
-  # today, so nothing here fires. It is written now because Stage 6 grants Studio and Stage 9
-  # grants job submission, and the moment a set acquires a legitimate compute grant is the
-  # moment somebody has to remember that the egress half must not ride along with it. D5 owns
-  # egress in the network; this says the same thing one layer up, where a persona could
-  # otherwise create the network.
+  # It is a forward deny, like the one above: none of the six is granted an ec2 action, so
+  # nothing here fires, and the day a set acquires a legitimate compute grant the egress half
+  # does not ride along with it. D5 owns egress in the network; this says the same thing one
+  # layer up, where a persona could otherwise create the network.
   statement {
     sid    = "DenyInternetFacingCompute"
     effect = "Deny"
@@ -182,7 +176,7 @@ data "aws_iam_policy_document" "shared_denies" {
 # account (Lesson 51). The read-only Staging set holds neither service and needs neither statement.
 data "aws_iam_policy_document" "redshift_denies" {
 
-  # THE LOAD-BEARING ABSENCE, WRITTEN AS A DENY (Stage 5b step 2.3). `GetCredentials` mints a
+  # The load-bearing absence, written as a deny (Stage 5b step 2.3). `GetCredentials` mints a
   # database session, so a persona holding it reaches the warehouse with no connection, no
   # project tag and no project - around both gate layers of the Stage 6h design at once, and
   # onto a shared RPU meter where an ad-hoc query and a project's job are the same money. In
@@ -196,7 +190,7 @@ data "aws_iam_policy_document" "redshift_denies" {
   # secret. That is how this repository's own instruments read the database, and it is exactly
   # why the persona must not have it.
   #
-  # `redshift:` is the PROVISIONED-cluster family. Nothing here has a cluster and Stage 5b 3.1
+  # `redshift:` is the provisioned-cluster family. Nothing here has a cluster and Stage 5b 3.1
   # denies creating one organization-wide, but `GetClusterCredentials` is a credential call of
   # the same shape and is refused here so the persona's ceiling does not depend on that SCP
   # staying attached.

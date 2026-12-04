@@ -2,13 +2,13 @@
 # render.py - substitute the organization's own identifiers into the policy templates and
 # report the size of each result against the Organizations limits.
 #
-#   needs:    a live SSO session - the ONLY prerequisite:
+#   needs:    a live SSO session, and nothing else:
 #
 #                 aws sso login --sso-session awsds
 #
 #   run:      ./terraform-live/identity/org-policies/render.py
-#             ./terraform-live/identity/org-policies/render.py awsds-infra-dev   # other profile
-#   writes:   aws/output/rendered-policies/<name>.json   (UNTRACKED - .gitignore)
+#             ./terraform-live/identity/org-policies/render.py <profile>   # default awsds-infra-identity
+#   writes:   aws/output/rendered-policies/<name>.json   (untracked, .gitignore)
 #   reads:    organizations:DescribeOrganization, ListRoots,
 #             ListOrganizationalUnitsForParent, ListAccountsForParent,
 #             sts:GetCallerIdentity.

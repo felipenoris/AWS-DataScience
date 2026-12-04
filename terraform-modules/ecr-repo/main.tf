@@ -19,7 +19,7 @@
 #
 # Not here: pull-through cache rules (Stage 7 step 5.2, 5.b - registry-scoped, not
 # repository-scoped) and the registry-level permission policy the cached repositories need.
-# Both are the caller's, and neither exists before Stage 7.
+# Both are the caller's.
 
 resource "aws_ecr_repository" "this" {
   name = var.name

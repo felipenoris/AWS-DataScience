@@ -23,33 +23,33 @@ reads:    bedrock:GetUseCaseForModelAccess, GetAccountDataRetention,
 exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 """
 
-# THE DISTINCTION THIS FILE EXISTS TO HOLD. "Enabled" is three different questions and the
+# The distinction this file exists to hold. "Enabled" is three different questions and the
 # console blurs them:
 #
-#   1. Does the ACCOUNT pass the gates - the use-case form submitted, the data retention mode
+#   1. Does the account pass the gates - the use-case form submitted, the data retention mode
 #      declared. Account-wide, and section 2 reads it.
-#   2. Is the MODEL in the catalogue and invocable, and through which inference profile.
+#   2. Is the model in the catalogue and invocable, and through which inference profile.
 #      Region-wide, and section 4 reads it.
-#   3. Can a PRINCIPAL invoke it. NOT READABLE HERE AT ALL - it is the intersection of the
+#   3. Can a principal invoke it. Not readable here at all - it is the intersection of the
 #      identity policy, the permissions boundary, the SCPs and the endpoint policy
 #      (Lesson 28), and the only instrument for it is a call. Section 7 says so at length,
 #      because every reading above looks like an answer to it and none of them is.
 #
-# WHY THE AVAILABILITY READING IS PRINTED AND THEN DISBELIEVED. On 2026-09-11
+# Why the availability reading is printed and then disbelieved. On 2026-09-11
 # get-foundation-model-availability returned AUTHORIZED / AVAILABLE / AVAILABLE for all
 # thirteen Anthropic models in us-west-2 - before the use-case form was submitted, after it was
 # submitted, and after the account's retention mode moved to `none`. Four identical readings
 # across two state changes. BR-7 turns that into a standing control: it compares the reading in
 # an account that has the form against the accounts that do not, and reports whether the
 # instrument distinguishes them. An instrument that answers the same thing whatever happened is
-# not evidence (Lesson 62), and this is the one place that stays true after everyone forgets.
+# not evidence (Lesson 62).
 #
-# WHAT `mode: none` DOES AND DOES NOT SHOW. The API documents `none` as zero data retention and
+# What `mode: none` does and does not show. The API documents `none` as zero data retention and
 # `inherit` as *no mode set at this scope*; the vendor's design is that a model whose minimum
-# retention is above `none` becomes unavailable rather than quietly retaining. NOTHING IN THE
-# CONTROL PLANE SHOWS THAT HAPPENING: `allowed_modes` is in no Bedrock API, and the models the
+# retention is above `none` becomes unavailable rather than quietly retaining. Nothing in the
+# control plane shows that happening: `allowed_modes` is in no Bedrock API, and the models the
 # vendor names as retaining read exactly like the scoped ones. BR-5 therefore reports their
-# PRESENCE rather than their reachability, and the only negative control is an invocation
+# presence rather than their reachability, and the only negative control is an invocation
 # (Stage 6e step 7.2a).
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ OUT_NAME = "bedrock.txt"
 # The slice that owns the grant, and the variable inside it that lists the project roles. BR-8
 # compares that declaration against IAM, the way devenv.py compares the image's baked NO_PROXY
 # against the account that generates it: neither side is authoritative on its own, and the two
-# divergences are DIFFERENT FAULTS (see BR-8's own report block).
+# divergences are different faults (see BR-8's own report block).
 GRANT_SLICE_VARS = "terraform-live/sandbox/bedrock/variables.tf"
 # Matched by shape, not by a fixed name. The policy is `awsds-<env>-bedrock-assistant` and this
 # script does not know an account's env token - it runs against profiles, and the mapping lives in
@@ -84,9 +84,9 @@ PROJECT_ROLES_RE = re.compile(
     r'variable\s+"project_roles"\s*\{.*?default\s*=\s*\[(?P<body>.*?)\]', re.S
 )
 
-# The scoped set is READ from the SCP that declares it (awslib/bedrockscope.py), never spelled
-# here. This file carried a literal until 2026-09-12 and it named the generation Stage 6e decision
-# 14 had already abandoned, so BR-4 reported `pass` about three profiles nobody had scoped.
+# The scoped set is read from the SCP that declares it (awslib/bedrockscope.py), never spelled
+# here. A literal here named the generation Stage 6e decision 14 had abandoned on 2026-09-12, and
+# BR-4 reported `pass` about three profiles nobody had scoped.
 
 # The models the vendor's abuse-detection page names as retaining all traffic for up to 30 days:
 # Fable 5 and 5.1 read 2026-09-11, Fable 5.2 read 2026-11-22. This list is dated, not derived:

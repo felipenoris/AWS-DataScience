@@ -1,5 +1,5 @@
-# publish.tf - the root and the leaves' CERTIFICATES published from one source (Stage 7 step 2.3,
-# INT-19, Lesson 14), and the leaves' KEYS put where only the host can read them (2.4).
+# publish.tf - the root and the leaves' certificates published from one source (Stage 7 step 2.3,
+# INT-19, Lesson 14), and the leaves' keys put where only the host can read them (2.4).
 #
 # Two publication channels, both [P], for two kinds of reader:
 #

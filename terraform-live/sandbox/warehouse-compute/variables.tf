@@ -1,6 +1,6 @@
 # Inputs. All five arrive from the generated, untracked terraform.auto.tfvars
-# (./scripts/gen-tfvars.py sandbox warehouse-compute). THERE IS NO CAPACITY VARIABLE HERE, and the
-# absence is the design: base_capacity, max_capacity, the usage limit and the per-query ceiling are
+# (./scripts/gen-tfvars.py sandbox warehouse-compute). There is no capacity variable here, by
+# design: base_capacity, max_capacity, the usage limit and the per-query ceiling are
 # declared by sandbox/warehouse/ and read from its state. Two copies of one ceiling is Lesson 33,
 # and the copy that would go stale is the one in the slice that gets destroyed every session.
 

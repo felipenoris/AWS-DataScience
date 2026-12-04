@@ -1,8 +1,6 @@
 # The six persona permission sets - Stage 2 step 5.2.
 #
-# Written, not imported, which is the substance of Stage 1b step 3.9. Nothing between 1b and
-# Stage 5a needs any of these six, so they were never created by hand: their first apply is a
-# create, and an empty plan here would mean nothing was written.
+# Written, not imported (Stage 1b step 3.9): these six were never created by hand.
 #
 # The seventh - InfrastructureAccess - is in infrastructure-access.tf and is imported: it is
 # the credential this apply runs as, and a set whose only source is the state file that needs
@@ -56,14 +54,9 @@ resource "aws_ssoadmin_permission_set" "persona" {
 # One inline policy per set, each composed from the shared deny fragment plus its own statements
 # (policies-shared.tf, policies-data-scientists.tf, policies-approvers.tf).
 #
-# No customer-managed policy and no permissions boundary, by decision 4 (settled 2026-08-16).
-# Both would have to exist as an aws_iam_policy of the same name and path in every account a set
-# is provisioned into, and no governed account has a foundation/ slice yet. Stage 3 adds:
-#
-#   resource "aws_ssoadmin_permissions_boundary_attachment" "persona" { for_each = ... }
-#
-# one per set, pointing at the boundary its foundation/ created. The two denies a boundary was
-# wanted for do not wait for that: they are in the shared fragment already.
+# No permissions boundary on any set: decision 4 (settled 2026-08-16) deferred it, and the two
+# denies a boundary was wanted for are in the shared fragment. The customer-managed policies two
+# sets carry are referenced at the end of this file.
 
 resource "aws_ssoadmin_permission_set_inline_policy" "persona" {
   for_each = local.persona_sets
@@ -78,8 +71,8 @@ resource "aws_ssoadmin_permission_set_inline_policy" "persona" {
     # fails there - per account, after the apply reported success, in an account nobody is
     # watching. The threshold and the two limits behind it are in variables.tf.
     #
-    # If this fires, the answer step 5.2 gives is a customer-managed policy, which lands back
-    # on decision 4 and therefore on Stage 3, never a larger number.
+    # If this fires, the answer step 5.2 gives is a customer-managed policy, as at the end of this
+    # file, never a larger number.
     precondition {
       condition     = length(local.inline_policies[each.key]) <= var.inline_policy_max_bytes
       error_message = "Inline policy for ${local.persona_sets[each.key].name} is ${length(local.inline_policies[each.key])} characters, over the ${var.inline_policy_max_bytes} the plan allows. See step 5.2: the way out is a customer-managed policy, not a larger threshold."
@@ -146,13 +139,11 @@ resource "aws_ssoadmin_managed_policy_attachment" "cloudwatch_logs_readonly" {
 }
 
 # ------------------------------------------------------------------------------------------
-# The customer-managed reference the comment above says did not work. What changed is whether
-# the constraint is met (user decision of 2026-08-23, strategy 1-A; consumer: `s3-read-write/`).
-# Decision 4 deferred the boundary because a customer-managed policy must exist as an
-# aws_iam_policy of the same name in every account the set is provisioned into, and no governed
-# account had a foundation/ slice to put one in. Sandbox has had one since Stage 3, so the object
-# is created there - terraform-live/sandbox/foundation/persona-vending.tf, which carries the whole
-# argument for what it authorizes - and this is the reference.
+# A customer-managed reference (user decision of 2026-08-23, strategy 1-A; consumer:
+# `s3-read-write/`). A customer-managed policy must exist as an aws_iam_policy of the same name in
+# every account the set is provisioned into; the object is created in Sandbox -
+# terraform-live/sandbox/foundation/persona-vending.tf, which carries the whole argument for what
+# it authorizes - and this is the reference.
 #
 # The statement is not inline like every other grant in this slice because `DataScientistAccess`
 # renders at 10217 characters against the 10240 precondition, and the statement costs ~251.

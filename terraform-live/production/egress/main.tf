@@ -5,9 +5,7 @@
 #
 # foundation/'s [P] facts arrive through terraform_remote_state - never pasted (Lesson 3).
 #
-# Not here yet, each with its trigger (8.7): `states` + `scheduler` under D7(B) when Stage 8 builds
-# orchestration. `secretsmanager` arrived at Stage 7 step 1.7 (2026-10-12). No internal ALB joins
-# this slice: Stage 7 decision 1 terminates TLS on GitLab's own nginx.
+# No internal ALB joins this slice: Stage 7 decision 1 terminates TLS on GitLab's own nginx.
 
 data "terraform_remote_state" "foundation" {
   backend = "s3"
@@ -37,9 +35,9 @@ module "egress" {
   endpoint_security_group_id = data.terraform_remote_state.foundation.outputs.endpoints_security_group_id
 
   # No SageMaker endpoint (Stage 7 decision 9, 2026-10-12): nothing in this VPC calls SageMaker.
-  # Stage 9 puts the job-facing set in VPC-Workloads, and the deploy runner's model-registry calls
-  # (Stage 10) are control-plane calls the open build plane carries through the proxy; the stage
-  # that wants them private adds `sagemaker.api` here.
+  # The job-facing set is in VPC-Workloads, and the deploy runner's model-registry calls (Stage 10)
+  # are control-plane calls the open build plane carries through the proxy; making them private
+  # means adding `sagemaker.api` here.
   #
   # The core is overridden for this VPC's role: GitLab and its runners pull images through `ecr.*`
   # (56.9 GB through `ecr.dkr`), and call no data plane. `athena` and `lakeformation` carried no
@@ -47,15 +45,10 @@ module "egress" {
   # 2026-12-01): Production's Lake Formation calls are its jobs', in VPC-Workloads.
   core_services = ["sts", "logs", "kms", "ecr.api", "ecr.dkr", "glue"]
 
-  # The Session Manager trio arrives at step 5.5 (2026-09-06). Session Manager does not work
-  # through an HTTPS proxy listener, so with no default route in this VPC the shell is these three
-  # endpoints or nothing - and the shell that reads the proxy's own access log must not depend on
-  # the proxy (Lesson 24).
-  #
-  # They precede their first user by one step. This VPC held zero instances when they were added
-  # (measured 2026-09-06 - Production's only two are in VPC-Networking, and those reach SSM through
-  # the IGW); GitLab and the build runner arrived at Stage 7. The slice is `[E]`, so nothing is
-  # billed until a `make gitlab-up`.
+  # The Session Manager trio (6c step 5.5). Session Manager does not work through an HTTPS proxy
+  # listener, so with no default route in this VPC the shell is these three endpoints or nothing -
+  # and the shell that reads the proxy's own access log must not depend on the proxy (Lesson 24).
+  # The slice is `[E]`, so nothing is billed until a `make gitlab-up`.
   extra_services = [
     "ssm",
     "ssmmessages",

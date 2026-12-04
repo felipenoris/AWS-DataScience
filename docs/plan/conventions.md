@@ -8,7 +8,7 @@ the Terraform and IAM rules, and the `[P]`/`[D]`/`[E]` layers every slice is cla
 ## 6. Conventions
 
 **Naming:** `<project>-<env>-<component>[-<detail>]`, lowercase with hyphens.
-Project prefix: `awsds`. The `<env>` token is one of `sandbox`, `dev`, `data`, `staging`, `prod`, `org`.
+Project prefix: `awsds`. The `<env>` token is one of `sandbox`, `data`, `staging`, `prod`, `org`.
 `Policy Canary` has no token (D29): nothing is ever created in that account, so nothing in it needs a
 name. One bounded exception: a battery run creates throwaway objects — a bucket, an IAM user — to
 exercise a candidate policy and deletes them in the same sitting, and Stage 1c step 7.3 plans the cleanup
@@ -20,9 +20,11 @@ Example: `awsds-sandbox-vpc`, `awsds-data-raw` (the lake lives in Data Governanc
 beginning with `aws` or `ssm`, case-insensitive, and `awsds` begins with `aws`: `/awsds/…` is rejected at
 `PutParameter` with `AccessDeniedException: No access to reserved parameter name`, a message that reads
 like a policy problem and is a naming one. **A project parameter takes `/datascience/<env>/…` as its
-path** — the project name spelled out, since the abbreviation is what collides. The collision is specific
-to Parameter Store *names*; buckets, keys, roles, policies and permission sets all keep `awsds-`. Reading
-a public parameter — `/aws/service/ami-…` for an AMI, which `docs/plan/architecture.md` §4.1 requires — is
+path** — the project name spelled out, since the abbreviation is what collides. **S3 Vectors refused it
+too**: `CreateVectorBucket` answered `awsds-sandbox-app-genai-vectors` with *"The requested bucket name is
+reserved"* on 2026-12-04 (`SUP-501`, the prefix inferred), so a vector bucket takes `datascience-<env>-…`.
+General purpose buckets, keys, roles, policies and permission sets all keep `awsds-`. Reading a public
+parameter — `/aws/service/ami-…` for an AMI, which `docs/plan/architecture.md` §4.1 requires — is
 unaffected: that is AWS's own namespace being read, not ours being written.
 
 **Mandatory tags on every resource:**
@@ -31,31 +33,31 @@ unaffected: that is AWS's own namespace being read, not ours being written.
 platform resources — the identity slice, and D29's Policy Canary. `shared` is reserved and unused: it
 names a Shared Services account if D14's revision trigger ever vends one, and nothing else. `data` marks
 the Data Governance account, which is not an environment at all: it sits on the ownership axis, not the
-lifecycle one, so cost reports can separate it from every environment.
+lifecycle one, so cost reports can separate it from every environment. `development` stays an allowed
+value of the tag policy though nothing carries it (Stage 6b step 3.7).
 
-**`ManagedBy=console` is admitted** (2026-08-12). Stage 2 names seven artefacts that stay outside
-Terraform for structural reasons — wrong account, Control Tower's object, the identity seam, or a setting
-hand-managed by decision — and the organization Access Analyzer in Audit is one of them. Tagging it
-`terraform` would be false at the only moment the tag is read: when somebody is working out where a
-resource's source of truth is. **`console` is admissible only for a resource Stage 2's out-of-Terraform
-table names**; anywhere else it is a resource that should have been code. `ManagedBy` sits outside the
-forcing SCP of 1c step 7.8, which requires `Environment` and `Project` and nothing else, so this
-enumeration is a convention rather than a control, and a tag policy that later enumerates `ManagedBy`
-values has to admit both.
+**`ManagedBy=console` is admitted.** Stage 2 names seven artefacts that stay outside Terraform for
+structural reasons — wrong account, Control Tower's object, the identity seam, or a setting hand-managed
+by decision — and the organization Access Analyzer in Audit is one of them. Tagging it `terraform` would
+be false at the only moment the tag is read: when somebody is working out where a resource's source of
+truth is. **`console` is admissible only for a resource Stage 2's out-of-Terraform table names**;
+anywhere else it is a resource that should have been code. `ManagedBy` sits outside the forcing SCP of
+1c step 7.8, which requires `Environment` and `Project` and nothing else, so this enumeration is a
+convention rather than a control; the tag policy enumerates both values and reports, never enforces
+(`POLICIES.md`).
 
-**`Owner` names a group, never a person** (2026-08-10). The value is one of the project's `sso-group-*`
-groups (Stage 1b step 2), and it records who owns the resource, not who created it: a vended account, an
-OU and the identity slice are all `Owner=sso-group-infrastructure` even though `AWS Control Tower Admin`
-created them, since that identity is in no project group (D33, D34). Ownership rather than authorship
-keeps the tag from being a second spelling of `ManagedBy`, and makes it carry information from Stage 6
-onwards, when the interactive environment starts creating resources the builder did not.
+**`Owner` names a group, never a person.** The value is one of the project's `sso-group-*` groups (Stage
+1b step 2), and it records who owns the resource, not who created it: a vended account, an OU and the
+identity slice are all `Owner=sso-group-infrastructure` even though `AWS Control Tower Admin` created
+them, since that identity is in no project group (D33, D34). Ownership rather than authorship keeps the
+tag from being a second spelling of `ManagedBy`, and makes it carry information once the interactive
+environment creates resources the builder did not.
 
 Why the value is not `<sso-user>`:
 
 - **The literal reading is an e-mail address.** Identity Center users are created with the address as their
-  `userName` (Stage 1b step 2), so a per-user value would carry an address out of `secrets/` and into git
-  twice over — through Stage 2's Terraform and through 1c step 7.8's tag policy — which `CLAUDE.md` forbids
-  outright.
+  `userName` (Stage 1b step 2), so a per-user value would carry an address out of `secrets/` and into git,
+  which `CLAUDE.md` forbids.
 - **A group survives the identity source being replaced; a user name does not.** Same argument 1b step 8.3
   used to refuse a metric filter keyed on a GUID.
 - **With one human it would be a constant.** `Owner=<the one builder>` on every resource attributes nothing
@@ -72,8 +74,8 @@ that multiplies — one per business unit, N is 1 today — so the tokens writte
 per-unit: the `<env>` token `sandbox`, the `Environment=sandbox` tag value, the
 `Owner=sso-group-data-scientists` tag value (1b step 2 names the per-unit form,
 `sso-group-data-scientists-<bu>`), the `terraform-live/sandbox/` tree, the `awsds-infra-sandbox-<n>` SSO
-profile, and `make up`/`make down ENV=sandbox`. Development, Staging, Production, Data Governance,
-Identity and `org` are structural and stay as written.
+profile, and `make up`/`make down ENV=sandbox`. Staging, Production, Data Governance, Identity and `org`
+are structural and stay as written.
 
 **The per-unit token is an ordinal integer** (user, 2026-08-11). `Sandbox Account 1` is reached through
 `awsds-infra-sandbox-1`; the second business unit's account is `awsds-infra-sandbox-2`, and so on, with no
@@ -97,18 +99,14 @@ enumerated value that does not admit a future unit turns the first apply in a fr
 an `AccessDenied` (Lesson 14), and per-unit cost attribution is already available by **account** without
 an organization-policy edit at every vend.
 
-**Left to [Stage 14](stages/stage-14-sandbox-vending.md)**, alongside the CIDR allocation table (Stage 3)
-and the VPN topology (Stage 4): the directory shape and the `sandbox-unit` module's interface. Which of
-the other per-unit tokens carry the ordinal is open (`open-questions.md` item 10), and
-`Environment=sandbox-1` would be an enumerated value inside an SCP-forced tag policy (1c step 7.8), so
-that half is decided before the policy is written.
+**Left to [Stage 14](stages/stage-14-sandbox-vending.md)**, alongside the CIDR allocation table (Stage 3):
+the directory shape and the `sandbox-unit` module's interface; the VPN topology is D38's. Which of the
+other per-unit tokens carry the ordinal is open (`open-questions.md` item 10).
 
-**The `<env>` list and the tag policy's allowed values both enumerate `sandbox`**, and the policy
-enumerates `sso-group-data-scientists` for `Owner`, while the forcing function behind the tags is an SCP
-conditioned on `aws:RequestTag` (1c step 7). `Owner` fails softer than `Environment`: it is outside that
-SCP, so a value the policy does not admit is a non-compliant tagging operation rather than a denied
-create — quieter, and therefore the one more likely to be found late. Write every list so a per-unit
-token is admissible before it is needed.
+**The `<env>` list and the tag policy's `Environment` values both enumerate `sandbox`**, and the forcing
+function behind the tags is an SCP conditioned on `aws:RequestTag` (1c step 7). The policy enumerates no
+`Owner` value, since that list grows per business unit (`POLICIES.md`, `Owner`). Write every list so a
+per-unit token is admissible before it is needed.
 
 **Terraform layout:**
 
@@ -126,24 +124,23 @@ terraform-live/
 │   │                     # separated on that seam. Both applied with the
 │   │                     # awsds-infra-identity profile; neither touches Management
 │   ├── bootstrap/        # [P] state bucket for the Identity account
-│   ├── sso/              # [P] permission sets, their policies and boundaries, and the
-│   │                     #     group->account assignments. Reached through the IAM Identity
-│   │                     #     Center delegated administrator (D10, sso.amazonaws.com),
-│   │                     #     which Stage 1b step 1 proves. Six of the seven sets are
-│   │                     #     written here and were never typed into a console
-│   │                     #     (Stage 1b step 3.9); the administrator set is imported.
-│   │                     #     Not here: users and groups - they are people, see "The
-│   │                     #     identity seam" below. Nor Control Tower's own sets and
+│   ├── sso/              # [P] permission sets, their policies (no boundary: Stage 2
+│   │                     #     decision 4) and the group->account assignments. Reached
+│   │                     #     through the IAM Identity Center delegated administrator
+│   │                     #     (D10, sso.amazonaws.com), which Stage 1b step 1 proves. Six
+│   │                     #     of the seven sets are written here and were never typed into
+│   │                     #     a console (Stage 1b step 3.9); the administrator set is
+│   │                     #     imported. Not here: users and groups - they are people, see
+│   │                     #     "The identity seam" below. Nor Control Tower's own sets and
 │   │                     #     groups, nor the Account Factory direct assignments (D32):
 │   │                     #     editing either is landing-zone drift
 │   └── org-policies/     # [P] the SCPs, RCPs, the tag policy and the declarative policy.
 │                         #     These are AWS Organizations objects and the Identity Center
 │                         #     delegation does not reach them - they need a separate
 │                         #     resource-based delegation policy written from Management
-│                         #     (INT-20). Console-only and owned by nobody after Stage 1c;
-│                         #     since D30 was reverted no principal inside a governed
-│                         #     account can work around a bad Deny, so this set needs a
-│                         #     diff, a review and a rollback more than anything else here.
+│                         #     (INT-20). No principal inside a governed account can work
+│                         #     around a bad Deny (D30 reverted), so this set needs a diff,
+│                         #     a review and a rollback more than anything else here.
 │                         #     Not the region restriction: that is a Control Tower control,
 │                         #     not a hand-written document (Stage 2 step 5.4)
 ├── sandbox/              # Experimentation (D21): the unit of work is a notebook.
@@ -151,33 +148,26 @@ terraform-live/
 │   │                     # Stage 14's sandbox-unit module composes from a single
 │   │                     # input. N is 1 today; the naming is settled there, not
 │   │                     # here (see the D35 note above)
-│   ├── bootstrap/        # [P] state bucket for this account (state migrated in, never committed)
+│   ├── bootstrap/        # [P] state bucket for this account
 │   ├── foundation/       # [P] VPC, subnets, route tables, IGW, security groups, the
 │   │                     #     sandbox.awsds.internal zone, KMS keys, IAM roles, the peering
-│   │                     #     requester + routes to both Production VPCs (INT-22), and the
-│   │                     #     persona's vending policy - a customer-managed policy the
-│   │                     #     entitlement plane references by name, so it lives in a [P]
-│   │                     #     slice: a missing one fails provisioning of the permission
-│   │                     #     set in this account (2026-08-23, persona-vending.tf).
+│   │                     #     requester + routes to VPC-Networking and VPC-SharedServices
+│   │                     #     (INT-22), and the persona's vending policy - a customer-managed
+│   │                     #     policy the entitlement plane references by name, so it lives
+│   │                     #     in a [P] slice: a missing one fails provisioning of the
+│   │                     #     permission set in this account (2026-08-23, persona-vending.tf).
 │   │                     #     And awsds-deploy-devenv-sandbox (Stage 8 step 4.2, the
 │   │                     #     deploy-role module): the one role the supply chain writes
-│   │                     #     into this account with, ending at the image version.
-│   │                     #     The Stage 4 VPN anchors and sandbox.internal left at 6c step
-│   │                     #     6.5 (2026-09-08): the Elastic IP forgotten (it is
-│   │                     #     production/networking/'s [P] allocation), the group, the
-│   │                     #     secret and the zone destroyed
+│   │                     #     into this account with, ending at the image version
 │   ├── data/             # [P] the lake's consumer side (consumer-data, which staging/data/
-│   │                     #     and production/data/ also call since 2026-10-22;
-│   │                     #     development/data/ was destroyed at Stage 6b step 2.4): this
-│   │                     #     account's DataLakeSettings, the LF
-│   │                     #     resource links + local re-grants to the Data Governance
-│   │                     #     share (D22), and the alias/awsds-<env>-data CMK - since
-│   │                     #     2026-08-26 the sandbox lake's key, not a derived zone's
-│   │                     #     (D19 revised: the zone is the SMUS project path under
-│   │                     #     sagemaker/; the derived bucket + enforced workgroup left
-│   │                     #     at consumer-data-v0.6.0). The lake itself is not here
-│   ├── lake/             # [P] the sandbox lake (Stage 16, applied 2026-08-26):
-│   │                     #     awsds-sandbox-lake, permanent artifacts, one prefix per SSO
+│   │                     #     and production/data/ also call): this account's
+│   │                     #     DataLakeSettings, the LF resource links + local re-grants to
+│   │                     #     the Data Governance share (D22), and the alias/awsds-<env>-data
+│   │                     #     CMK, the sandbox lake's key, not a derived zone's (D19
+│   │                     #     revised: the zone is the SMUS project path under
+│   │                     #     sagemaker/). The lake itself is not here
+│   ├── lake/             # [P] the sandbox lake (Stage 16): awsds-sandbox-lake,
+│   │                     #     permanent artifacts, one prefix per SSO
 │   │                     #     group, mounted into SMUS projects via S3 connections and
 │   │                     #     vended to laptops via S3 Access Grants. Neither the governed
 │   │                     #     lake (no catalog object, no LF-Tag - D13's non-registered
@@ -187,23 +177,22 @@ terraform-live/
 │   │                     #     decision 3) the Access Grants location + per-group grants;
 │   │                     #     per-project grants are hand-made: runbooks/sandbox-lake.md
 │   ├── egress/           # [E] interface VPC endpoints (11 always on at vpc-egress-v0.20.0,
-│   │                     #     single AZ) and the DNS Firewall - no NAT, no default route (D38;
-│   │                     #     the NAT code left vpc-egress at v0.6.0). The optional groups
-│   │                     #     (bedrock-base, bedrock-agent, emr, mlflow, mwaa, redshift,
-│   │                     #     s3tables, sagemaker-runtime) exist only when
-│   │                     #     `make up ENV=sandbox GROUPS=...` names one
+│   │                     #     single AZ) and the DNS Firewall - no NAT, no default route
+│   │                     #     (D38). The optional groups (bedrock-base, bedrock-agent, emr,
+│   │                     #     mlflow, mwaa, redshift, s3tables, sagemaker-runtime) exist
+│   │                     #     only when `make up ENV=sandbox GROUPS=...` names one
 │   ├── probes/           # [E] Stage 3's measurement instruments (perimeter + peering),
 │   │                     #     created and destroyed by make up/make down, ranked after
 │   │                     #     egress/ so down tears them first
 │   ├── warehouse-compute/# [E] the workgroup and its usage limit, and nothing else (D40, Stage 5b
-│   │                     #     step 1.7, rank 54). [E] because Redshift Serverless has NO PAUSE -
+│   │                     #     step 1.7, rank 54). [E] because Redshift Serverless has no pause -
 │   │                     #     create-workgroup and delete-workgroup and nothing in between - so
-│   │                     #     "powered off" means "does not exist", which is the only hard
-│   │                     #     guarantee that no RPU can be billed. The usage limit is in this
-│   │                     #     slice and this apply because a workgroup that exists without its
-│   │                     #     ceiling, for even one plan cycle, is the window a mistake costs
-│   │                     #     1.44 USD/h in. make down destroys it; RMS storage keeps billing,
-│   │                     #     which is the price of keeping the data and is warehouse/'s row
+│   │                     #     "powered off" means "does not exist", the only guarantee that no
+│   │                     #     RPU is billed. The usage limit is in the same apply because a
+│   │                     #     workgroup without its ceiling, for even one plan cycle, is the
+│   │                     #     window a mistake costs 1.44 USD/h in. make down destroys it; RMS
+│   │                     #     storage, the price of keeping the data, keeps billing on
+│   │                     #     warehouse/'s row
 │   ├── warehouse/        # [P] the Redshift Serverless warehouse's data half (D40, Stage 5b,
 │   │                     #     rank 53): the namespace awsds-sandbox-warehouse under
 │   │                     #     alias/awsds-sandbox-data (read from data/), its Secrets-Manager
@@ -214,7 +203,7 @@ terraform-live/
 │   │                     #     table, database user, role and GRANT - state no plan re-creates,
 │   │                     #     which is 5.1 rule 2; the `sandbox` database and its themed
 │   │                     #     schemas are SQL inside it. The compute is warehouse-compute/
-│   │                     #     above, in the PRIVATE tier's two subnets in two AZs - not the
+│   │                     #     above, in the private tier's two subnets in two AZs - not the
 │   │                     #     isolated tier, which carries no peering route and no client.
 │   │                     #     Per admitted project: the tag, the IAM policy and the access
 │   │                     #     role Stage 6h's connection needs. Behind switches, off by
@@ -237,12 +226,12 @@ terraform-live/
 │   │                     #     which SageMakerProcessingOperator's existence check needs, and
 │   │                     #     AddTags of the caller's own project tag, which creating the job
 │   │                     #     needs - and one attachment per SMUS project role, hand-written
-│   │                     #     like bedrock/'s. Since Stage 8 decision 19 (applied 2026-10-16)
-│   │                     #     also awsds-deploy-sandbox-test, the role the deploy runner
-│   │                     #     assumes for the pipeline's bundle job (INT-25; Stage 19
-│   │                     #     decision 19 (c)), on the deploy-role module with its own
-│   │                     #     ceiling: it reads the dev project and writes nothing, so
-│   │                     #     dev-env/'s is the supply chain's one write path into Sandbox
+│   │                     #     like bedrock/'s. Also awsds-deploy-sandbox-test (Stage 8
+│   │                     #     decision 19), the role the deploy runner assumes for the
+│   │                     #     pipeline's bundle job (INT-25; Stage 19 decision 19 (c)), on
+│   │                     #     the deploy-role module with its own ceiling: it reads the dev
+│   │                     #     project and writes nothing, so awsds-deploy-devenv-sandbox
+│   │                     #     (foundation/) is the supply chain's one write path into Sandbox
 │   ├── ml/               # [P] the notebook grant (Stage 17 decision 7 (a), rank 57): one IAM
 │   │                     #     policy - AddTags of the caller's own project tag on a model
 │   │                     #     package group, which creating the group from a notebook needs -
@@ -256,16 +245,17 @@ terraform-live/
 │   │                     #     interface endpoints. Reads foundation/; builds warehouse/'s name
 │   │                     #     and its two alarms' as that slice does, since warehouse/ reads
 │   │                     #     this slice's alerts_topic_arn
-│   ├── dev-env/          # [P] the approved dev-env image registered for this account
-│   │                     #     (6d step 2, applied 2026-09-10): aws_sagemaker_image +
-│   │                     #     image_version + one app_image_config per app type + the
-│   │                     #     image role. Reads production/registry/'s state for the
-│   │                     #     repository. The domain's CustomImages is NOT here - it is
-│   │                     #     the blueprint's field, attached by hand (runbooks/dev-env.md).
-│   │                     #     Applied by the Stage 8 step 1 pipeline after the dev-env
-│   │                     #     steward's approval, through awsds-deploy-devenv-sandbox -
-│   │                     #     the one slice written from Production into an Interactive
-│   │                     #     account (INT-18). Its only input is the approved digest
+│   ├── dev-env/          # [P] the house image registered for this account (6d step 2):
+│   │                     #     aws_sagemaker_image, one app_image_config per app type and
+│   │                     #     the image role. Reads production/registry/'s state for the
+│   │                     #     repository. Not here: the image versions, which the
+│   │                     #     awsds/dev-env pipeline's register job creates per approved
+│   │                     #     release as awsds-deploy-devenv-sandbox (Stage 8 decision 18,
+│   │                     #     INT-18), and the domain's CustomImages, which the
+│   │                     #     SageMakerAIDomain blueprint's template writes from the
+│   │                     #     profile's pin (var.sandbox_dev_env_version in
+│   │                     #     data-governance/governance/), by hand only on EXC-26's
+│   │                     #     Tooling domains (runbooks/dev-env.md)
 │   └── sagemaker/        # [P] blueprint target (D26): the experimentation project's
 │                         #     environments are provisioned here by the domain in
 │                         #     data-governance/; running apps are [E], deleted by make down.
@@ -274,19 +264,19 @@ terraform-live/
 │                         #     parameters handed per region to every blueprint configured in
 │                         #     this account (`regional_parameters` over the enabled set -
 │                         #     there is no "ML blueprint"; the per-project SageMaker AI
-│                         #     domain comes from `Tooling`, and docs/SMUS.md carries the
-│                         #     enabled list - Tooling alone adds S3Location/KmsKeyArn, the
-│                         #     wizard-field set of 2026-08-22), the KMS key, the projects
-│                         #     bucket awsds-<env>-smus-projects, one
-│                         #     CREATE_ENVIRONMENT_FROM_BLUEPRINT grant per enabled blueprint
-│                         #     (12 at sagemaker-prereqs-v0.9.0; layer 2 of the
-│                         #     create authorization; layer 1 sits in governance/), and the
-│                         #     D13 boundary policy attached to the project roles (INT-15).
-│                         #     It does not declare the project environments themselves:
-│                         #     DataZone owns those, and a Terraform resource for them would
-│                         #     fight the blueprint. Applied 2026-08-21, and it applies
-│                         #     twice: the second apply adds the blueprint configurations,
-│                         #     which live here and not in governance/ because
+│                         #     domain comes from `SageMakerAIDomain` (6d decision 16 (a);
+│                         #     `Tooling`'s beside it on EXC-26's projects), and docs/SMUS.md
+│                         #     carries the enabled list - Tooling alone adds
+│                         #     S3Location/KmsKeyArn, the wizard-field set of 2026-08-22),
+│                         #     the KMS key, the projects bucket awsds-<env>-smus-projects,
+│                         #     one CREATE_ENVIRONMENT_FROM_BLUEPRINT grant per enabled
+│                         #     blueprint (layer 2 of the create authorization; layer 1 sits
+│                         #     in governance/), and the D13 boundary policy attached to the
+│                         #     project roles (INT-15). It does not declare the project
+│                         #     environments themselves: DataZone owns those, and a Terraform
+│                         #     resource for them would fight the blueprint. It applies twice:
+│                         #     the second apply adds the blueprint configurations, which live
+│                         #     here and not in governance/ because
 │                         #     PutEnvironmentBlueprintConfiguration takes no account
 │                         #     parameter - it configures the caller's account, which is why
 │                         #     an associated account is what enables blueprints against a
@@ -297,25 +287,24 @@ terraform-live/
 │   ├── bootstrap/        # [P] state bucket for the Data Governance account
 │   ├── data/             # [P] raw/curated S3 (Iceberg), Glue Data Catalog, Lake Formation
 │   │                     #     registrations + LF-Tags (D13), ingestion drop-box (D18),
-│   │                     #     cross-account shares to sandbox, staging (read-only, since
-│   │                     #     2026-10-22) and production (Stage 9); development's was
-│   │                     #     revoked 2026-09-06, Stage 6b step 2.3,
-│   │                     #     Glue Crawlers on raw + drop-box under the D27 exception
-│   │                     #     (config is free at rest; runs are metered, event-driven);
+│   │                     #     cross-account shares to sandbox, staging (read-only) and
+│   │                     #     production (Stage 9), Glue Crawlers on raw + drop-box under
+│   │                     #     the D27 exception (config is free at rest; runs are metered,
+│   │                     #     event-driven);
 │   │                     #     behind LAKE_PUBLISHERS, empty since Stage 6f step 11.12, the
 │   │                     #     two SMUS administrator seats and the publisher's grant on
 │   │                     #     each published table (publishing.tf)
-│   └── governance/       # [P] the SageMaker unified domain (DataZone V2, D26), applied
-│                         #     2026-08-21. Verification (ii) answered: the aws-ia module
-│                         #     was not consumed - its root requires vpc_id/subnet_ids and
-│                         #     enables the Tooling blueprint in the domain account, which
-│                         #     D22 forbids, and the resources are five, so writing them
-│                         #     directly was cheaper than splitting a module that assumes a
-│                         #     single account. Domain + IAM through `aws`; project profiles
-│                         #     and the CREATE_PROJECT_FROM_PROJECT_PROFILE grants on the
-│                         #     root unit (grants.tf, applied 2026-08-22 - layer 1 of the
-│                         #     create authorization) through `awscc`, the only provider with
-│                         #     awscc_datazone_project_profile. An account association
+│   └── governance/       # [P] the SageMaker unified domain (DataZone V2, D26). The aws-ia
+│                         #     module is not consumed (verification (ii)): its root requires
+│                         #     vpc_id/subnet_ids and enables the Tooling blueprint in the
+│                         #     domain account, which D22 forbids, and the resources were
+│                         #     five, so writing them directly was cheaper than splitting a
+│                         #     module that assumes a single account. Domain + IAM through
+│                         #     `aws`; project profiles and the
+│                         #     CREATE_PROJECT_FROM_PROJECT_PROFILE grants on the root unit
+│                         #     (grants.tf, layer 1 of the create authorization) through
+│                         #     `awscc`, the only provider with awscc_datazone_project_profile.
+│                         #     An account association
 │                         #     (INT-12) is a principal on the domain's RAM share, added in the
 │                         #     console or by `ram associate-resource-share` (SUP-349), never
 │                         #     by Terraform, and the blueprint configurations are applied
@@ -323,38 +312,30 @@ terraform-live/
 │                         #     A registry: blueprints provision compute into those
 │                         #     accounts, never into this one. No foundation/ slice: no
 │                         #     VPC, no user compute, nothing standing - which is why
-│                         #     INT-13 has no host. Since Stage 17 decision 13 also the
+│                         #     INT-13 has no host. Also, by Stage 17 decision 13, the
 │                         #     project the console's model access publishes into,
 │                         #     GenerativeAIModelGovernanceProject, its profile with no
 │                         #     environment configuration, and Sandbox's InfrastructureAccess
 │                         #     as its contributor (model-governance.tf)
-├── staging/              # Deployment target (D20, D17): the Development account renamed at
-│   │                     # Stage 6b (2026-09-06) - not a vend, the quota refused that.
-│   │                     # SageMaker runtime and, since 2026-11-11, one deployment project
-│   │                     # of the shared domain (Stage 19 decision 6 (b)) - no space, no
-│   │                     # Model Registry of its own, no GitLab. The lake is read through a
-│   │                     # read-only share since 2026-10-22 (the first share was revoked at
-│   │                     # 6b 2.3). CIDR stays 10.50.0.0/16: a CIDR is immutable and a
-│   │                     # rebuild would replace every subnet, endpoint and the peering.
-│   │                     # There is no development/ entry: its sagemaker/ and data/ were
-│   │                     # destroyed at 6b 1.7 and 2.4, foundation/, egress/ and probes/
-│   │                     # migrated here at 4.3, and bootstrap/ - which owned
-│   │                     # awsds-dev-tfstate, the bucket every migration read from - went
-│   │                     # last at 4.7. probes/ left at Stage 8 step 3.1 with no state:
-│   │                     # its target sits in VPC-SharedServices, which this VPC does
-│   │                     # not peer with
-│   ├── bootstrap/        # [P] awsds-staging-tfstate + its key (6b 4.2, applied 2026-09-06)
-│   ├── foundation/       # [P] VPC, subnets, KMS, IAM roles - migrated from
-│   │                     #     development/foundation/ with its VPC and its [P] gateway
-│   │                     #     endpoint ids intact (the INT-05 anchors). Peering requester
-│   │                     #     to VPC-Networking only (D20 amended at 6c): the proxy is
-│   │                     #     this account's whole internet, and there is no default route.
+├── staging/              # Deployment target (D20, D17), the former Development account
+│   │                     # (Stage 6b, docs/ORGANIZATION.md). SageMaker runtime and one
+│   │                     # deployment project of the shared domain (Stage 19 decision
+│   │                     # 6 (b)) - no space, no Model Registry of its own, no GitLab.
+│   │                     # Its CIDR, 10.50.0.0/16, was kept at the rename: a CIDR is
+│   │                     # immutable and a rebuild would replace every subnet, endpoint
+│   │                     # and the peering. No probes/ slice (Stage 8 step 3.1): its
+│   │                     # target sits in VPC-SharedServices, which this VPC does not
+│   │                     # peer with
+│   ├── bootstrap/        # [P] awsds-staging-tfstate + its key (6b 4.2)
+│   ├── foundation/       # [P] VPC, subnets, KMS, IAM roles, and the [P] gateway endpoints
+│   │                     #     whose ids are the INT-05 anchors. Peering requester to
+│   │                     #     VPC-Networking only (D20 amended): the proxy is this
+│   │                     #     account's whole internet, and there is no default route.
 │   │                     #     And awsds-deploy-staging with awsds-staging-alerts (Stage 8
 │   │                     #     step 4.1, decision 5), the deploy-role module
 │   ├── data/             # [P] the lake read through a read-only share (Stage 9 decision 3:
 │   │                     #     no mirror, no copy), the outputs and derived buckets and the
-│   │                     #     enforced workgroup, under alias/awsds-staging-data - a new key
-│   │                     #     created at Stage 9, never the dev-named one 6b destroyed
+│   │                     #     enforced workgroup, under alias/awsds-staging-data
 │   ├── sagemaker/        # [P] awsds-staging-job-exec, its job log groups, and the jobs'
 │   │                     #     security group and Glue connection (Stage 9 4.3, decision 12)
 │   ├── studio/           # [P] the blueprint prerequisites of this account's deployment
@@ -367,26 +348,20 @@ terraform-live/
 │   ├── chains/           # [P] the chain layer above the workflows the CI/CD CLI creates in
 │   │                     #     deploy-staging (Stage 19 step 4.11, rank 61), through
 │   │                     #     orchestration-v0.3.1: per chain a state machine that finds its
-│   │                     #     workflow by name, a schedule and a failure rule. Applied
-│   │                     #     2026-11-15
-│   └── egress/           # [E] interface endpoints only (8: VPC-Workloads' set since Stage 9
-│                         #     step 4.3a and decision 12, datazone since Stage 19 step 4.4,
-│                         #     athena since Stage 20, secretsmanager gone since 2026-12-03)
-│                         #     and the DNS Firewall - no NAT, no default route
-│                         #     (D38). Measured empty at the migration; D11 leaves it torn
-│                         #     down between sittings
+│   │                     #     workflow by name, a schedule and a failure rule
+│   └── egress/           # [E] interface endpoints only (8, VPC-Workloads' set: Stage 9
+│                         #     step 4.3a and decision 12, datazone by Stage 19 step 4.4,
+│                         #     athena by Stage 20) and the DNS Firewall - no NAT, no default
+│                         #     route (D38). D11 leaves it torn down between sittings
 └── production/
     ├── bootstrap/        # [P]
-    ├── foundation/       # [P] VPC-SharedServices (10.30.0.0/16 - the VPC built at Stage 3,
-    │                     #     re-labelled at 6c): GitLab, Pages, the runners and the build
-    │                     #     host. Peering accepters, and the awsds.internal apex zone
-    │                     #     plus awsds-pages.internal (D15/D36 amended); the old
-    │                     #     prod.internal and pages.internal zones were destroyed at
-    │                     #     6c 2.6 (2026-09-07). Built in Stage 3, because Stage 7
-    │                     #     (GitLab) depends on it (D14). Also GitLab's [P] anchors - the
-    │                     #     object-storage and backup buckets, the gitlab-secrets container
-    │                     #     and the runner-token container (Stage 7 step 1.1): an anchor
-    │                     #     must survive the destruction of tooling/ and runners/, the same
+    ├── foundation/       # [P] VPC-SharedServices (10.30.0.0/16): GitLab, Pages and the
+    │                     #     runners. Peering accepters, and the awsds.internal apex zone
+    │                     #     plus awsds-pages.internal (D15/D36 amended). Also GitLab's
+    │                     #     [P] anchors - the object-storage and backup buckets, the
+    │                     #     gitlab-secrets container and the runner-token container
+    │                     #     (Stage 7 step 1.1): an anchor must survive the destruction
+    │                     #     of tooling/ and runners/, the same
     │                     #     argument that keeps both hub hosts' anchors in networking/
     │                     #     below. Also the deploy runner's anchors - its role, instance
     │                     #     profile and token container (Stage 8 step 4.3: a trust policy
@@ -394,25 +369,23 @@ terraform-live/
     │                     #     awsds-deploy-prod and awsds-prod-alerts. No public zone, no
     │                     #     registered domain: those are Stage 13, and not the CA - see
     │                     #     pki/ below
-    ├── networking/       # [P] VPC-Networking (10.31.0.0/16, created at 6c - D38): the
-    │                     #     estate's only internet gateway and its only internet-facing
-    │                     #     tier, the peering accepter for every spoke, and the [P]
-    │                     #     anchors of both hub hosts (the WireGuard Elastic IP, transferred
-    │                     #     from Sandbox with its host, two security groups, the host-key
-    │                     #     secret, the proxy allow-list parameter).
-    │                     #     Carries no interface endpoint with private DNS and no
-    │                     #     service-name private zone: the VPN client resolves here
-    │                     #     (Lessons 40-43)
-    ├── vpn/              # [D] the WireGuard host (D4 amended: the home moved here at 6c).
-    │                     #     The instance only - same rule as proxy/ below. Forwards tunnel
-    │                     #     packets to RFC1918 destinations only
+    ├── networking/       # [P] VPC-Networking (10.31.0.0/16, D38): the only internet
+    │                     #     gateway that serves a host (docs/NETWORK.md), the peering
+    │                     #     accepter for every spoke, and the [P] anchors of both hub
+    │                     #     hosts (the WireGuard Elastic IP, two security groups, the
+    │                     #     host-key secret, the proxy allow-list parameter). Carries no
+    │                     #     interface endpoint with private DNS and no service-name
+    │                     #     private zone: the VPN client resolves here (Lessons 40-43)
+    ├── vpn/              # [D] the WireGuard host (D4 amended). The instance only - same
+    │                     #     rule as proxy/ below. Forwards tunnel packets to RFC1918
+    │                     #     destinations only
     ├── proxy/            # [D] the Squid host - the estate's single egress. The instance only:
     │                     #     its security group and allow-list parameter are networking/'s
     │                     #     [P] anchors, and its public address is the instance's own,
-    │                     #     released at every stop, since 6g decision 1 (2026-09-17, D39).
-    │                     #     Its access log is Stage 11's egress evidence
-    ├── workloads/        # [P] VPC-Workloads (10.32.0.0/16, created at 6c): the production
-    │                     #     SageMaker runtime, MWAA Serverless workers, production jobs.
+    │                     #     released at every stop (6g decision 1, D39). Its access log
+    │                     #     is Stage 11's egress evidence
+    ├── workloads/        # [P] VPC-Workloads (10.32.0.0/16): the production SageMaker
+    │                     #     runtime, MWAA Serverless workers, production jobs.
     │                     #     No IGW route in any table. Two private subnets in two AZs -
     │                     #     the one D9 exception in the estate, required by MWAA
     │                     #     Serverless's documented private-routing shape (Stage 10 1.2)
@@ -420,21 +393,17 @@ terraform-live/
     │                     #     A second endpoint slice in one account, because an egress-
     │                     #     shaped slice reads exactly one foundation/: egress/ below
     │                     #     serves VPC-SharedServices and cannot also serve this one.
-    │                     #     Rank 51, just above egress (50). Created at 6c step 1.3a;
-    │                     #     Stage 9 step 3.3a names the jobs' seven endpoints and turns the
-    │                     #     DNS Firewall on, AWS namespaces only; Stage 10 step 1.2's
-    │                     #     workers need logs and kms, already there, so the mwaa group
-    │                     #     stays empty; Stage 19 step 4.4 adds datazone and Stage 20
-    │                     #     athena; secretsmanager leaves on 2026-12-03, eight in all
-    ├── pki/              # [P] the internal root CA (D36). Own state file and own KMS key,
-    │                     #     not foundation/'s: foundation is opened to change a CIDR or
-    │                     #     accept a peering, and every such edit would otherwise decrypt
-    │                     #     the root. Applied at Stage 7 pass 1, with the leaves (D36 3
-    │                     #     amended 2026-08-21): nothing serves a .internal name before
-    │                     #     Stage 7, so the dev-env image takes the root at Stage 7 step
-    │                     #     2.6 (INT-19). Its state key exists in production/bootstrap/
-    │                     #     since 2026-08-15. Outputs the CA cert and the issued leaves -
-    │                     #     never the root private key. Excluded from every make down path
+    │                     #     Rank 51, just above egress (50). Eight endpoints: the jobs'
+    │                     #     (Stage 9 step 3.3a, which also turns the DNS Firewall on, AWS
+    │                     #     namespaces only), datazone (Stage 19 step 4.4) and athena
+    │                     #     (Stage 20). Stage 10 step 1.2's workers need logs and kms,
+    │                     #     already there, so the mwaa group stays empty
+    ├── pki/              # [P] the internal root CA (D36) and the leaves it issues. Own state
+    │                     #     file and own KMS key, not foundation/'s: foundation is opened
+    │                     #     to change a CIDR or accept a peering, and every such edit would
+    │                     #     otherwise decrypt the root. The dev-env image carries the root
+    │                     #     (INT-19). Outputs the CA cert and the issued leaves - never the
+    │                     #     root private key. Excluded from every make down path
     ├── data/             # [P] application-output buckets, Athena workgroup, LF resource
     │                     #     links + the governed-write regrant to the job role (D22; the
     │                     #     account-level grant is data-governance/data/'s - Stage 9
@@ -445,17 +414,10 @@ terraform-live/
     │                     #     data/ to preserve D14's revision option: if the supply chain
     │                     #     ever moves to a Shared Services account, this slice leaves and
     │                     #     data/ stays. A folder is not a boundary - it buys migration
-    │                     #     cost only (Stage 7, option-preservation note). Applied in two
-    │                     #     passes, split by consumer: the base/dev-env repositories,
-    │                     #     CodeArtifact, the key and the consumer policies (Stage 7 step
-    │                     #     5.a) go in at Stage 6's pass 0, because Stage 6 step 5.0
-    │                     #     pushes into them; the pull-through cache and the
-    │                     #     per-application repositories (5.b) wait for Stage 7, the first
-    │                     #     thing that pulls from either. The 5.a half is applied
-    │                     #     (2026-08-21, 14 resources). Stage 8 decision 20 (applied
-    │                     #     2026-10-16) adds awsds-prod-releases, the bucket
-    │                     #     each application release's bundle is stored in, under the
-    │                     #     slice's key, its deletes denied to every principal but
+    │                     #     cost only (Stage 7, option-preservation note). Also
+    │                     #     awsds-prod-releases (Stage 8 decision 20), the bucket each
+    │                     #     application release's bundle is stored in, under the slice's
+    │                     #     key, its deletes denied to every principal but
     │                     #     InfrastructureAccess
     ├── warehouse-compute/# [E] the governed workgroup and its usage limit (D40, Stage 9 step 9,
     │                     #     rank 54). Same split and same reason as sandbox/'s: no pause exists
@@ -464,13 +426,12 @@ terraform-live/
     │                     #     warehouse-compute/'s, in VPC-Workloads' two private subnets, so
     │                     #     this account needs no new network work. Holds the `governed`
     │                     #     database, whose rows deploy-production's project role loads
-    │                     #     since 2026-11-16 (Stage 19 decision 16 (b), verification xxxii;
-    │                     #     awsds-prod-job-exec before), and reaches readers
-    │                     #     only through Lake Formation, by Stage 9 decision 5's shape: a
-    │                     #     Lake Formation-managed datashare Data Governance registers
-    │                     #     (decision 14), read from Sandbox on 2026-10-25. No project
-    │                     #     tag, no connection (step 9.3), so 6h's three layers collapse to
-    │                     #     the GRANT alone
+    │                     #     (Stage 19 decision 16 (b), verification xxxii), and reaches
+    │                     #     readers only through Lake Formation, by Stage 9 decision 5's
+    │                     #     shape: a Lake Formation-managed datashare Data Governance
+    │                     #     registers (decision 14), read from Sandbox on 2026-10-25. No
+    │                     #     project tag, no connection (step 9.3), so 6h's three layers
+    │                     #     collapse to the GRANT alone
     ├── sagemaker/        # [P] Model Registry (model package groups) + the execution role
     │                     #     pipeline-submitted jobs assume, its job log groups, and the
     │                     #     escape hatch awsds-prod-debug with its alarm (Stage 9 steps 3
@@ -485,17 +446,15 @@ terraform-live/
     │                     #     the log group; the Tooling and DataLake configurations; the
     │                     #     workflows grant and the person-session deny on the project's
     │                     #     role. sagemaker/ above keeps Stage 9's job roles
-    ├── egress/           # [E] VPC-SharedServices' interface endpoints (10 since 2026-12-03,
-    │                     #     without athena and lakeformation; 12 from Stage 7: 6c 5.5's 13
-    │                     #     plus secretsmanager, step 1.7, minus the SageMaker pair,
-    │                     #     decision 9) - no NAT anywhere (D38; the NAT
-    │                     #     code left vpc-egress at v0.6.0, 6c 5.1). No internal ALB: Stage 7
-    │                     #     decision 1 terminates TLS on GitLab's own nginx
+    ├── egress/           # [E] VPC-SharedServices' interface endpoints (10 since 2026-12-03:
+    │                     #     sts, logs, kms, ecr.api, ecr.dkr, glue, the Session Manager
+    │                     #     trio and secretsmanager) - no NAT anywhere (D38). No internal
+    │                     #     ALB: Stage 7 decision 1 terminates TLS on GitLab's own nginx
     ├── probes/           # [E] Stage 3's instrument here: the peering target
     ├── tooling/          # [D] GitLab CE on a t4g.large + its data volume (D8, D14), rank 52,
     │                     #     above egress/ (50): the host starts after the ssm endpoint its
     │                     #     agent registers through exists, and stops before it is destroyed.
-    │                     #     Applied 2026-10-12. TLS terminates on its own nginx with pki/'s
+    │                     #     TLS terminates on its own nginx with pki/'s
     │                     #     leaves (Stage 7 decision 1); letsencrypt['enable'] = false is
     │                     #     mandatory, since Omnibus turns it on whenever external_url is
     │                     #     https and retries every reconfigure (1.3). gitlab.rb is rendered
@@ -506,8 +465,7 @@ terraform-live/
     │                     #     buildbox's measured m8i.xlarge, raised only by `make gitlab-up
     │                     #     BUILD=1`, registered at boot with the token in foundation/'s
     │                     #     container, pushing with its instance profile and holding no
-    │                     #     deploy permission; the buildbox (rank 55) retired into it at
-    │                     #     Stage 7 step 6.5. The deploy runner (Stage 8 step 4.3), whose
+    │                     #     deploy permission. The deploy runner (Stage 8 step 4.3), whose
     │                     #     role, instance profile and token container are foundation/'s
     │                     #     anchors. The test runner (Stage 8 decision 11), unprotected,
     │                     #     whose jobs read no AWS identity
@@ -520,8 +478,7 @@ terraform-live/
     │                     #     alarms by name and never reads a [D] state (Lesson 4)
     └── chains/           # [P] the chain layer above the workflows the CI/CD CLI creates in
                           #     deploy-production (Stage 19 step 4.11, rank 61), through
-                          #     orchestration-v0.3.1, the warehouse load's chain among them.
-                          #     Applied 2026-11-16
+                          #     orchestration-v0.3.1, the warehouse load's chain among them
 
 terraform-modules/        # reusable modules (the roster and its tags: terraform-modules/README.md)
                           # consumed by git tag, never by branch - a module that moves under a
@@ -536,14 +493,14 @@ sandbox** (D35): Stage 14 step 6 makes the same `up`/`down` pair work against a 
 what makes a unit disposable rather than merely creatable. `[P]` slices are never touched by any of them;
 they are applied by hand. One `[E]` resource lives outside any slice: the running **apps inside a Unified
 Studio project** are created by users, not by Terraform, so `make down` deletes them through the API
-before touching the slices. The apps live in the per-project SageMaker AI domain the `Tooling` blueprint
-provisioned into the account (D26), so the teardown is `sagemaker:ListApps`/`DeleteApp` (and the enclosing
-space) scoped to that domain, never a call against the DataZone domain, which owns no compute. `make down`
-discovers the domain ID rather than having it pasted in, since the blueprint chose it.
+before touching the slices. The apps live in the per-project SageMaker AI domains a blueprint provisioned
+into the account (D26): `SageMakerAIDomain`'s, with `Tooling`'s beside it on `EXC-26`'s projects. So the
+teardown is `sagemaker:ListApps`/`DeleteApp` (and the enclosing space) scoped to those domains, never a
+call against the DataZone domain, which owns no compute. `make down` discovers the domain ids
+(`list-domains`) rather than having them pasted in, since the blueprints chose them.
 
-`ENV=staging` is raised and taken down by the user, as every other environment (Stage 8 decision 27,
-2026-10-24): `make up ENV=staging ONLY=egress` before a promotion's tag and `make down ENV=staging` after
-its leg. The pipeline applies no slice in either target: the leg deploys through the CI/CD CLI (Stage 19
+`ENV=staging` is raised and taken down by the user, as every other environment (Stage 8 decision 27):
+`make up ENV=staging ONLY=egress` before a promotion's tag and `make down ENV=staging` after its leg. The pipeline applies no slice in either target: the leg deploys through the CI/CD CLI (Stage 19
 item 31), and `layers.py` refusal 10 keeps its profile off every slice. Both paths work by hand — a rebuild that only works from CI is the
 same bug as one that only works by hand.
 
@@ -553,10 +510,9 @@ same bug as one that only works by hand.
 - Region, AZs and AMIs follow the portability rules in `docs/plan/architecture.md` §4.1 — no region
   literals in `.tf` files.
 - Authentication through named SSO profiles, one per Terraform-managed account — `awsds-infra-sandbox-1`,
-  `awsds-infra-data`, `awsds-infra-staging` (the renamed `Development`'s since Stage 6b; `awsds-infra-dev`
-  is gone), `awsds-infra-prod`, `awsds-infra-identity` (Stage 1b step 5) — never keys. **The sandbox one is
-  ordinal-suffixed and there is one per business unit** (D35): `-1` today, `-2` when the second unit is
-  vended. The other four are structural and carry no suffix.
+  `awsds-infra-data`, `awsds-infra-staging`, `awsds-infra-prod`, `awsds-infra-identity` (Stage 1b step 5) —
+  never keys. **The sandbox one is ordinal-suffixed and there is one per business unit** (D35): `-1`
+  today, `-2` when the second unit is vended. The others are structural and carry no suffix.
 - Every slice: `terraform fmt`, `validate` and `plan` must be clean before apply.
 - Remote state read across slices through `terraform_remote_state` data sources, never hardcoded IDs.
 - **The Organization is never in Terraform (D34).** Accounts and OUs are created from the console, by
@@ -567,13 +523,12 @@ same bug as one that only works by hand.
   the tag policy, the declarative policy, all in `identity/org-policies/` — has to be covered whatever
   exists tomorrow; permission set assignments, in `identity/sso/`, are written out one by one, because an
   account acquiring a grant by simply existing is the failure mode this rule prevents.
-  **Coverage is bought by the attachment point, and discovery is spent on the check** — corrected
-  2026-08-15, after Stage 1c was executed. 1c attached every must-cover-everything document to the
-  **organization root**, and SCPs inherit, so a new OU or account is covered the moment it exists, with no
-  attachment to create. The four per-OU documents are all *different*, and three OUs carry **none**
-  (`Policy Test`, `Security`, and `Sandboxes` under D37), so a `for_each` attaching "the OU document"
-  everywhere would put one on `Sandboxes` and reverse a decision with `terraform plan` reading like
-  ordinary coverage. `make check` enumerates the OUs at both levels and fails on one that appears in
+  **Coverage is bought by the attachment point, and discovery is spent on the check.** Every
+  must-cover-everything document is attached to the **organization root**, and SCPs inherit, so a new OU
+  or account is covered the moment it exists, with no attachment to create. The per-OU documents are all
+  *different*, and `Policy Test`, `Security` and `Sandboxes` (D37) carry **none** (`attachments.json`'s
+  `ou_with_no_document`), so a `for_each` attaching "the OU document" everywhere would put one on
+  `Sandboxes` and reverse a decision with `terraform plan` reading like ordinary coverage. `make check` enumerates the OUs at both levels and fails on one that appears in
   neither the authored OU→document map nor its explicit *no document* list
   ([Stage 2](stages/stage-02-terraform-foundation.md) step 9.3).
   **What "enumerated" means once the Sandbox multiplies (D35):** a `for_each` over a human-authored map of
@@ -594,7 +549,7 @@ every stage:
 |---|---|---|
 | What | Identity Center **users**, **groups**, and group **memberships** | **permission sets**, their inline or customer-managed policies, **permissions boundaries**, and **group→account assignments** |
 | How many | grows with headcount — hundreds of data scientists, a dozen `dev-env` stewards | fixed by the design: seven sets, and O(groups × accounts) assignments |
-| Where it lives | the directory. Console at lab scale (four users, Stage 1b step 2); **SCIM from the corporate IdP** in any real deployment | `terraform-live/identity/sso/` (Stage 2 step 5) |
+| Where it lives | the directory. Console at lab scale (Stage 1b step 2; the users are `docs/ORGANIZATION.md`'s); **SCIM from the corporate IdP** in any real deployment | `terraform-live/identity/sso/` (Stage 2 step 5) |
 | Why not the other way | Terraform would become the HR system, with personal data in a state file and joiners/leavers as merge requests | a console-only entitlement has no diff, no review and no rollback |
 
 Each rule below has a silent failure mode:
@@ -604,8 +559,8 @@ Each rule below has a silent failure mode:
   `sso-group-dev-env-stewards`; a per-business-unit Sandbox group is `sso-group-data-scientists-<bu>`
   (D35, Stage 14). The prefix separates two sets of same-named objects: Control Tower's own groups
   (`AWSControlTowerAdmins`, `AWSAccountFactory`, the auditor and per-account groups — never to be joined
-  or repurposed), and, from Stage 7, GitLab groups that mirror these personas 1:1 and do *not* carry the
-  prefix — `deployment-managers` and `dev-env-stewards` in GitLab hold the two approval gates. A bare
+  or repurposed), and GitLab groups that mirror these personas 1:1 and do *not* carry the prefix —
+  `deployment-managers` and `dev-env-stewards` in GitLab hold the approval gates. A bare
   `deployment-managers` in this repository means the GitLab group; a prefixed one means the directory.
   The exactness matters mechanically: assignments resolve their principal by **display name** through
   `data.aws_identitystore_group`, so a name written one way in the plan and another way in the directory
@@ -615,11 +570,9 @@ Each rule below has a silent failure mode:
   `DeploymentManagerAccess`, `GovernanceManagerAccess`, `DevEnvStewardAccess`. The name is the group's,
   not the permission level's: a set called after a level invites reuse by a second principal, and the
   `AdministratorAccess` exception below is meant to be read narrowly. A near-miss with a Control Tower set
-  is a silent fault: the administrator set was to be `AdministratorAccess`, four characters from Control
-  Tower's `AWSAdministratorAccess`, and an assignment made against the wrong one still works while the two
-  `AWSReservedSSO_*` ARNs differ only in a prefix nobody reads carefully (Stage 1b step 3.2, 2026-08-10 —
-  the ARN is the evidence in step 5 and the precondition of step 5.1, so this collision would have degraded
-  the one check standing between the operator and a lockout).
+  is a silent fault: an assignment made against the wrong one still works, and the two `AWSReservedSSO_*`
+  ARNs differ only in a prefix nobody reads carefully (Stage 1b step 3.2: `AdministratorAccess` would have
+  sat four characters from Control Tower's `AWSAdministratorAccess`).
 - **Assign a permission set to a group, never to a user.** A group assignment is one object no matter how
   many people are in the group; a user assignment is one per person, created one API call at a time. The
   one exception is Account Factory's own direct assignment to the infrastructure user (D32), which is
@@ -636,7 +589,7 @@ Each rule below has a silent failure mode:
 **`aws_s3_account_public_access_block` is never declared in any slice.** The account-level setting is made
 by hand in Stage 1c step 7.4, and step 7.5 then denies `s3:PutAccountPublicAccessBlock`, so an apply or a
 drift correction that touches it fails. It reads like something that belongs in `foundation/`, which is
-why it is written down here. The 2026-08-13 carve-out does not soften the rule: the deny exempts exactly
+why it is written down here. 1c decision 7's carve-out does not soften the rule: the deny exempts exactly
 the principal Terraform runs as, so an apply declaring this resource would *succeed*, and the setting
 would then have two owners — a hand-made one and a state file, with drift correction able to turn the
 blanket off in an account the module never touches.
@@ -676,7 +629,7 @@ blanket off in an account the module never touches.
   role that anybody able to create a role can mint. This applies to the per-function carve-outs above and
   is checked by **`make check`** (Stage 2 step 9.2), which the CI runs on every pull request
   (`.github/workflows/offline-gates.yml`, Stage 8 step 6.2).
-  **The one exception, which the check knows by name** (decision 7, 2026-08-13): the `Sid` that carves
+  **The one exception, which the check knows by name** (1c decision 7): the `Sid` that carves
   `InfrastructureAccess` out of the organization-root deny on `s3:PutAccountPublicAccessBlock` (1c step
   7.5). It must reach accounts that **do not exist yet** — the Identity Center role ARN carries a
   per-account random suffix, so the accounts that matter most cannot be enumerated even in principle. The
@@ -685,8 +638,8 @@ blanket off in an account the module never touches.
   decision, not a precedent, and `make check` failing on this one `Sid` is the check working — whitelist
   it explicitly rather than loosening the rule.
 - **In a deny keyed on a *resource* condition, the action list is enumerated and every action in it must
-  populate that key — never an action wildcard** (found 2026-08-13, writing 1c step 7.5's perimeter
-  document). This is the mirror image of the rule above, and the more dangerous of the two, because it
+  populate that key — never an action wildcard** (1c step 7.5's perimeter document). This is the mirror
+  image of the rule above, and the more dangerous of the two, because it
   fails *closed* over something legitimate. A negated or `IfExists` condition **evaluates true when the key
   is absent**, so a `Deny` conditioned on `aws:ResourceOrgID` catches every action that carries no resource
   for the key to come from. `s3:Put*` therefore reaches **`s3:PutAccountPublicAccessBlock`**, which is
@@ -722,17 +675,16 @@ app-etl/
 └── README.md
 ```
 
-The template's first content is [`examples/app-etl/`](../../examples/app-etl/README.md), pushed to GitLab's
-`awsds/app-etl` at Stage 8 step 2.2; `manifest.yaml`, `workflows/`, `code/` and `glue/` joined it at
-Stage 8 step 2.5 (2026-10-16), whose four tasks include the Glue job (D41). The development stack is similar to <https://github.com/felipenoris/etl-cookbook-tutorial>: uv, pytest and pdoc. The
-application has no Terraform slice: the CI/CD CLI deploys the manifest's stages into each stage's
-project, `dev` in Sandbox (D41's engineering loop) and the deployment projects `deploy-staging` and
-`deploy-production` (Stage 19 decision 6 (b)), from the bundle the tag pipeline exports, and each target's
-`chains/` slice starts the CLI-made workflows by name (Stage 19 step 4.11). `workflows/` holds the
-definitions in the CLI's notation, `code/` and `glue/` the code their tasks name, and `src/` the processing
-job's input, which the CLI copies under the project's shared prefix. Release T's Terraform path, the
-`<env>/app/app-etl/` and `<env>/orchestration/` slices with the render and the release job, retired at
-Stage 19 item 31.
+The template is [`examples/app-etl/`](../../examples/app-etl/README.md), GitLab's `awsds/app-etl` (Stage 8
+steps 2.2 and 2.5). The development stack is similar to
+<https://github.com/felipenoris/etl-cookbook-tutorial>: uv, pytest and pdoc. The application has no
+Terraform slice: the CI/CD CLI deploys the manifest's stages into each stage's project, `dev` in Sandbox
+(D41's engineering loop) and the deployment projects `deploy-staging` and `deploy-production` (Stage 19
+decision 6 (b)), from the bundle the tag pipeline exports, and each target's `chains/` slice starts the
+CLI-made workflows by name (Stage 19 step 4.11). `workflows/` holds the definitions in the CLI's notation,
+`code/` and `glue/` the code their tasks name, and `src/` the processing job's input, which the CLI copies
+under the project's shared prefix. The `<env>/app/app-etl/` and `<env>/orchestration/` slices a stage log
+names were release T's Terraform path, retired at Stage 19 item 31.
 
 The directories follow D28's line between content and activation. `src/` is the code a SageMaker job
 runs, read as the job's input on the application image, which carries the lock's dependencies (D41 item
@@ -756,42 +708,41 @@ the Organization, the accounts, Control Tower, Identity Center, SCPs, Terraform 
 **VPC itself** (VPC, subnets, route tables, internet gateway, security groups, NACLs cost nothing),
 Route 53 private zone, IAM roles, KMS keys, S3 data buckets, ECR repositories, budgets and alarms — and
 the **SageMaker unified domain and its projects** (D26 — a DataZone V2 domain at rest bills only metadata
-requests and storage; the per-project SageMaker AI domain that the `Tooling` blueprint provisions
-likewise bills nothing until an app runs). The domain also holds the *catalog* — glossary, data products,
+requests and storage; the per-project SageMaker AI domain a blueprint provisions likewise bills nothing
+until an app runs). The domain also holds the *catalog* — glossary, data products,
 subscription decisions — which is state in rule 2's sense and settles the layer question on its own.
 
 **[D] Dormant — kept, but powered off between sessions.** Stateful services where a rebuild is riskier
-than the idle cost: the WireGuard host and the Squid proxy — D38's two hub hosts, in `production/` since
-Stage 6c (2026-09-06) — and, since Stage 7 (2026-10-12), the GitLab host and its data volume
-(`production/tooling/`, started and stopped by `make gitlab-up`/`gitlab-down`). `make down` stops
-them, `make up` starts them, and **the hub pair has its own `make hub-up` / `make hub-down`** (D11 amended
-2026-09-05): every other account's session depends on those two, so a spoke's `make up` refuses while either
-is stopped. Idle cost is their EBS volumes (~USD 3.84/month since 2026-11-10, 0.08/GB-month over GitLab's
-32 GiB and the hub's 16 GiB, [`cost-model.md`](cost-model.md)) plus the WireGuard host's Elastic IP, which
-stays associated across a stop/start (and bills while stopped); the proxy wears its instance's own address
-since 6g decision 1 (2026-09-17). The WireGuard address, the host-key secret and the security groups live in
-`[P]` (`production/networking/`), so they survive even if the instance is replaced. This is what
-makes the Stage 7 backup/restore cycle a disaster-recovery procedure rather than a daily dependency.
+than the idle cost: the WireGuard host and the Squid proxy, D38's hub hosts in `production/`, and the
+GitLab host and its data volume (`production/tooling/`, started and stopped by `make gitlab-up`/`gitlab-down`).
+`make down` stops them, `make up` starts them, and **the hub pair has its own `make hub-up` / `make
+hub-down`** (D11 amended): every other account's session depends on those two, so a spoke's `make up`
+refuses while either is stopped. Idle cost is their EBS volumes (~USD 3.84/month since 2026-11-10,
+0.08/GB-month over GitLab's 32 GiB and the hub's 16 GiB, [`cost-model.md`](cost-model.md)) plus the
+WireGuard host's Elastic IP, which stays associated across a stop/start (and bills while stopped); the
+proxy wears its instance's own address (6g decision 1). The WireGuard address, the host-key secret and the
+security groups live in `[P]` (`production/networking/`), so they survive even if the instance is
+replaced. This is what makes the Stage 7 backup/restore cycle a disaster-recovery procedure rather than a
+daily dependency.
 
 **[E] Ephemeral — destroyed at the end of a session.** Everything metered by the hour and rebuildable in
-minutes — **and, since 2026-09-20, one thing that is metered per query and has no off switch of its own**: a
-**Redshift Serverless workgroup** (D40, Stage 5b). Its compute bills nothing while no query runs, but *nothing*
+minutes, and one thing metered per query with no off switch of its own: a **Redshift Serverless
+workgroup** (D40, Stage 5b). Its compute bills nothing while no query runs, but *nothing*
 is conditional — an unclosed transaction, a connection pool's keep-alive and a cancelled query all bill — and
 the service offers **no pause**: `create-workgroup` and `delete-workgroup` and nothing between them. So the
 only hard guarantee is that the object does not exist, which is what `[E]` means. Its namespace stays `[P]`
 because it holds the schemas, the database users and the `GRANT`s, so the pair is two slices (`warehouse/` and
-`warehouse-compute/`) for rule 1's reason. Also `[E]`: interface VPC endpoints (the `egress/` slices — **no NAT gateway exists anywhere since D38**, 6c
-step 5.1, 2026-09-06), the probes, the `amd64` build host, SageMaker Studio *apps* (the domain and the
-spaces stay), GitLab Runners, and the Stage 13 web tier's ALB (an ALB cannot be stopped, only destroyed —
-it bills ~USD 0.023/h for as long as it exists; nothing fronts GitLab itself, which terminates TLS on its
-own nginx since D15 was revised). The provisioned MWAA environment (~20-30 minutes to create or delete,
-and a metadata database holding state nothing else persists) is not built: D7 amended 2026-09-05 makes
-**MWAA Serverless the only orchestrator**, and a serverless workflow bills nothing at rest, so the
-CLI-made workflows and the `chains/` slices above them stay `[P]` (Stage 19 step 4.11).
+`warehouse-compute/`) for rule 1's reason. Also `[E]`: interface VPC endpoints (the `egress/` slices; no
+NAT gateway exists anywhere, D38), the probes, SageMaker Studio *apps* (the domain and the spaces stay),
+GitLab's runners, the build runner among them, and the Stage 13 web tier's ALB (an ALB cannot be stopped,
+only destroyed — it bills ~USD 0.023/h for as long as it exists; nothing fronts GitLab itself, which
+terminates TLS on its own nginx, D15 revised). The provisioned MWAA environment is not built (D7 amended):
+**MWAA Serverless is the only orchestrator**, and a serverless workflow bills nothing at rest, so the
+CLI-made workflows and the `chains/` slices above them are `[P]` (Stage 19 step 4.11).
 
-**Where each SageMaker Unified Studio object sits** (Stage 6d step 5.3, read 2026-09-12). Three owners
-share the surface — Terraform, the `Tooling` blueprint and the portal — and only the first appears in a
-plan, so the layer of the other two is written here rather than inferred from a slice:
+**Where each SageMaker Unified Studio object sits** (Stage 6d step 5.3, read 2026-09-12). Terraform, the
+blueprints and the portal share the surface, and only the first appears in a plan, so the layer of the
+other two is written here rather than inferred from a slice:
 
 | Object | Layer | Owner | At rest | `make down` |
 |---|---|---|---|---|
@@ -799,23 +750,23 @@ plan, so the layer of the other two is written here rather than inferred from a 
 | blueprint configurations | `[P]` | the member account, by hand; immutable through `awscc` | nothing | never |
 | the project and its role, `datazone_usr_role_*` | `[P]` | the `Tooling` blueprint | nothing | never |
 | the D13 boundary on that role | `[P]` | `sandbox/sagemaker/` (the `sagemaker-prereqs` module) | nothing | never |
-| the project's SageMaker AI domain, its `DefaultUserSettings` and the `CustomImages` attachment | `[P]` | the blueprint; the attachment by hand ([`dev-env.md`](runbooks/dev-env.md) §C6) | nothing until an app runs | never |
-| the registered image, its version and app image configurations | `[P]` | `sandbox/dev-env/`, rank 49 | nothing | never |
+| the project's SageMaker AI domain, its `DefaultUserSettings` and the `CustomImages` attachment | `[P]` | the `SageMakerAIDomain` blueprint, whose template writes `CustomImages` from the profile's pin (6d decision 16 (a)); by hand ([`dev-env.md`](runbooks/dev-env.md) §C6) only on `EXC-26`'s `Tooling` domains | nothing until an app runs | never |
+| the registered image and its app image configurations | `[P]` | `sandbox/dev-env/`, rank 49 | nothing | never |
+| the image's versions | `[P]` | the `awsds/dev-env` pipeline: `register` per approved release, `retire` past the newest 10 that nothing names (Stage 8 decision 18) | nothing | never |
 | the Bedrock grant | `[P]` | `sandbox/bedrock/`, rank 52 | nothing | never |
 | the governance project of the console's model access, its profile and Sandbox's membership | `[P]` | `data-governance/governance/` (Stage 17 decision 13) | nothing | never |
 | the model provisioning and consumption roles | `[P]` | `sandbox/model-access/`, rank 52 | nothing | never |
 | a model's catalog asset and environment in the governance project; a project's application inference profile of a model | `[P]` in shape | the console's *Manage*; DataZone, at a subscription's grant | nothing | never: the console's disable revokes the listing's subscriptions and unpublishes and deletes the asset (its code, read 2026-10-19); whether it deletes the environment is unread |
 | the workflows grant | `[P]` | `sandbox/workflows/`, rank 56 | nothing | never |
-| the pipeline's `bundle` role, `awsds-deploy-sandbox-test`, and its ceiling | `[P]` | `sandbox/workflows/`, rank 56 (Stage 8 decision 19, applied 2026-10-16; Stage 19 decision 19 (c) narrows it to the `dev` project's reads) | nothing | never |
+| the pipeline's `bundle` role, `awsds-deploy-sandbox-test`, and its ceiling | `[P]` | `sandbox/workflows/`, rank 56 (Stage 8 decision 19; Stage 19 decision 19 (c) narrows it to the `dev` project's reads) | nothing | never |
 | the notebook grant | `[P]` | `sandbox/ml/`, rank 57 (Stage 17 decision 7 (a)) | nothing | never |
 | **a space** | **`[D]` in shape**: kept between sessions, its app stopped, its volume billing — though no `make` target starts one | the portal, by hand | **USD 0.112 per GB-month** of its volume (`UnifiedStudio:VolumeUsage.gp3`); 56 GB and USD 6.27 a month across the three spaces of 2026-09-12 | **not by default**: `scripts/down-studio-apps.py --spaces` deletes them, and the home directories with them |
 | an app (JupyterLab, Code Editor) | `[E]` | the portal | instance-hours while it runs, nothing after | deleted by `scripts/down-studio-apps.py` |
 | a processing or training job, a MWAA Serverless run | `[E]` | Stage 10 | nothing | nothing to delete |
 
-**A space is not `[E]`**, although the step that asked for this table first listed it there: it holds a
-user's home directory and, since [Stage 6d](stages/stage-06d-unified-studio-remainder.md) step 7, the
-`RemoteAccess` flag and a project's S3 connection, so destroying it is a data loss rather than a cost
-saving. It also carries **its own copy of the image version number**, so a release reaches it only
+**A space is not `[E]`**: it holds a user's home directory, the `RemoteAccess` flag and a project's S3
+connection ([Stage 6d](stages/stage-06d-unified-studio-remainder.md) step 7), so destroying it is a data
+loss rather than a cost saving. It also carries **its own copy of the image version number**, so a release reaches it only
 when it is moved (`dev-env.md` §B, *Moving a space*; `AWS_STATE.md` `EXC-09`).
 
 **Rules this imposes:**

@@ -22,11 +22,7 @@ provider "aws" {
   # none of them, so the value is the same for all ten and belongs in the default rather than in
   # ten overrides.
   #
-  # All ten carry no tags at all - measured 2026-08-16 with list-tags-for-resource. So unlike
-  # sso/, this slice cannot meet step 5.5's gate on the first plan: `default_tags` adds five tags
-  # to ten policies, which is a create, not a drift. It is the first exercise of step 5.1's third
-  # delegation statement (organizations:TagResource). The gate that applies here is zero diff on
-  # `content` and on `type`.
+  # Tagging a policy is step 5.1's third delegation statement (organizations:TagResource).
   default_tags {
     tags = {
       Project     = var.project

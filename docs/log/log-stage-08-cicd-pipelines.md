@@ -4852,3 +4852,13 @@ call. Times UTC, each answer's from the session's transcript.*
   Amazon Linux release while the runners are up*, the waiting list's Promotion row) and its retry (*No step
   provokes them yet*), and 4.6's transformed message (*A misuse rule firing*). Each moved row points at its
   bullet, and the stage file's Status row opens with *Done 2026-11-23*.
+
+## 2026-12-04 — `awsds/deploy-image`'s copy at `9a5c7339`, `v0.3.0`'s release row
+
+*Claude's hand, in R3's GitLab sitting ([Stage 12's log](log-stage-12-observability-finops.md), 2026-12-04),
+on the user's *"Sim, atualize"*; no AWS call.*
+
+- **[Claude] The copy**: `./scripts/gitlab-mirror.py awsds/deploy-image` at 00:47:31 read GitLab's `main` at
+  `9a5c7339` (*"v0.3.0. release notes"*, 2026-10-25 20:38:09 UTC), one commit past the copy's `e502078b`.
+  `README.md` changed alone, gaining `v0.3.0`'s release row, which the 2026-10-25 entry left for GitLab to
+  hold first; `gitlab/mirror.json` follows.

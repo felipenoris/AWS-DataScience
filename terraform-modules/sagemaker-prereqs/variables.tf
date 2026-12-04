@@ -132,15 +132,22 @@ variable "fenced_services" {
 # leaves bedrock:* out and boundary.tf admits three sets of calls in its place. A model call on the named
 # inference profile and the model behind it, under a published guardrail of the account. ApplyGuardrail on
 # the account's guardrails. The calls an application's task makes to keep its own guardrail (decision
-# 24 (b)), with a deny of the three writes on the account's guardrail (decision 27 (a)). Every other
-# Bedrock action, the account-level enforcement's calls and one AWS adds later included, is outside the
-# ceiling. null keeps the document as it was.
+# 24 (b)), with a deny of the three writes on the account's guardrail (decision 27 (a)). Where
+# knowledge_base is set (Stage 17 step 10.7), an application's knowledge base calls, and the embeddings
+# model's invoke for the knowledge base's service roles alone, each named by ARN: the roles carry this
+# boundary, so an ARN read from the role resource would be a dependency cycle. Every other Bedrock
+# action, the account-level enforcement's calls and one AWS adds later included, is outside the ceiling.
+# null keeps the document as it was.
 variable "bedrock_exception" {
-  description = "Stage 17 decision 22 (a): the inference profile and the foundation models behind it that a project role may invoke under a published guardrail of the account, and the account's own guardrail, which no project role writes. null, the default, keeps bedrock:* inside the ceiling."
+  description = "Stage 17 decision 22 (a): the inference profile and the foundation models behind it that a project role may invoke under a published guardrail of the account, and the account's own guardrail, which no project role writes. knowledge_base (step 10.7) adds a knowledge base's calls and the embeddings models its service roles invoke. null, the default, keeps bedrock:* inside the ceiling."
   type = object({
     inference_profile_arn = string
     foundation_model_arns = list(string)
     account_guardrail_arn = string
+    knowledge_base = optional(object({
+      service_role_arns     = list(string)
+      embeddings_model_arns = list(string)
+    }))
   })
   default = null
 
@@ -153,11 +160,34 @@ variable "bedrock_exception" {
     condition     = var.bedrock_exception == null || try(length(var.bedrock_exception.foundation_model_arns) > 0, false)
     error_message = "The exception names at least one foundation model: a call through an inference profile is authorized on the profile and on the model it routes to (SUP-300)."
   }
+
+  validation {
+    condition = (
+      try(var.bedrock_exception.knowledge_base, null) == null
+      || try(length(var.bedrock_exception.knowledge_base.service_role_arns) > 0 && length(var.bedrock_exception.knowledge_base.embeddings_model_arns) > 0, false)
+    )
+    error_message = "knowledge_base names at least one service role and one embeddings model: an empty list writes an invoke statement that admits nobody, and the ingestion fails on the boundary."
+  }
+}
+
+# An application's S3 Vectors buckets under the project key (Stage 17 step 10.7), by bucket name: the key
+# policy lets S3 Vectors' indexing principal decrypt for them, without which the index is refused
+# (SUP-410). The buckets are the caller's own resources, created in its slice after this key.
+variable "s3vectors_bucket_names" {
+  description = "The S3 Vectors buckets of this account that are encrypted under the project key and whose indexes S3 Vectors builds asynchronously, by name. Empty, the default, adds no statement."
+  type        = list(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for b in var.s3vectors_bucket_names : can(regex("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", b))])
+    error_message = "Each entry is a vector bucket name: 3 to 63 lowercase letters, digits and hyphens, never an ARN or a pattern."
+  }
 }
 
 # ------------------------------------------------------------------------ the cost ceiling
 variable "allowed_instance_types" {
-  description = "Pass-through to terraform-modules/sagemaker-denies, which owns the list (Lesson 33 - structure and values are both one copy). null, the default, means \"whatever the shared module says\" - which is what every caller should want: identity/sso/ composes the same fragment for the six persona sets, and a second list here is the divergence the shared module exists to prevent."
+  description = "Pass-through to terraform-modules/sagemaker-denies, which owns the list (Lesson 33 - structure and values are both one copy). null, the default, means \"whatever the shared module says\" - which is what every caller should want: identity/sso/ composes the same fragment for the persona sets, and a second list here is the divergence the shared module exists to prevent."
   type        = list(string)
   default     = null
 }
@@ -264,11 +294,12 @@ variable "blueprint_names" {
     # kms.tf's S3 Vectors indexing statement comes with it, measured at Stage 17 7.4a (SUP-410).
     "AmazonBedrockKnowledgeBase",
     # The SageMakerAIDomain blueprint, released 2026-10-20 and out of `undefined` at 6d decision due
-    # 15 (taken 2026-10-30 by the user as (b): the pilot on `experimentation`, RStudio on). A
-    # standalone SageMaker AI domain per project beside Tooling's, whose spaces' images, idle
-    # settings, hidden instance types and volume ceiling are the profile's parameters
-    # (governance/locals.tf). No kms.tf statement comes with it: the domain uses the Tooling key,
-    # whose statements AWS's key-permissions page already names (read 2026-10-30).
+    # 15 (taken 2026-10-30 by the user as (b): the pilot on `experimentation`; RStudio given up the
+    # same day, on the Posit licence's price). A standalone SageMaker AI domain per project beside
+    # Tooling's, whose spaces' images, idle settings, hidden instance types and volume ceiling are
+    # the profile's parameters (governance/locals.tf). No kms.tf statement comes with it: the
+    # domain uses the Tooling key, whose statements AWS's key-permissions page already names (read
+    # 2026-10-30).
     "SageMakerAIDomain",
   ]
 }

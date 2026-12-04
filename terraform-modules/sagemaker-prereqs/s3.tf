@@ -16,9 +16,9 @@
 #
 # aws-samples' SMUS-IaC bucket is versioning + BPA + SSE-KMS + TLS-only-policy + Retain;
 # terraform-modules/s3-bucket is that set with prevent_destroy instead of Retain, so the sample
-# is evidence the shape suffices, not a second design. No expiration rule (the module default):
-# project artifacts are not disposable, and the derived zone's D19 argument for expiry does not
-# apply to them.
+# is evidence the shape suffices, not a second design. No expiration rule on current objects
+# (the module default): since D19's revision this bucket is the derived zone, and its expiry is
+# open question 25.
 #
 # The key is the project CMK, and this is its first consumer: the bucket's SSE and Tooling's
 # KmsKeyArn parameter hand the blueprint-provisioned surface - artifacts here, volumes there -

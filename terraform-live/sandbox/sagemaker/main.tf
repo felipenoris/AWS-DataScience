@@ -44,7 +44,7 @@ locals {
 
 module "sagemaker_prereqs" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/sagemaker-prereqs?ref=sagemaker-prereqs-v0.17.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/sagemaker-prereqs?ref=sagemaker-prereqs-v0.18.0"
 
   env    = var.env
   region = var.region
@@ -57,6 +57,11 @@ module "sagemaker_prereqs" {
   lake_data_key_arn           = data.terraform_remote_state.lake.outputs.data_key_arn
 
   allowed_instance_types = var.allowed_instance_types
+
+  # app-genai's vector bucket in its `dev` project, under the project key, which sandbox/bedrock/'s
+  # knowledge-base.tf creates after this slice (Stage 17 step 10.7): the key's policy lets S3 Vectors
+  # index it (SUP-410). The name is that file's; a rename there is a rename here.
+  s3vectors_bucket_names = ["datascience-${var.env}-app-genai-vectors"]
 
   blueprints_enabled          = var.blueprints_enabled
   redshift_serverless_enabled = var.redshift_serverless_enabled

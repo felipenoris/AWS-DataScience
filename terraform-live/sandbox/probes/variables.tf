@@ -118,7 +118,7 @@ variable "cost_center" {
   default     = "stage-03"
 }
 
-# ------------------------------------------------- the proxy readings (6c step 6.3, 2026-09-06)
+# ------------------------------------------------- the proxy readings (6c step 6.3)
 
 variable "proxy_url" {
   description = "The estate's single internet exit (D38), as a client is told about it. A name, resolved through the `awsds.internal` apex this VPC is associated with (6c step 2.1) - and the private address behind it, because a spoke reaches 3128 over a peering and a peering carries the private address only. The public one would resolve perfectly and time out with no message."

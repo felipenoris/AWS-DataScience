@@ -3,9 +3,9 @@
 # It encrypts the resources a blueprint provisions in this account that take a customer key -
 # the per-project SageMaker AI domain's EBS volumes and its home EFS, the blueprint's own
 # artifacts. It is not the account's data key: docs/GOVERNANCE.md §Encryption puts one data CMK
-# per account (alias/awsds-<env>-data, D31) and the derived zone lives under it. A project's
-# scratch volume and a governed copy of the lake are not the same blast radius, and the data
-# key's policy is a control this module has no business widening.
+# per account (alias/awsds-<env>-data, D31). A project's scratch volume and a governed copy of the
+# lake are not the same blast radius, and the data key's policy is a control this module has no
+# business widening.
 #
 # Two consumers name this key: Tooling's KmsKeyArn regional parameter in blueprints.tf - the
 # wizard's optional "Data encryption" field, which the API-enabled configuration had silently
@@ -248,6 +248,35 @@ locals {
     },
   ] : st if contains(local.configured_blueprints, "AmazonBedrockKnowledgeBase")]
 
+  # An application's vector buckets under this key (Stage 17 step 10.7), the same statement for the
+  # buckets var.s3vectors_bucket_names names, each by its ARN and its indexes' ARNs. A Sid of its own,
+  # so the IDE's statement above stays as it is in Sandbox's policy.
+  key_policy_s3vectors_applications = [for st in [
+    {
+      Sid       = "AllowS3VectorsIndexingOfTheApplicationsVectorBuckets"
+      Effect    = "Allow"
+      Principal = { Service = "indexing.s3vectors.amazonaws.com" }
+      Action    = "kms:Decrypt"
+      Resource  = "*"
+      Condition = {
+        ArnLike = {
+          "aws:SourceArn" = flatten([
+            for b in var.s3vectors_bucket_names : [
+              "arn:${data.aws_partition.current.partition}:s3vectors:${var.region}:${data.aws_caller_identity.current.account_id}:bucket/${b}",
+              "arn:${data.aws_partition.current.partition}:s3vectors:${var.region}:${data.aws_caller_identity.current.account_id}:bucket/${b}/*",
+            ]
+          ])
+        }
+        StringEquals = {
+          "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+        }
+        "ForAnyValue:StringEquals" = {
+          "kms:EncryptionContextKeys" = ["aws:s3vectors:arn", "aws:s3vectors:resource-id"]
+        }
+      }
+    },
+  ] : st if length(var.s3vectors_bucket_names) > 0]
+
   # The Bedrock IDE's guardrail: DataZone calls CreateGuardrail as the provisioning role with this key,
   # and Bedrock refuses it unless that role may kms:CreateGrant on the key, which the role's managed
   # policy allows through airflow, neptune-graph and s3vectors alone (SUP-417, measured 2026-11-22,
@@ -287,6 +316,7 @@ module "project_key" {
       local.key_policy_smus_project_roles,
       local.key_policy_redshift,
       local.key_policy_s3vectors_indexing,
+      local.key_policy_s3vectors_applications,
       local.key_policy_bedrock_guardrail,
     )
   })
