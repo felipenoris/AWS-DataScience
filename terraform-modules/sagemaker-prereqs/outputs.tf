@@ -18,6 +18,11 @@ output "project_key_arn" {
   value       = module.project_key.key_arn
 }
 
+output "projects_bucket_arn" {
+  description = "The projects bucket, under the project CMK: each project's shared storage, <bucket>/<domain id>/<project id>/shared/, sits here."
+  value       = module.projects_bucket.bucket_arn
+}
+
 output "regional_parameters" {
   description = "The VpcId/Subnets/AZs every blueprint configuration is pointed at - exported so a reader can see the network half of what the second apply will send without opening a plan. Tooling alone adds S3Location and KmsKeyArn on top (blueprints.tf, v0.3.2) - not repeated here."
   value = {

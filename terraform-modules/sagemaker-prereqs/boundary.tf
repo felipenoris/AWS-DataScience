@@ -33,7 +33,8 @@
 #                 by IAM (TM-30), and the boundary binds whatever version the role carries.
 #   6. Stage 17    the Bedrock exception, where a caller sets var.bedrock_exception: the ceiling
 #      decision   becomes every action but bedrock:*, and three sets of Bedrock calls are allowed
-#      22 (a)     back by name (TM-36).
+#      22 (a)     back by name (TM-36); with its knowledge_base, a fourth, an application's
+#                 knowledge base, and the embeddings model's invoke for its service role alone.
 #
 # Absent: an Athena Spark clause. Decided 2026-08-19 by the user - an OU SCP reaches every IAM
 # principal in this account, project roles included, so the clause would deny nothing the SCP
@@ -318,9 +319,77 @@ data "aws_iam_policy_document" "project_boundary" {
       resources = [statement.value.account_guardrail_arn, "${statement.value.account_guardrail_arn}:*"]
     }
   }
+
+  # An application's knowledge base (Stage 17 step 10.7), where var.bedrock_exception.knowledge_base is
+  # set: a task creates the knowledge base and its data source, starts and reads an ingestion job, and
+  # retrieves. CreateKnowledgeBase, ListKnowledgeBases and AssociateThirdPartyKnowledgeBase take no
+  # resource type (Service Reference v1.5), so only "*" matches them. The create also authorizes
+  # TagResource on the new knowledge base and AssociateThirdPartyKnowledgeBase, which StartIngestionJob
+  # authorizes too (the authorization reference's operations table, read 2026-11-24). The identity
+  # statements carry the project-tag conditions.
+  dynamic "statement" {
+    for_each = local.knowledge_base == null ? [] : [local.knowledge_base]
+
+    content {
+      sid    = "AllowCreatingAndListingAKnowledgeBase"
+      effect = "Allow"
+      actions = [
+        "bedrock:AssociateThirdPartyKnowledgeBase",
+        "bedrock:CreateKnowledgeBase",
+        "bedrock:ListKnowledgeBases",
+      ]
+      resources = ["*"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = local.knowledge_base == null ? [] : [local.knowledge_base]
+
+    content {
+      sid    = "AllowKeepingAKnowledgeBaseOfTheAccount"
+      effect = "Allow"
+      actions = [
+        "bedrock:CreateDataSource",
+        "bedrock:GetDataSource",
+        "bedrock:GetIngestionJob",
+        "bedrock:GetKnowledgeBase",
+        "bedrock:ListDataSources",
+        "bedrock:Retrieve",
+        "bedrock:StartIngestionJob",
+        "bedrock:TagResource",
+      ]
+      resources = [local.knowledge_bases_of_the_account]
+    }
+  }
+
+  # The embeddings model's invoke, for the knowledge base's service role alone. The role carries this
+  # boundary, since a project role passes it (conventions.md's rule for a role a non-administrator
+  # influences), and Bedrock invokes the model as that role at ingestion and for each Retrieve's query
+  # (Sandbox's trail, 2026-11-22). aws:PrincipalArn keeps the project role, which carries the same
+  # boundary, outside the statement.
+  dynamic "statement" {
+    for_each = local.knowledge_base == null ? [] : [local.knowledge_base]
+
+    content {
+      sid       = "AllowTheKnowledgeBasesEmbeddingsModel"
+      effect    = "Allow"
+      actions   = ["bedrock:InvokeModel"]
+      resources = statement.value.embeddings_model_arns
+
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:PrincipalArn"
+        values   = statement.value.service_role_arns
+      }
+    }
+  }
 }
 
 locals {
   # Every guardrail of this account; a numbered version's ARN is the guardrail's with `:<version>`.
   guardrails_of_the_account = "arn:${data.aws_partition.current.partition}:bedrock:${var.region}:${data.aws_caller_identity.current.account_id}:guardrail/*"
+
+  # Every knowledge base of this account, and the exception's knowledge base half, null where unset.
+  knowledge_bases_of_the_account = "arn:${data.aws_partition.current.partition}:bedrock:${var.region}:${data.aws_caller_identity.current.account_id}:knowledge-base/*"
+  knowledge_base                 = try(var.bedrock_exception.knowledge_base, null)
 }
