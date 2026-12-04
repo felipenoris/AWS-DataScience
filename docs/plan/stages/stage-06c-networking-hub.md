@@ -2,417 +2,200 @@
 
 | | |
 |---|---|
-| **Status** | **Done 2026-09-08**, passes 0-8, every step executed and measured ([log](../../log/log-stage-06c-networking-hub.md)). **[D39](../decisions/D39-access-by-identity.md) supersedes 6.6's acceptance and decision due 3**, since the requirement INT-16 deviated from is gone, and retires `PX-5` and 4.12's identity half at [Stage 6g](stage-06g-access-by-identity.md). Passes 0 and 1 were done 2026-09-06: the three Production VPCs exist — `foundation/` re-labelled **VPC-SharedServices**, plus **VPC-Networking** (10.31) and **VPC-Workloads** (10.32), with `workloads-egress/` written and applying nothing. Two module bumps, each forced by a capability its step did not enumerate: `vpc-v0.2.0`'s `name_suffix` and `vpc-v0.3.1`'s `public_internet_route`; `vpc-v0.3.0` is abandoned on origin, tagged onto the wrong commit by a failed-and-swallowed `git commit`. 0.2 replaced `CIDRS` rather than sitting beside it; 0.4a is deferred to 5.1; 0.6 lands with 3.1; 1.5, 2.4's `NT-12` and 3.7's `NT-11` were corrected before being written, since each would be red for passes at a time as specified (6b's `DT-8` recurring). Pass 6 closed 2026-09-08 with 6.5: the vending path re-measured from the new tunnel (**two doors, by service family**), the union trimmed, `sandbox/foundation` unfrozen and its anchors gone, `sandbox/vpn/` retired, `VP-3` widened to every account. Decision due 4 was taken as (c) the same day with the rates measured first. Pass 8, the **split-tunnel** profile beside the **monitored** one (the user's request, 2026-09-08; the names are `objectives.md`'s): laptop-only, no host change, written at 8.1-8.2, decisions due 5 and 6 taken, measured at 8.3-8.4 the same night — check 3 inverted, the persona pair explicit/implicit on one command, the host's `REJECT` counter flat across a deliberate burst — and restated at 8.5, its two consequences carried to 6d decision due 4 and Stage 11 step 3.4. Created 2026-09-05; it builds [D38](../decisions/D38-single-egress-hub.md) and repairs the client-plane DNS shadowing of Lessons 40-43 Both hub hosts' instances hold their rendered user data to EC2's 16,384 bytes with a plan-time precondition since 2026-11-22 (`production/proxy/`, `wireguard-v0.9.0`; the controls are in the log). |
-| **Prerequisites** | [Stage 3](stage-03-networking.md) (the `vpc` and `vpc-egress` modules, the peering pattern in `production/foundation/peers.tf`, the `[P]`/`[E]` split), [Stage 4](stage-04-vpn.md) (the `wireguard` module and its `[P]` anchors), [6a](stage-06a-unified-studio.md) (the endpoint lists and what a Studio app needs), **[6b](stage-06b-development-becomes-staging.md)** (the account is already `staging`, and step 4.1 there freed `10.40.0.0/16` and re-pointed `CIDRS`) |
+| **Status** | **Done 2026-09-08**, passes 0-8 ([log](../../log/log-stage-06c-networking-hub.md)). The stage built [D38](../decisions/D38-single-egress-hub.md): three VPCs in Production — `production/foundation/` re-labelled **VPC-SharedServices**, **VPC-Networking** (the hub) and **VPC-Workloads** — five peerings generated from one matrix, the `awsds.internal` zone family with its association matrix (INT-22), two `[D]` hub hosts over `[P]` anchors in `production/networking/` (the WireGuard host on the Elastic IP transferred from Sandbox, and the Squid proxy, the estate's single internet exit), zero NAT gateways and no default route in any spoke. The VPN client resolves in the hub, which repaired the client-plane DNS shadowing of Lessons 40-43, and a laptop has two profiles, **monitored** and **split-tunnel** (pass 8). [D39](../decisions/D39-access-by-identity.md) superseded 6.6's acceptance and decision due 3, and [Stage 6g](stage-06g-access-by-identity.md) retired `PX-5`, 4.12's identity half and, by its decision 1 (2026-09-17), the proxy's Elastic IP: the proxy's public address is the instance's own since. Since 2026-11-22 a plan-time precondition holds both hub hosts' rendered user data under EC2's 16,384 bytes (`production/proxy/`, `wireguard-v0.9.0`; `SUP-407`). Left to other stages: the access log's export to Log Archive (decision due 4, taken as (c)) is [Stage 11](stage-11-dlp.md) step 5.1's; pass 8's two consequences went to 6d decision due 4 with its 7.5 and to Stage 11 step 3.4's input (f); Stage 13's public ALB is the second listener of 1.4's enumeration |
+| **Prerequisites** | [Stage 3](stage-03-networking.md) (the `vpc` and `vpc-egress` modules, the peering pattern in `production/foundation/peers.tf`, the `[P]`/`[E]` split), [Stage 4](stage-04-vpn.md) (the `wireguard` module and its `[P]` anchors), [6a](stage-06a-unified-studio.md) (the endpoint lists and what a Studio app needs), **[6b](stage-06b-development-becomes-staging.md)** (the account already `staging`; its step 4.1 freed `10.40.0.0/16`) |
 | **Consumes** | [D4](../decisions/D04-vpn-wireguard.md), [D5](../decisions/D05-sagemaker-egress.md), [D6](../decisions/D06-dlp-approach.md), [D9](../decisions/D09-az-count.md), [D11](../decisions/D11-lab-lifecycle.md), [D12](../decisions/D12-budget-ceiling.md), [D14](../decisions/D14-supply-chain-account.md), [D15](../decisions/D15-tls-internal.md), [D35](../decisions/D35-sandbox-cardinality.md), [D36](../decisions/D36-internal-pki.md), **[D38](../decisions/D38-single-egress-hub.md)** (written 2026-09-05; this stage builds it) |
-| **Proves** | [INT-05](../integrations.md) and [INT-06](../integrations.md) re-keyed on the hub; [INT-16](../integrations.md)'s closing choice becomes takeable because this stage owns the address it is keyed on; **INT-21** (every account's compute reaching a Production-owned proxy over peering) and **INT-22** (the `awsds.internal` zone × VPC association matrix) |
+| **Proves** | [INT-05](../integrations.md) and [INT-06](../integrations.md) re-keyed on the hub; [INT-16](../integrations.md)'s closing choice (6.6, superseded by D39); **INT-21** (every account's compute reaching a Production-owned proxy over peering) and **INT-22** (the `awsds.internal` zone × VPC association matrix) |
 
-*Read with [`docs/plan/conventions.md`](../conventions.md) §6 (the target slice tree, the authority when
-this file and it disagree), [`docs/NETWORK.md`](../../NETWORK.md) §T (the target topology, re-measured in
-this stage's own sittings) and [`docs/plan/runbooks/vpn.md`](../runbooks/vpn.md), whose §S topology this
-stage rewrites.*
+*The network as built is [`docs/NETWORK.md`](../../NETWORK.md), rewritten from this stage's readings at
+6.7; the slice tree is [`conventions.md`](../conventions.md) §6; the VPN host and its clients are
+[`runbooks/vpn.md`](../runbooks/vpn.md).*
 
 ---
 
-**Objective:** one internet egress for the whole cloud, behind one HTTP/HTTPS proxy. The VPN client is a
-client of the private network and reaches the internet the same way every other client does. Three VPCs
-in Production; five peerings; no NAT gateway anywhere; no default route in any spoke.
+**Objective:** one internet egress for the whole cloud, behind one HTTP/HTTPS proxy, with the VPN client a
+client of the private network that reaches the internet the way every other client does. Three VPCs in
+Production, five peerings, no NAT gateway anywhere, no default route in any spoke.
 
 ## The design premise: peering shares an address, never a path
 
-VPC peering shares an address, never a path (Lesson 44).
-[D38](../decisions/D38-single-egress-hub.md) §1 carries the AWS peering guide's wording and the argument;
-what this stage builds from it:
+VPC peering shares an address, never a path (Lesson 44); [D38](../decisions/D38-single-egress-hub.md) §1
+carries the AWS peering guide's wording and the argument. What the stage built from it:
 
-1. **The single egress reaches a spoke only as an explicit proxy** — an ENI address inside
-   `VPC-Networking` that clients are configured to use. There is no transparent path.
-2. **No spoke has a default route** — [D5](../decisions/D05-sagemaker-egress.md)'s design B. A raw
-   address and DNS-over-HTTPS to a public resolver, the two bypasses design A could not close, both need
-   a route the spoke no longer has.
-3. **A NAT gateway would serve only the VPC it lives in.** Zero are built; one is priced in §Cost as the
-   named contingency.
-4. **Each VPC keeps its own free S3 and DynamoDB gateway endpoints**: they do not cross a peering, and
-   they are the `aws:SourceVpce` anchors INT-05 names.
-5. **Interface endpoints stay per VPC, never centralized in the hub.** Centralizing them would put
-   compute-plane private zones back on the resolver the VPN client uses (Lesson 43 at a new address), and
-   every spoke's AWS call would carry the hub's `aws:SourceVpc`, satisfying the personas' VPN-only
-   condition from any account.
+1. **The single egress reaches a spoke only as an explicit proxy**, an address inside `VPC-Networking` that
+   clients are configured to use. There is no transparent path.
+2. **No spoke has a default route** ([D5](../decisions/D05-sagemaker-egress.md)'s design B). A raw address
+   and DNS-over-HTTPS to a public resolver, the two bypasses design A could not close, both need a route the
+   spoke no longer has.
+3. **A NAT gateway would serve only the VPC it lives in**, so none is built; 5.9 says when one would be.
+4. **Each VPC keeps its own free S3 and DynamoDB gateway endpoints**: they do not cross a peering, and they
+   are the `aws:SourceVpce` anchors INT-05 names.
+5. **Interface endpoints stay per VPC, never centralized in the hub.** Centralized, they would put
+   compute-plane private zones back on the resolver the VPN client uses (Lesson 43), and every spoke's AWS
+   call would carry the hub's `aws:SourceVpc`.
 
-Pass 2 is decided by a sixth limitation on the same page: *"You cannot connect to or query the Amazon DNS
-server in a peer VPC."* A spoke resolves at its own `.2` only, so every name it must resolve has to come
-from a zone associated with the spoke's own VPC. The association matrix is the design.
+A sixth limitation on the same page decided pass 2: *"You cannot connect to or query the Amazon DNS server
+in a peer VPC."* A spoke resolves at its own `.2` only, so every name it must resolve comes from a zone
+associated with its own VPC, and the association matrix is the design (INT-22).
 
-The VPN client sits inside the private network, and its internet is the private network's internet. The
-enforcement lives on the WireGuard host, where the user cannot revert it: tunnel packets are forwarded to
-RFC1918 destinations only, everything else is dropped. A laptop with no proxy configured reaches the
-intranet and nothing beyond it.
+The WireGuard host forwards tunnel packets to RFC1918 destinations only and refuses the rest, where the
+user cannot revert it: a laptop on the monitored profile with no proxy configured reaches the intranet and
+nothing beyond it.
 
-## What this builds, and in which account
+## What this stage built, and in which account
 
 | Object | Slice | Layer | Note |
 |---|---|---|---|
-| `VPC-SharedServices` **10.30.0.0/16** | `production/foundation/` (exists) | `[P]` | GitLab, Pages, the runners, the build host. No rebuild: ids, both peering accepters and the four zone associations survive |
-| `VPC-Networking` **10.31.0.0/16** | `production/networking/` (new) | `[P]` | The only IGW; the estate's only internet-facing tier. Also both hub hosts' `[P]` anchors: two Elastic IPs, two security groups, the host-key secret, the proxy allow-list parameter |
-| `VPC-Workloads` **10.32.0.0/16** | `production/workloads/` (new) | `[P]` | The production SageMaker runtime, MWAA Serverless workers, production jobs |
-| WireGuard host | `production/vpn/` (new) | `[D]` | Instance only. Its Elastic IP is transferred from Sandbox, so no client `.conf` changes its `Endpoint` |
-| Squid host | `production/proxy/` (new) | `[D]` | Instance only. The estate's single egress |
-| `awsds.internal` + three child zones + `awsds-pages.internal` | `production/foundation/` and each spoke | `[P]` | With the explicit association matrix (INT-22) |
-| Five peerings | requester per spoke, accepter in Production | `[P]` | Networking × 4, SharedServices × Sandbox |
-| Interface endpoints | every VPC **except** `VPC-Networking` | `[E]` | Single AZ (D9), private DNS on. One `egress/`-shaped slice per VPC: `sandbox/egress/`, `staging/egress/`, `production/egress/` (SharedServices) and the new `production/workloads-egress/`, because a slice reads one `foundation/` |
-| DNS Firewall | every compute VPC | `[E]` | Re-cut to an intranet-and-AWS list |
-| **Zero** NAT gateways | — | — | Priced in §Cost as the contingency |
+| `VPC-SharedServices` **10.30.0.0/16** | `production/foundation/` | `[P]` | Stage 3's VPC, re-labelled at 1.1. GitLab, Pages and the runners since Stage 7 |
+| `VPC-Networking` **10.31.0.0/16** | `production/networking/` | `[P]` | The hub, the only IGW that serves a host. Also both hub hosts' `[P]` anchors: the WireGuard Elastic IP, two security groups, the host-key secret, the proxy's allow-list parameter and access log |
+| `VPC-Workloads` **10.32.0.0/16** | `production/workloads/` | `[P]` | The production runtime: SageMaker, MWAA Serverless workers, production jobs. No IGW route |
+| WireGuard host | `production/vpn/` | `[D]` | Instance only. Its Elastic IP was transferred from Sandbox, so no client `.conf` changed its `Endpoint` |
+| Squid host | `production/proxy/` | `[D]` | Instance only. The estate's single internet exit |
+| `awsds.internal`, three child zones, `awsds-pages.internal` | `production/foundation/` and each owning account | `[P]` | The association matrix, INT-22 |
+| Five peerings | requester per spoke, accepter in Production | `[P]` | `VPC-Networking` × 4, `VPC-SharedServices` × Sandbox |
+| Interface endpoints | every VPC except `VPC-Networking` | `[E]` | Single AZ (D9), private DNS on. One `egress/`-shaped slice per VPC, since a slice reads one VPC: `sandbox/egress/`, `staging/egress/`, `production/egress/` (SharedServices), `production/workloads-egress/` |
+| DNS Firewall | every compute VPC | `[E]` | Closes the recursive resolver as an exfiltration channel (5.7) |
+| **Zero** NAT gateways | — | — | 5.9 names the contingency |
 
-Both hosts' `[P]` anchors live in `networking/`, never in the `[D]` slice — the Stage 4 rule
-(`conventions.md` §6): a `make down` that destroys the `[D]` slice must not release an Elastic IP or the
-host key (Lesson 4).
-
-## What the documentation changed in this plan
-
-Each row corrects an assumption of the 2026-09-05 draft.
-
-| Was assumed | What the documentation says | Where it lands |
-|---|---|---|
-| Three VPCs need `name_suffix` for tidy tags | The `vpc` module's CloudWatch log group `awsds-<env>-vpc-flow-logs` and the slice's flow-log IAM role of the same name are account-unique: three VPCs with `env = "prod"` is a create-time conflict | 0.4 |
-| `VPN_HOMES` resolves the new home by name | Each row becomes a `terraform_remote_state` read of that account's `foundation/` slice; the hub's EIP is in `networking/` | 0.5 |
-| MWAA Serverless is the first NAT contingency candidate | AWS documents a private-routing MWAA Serverless VPC with *"no route table to a NAT device… nor an internet gateway"*, three interface endpoints (`logs`, `monitoring`, `kms`) and a self-referencing SG. The requirements list that demands a NAT is the public-routing shape (Lesson 41) | 5.7, and D7/Stage 10 |
-| INT-16 fallback (i) is AWS's policy keyed on an address | AWS's `DenyUserAccessFromUnauthorizedVPCs` uses `StringNotEquals` on `aws:SourceVpc`, which matches when the key is absent — every browser-origin call. Verbatim, it denies the portal outright | 6.6 |
-| The proxy's allow-list is discovered by trial | The SMUS network-isolation guide enumerates the portal, IdC and console names that need public internet | 4.7 |
-| `production/egress/` is the last NAT to destroy after Sandbox's | There are three, not two: `terraform-live/production/egress/main.tf` carries `egress_mode = "A"` today, so `VPC-SharedServices` has a NAT gateway and a default route as well | 5.1 |
-| Only the `vpc` module has account-unique names | `vpc-egress` does too: its DNS-firewall CloudWatch log group `/awsds/<env>/dns-firewall` is account-unique, and its rule group, two domain lists and query-log config all collide by `Name` when two VPCs in one account both run a firewall. It takes the same `name_suffix` in the same version bump | 0.4, 5.1 |
-| `NO_PROXY` is `.us-west-2.amazonaws.com` | A blanket suffix sends every endpoint-less AWS service to a route that does not exist — a timeout (Lesson 42). Generated per VPC from that VPC's endpoint list, the same call is a proxy 403 | 5.6 |
-
-## Who executes each action
-
-| Marker | Meaning |
-|---|---|
-| **[Claude]** | repository edits and read-only AWS calls — done without asking |
-| **[Claude⚡]** | `terraform apply`/`destroy` or any AWS write (the two address-transfer calls included) — run **only after the user authorizes that specific action in chat**, with the SSO user / account / permission set stated first |
-| **[user]** | the host-key copy, every device's `.conf`, the tunnel-side measurements, the console acts, git commits and the log entries the user writes |
-| **[Claude reads, user decides]** / **[Claude and user]** | a measurement Claude takes and a choice only the user can make, in the same sitting — the reading is written down whichever way the choice goes |
-
-## Step numbers are identifiers, not an order
-
-| Pass | What | Sitting | Blocks |
-|---|---|---|---|
-| **0** | groundwork with no AWS side — module, ranks, vocabulary, gates | any | everything |
-| **1** | the three VPCs | any | 2, 3 |
-| **2** | `awsds.internal` and the association matrix | any | Stage 7 |
-| **3** | the five peerings and every route, from one map | after 1 | 4 |
-| **4** | **the cut-over** — the address transfer, both hub hosts, the re-keying | **one sitting, with a blackout** | 5 |
-| **5** | the spokes become design B | after 4 | [6d](stage-06d-unified-studio-remainder.md), Stage 7 |
-| **6** | the measurements | after 5 | the close |
-| **7** | cost, lifecycle, the two operational instruments | after 6 | — |
-| **8** | **the split-tunnel client profile** beside the monitored one; laptop-only, no host change *(done 2026-09-08)* | after 6 | [6d](stage-06d-unified-studio-remainder.md) 7.5, [Stage 11](stage-11-dlp.md) step 3.4 |
-
-Passes 0-3 are `[P]` and cost nothing at rest. **Stage 7 waits on passes 1-2**; **Stage 13's public tier**
-lands in `VPC-Networking`'s public tier as its second enumerated listener; **6d waits on pass 5**.
+Both hosts' `[P]` anchors live in `networking/`, never in a `[D]` slice (`conventions.md` §6, the Stage 4
+rule): a `make down` that destroys a host must not release an Elastic IP or the host key (Lesson 4).
 
 ---
 
-## To execute
+## Steps
 
 ### 0. Prepare the vocabulary and the modules
 
-**Action:** teach the tooling about three VPCs in one account, before any folder exists. **Why:**
-`layers.py` refuses a slice kind it has no rank for, `CIDRS` holds one address per account, and two
-resources in the `vpc` module are account-unique. **Explanation:** none of this shows in a `plan`, and
-0.4 is a create-time conflict, so this pass comes first.
+The tooling learned about three VPCs in one account before any folder existed: `layers.py` refuses a slice
+kind it has no rank for, the address table held one range per account, and two names in the `vpc` module
+are account-unique, a create-time conflict no `plan` shows.
 
-- **0.1 — [Claude] Confirm what is already written**, and do not re-author it: `D38`, `Lesson 44`, `INT-21`,
-  `INT-22`, Recipe E and Recipe F all landed on 2026-09-05. This pass adds code, not prose.
-- **0.2 — Read 2026-09-06; this step contradicts Stage 6b.** 6b step 4.1 said 6c *"consumes"* the freed
-  `10.40.0.0/16`; this step says it is free and stays unallocated, and the hub is 10.30 (the existing
-  VPC, re-labelled), 10.31 and 10.32. The stage that has to build the thing is the correct side
-  (Lesson 32), and 6b's clause had already been copied into six files, two of them instruments. All
-  corrected before any 6c code was written, so `networking.py`'s `NT-3`/`NT-5`/`NT-6` **stop having an
-  expiry date**: nothing will ever allocate the range they watch.
-  - **Done 2026-09-06, and the table replaces `CIDRS` rather than sitting beside it.** The step asked for
-    two tables; the call sites decided otherwise. Every reader of `CIDRS` was asking a per-VPC question
-    and read per-account only because each account had one VPC: `vpc_cidr` wants the slice's own range,
-    the D22 guard wants *"does this slice have an allocation"*, `peer_cidrs` wants a peer VPC's range,
-    and the doc gate iterates the values. None needs an account-level answer, and `CIDRS["production"]`
-    has none to give once Production holds three (Lesson 33). Stage 14's human reader still works: *"the
-    lowest free /16 in the supernet"* is a question about the values.
-  - **The gate is that nothing generated changed**, and it holds: `sandbox/foundation`,
-    `production/foundation` and `staging/foundation` all re-plan **`No changes`** after the swap. The
-    `peers` map is still keyed by account — that seam is 0.6's, and the comment says so where the
-    derivation lives: today every peering joins two accounts with one `foundation/` VPC each, so an
-    account key names a VPC unambiguously; the moment Production holds three it stops doing so.
-  - **`NETWORK_SLICES` gained the four 6c slices and a subset, `VPC_SLICES`** — the slices that *create* a
-    VPC rather than live inside one. `foundation` was the whole answer while every account had one.
-- **0.2 — [Claude] Extend the address vocabulary**: `scripts/tfhygiene/backend.py` gains a
-  per-**(account, VPC)** table — `production-shared` 10.30.0.0/16, `production-networking` 10.31.0.0/16,
-  `production-workloads` 10.32.0.0/16 — beside the per-account `CIDRS` that already carries
-  `sandbox` 10.20.0.0/16 and `staging` 10.50.0.0/16 (6b step 4.1 put it there). **`10.40.0.0/16` is free**
-  and stays unallocated; `10.60.0.0/16` is reserved for the `shared` account D38's trigger names;
-  `10.16.0.0/13` stays the Sandbox supernet and `10.90.0.0/24` the WireGuard client range.
-- **0.1 / 0.3 — Done 2026-09-06.** 0.1 confirmed by reading: `D38`, `Lesson 44`, `INT-21`, `INT-22`,
-  Recipe E and Recipe F all stand as written, and Recipe E was used by 6b the next day. 0.3 added four
-  ranks — `networking` 21, `workloads` 23, `proxy` 41, `workloads-egress` 51 — each with the reason its
-  number is what it is, in the discipline `vpn` and `pki` already sat under. `slices.py check`:
-  **24 declared, 24 on disk**.
-- **0.3 — [Claude] Add the slice ranks before any folder exists**: `RANKS` in `scripts/tfhygiene/layers.py`
-  gains `networking` (21), `workloads` (23), `proxy` (41) and **`workloads-egress` (51)** — the `[E]`
-  endpoint slice for the second Production VPC, ranked just above `egress` (50) so both come up after the
-  proxy and go down before it. Rank first, folder second, same commit (Recipe C). `up` ascends and `down`
-  descends, so `proxy` (41) comes up before any `egress` (50) and goes down after it, which keeps a
+- **0.1** `D38`, `Lesson 44`, `INT-21`, `INT-22`, Recipe E and Recipe F, written 2026-09-05, were read on
+  2026-09-06 and stood as written; the pass added code, not prose.
+- **0.2** `VPC_CIDRS` in `scripts/tfhygiene/backend.py`, keyed per **(account, slice)**, replaced the
+  per-account `CIDRS` on 2026-09-06: Sandbox 10.20.0.0/16, Staging 10.50.0.0/16, and Production's
+  `foundation` 10.30, `networking` 10.31 and `workloads` 10.32. Every reader was asking a per-VPC question
+  (Lesson 33), and the three `foundation/` slices re-planned `No changes` after the swap. **`10.40.0.0/16`
+  is free and stays unallocated**, against 6b step 4.1's *"6c consumes"* (the stage that builds the thing
+  is the correct side, Lesson 32), so `networking.py`'s `NT-3`/`NT-5`/`NT-6` have no expiry date.
+  `10.60.0.0/16` is reserved for the `shared` account D38's trigger names, `10.16.0.0/13` stays the Sandbox
+  supernet and `10.90.0.0/24` the WireGuard client range. `NETWORK_SLICES` gained the four new slices and
+  the subset `VPC_SLICES`, the slices that create a VPC rather than live inside one; the address plan is
+  authored before a slice's folder exists.
+- **0.3** `RANKS` in `scripts/tfhygiene/layers.py` gained `networking` (21), `workloads` (23), `proxy` (41)
+  and `workloads-egress` (51) on 2026-09-06, rank before folder (Recipe C). `up` ascends and `down`
+  descends, so the proxy comes up before every `egress` slice (50) and goes down after it, which keeps a
   spoke's package path alive for the whole life of an `[E]` session.
-- **0.4 — Done 2026-09-06, `vpc-v0.2.0` released and the callers bumped.** Sixteen name sites in the
-  module now read one `local.name_prefix`; the calling slices mirror it so the flow-log **role** and the
-  **log group** keep the single contract their comment already stated. The suffix is generated per
-  (account, slice) from a new `VPC_NAME_SUFFIXES` table keyed identically to `VPC_CIDRS` — the address
-  plan and the naming plan share a key so they cannot drift — and it is emitted only when non-empty.
-  - **The default is harmless, and it was proven.** Recipe B step 1's source override was used:
-    `sandbox/foundation` planned against the local module **before** the tag existed and read
-    `No changes`; the override was reverted and re-initialised. After the bump, `sandbox/foundation` and
-    `staging/foundation` both re-plan `No changes` on the version alone.
-  - **The tag was confirmed by asking origin** (Recipe B step 5): `git ls-remote --tags origin
-    vpc-v0.2.0` returns one line whose hash is the commit tagged.
-  - **The plan is measured**: `production/foundation` plans **`8 to add, 13 to change, 8 to destroy`** —
-    the **same eight** 6b step 4.4 measured on Staging, one class: four security groups, the flow-log
-    group, its IAM role, that role's inline policy, and the flow log binding them, all replaced because
-    their *names* are inputs. The VPC, all six subnets, four route tables and the IGW change **in
-    place**. The gateway endpoints do not appear in the plan at all — they carry no `Name` tag — so
-    1.1's *"endpoint ids unchanged"* gate passes by construction. **Not applied**: that is step 1.1, and
-    6c carries no apply authorization yet.
-- **0.4 — [Claude] Bump `terraform-modules/vpc` to v0.2.0 with a `name_suffix`**, and carry it into the two
-  names that are **account-unique, not VPC-unique**: `aws_cloudwatch_log_group.flow_logs`
-  (`awsds-<env>-vpc-flow-logs`) and, in the calling slice, the flow-log IAM role of the same name whose
-  policy is scoped to exactly that group. Security-group *names* are unique per VPC and would not collide,
-  but their `Name` tags would, and `./aws/networking.py` reads tags — so the suffix reaches every `Name` as
-  well (`awsds-prod-shared-*`, `awsds-prod-networking-*`, `awsds-prod-workloads-*`). Two commits, one tag
-  (the runbook's order). **Note in the plan review that the existing VPC's tags change in place while its
-  security groups are replaced.**
-- **0.4a — Deferred to 5.1; the step contradicts itself** *(read 2026-09-06)*. Its first sentence says to
-  bump `vpc-egress` **in the same sitting**; its last says the suffix *"rides along with the **v0.5.0**
-  bump 5.1 makes for the NAT removal, so there is one version bump rather than two"*. Doing it now
-  produces the two bumps that sentence exists to avoid. The last sentence wins, and the deferral was
-  checked:
-  - **`production/egress/` does not set `dns_firewall`** — measured — so none of the module's
-    firewall-shaped account-unique names (`awsds-<env>-egress*`, `/awsds/<env>/dns-firewall`) exists in
-    Production today. What *would* collide is the **NAT pair** (`awsds-prod-nat`, gateway and EIP) and the
-    interface endpoints' `Name` tags, which `./aws/egress.py` reads.
-  - **5.1 removes the NAT outright** (D38: zero NAT gateways), so half that collision is deleted rather
-    than renamed, and the other half cannot arrive before `production/workloads-egress/` is applied **with
-    endpoints** — Stage 9/10, after 5.1. The window in which a bump is needed and has not happened is
-    therefore empty.
-- **0.4a — [Claude] Bump `terraform-modules/vpc-egress` in the same sitting, for the same reason**: it
-  carries account-unique names too — the DNS-firewall log group **`/awsds/<env>/dns-firewall`** (a hard
-  conflict) plus the rule group, its two domain lists and the query-log config, all named
-  `awsds-<env>-egress`. Two Production VPCs both running a firewall collide, and `./aws/egress.py` reads
-  these by name. The suffix rides along with the **v0.5.0** bump 5.1 makes for the NAT removal, so there is
-  one version bump rather than two.
-- **0.5 — Done 2026-09-06, shape only; the value is 4.9's.** Each row is `(account, slice)`, both
-  consumers' `vpn_homes` variables carry the third field, and both `terraform_remote_state` keys read
-  `${each.value.slice}` where they hard-coded `foundation`. The row still points at
-  `("sandbox", "foundation")`: flipping it now would make `identity/sso` read an *empty* state, and
-  `DenyControlPlaneOffVpn` would then deny every call from every network — the failure
-  `permission-sets.tf`'s precondition already has an error message for. **Gate: `identity/sso` and
-  `data-governance/data` both re-plan `No changes`.**
-- **0.5 — [Claude] Give `VPN_HOMES` a slice field**: each row is consumed by `identity/sso/` and
-  `data-governance/data/` as a `terraform_remote_state` read of that account's **`foundation/`**. The hub's
-  Elastic IP, VPC id and gateway-endpoint id live in `production/networking/`, so the row becomes
-  `("production", "networking")` and both consumers read the slice the row names. Without this the
-  re-keying of 4.9 reads an empty state and `DenyControlPlaneOffVpn` denies every call from every network —
-  the failure `permission-sets.tf`'s precondition already has an error message for.
-- **0.6 — [Claude] Teach the peering pattern about three VPCs**: `production/foundation/peers.tf` finds a
-  peer by the single tag `awsds-<env>-vpc`; that lookup becomes per-VPC and the peering map moves into
-  `backend.py`, so both sides of every peering are generated from one list (Lesson 14).
-- **0.7 — Done 2026-09-06.** Rules A and B both read `VPC_CIDRS` per (account, slice). Rule B's
-  "no slice on disk" branch now has **two live examples** — `production/networking` and
-  `production/workloads`, whose rows are authored before their folders — where before it had none, and
-  `docs/NETWORK.md` already names 10.31 and 10.32 in its §T target tables, so rule A passes without a
-  documentation edit. The gate's own header carried a stale parenthetical — *"an account with an
-  allocation and no `foundation/` (Staging today)"* — describing the **unvended** Staging, whose 10.40 row
-  had no VPC behind it. 6b renamed `Development` into Staging, so all three allocated accounts carry a
-  `foundation/` and that branch now has no example; it is kept because Stage 14 vends a CIDR row before
-  its slices exist and puts an account back in it. The rule-B rewrite waits on 0.2's table.
-- **0.7 — [Claude] Fix the documentation gate**: `scripts/check-network-doc.py` rule B recomputes subnet
-  tiers from **one** CIDR per account; it now reads the per-VPC table. `docs/NETWORK.md` §2.1 gains every
-  new network-bearing slice in the same commit.
+- **0.4** `vpc-v0.2.0` (2026-09-06) builds every name and tag from one `local.name_prefix` carrying a
+  `name_suffix`: the flow-log log group `awsds-<env>-vpc-flow-logs` and the calling slice's flow-log IAM
+  role of the same name are account-unique, a create-time conflict for three VPCs in one account, and the
+  suffix reaches every `Name` tag too, which `./aws/networking.py` reads. It is generated per (account,
+  slice) from `VPC_NAME_SUFFIXES`, keyed like `VPC_CIDRS` so the address plan and the naming plan cannot
+  drift, and emitted only when non-empty: `sandbox/foundation` and `staging/foundation` re-planned
+  `No changes` on the version alone. Production's plan is 1.1's.
+- **0.4a** `vpc-egress` carries account-unique names too — the DNS-firewall log group
+  `/awsds/<env>/dns-firewall`, the rule group, its two domain lists and the query-log config, all
+  `awsds-<env>-egress` — so it takes the same `name_suffix`. Deferred on 2026-09-06 to 5.1's `v0.6.0`, so
+  one version carried both the suffix and the NAT removal: `production/egress/` set no `dns_firewall`, and
+  no second Production VPC ran a firewall before 5.1.
+- **0.5** `VPN_HOMES` rows became `(account, slice)` on 2026-09-06, and `identity/sso/` and
+  `data-governance/data/` read the slice a row names through `terraform_remote_state`: the hub's Elastic
+  IP, VPC id and gateway endpoint live in `production/networking/`, not in a `foundation/`. The rows changed
+  at 4.12 (the union) and 6.5 (the trim); `VPN_HOMES` left with the condition it fed at Stage 6g (D39).
+- **0.6** The peering pattern learned three VPCs: the peering map moved into `backend.py`'s `PEERINGS`,
+  landing with 3.1, so both sides of every peering are generated from one list (Lesson 14), and the
+  accepter's `Name`-tag lookup is built from the generated `name_suffix`, pulled forward to pass 2 after
+  1.1's rename broke it.
+- **0.7** `scripts/check-network-doc.py` rules A and B read `VPC_CIDRS` per (account, slice), and
+  `docs/NETWORK.md` §2.1 names every network-bearing slice. Rule B's branch for an allocation with no
+  slice on disk is kept for Stage 14, which vends a CIDR row before its slices exist.
 
 ### 1. Build the Production VPCs
 
-**Action:** re-label the existing Production VPC and create two more. **Why:** the hub needs a public tier
-that is the estate's only internet-facing tier, and nothing can be peered to a VPC that does not exist.
-**Explanation:** nothing here costs money at rest, and the re-label is the least-churn choice: GitLab was
-always planned in 10.30's private tier, both peering accepters live there, and the four zone associations
-point at it.
+Nothing here costs money at rest. Re-labelling the existing VPC was the least-churn choice: GitLab was
+always planned in 10.30's private tier, and both peering accepters and the four zone associations pointed
+at it.
 
-- **1.1 — Done 2026-09-06.** `8 to add, 13 to change, 8 to destroy`, re-plan `No changes`, and the two
-  readings that decide it came back right: **`s3_gateway_endpoint_id` is the pre-apply value** and both
-  peerings are still `active` under the **same `pcx-` ids**. The VPC tags as `awsds-prod-shared-vpc`.
-  The eight replacements are the same class 6b step 4.4 measured on Staging.
-- **1.1 — [Claude⚡] Re-label the existing VPC as `VPC-SharedServices`**: apply the `name_suffix` to
-  `production/foundation/` and read the plan — tags in place, security groups replaced, **VPC and gateway
-  endpoint ids unchanged**. Any id in the replacement list stops the step.
-- **1.2 — Done 2026-09-06.** `30 to add, 0 to change, 0 to destroy`, re-plan `No changes`. Free at rest:
-  no NAT, no interface endpoint, no Elastic IP. The slice is `foundation`'s module with
-  `name_suffix = "networking"` and **no zones, no peering and no `peers` input**; that last one was
-  dropped from its `variables.tf` because 3.1's matrix is the map it will need, and tflint rejects a
-  declared input nothing consumes.
-  - **The "only IGW route" claim is the target, not today's reading.** Measured after the apply:
-    **four** IGW routes exist — Production 2, Sandbox 1, Staging 1. The spokes still carry Stage 3's, and
-    pass 5 removes them.
-- **1.2 — [Claude⚡] Create `production/networking/`**: VPC 10.31.0.0/16 from the same module, both AZs by
-  `zone_id` (D9), IGW attached, the public tier carrying the estate's only `0.0.0.0/0 → igw` route, S3 and
-  DynamoDB gateway endpoints on every route table, flow logs on.
-- **1.3 — Done 2026-09-06; it needed a module capability 0.4 did not add.**
-  `aws_route.public_internet` was **unconditional**, so every VPC the module builds reached an internet
-  gateway. `vpc-v0.3.1` adds `public_internet_route`; the gateway is still created when it is false, so
-  *"is this VPC private?"* stays a question about a **route table** rather than about which branch of a
-  module ran.
-  - **`29 to add` against the hub's 30, and the difference is the missing route.** Read back from
-    AWS rather than from state: `awsds-prod-workloads-public` returns **0** IGW routes,
-    `awsds-prod-networking-public` returns **1**.
-  - **A tag was burned getting here.** The `git commit` failed its hooks, a `| grep` on the same command
-    line swallowed the failure, and `git tag` ran anyway — so `vpc-v0.3.0` is on origin pointing at the
-    wrong commit. The runbook forbids force-moving a pushed tag, so v0.3.0 is **abandoned** and the
-    release is **v0.3.1**. Second time this session a pipe hid a command's exit code (Lesson 46).
-- **1.3 — [Claude⚡] Create `production/workloads/`**: VPC 10.32.0.0/16, same shape, **no IGW route in any
-  route table**. The module still creates the gateway (free, unused); the absence of the route is what
-  makes the tier private. **Two private subnets in two AZs** — Stage 10's MWAA Serverless workers land
-  here and AWS's private-routing shape requires it, which is why this one VPC's endpoint set is the
-  estate's single D9 exception (Stage 10 decision 3 bounds how far the duplication goes).
-- **1.3a — Done 2026-09-06; "empty" took an override the module says never happens.**
-  `extra_services = []` alone left **eight interface endpoints** — the module's `core_services` default,
-  0.010/h each, **0.080/h for a VPC nothing runs in**. That variable's description reads *"Overridden
-  never"*, written when every egress slice served a VPC people work in, where the core eight are what a
-  notebook cannot function without under design B (Lesson 49). This slice empties both lists, and the
-  plan then reads *"apply this plan to save these new output values… without changing any real
-  infrastructure"*, which is what makes `usd_per_hour = 0.0` a reading. Stage 9/10 decides what comes
-  back: restoring the core eight wholesale would inherit a list chosen for a different kind of VPC.
-  - `egress_mode = "B"` from birth — this slice never passes through the shape 5.1 converts away from.
-- **1.3a — [Claude] Write `production/workloads-egress/` beside it, empty of endpoints until Stage 9/10
-  names them**: the `[E]` slice that gives `VPC-Workloads` its interface endpoints and its DNS firewall.
-  It exists now rather than later because rank, `SLICES` row and folder land in one commit (Recipe C), and
-  because `make down ENV=prod` must know about it the first time something is applied into that VPC.
-- **1.4 — [Claude] Enumerate the ingress tier**: write into `docs/AWS_STATE.md` the invariant
-  *"internet-originated traffic terminates only in `VPC-Networking`'s public tier, and every listener there
-  is enumerated"* — today the WireGuard host's UDP/51820; Stage 13's public ALB becomes the second row. A
-  world-open rule anywhere else is a finding.
-- **1.5 — Corrected before being written (2026-09-06); as specified it is red for four passes.**
-  *"Fails on any IGW route … outside that tier, in **any** account"* — measured 2026-09-06, **three** such
-  routes exist (Sandbox 1, Staging 1, Production's `foundation/` 1), and they are Stage 3's, removed at
-  **pass 5**. A check written now goes red immediately and stays red through 6c, 6d, 7 and 8 (Lesson 50;
-  6b's `DT-8` a third time). It takes a discriminator or it waits for 5.1: `deploytargets.py`'s `built` is
-  the pattern — a spoke that still carries its Stage 3 NAT and IGW route is *unconverted*, and
-  unconverted is a **note**; a spoke converted at 5.1 that grows one back is a **failure**. The cheapest
-  signal for "converted" is the spoke's `egress_mode`, which is code, or the absence of its NAT gateway,
-  which is a read.
-- **1.5 — [Claude] Write the no-public-address gate**: extend `./aws/networking.py` with a check that fails
-  on any IGW route, public IP or world-open security-group rule outside that tier, in **any** account.
+- **1.1** `production/foundation/` re-labelled `VPC-SharedServices` on 2026-09-06 with `vpc-v0.2.0`'s
+  `name_suffix = "shared"`: `8 to add, 13 to change, 8 to destroy`, the same eight replacements 6b step
+  4.4 measured (four security groups, the flow-log group, its IAM role and inline policy, the flow log),
+  tags changed in place, and the VPC, subnet, route-table, IGW and gateway-endpoint ids unchanged, both
+  peerings `active` under the same `pcx-` ids. The VPC tags as `awsds-prod-shared-vpc`. The rename broke
+  both spokes' `data "aws_vpc" "production"` lookups (`no matching EC2 VPC found`) until pass 2 built the
+  tag from the generated suffix: a name another account resolves by moved while every id-shaped gate read
+  clean (Lesson 48).
+- **1.2** `production/networking/`, `VPC-Networking` (10.31.0.0/16), applied 2026-09-06 (`30 to add`):
+  the `vpc` module with `name_suffix = "networking"`, both AZs by `zone_id` (D9), the IGW and the public
+  tier's `0.0.0.0/0` route to it, S3 and DynamoDB gateway endpoints on every route table, flow logs on. It
+  declares no zones (`production/foundation/` owns the apex), no peering and no `peers` input: 3.1's
+  matrix is the map it needs.
+- **1.3** `production/workloads/`, `VPC-Workloads` (10.32.0.0/16), applied 2026-09-06 (`29 to add`) with
+  no IGW route in any table. `vpc-v0.3.1` added `public_internet_route`, since the module's
+  `aws_route.public_internet` had been unconditional; the gateway is still created when it is false, so
+  whether a VPC is private stays a question about a route table. Read back from AWS:
+  `awsds-prod-workloads-public` 0 IGW routes, `awsds-prod-networking-public` 1. Two private subnets in two
+  AZs, because MWAA Serverless's private-routing shape requires them (Stage 10): the estate's one D9
+  exception. Its endpoint set stays single-AZ (Stage 10 decision 3, 2026-10-22). `vpc-v0.3.0` is
+  abandoned on origin: a piped `git commit` hid its hook failure and the tag landed on the wrong commit
+  (Lesson 46).
+- **1.3a** `production/workloads-egress/`, `VPC-Workloads`' `[E]` endpoint slice, written 2026-09-06 with
+  both endpoint lists empty: the module's `core_services` default would have put eight interface
+  endpoints (0.080/h) in a VPC nothing ran in, against its own *"Overridden never"* (Lesson 49). Rank 51,
+  just above `egress` (50). Stage 9 step 3.3a named its endpoints.
+- **1.4** The ingress invariant: internet-originated traffic terminates only in `VPC-Networking`'s public
+  tier, and every listener there is enumerated — the WireGuard host's UDP/51820, with Stage 13's public ALB
+  to be the second. A world-open rule anywhere else is a finding; `./aws/vpn.py` `VP-3` reads every
+  account's security groups for one since 6.5.
+- **1.5** The no-public-address gate (*"fails on any IGW route, public IP or world-open security-group
+  rule outside that tier, in any account"*) was corrected before being written on 2026-09-06: as specified
+  it is red from its first run, since every spoke's public tier but `workloads-public` keeps Stage 3's IGW
+  route with no host behind it (`docs/NETWORK.md` §4), so it needs a discriminator (Lesson 50).
+  `./aws/networking.py` carries no such check; `VP-3` covers the world-open half.
 
 ### 2. Build the internal DNS — `awsds.internal` and the association matrix
 
-**Action:** create the apex, the three child zones and the second Pages apex, and associate each into the
-VPCs that must resolve it. **Why:** private zones do not delegate, overlapping zones resolve by most-
-specific match, a VPC cannot query a peer's resolver, and a VPC associated with a matching zone that holds
-no record gets **NXDOMAIN** rather than a public answer. **Explanation:** a missing association produces a
-failure indistinguishable from a name that does not exist, so the matrix is written down (INT-22) and read
-by a check; nothing derives it.
+Private zones do not delegate, overlapping zones resolve by most-specific match, a VPC cannot query a
+peer's resolver, and a VPC associated with a matching zone that holds no record gets NXDOMAIN rather than a
+public answer. A missing association is therefore indistinguishable from a name that does not exist, so
+the matrix is written down (`docs/NETWORK.md` §10, INT-22) and read by a check; nothing derives it.
 
-- **2.1 / 2.2 / 2.3 — Done 2026-09-06.** Five zones: `awsds.internal` and `awsds-pages.internal` in
-  `production/foundation/`, `prod.awsds.internal` in `production/workloads/`, `sandbox.awsds.internal` and
-  `staging.awsds.internal` in the accounts that own them. **All five carry `ignore_changes = [vpc]` from
-  the first apply** — 2.5 reverses the direction, so without it every later plan in an owning account
-  would try to remove the association Production made. **Eight zones stand across Production, Sandbox and Staging**; the
-  old three go at 2.6.
-- **Step 1.1 had broken both spokes, and this pass surfaced it.** Renaming Production's VPC `Name`
-  tag to `awsds-prod-shared-vpc` broke `data "aws_vpc" "production"` in **both** spokes' `peering.tf`:
-  `Error: no matching EC2 VPC found`, on every plan and apply, from 1.1's apply until this fix. The VPC
-  id never changed, so 1.1's gate — *"any id in the replacement list stops the step"* — could not see it;
-  what moved was a **name another account resolves by** (Lesson 48). 0.6's smallest half was pulled
-  forward: the `peers` map gains `name_suffix` and the lookup builds the tag from it. The peering list can
-  wait for 3.1's matrix; the peer lookup cannot wait past the rename that breaks it.
-- **2.1 — [Claude⚡] Create the apex** `awsds.internal`, owned by `production/foundation/` (the services
-  named directly under it live there). Records: `gitlab.awsds.internal`; `proxy.awsds.internal` and
-  `vpn.awsds.internal` are written by pass 4 from the two hosts' **private** addresses.
-  **Neither record was written by pass 4, and it surfaced only at 5.7 (2026-09-06).** The zone was
-  created here, both host slices were built at 4.7/4.8, and neither declared a record — so
-  `proxy.awsds.internal` was **NXDOMAIN** while every client instruction, `NO_PROXY`'s
-  `.awsds.internal` entry and step **6.1's closing check** all named it ([Lesson 34](../lessons.md)).
-  **Repaired and applied**: each record is declared in the `[D]` slice that owns the address, `1 to add`
-  each, both re-planning `No changes`. `gitlab.awsds.internal` is still owed and belongs to
-  [Stage 7](stage-07-gitlab-runners-ecr.md).
-- **2.2 — [Claude⚡] Create the three child zones**: `sandbox.awsds.internal` (owned by Sandbox),
-  `staging.awsds.internal` (owned by the renamed account), `prod.awsds.internal` (owned by
-  `production/workloads/`).
-- **2.3 — [Claude⚡] Keep Pages on its own apex**: `awsds-pages.internal`, unchanged in intent from D36 — a
-  sibling under the shared apex would weaken the cookie-scope separation the two-apex choice exists for.
-- **2.4 — flagged 2026-09-06: `NT-12` cannot be written to the final matrix and run before 2.6.**
-  Step 2.6 retires `sandbox.internal`, `prod.internal` and `pages.internal` *"after pass 6 measures the
-  new ones"*, so both zone families coexist for the whole of passes 2-6 and a check asserting *"the matrix
-  as documented equals the matrix as deployed"* fails on every surviving old association. It needs the old
-  family named as an expected, dated exception that 2.6 removes — the treatment `EXC-nn` rows get — or it
-  is written at 2.6 rather than at 2.4 (Lesson 50).
-- **2.4 — Done 2026-09-07, written at 2.6.** `NT-12` reads all five zones and passes — **5, 2, 2, 3, 2
-  associations, and no others**. It is two-sided: a missing association is a name that NXDOMAINs where
-  the matrix says it resolves, and an extra one is a spoke resolving into a plane INT-22 keeps it out of,
-  the half no expected-direction test would find. It resolves each VPC by **CIDR, not by `Name` tag**,
-  because a range does not move when a tag does, which it did at step 1.1 while every id-shaped gate read
-  clean (Lesson 48). All four branches exercised on synthetic input. **`NT-8` is retired, not
-  renumbered** — it asked four questions about a zone family that no longer exists. *The original step
-  follows:*
-- **2.4 — [Claude] Write the association matrix** into `docs/NETWORK.md` §10, enforced by a new
-  `./aws/networking.py` check **`NT-12`** (the matrix as documented equals the matrix as deployed):
-
-  | Zone | Associated with |
-  |---|---|
-  | `awsds.internal` | all five VPCs |
-  | `sandbox.awsds.internal` | Sandbox, `VPC-Networking` |
-  | `staging.awsds.internal` | Staging, `VPC-Networking` |
-  | `prod.awsds.internal` | `VPC-Workloads`, `VPC-SharedServices`, `VPC-Networking` |
-  | `awsds-pages.internal` | `VPC-SharedServices`, `VPC-Networking` |
-
-- **2.5 — [Claude⚡] Reverse the authorization direction**: the spoke-owned child zones authorize
-  **Production's `VPC-Networking`**. AWS's procedure is exact and has no console path: the **zone owner**
-  runs `create-vpc-association-authorization` (one request **per VPC**), then the **VPC owner** runs
-  `associate-vpc-with-hosted-zone`. This is the opposite of today's choreography, where Production
-  authorizes and the spokes associate. **AWS recommends deleting the authorization afterwards; this project
-  keeps it in Terraform state** (`aws_route53_vpc_association_authorization`, as `peers.tf` keeps the
-  peering pair) so the destroy order stays expressible — record the divergence and its reason in
-  `NETWORK.md` §10.
-- **2.6 — Done 2026-09-07 for two of three; the third is blocked by a different gate.**
-  `prod.internal` and `pages.internal` destroyed with their four authorizations and four
-  cross-account associations — **`0 to add, 0 to change, 10 to destroy`**, exactly the old family
-  and nothing else. The gate was step **6.1's DNS pair**, built to discriminate:
-  `prod.awsds.internal` must answer and `sandbox.internal` must not.
-  **`sandbox.internal` stays**, held by a freeze elsewhere: `sandbox/foundation` plans `1 to add`, an
-  Elastic IP that would be a **second** allocation, until the `VPN_HOMES` trim, and that trim waits on
-  **6.5**. The zone is harmless (nothing resolves it, nothing points at it) and leaves with
-  the apply that unfreezes the slice. `NT-12` carries it as a dated note.
-  **The probe records went to the apex, not to `prod.awsds.internal`.** `probe.prod.internal` and
-  `probe-isolated.prod.internal` look like they belong there, but INT-22 does **not** associate that zone
-  with Sandbox, the one place the records are resolved from. They join `gitlab`, `proxy` and `vpn` on the
-  apex, and unlike those three they are `[E]`.
-  Seven consumers followed the retirement: the three probe slices, `networking.py` (NT-8 → NT-12),
-  `supplychain.py`'s `ZONES`, `cicd.py`, `orchestration.py`, `layers.py` and `aws/INDEX.md`.
-  *The original step follows:*
-- **2.6 — [Claude⚡] Retire the old zones, after pass 6 measures the new ones**: `sandbox.internal`,
-  `prod.internal` and `pages.internal` with their associations. Zones cannot be renamed, so this is
-  create-then-retire and the two families coexist for one sitting.
+- **2.1** The apex `awsds.internal`, owned by `production/foundation/` and applied 2026-09-06, holds the
+  shared names only: `gitlab`, `proxy`, `vpn`, and the `[E]` probe records. Each host record is declared in
+  the `[D]` slice that owns the address (`proxy` in `production/proxy/`, `vpn` in `production/vpn/`): pass
+  4 built both hosts without them, and `proxy.awsds.internal` read NXDOMAIN until 5.7 found it
+  (Lesson 34). `gitlab` came with Stage 7.
+- **2.2** The child zones, applied 2026-09-06, each owned by the account whose names it carries:
+  `sandbox.awsds.internal` (Sandbox), `staging.awsds.internal` (Staging), `prod.awsds.internal`
+  (`production/workloads/`).
+- **2.3** Pages keeps its own apex, `awsds-pages.internal`, in `production/foundation/`: a sibling under
+  the shared apex would weaken the cookie-scope separation D36's two apexes exist for.
+- **2.4** `NT-12` (`./aws/networking.py`) reads the matrix in `docs/NETWORK.md` §10 against AWS. Written
+  2026-09-07 at 2.6 rather than here, because both zone families coexisted through pass 6 and a matrix
+  equality check would have been red throughout (Lesson 50). It is two-sided — a missing association
+  NXDOMAINs where the matrix says a name resolves, an extra one is a spoke resolving into a plane INT-22
+  keeps it out of — and it finds each VPC by CIDR, not by `Name` tag (Lesson 48). `NT-8`, which read the
+  old family, is retired, not renumbered.
+- **2.5** The authorization direction is reversed for the spoke-owned child zones: the zone owner runs
+  `create-vpc-association-authorization` for Production's `VPC-Networking` (one per VPC, no console path)
+  and Production associates. AWS recommends deleting an authorization once used; this project keeps it in
+  Terraform state (`aws_route53_vpc_association_authorization`, as `peers.tf` keeps the peering pair) so
+  the destroy order stays expressible. Every zone carries `ignore_changes = [vpc]` from its first apply, or
+  each later plan in the owning account would remove the association the other account made. Read back
+  2026-09-06 (INT-22).
+- **2.6** The old family retired, create-then-retire since zones cannot be renamed: `prod.internal` and
+  `pages.internal` destroyed 2026-09-07 with their four authorizations and four cross-account associations
+  (`0 to add, 0 to change, 10 to destroy`), gated on 6.1's DNS pair; `sandbox.internal` at 6.5
+  (2026-09-08), with the apply that unfroze `sandbox/foundation`. The probe records went to the apex, not
+  to `prod.awsds.internal`, which INT-22 does not associate with Sandbox, where they are resolved.
 
 ### 3. Build the peerings and generate every route from one map
 
-**Action:** declare the peering matrix once and generate both sides from it. **Why:** the isolation rule in
-the user's brief — Interactive and Workloads never talk — is enforced by the *absence* of a peering, the
-cheapest control in the design. **Explanation:** adding peerings "because they might be needed" spends it;
-deploys are AWS API calls and need no L3 path into a target VPC.
+The isolation rule in the user's brief, Interactive and Workloads never talk, is enforced by the absence of
+a peering, the cheapest control in the design; deploys are AWS API calls and need no L3 path into a target
+VPC.
 
-- **3.1 — 0.6 lands here, with two consequences of 6b** (recorded 2026-09-06). 0.6 is the mechanism whose
-  data this step is: `CIDRS`'s key set is what builds the `peers` map
-  `production/foundation/peers.tf` consumes today.
-  - **This matrix retires the Staging ↔ `VPC-SharedServices` peering.** Staging keeps only
-    Staging → `VPC-Networking`, and `VPC-SharedServices` ↔ Staging is on the *not built* list. That is the
-    peering 6b step 4.5 preserved through a `for_each` rename with five `moved {}` blocks, the
-    alternative being to destroy it mid-conversion with no replacement; **INT-09 rides on it until this
-    step re-homes INT-09 onto Sandbox ↔ `VPC-SharedServices`**.
-  - **Those five `moved {}` blocks become dead here.** Their `from` addresses stopped existing when 4.5
-    applied, so this commit deletes them rather than carrying a migration record into a file it is
-    restructuring. The same is true of `terraform-live/identity/sso/moved.tf` at 4.9, which its own header
-    already says.
-- **3.1 — [Claude] Declare the matrix** in `backend.py`:
+- **3.1** The matrix is `PEERINGS` in `scripts/tfhygiene/backend.py` (0.6), and both sides of every row
+  are generated from it (2026-09-06):
 
   | Requester | Accepter | Why |
   |---|---|---|
@@ -423,109 +206,69 @@ deploys are AWS API calls and need no L3 path into a target VPC.
   | Sandbox | `VPC-SharedServices` | `git clone` from a notebook (INT-09 re-homed), the laptop to GitLab and Pages |
 
   **Not built, and the omission is the control:** Sandbox ↔ Staging, Sandbox ↔ `VPC-Workloads`,
-  `VPC-SharedServices` ↔ Staging, `VPC-SharedServices` ↔ `VPC-Workloads`.
-- **3.2 — [Claude] Record why the last two are absent**: *deployment is an API act*, and
-  [D38](../decisions/D38-single-egress-hub.md) §6b carries the reasoning — the runner in
-  `VPC-SharedServices` assumes a role across the account boundary, artifacts travel as ECR images,
-  CodeArtifact packages and S3 objects through an endpoint in the target's own VPC, and **nothing in a
-  deployment target clones a repository** (D28). Building the two peerings would give the host that
-  executes repository-supplied build code standing L3 reach into both deployment targets, widening the
-  blast radius D14 accepted (Lesson 2).
-- **3.3 — [Claude] Name the trigger**: a peering to a deployment target is added when a **shared service
-  is consumed at runtime** rather than at deploy time. D38 §6b lists the candidates, none of which exists
-  today; **the internal CA is not one** — D36 issues no CRL and runs no OCSP responder. When one appears,
-  prefer a regional service or an endpoint; the peering is the last resort, generated from this same map.
-- **3.4 — [Claude⚡] Generate and apply both sides**: the accepter stays in Production (`foundation/` for
-  SharedServices, `networking/` for the hub), with subnet-scoped routes on **both** sides, applied
-  accepter-last as the existing pattern does.
-- **3.5 — [Claude⚡] Route the tunnel's return path**: every spoke private route table carries a route to
-  `VPC-Networking`'s **public** tier (where both hosts live) as well as to its private tier.
-- **3.6 — Done (the re-cut landed with 4.7; 2026-09-06).** `NT-4` reads *"no route overlaps
-  `10.90.0.0/24` **outside the hub**"* and pairs it with a positive reading — *"the one `10.90.0.0/24`
-  route, inside the hub"* — so the exception is asserted rather than merely excluded. Measured:
-  `rtb-0b13c0405057ab331`, `10.90.0.0/24 → eni-0a6313a565c2b09c7`, `active`.
-  *The original step follows:*
-- **3.6 — [Claude] Keep `10.90.0.0/24` out of every table but one**: the WireGuard client range is
-  masqueraded today and stays invisible to the spokes. The **one** exception is inside `VPC-Networking`,
-  added at 4.7. Re-cut `./aws/networking.py` `NT-4` from *"no route to 10.90/24"* to *"no route to
-  10.90/24 outside `VPC-Networking`"*.
-- **3.7 — `NT-11` has a window too, inside pass 3 rather than across passes** (2026-09-06).
-  *"Every active peering has a route on both sides in every affected route table"* is false between **3.4**
-  (the peerings applied) and **3.5** (the tunnel's return path added), and false again for any old peering
-  still standing while the new ones come up. Written as specified it goes red mid-pass, where an operator
-  most needs a trustworthy reading. Either it runs only at pass 6, or it takes the peering matrix as its
-  expectation and reports *"declared but not yet routed"* separately from *"routed to something not in the
-  matrix"*: opposite findings that must not share a verdict.
-- **3.7 — Done 2026-09-06, as two separate checks.** `NT-11` reads **`pass`: 5 active peerings, both
-  sides routed in every account this run could read.** The sixth peering in the estate is `deleted` and
-  nothing points at it, so it is silent rather than a finding. The split:
-  **declared but not routed** — an `active` peering with no route on one side, named by side rather
-  than counted, and normal for the minutes between creating a peering and adding its routes;
-  **routed but not active** — a route whose target is deleted, failed or pending, a **blackhole** and the
-  more urgent of the two. A single verdict over both would let the second hide behind the first.
-  **It asserts only about accounts it actually read**: a VPC whose account holds no live profile is
-  skipped, because *"no route found"* and *"no session"* are the same silence, and this check crosses
-  accounts by construction.
-  **Both branches proven on synthetic inputs**, since the estate has neither defect and a check
-  that has only ever passed is a claim: one side unrouted → named; a deleted peering still routed →
-  named as a blackhole; a route to a peering id nobody read → named; an unread side → silent.
-  *The original step follows:*
-- **3.7 — [Claude] Add the two-way route check**: new **`NT-11`** — every active peering has a route on
-  both sides in every affected route table. The reference implementation this project keeps as a comparison
-  has exactly this defect (an attachment with no route), which is why the check exists.
+  `VPC-SharedServices` ↔ Staging, `VPC-SharedServices` ↔ `VPC-Workloads`. The step retired Stage 3's
+  Staging ↔ `VPC-SharedServices` peering, on which INT-09 had ridden, and with it 6b step 4.5's five
+  `moved {}` blocks. It is also where the zone matrix and the peering matrix part: Staging keeps its apex
+  association and loses the peering (`local.zone_vpcs` beside `local.peer_vpc_ids` in `peers.tf`,
+  Lesson 51).
+- **3.2** The two absent peerings into the deployment targets: deployment is an API act
+  ([D38](../decisions/D38-single-egress-hub.md) §6b). The runner assumes a role across the account
+  boundary, artifacts travel as ECR images, CodeArtifact packages and S3 objects through an endpoint in the
+  target's own VPC, and nothing in a deployment target clones a repository (D28). The two peerings would
+  give the host that executes repository-supplied build code standing L3 reach into both targets, widening
+  the blast radius D14 accepted (Lesson 2).
+- **3.3** The trigger for a peering into a deployment target is a shared service consumed at runtime
+  rather than at deploy time; D38 §6b lists the candidates, none of which exists. The internal CA is not
+  one: D36 issues no CRL and runs no OCSP responder. A regional service or an endpoint comes first, and a
+  peering is the last resort, generated from the same matrix.
+- **3.4** Both sides applied 2026-09-06, the accepter in Production (`foundation/` for SharedServices,
+  `networking/` for the hub). A same-account peering is one resource with `auto_accept`, selected by the
+  generated `same_account` field. Every route is subnet-scoped on both sides, never the peer's whole CIDR,
+  so a tier the peer adds later is not reached by default. Sandbox ↔ `VPC-SharedServices`, Stage 3's
+  hand-written INT-09 peering, joined the matrix behind `moved {}` blocks (`0 to add, 2 to change,
+  0 to destroy`): re-created, a peering comes back `pending-acceptance` with every route pointing at a dead
+  id. A backgrounded plan with a missing variable hung on its prompt here and held the state lock; every
+  plan and apply carries `-input=false` since (`SUP-304`).
+- **3.5** Every spoke's private route tables route to `VPC-Networking`'s private and public tiers, since
+  both hosts live in the public one, and the hub's tables route back to the requesters' private subnets.
+  The hub's isolated tier is never a destination.
+- **3.6** `NT-4` was re-cut on 2026-09-06, before 4.7 needed it: no route overlaps `10.90.0.0/24` outside
+  the hub, paired with the positive reading of the one such route, in `VPC-Networking`'s public table
+  toward the WireGuard host's ENI, so the exception is asserted rather than excluded. The hub is
+  identified by its CIDR, not by an id or a tag.
+- **3.7** `NT-11`, written 2026-09-06 as two findings that never share a verdict: *declared but not
+  routed*, an `active` peering with no route on one side, named by side; and *routed but not active*, a
+  route to a deleted, failed or pending peering, a blackhole. It asserts only about accounts it read,
+  since "no route found" and "no session" are the same silence, and both branches were proven on
+  synthetic input. Read 2026-09-06: 5 active peerings, both sides routed.
 
 ### 4. Move the VPN and build the proxy — the cut-over
 
-**Action:** transfer the Elastic IP, stand up both hub hosts, and re-key every VPN-only condition onto the
-proxy's address. **Why:** the estate's entry point and its exit point both move accounts. **Explanation:**
-the WireGuard host receives untrusted UDP from the internet and the Squid host parses untrusted internet
-responses, so two hosts keep a compromise of either off the other. The address transfer is what keeps
-every client's `Endpoint` line unchanged. This pass is the stage's only blackout.
+The estate's entry point and its exit point both moved account, in one sitting on 2026-09-06. Two hosts
+keep a compromise of either off the other: the WireGuard host receives untrusted UDP from the internet,
+and the Squid host parses untrusted internet responses.
 
-- **4.1 — [Claude⚡] Apply the `[P]` anchors in `production/networking/`**: the same output names the
-  Sandbox slice exports (`wireguard_eip_public_ip`, `vpc_id`, `s3_gateway_endpoint_id`,
-  `wireguard_security_group_id`, `wireguard_host_key_secret_arn`) plus the proxy's
-  (`proxy_eip_public_ip`, `proxy_security_group_id`, `proxy_allowlist_parameter_name`). Both security
-  groups are new — WireGuard UDP/51820 world-open and nothing else; the proxy TCP/3128 **from the spoke and
-  tunnel CIDRs only** — so pass 1.4's ingress invariant still reads one listener. The host-key secret is
-  new and **empty**.
-  **Applied 2026-09-06 — `6 to add`, with three corrections.** (i) The `wireguard_eip_public_ip` output
-  listed above is **not** in this step: the address is transferred rather than allocated, so the resource
-  backing that output arrives with 4.6's `import {}`. Declaring it here would allocate a second address,
-  the risk table's fallback.
-  (ii) The proxy's allow-list parameter is `/datascience/<env>/proxy/allowlist` and **cannot** be
-  `/awsds/…`: Parameter Store reserves every name beginning with `aws`, a collision
-  [`conventions.md`](../conventions.md) has carried since 2026-08-16 and this step did not repeat — the
-  apply failed on it. (iii) The tunnel range reaches the slice as a **generated** `wireguard_peer_cidr`
-  from a new `VPN_HOST_SLICE` tuple, which is deliberately **not** `VPN_HOMES`: see 4.12.
-- **4.2 — [Claude] Run the transfer preflight**: new read-only instrument **`./aws/eip-transfer.py`**,
-  which answers the four documented refusals *before* either write call — the address must be
-  **disassociated** (`InvalidTransfer.AddressAssociated` is raised at accept time, not at enable time), must
-  carry **no reverse-DNS record** (`InvalidTransfer.AddressCustomPtrSet`), must not come from a BYOIP,
-  IPAM or CoIP pool, and the destination account must be under its Elastic IP quota
-  (`AddressLimitExceeded`; the default is five per Region). It prints the two write commands rather than
-  running them.
-- **4.3 — [user] Copy the host key by hand, never through Terraform or Claude**: `get-secret-value` in
-  Sandbox → `put-secret-value` in Production. The key is what keeps every client's public key valid; a new
-  key means re-issuing every peer.
-- **4.4 — [Claude⚡] Disassociate the address**: destroy `sandbox/vpn/`'s `aws_eip_association` on its own,
-  with the plan written first (`runbooks/vpn.md` §8 — `make down` stops the host but leaves the address
-  associated).
-- **4.5 — [Claude⚡] Transfer the address**, one authorization per call:
-
-  ```bash
-  aws ec2 enable-address-transfer --allocation-id <the Sandbox allocation> --transfer-account-id <Production>
-  aws ec2 accept-address-transfer --address <the address>
-  ```
-
-  Same Region only, no charge, **seven days** to accept, and **AWS notifies nobody** — the two calls are one
-  sitting. **Tags are reset by the transfer**, so the address arrives untagged and Terraform re-applies the
-  project tag set on the next apply. Read `describe-address-transfers` on both sides (the source can see an
-  accepted transfer for 14 days) and `describe-addresses` in Production: **whether the allocation id
-  survives is not documented**, and the reading decides the next step's `import` id.
-- **4.6 — [Claude⚡] Bring the address into state on both sides**: an `import {}` block in
-  `production/networking/` with the allocation id 4.5 measured, and in `sandbox/foundation/` the resource
-  block replaced by
+- **4.1** The hub's `[P]` anchors, `production/networking/hub-anchors.tf`, applied 2026-09-06 (`6 to
+  add`): the WireGuard security group `awsds-prod-vpn` (UDP/51820 world-open, nothing else), the proxy's
+  `awsds-prod-proxy` (TCP/3128 from the spoke and tunnel CIDRs only), the empty host-key secret, the
+  proxy's allow-list parameter and, until Stage 6g decision 1, the proxy's Elastic IP. The parameter is
+  `/datascience/<env>/proxy/allowlist`: Parameter Store refuses `/awsds/…` (`SUP-067`). The tunnel range
+  reaches the slice as a generated `wireguard_peer_cidr`, keyed on `VPN_HOST_SLICE`. The WireGuard
+  address arrived at 4.6, by `import`, rather than being allocated here.
+- **4.2** `./aws/eip-transfer.py`, a read-only preflight, answers the four documented refusals across
+  both accounts before either write: the address disassociated, no reverse-DNS record, not from a BYOIP,
+  IPAM or CoIP pool, the destination under its Elastic IP quota. Two of them fire only at accept time
+  (`SUP-063`). It prints the two write commands rather than running them.
+- **4.3** The user copied the host key by hand, `get-secret-value` in Sandbox to `put-secret-value` in
+  Production, never through Terraform or Claude: the key is what keeps every client's public key valid.
+- **4.4** The address was disassociated by destroying `sandbox/vpn/`'s `aws_eip_association` alone;
+  `make down` stops the host and leaves the address associated.
+- **4.5** The address moved by `aws ec2 enable-address-transfer` in Sandbox and `accept-address-transfer`
+  in Production, one authorization each, on 2026-09-06: same Region, no charge, seven days to accept and
+  nobody notified. It kept its value and arrived under a new allocation id (verification 1, `SUP-062`).
+- **4.6** Both states followed: an `import {}` of the new allocation id in `production/networking/` on
+  2026-09-06, and in `sandbox/foundation/`, at 6.5 (2026-09-08), a `removed` block, so neither side creates
+  or releases the address:
 
   ```hcl
   removed {
@@ -536,995 +279,356 @@ every client's `Endpoint` line unchanged. This pass is the stage's only blackout
   }
   ```
 
-  so neither side tries to create or release it (Terraform ≥ 1.7; this project runs 1.15.8).
-- **4.6a — No module-name collision between the two hosts (measured 2026-09-06).** 0.4 and 1.3 both found
-  a module asked for a capability its step had not enumerated, and 4.7/4.8 put **two hosts in one
-  account** — the shape that made `vpc` need a `name_suffix`. The `wireguard` module was grepped: it
-  builds two names, `awsds-<env>-vpn` and `awsds-<env>-vpn-health`, and a proxy slice builds
-  `awsds-<env>-proxy-*`. Different modules, different stems, no collision, so no bump is needed here.
-  `vpc-egress` is the module that *does* need the suffix, and that is 0.4a's deferral to 5.1.
-- **4.7a — The tunnel gained an IPv6 ULA on 2026-09-07 (`wireguard-v0.6.0`), closing a leak.**
-  Found by the user asking why a conversation kept working while the tunnel was up and nothing else did.
-  `AllowedIPs = 0.0.0.0/0, ::/0` had been in every config from the start and the `::/0` half was
-  **inert**: `wg-quick` installs routes only for the families the interface has an address in, and
-  `Address` was IPv4-only (Lesson 56). Measured on the live client: **nine established connections
-  outside the tunnel**, four of them on a global IPv6 address, **zero** on `10.90.0.2`. The estate is
-  IPv4-only in all five VPCs, so the ULA carries no traffic — IPv6 now *enters* the tunnel and is
-  **rejected** by one `ip6tables` rule, explicit rather than dropped so the refusal is counted
-  (Lesson 55). `fd90::<n>` mirrors `10.90.0.<n>`, a departure from RFC 4193's random global ID. It is not
-  a control against the device's owner: `AllowedIPs` on the client side is a routing directive, and
-  enforcement lives in `DenyControlPlaneOffVpn` and the proxy's lists. Clients gain one line.
-  **A second leak the same measurement found and this does not close**: macOS keeps the physical
-  default as an **interface-scoped** route, so a socket that predates the tunnel keeps using it.
-- **4.7 — [Claude⚡] Build the WireGuard host, and re-home `./aws/vpn.py` in the same sitting.** The
-  instrument hard-codes `VPN_HOME_PROFILE = "awsds-infra-sandbox-1"` (measured 2026-09-06 at 4.1), so from
-  the moment a host exists here it reports on the *old* account: a stopped instance and a group about to be
-  destroyed, while the live tunnel goes unmeasured and **`VP-3` keeps reading `pass` about Sandbox**
-  ([Lesson 31](../lessons.md)). Between 4.1 and 4.13 the estate carries **two** world-open rules, one per
-  account, which is expected; the discriminator is the group *name*, `awsds-<env>-vpn`.
-  Build: `production/vpn/` `[D]`, in `VPC-Networking`'s public tier,
-  from the existing module at **v0.5.0** with three changes: `vpc_nat_cidrs` is **removed** (the
-  isolated-tier NAT job dies with the buildbox's move, 5.8), the `PostUp` chain forwards tunnel packets
-  **only to RFC1918 destinations** and drops the rest, and it stops masquerading traffic bound for the
-  proxy so Squid sees `10.90.0.x`. Add `10.90.0.0/24 → the WireGuard host's ENI` to the hub's public-tier
-  route table — the single exception 3.6 names, in the same VPC, which is what gives the access log a
-  per-device address without any logging change.
-- **4.7-4.11 — Authored 2026-09-06, nothing applied.** `wireguard-v0.5.0` (untagged as yet),
-  `terraform-live/production/vpn/` and `terraform-live/production/proxy/` with its `squid.conf` and render
-  templates, the `[P]` access log and its key in `networking/`, and both allow-lists filled. Every gate is
-  green — `terraform validate`, `tflint` 0, `checkov` 0 failed, `./scripts/slices.py check` 29/29,
-  `make check` OK — and both templates were **rendered**, not merely validated (Lesson 54), which caught
-  three defects a reading would not have: `+` in HCL is arithmetic and not concatenation; `%{` is
-  `templatefile`'s directive marker and collides with Squid's own `strftime` escape (including in a
-  comment describing the collision); and the first render script's "revert" deleted the new file while
-  the old one was already gone. **4.11's second half is not authored** — the export to Log Archive. The
-  mechanism is a choice (a subscription filter into a Firehose in Log Archive, against a scheduled
-  `CreateExportTask` to S3) with different cost shapes, so picking one silently would be an estimate
-  standing in for a measurement (Lesson 6). It is a decision due below, **taken 2026-09-08 as (c)**.
-- **4.8 — [Claude⚡] Build the proxy**: `production/proxy/` `[D]`, a second host in the same public tier.
-  Squid is in the Amazon Linux 2023 repositories (`dnf install -y squid`) and needs no third-party repo.
-  The configuration, **in this order**:
-
-  1. `acl to_private dst 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10` +
-     `http_access deny to_private`, **before every allow** — without it the proxy is an L7 bridge between
-     VPCs that peering deliberately keeps apart. `dst` (not `dstdomain`) also catches a public name that
-     resolves to a private address.
-  2. `acl SSL_ports port 443`, `acl Safe_ports port 80 443`, `http_access deny !Safe_ports`,
-     `http_access deny CONNECT !SSL_ports`.
-  3. Source-scoped allow-lists, **one per plane** (4.9).
-  4. `http_access deny all`, last — so an unlisted name is a fast, named 403 rather than a timeout.
-
-- **4.9 — Reopened and corrected 2026-09-07: the client plane was the wrong shape.** The user found it on
-  the first browser that tried to use the proxy: the AWS console opened and nothing else on the internet
-  did. `objectives.md` is explicit in two places and they agree — *"all internet access will be
-  **MONITORED** … the user can therefore use the browser to reach the internet"* and *"the
-  restriction is on the SageMaker-**MANAGED COMPUTE**, never on the user's (client's) machine"*.
-  What stood here was a **23-name allow-list** of AWS console, portal and sign-in families, which
-  made the **client's** internet stricter than the **compute's**: this step's paraphrase — *"the tunnel
-  range carries the institutional web filter — what a person on a company laptop may reach"* — met a
-  default-deny `squid.conf` and became an allow-list (Lesson 57). An institutional web filter is a
-  **deny-list over an open default**.
-  **The repair**: every plane now carries a `mode`. `allowlist` (the four spokes, unchanged —
-  `sandbox-foundation` is D5's *"short list"* for the compute) and **`open`** (the tunnel), whose
-  list is a **deny** list, **empty by decision** — everything permitted, everything logged, filled
-  when a written policy exists. The control for that plane is the access log, which is what
-  *monitored* names. **The three global denies still apply**: private destinations, unsafe ports,
-  CONNECT to anything but 443 — *open* means open to the internet, never to the estate.
-  Two plan-time gates followed: the collision check now reads **both** kinds of list, and an
-  unknown `mode` is a plan failure rather than a plane that renders nothing.
-  *The original step follows:*
-- **4.9 — [Claude] Author the two filters the objectives require, as source-scoped lists**: an
-  explicit-proxy client never resolves an internet name, so a per-VPC DNS firewall can no longer see one and
-  **both** filters live here.
-  - **The tunnel range `10.90.0.0/24` carries the institutional web filter** — what a person on a company
-    laptop may reach. Seed it from the SMUS network-isolation guide's own tables rather than by trial: the
-    portal's asset and client-API families, the IAM Identity Center sign-in family, and the console
-    families it enumerates.
-  - **The Sandbox CIDR carries SageMaker's stricter list** — today's DNS Firewall allow-list moved
-    verbatim, minus its wildcard and minus the portal families, which belong to the tunnel.
-  - **The SharedServices CIDR carries the build hosts' package sources**; the Workloads CIDR is empty by
-    default. One list per source is what keeps the two filters two: a name a person may reach is not
-    thereby reachable from a notebook.
-  - **And the Staging CIDR**, omitted from this list until 4.1 was written (2026-09-06). Staging is a
-    peered spoke with a runtime of its own, so it needs a plane like every other. The omission is why the
-    parameter's planes are **derived from the peering matrix** rather than transcribed from this
-    paragraph: a spoke the security group admits and the allow-list has never heard of is reachable and
-    mute, which is the failure that looks like a network fault. Its list starts empty, like Workloads'.
-- **4.10 — [Claude] Keep the configuration out of the host, and give it a reload path**: the allow-lists are
-  `[P]` data in an SSM parameter rendered at boot, never state that exists only on a `[D]` disk (Lesson 4).
-  **The parameter is `/datascience/<env>/proxy/allowlist`** — not `/awsds/…`, which Parameter Store refuses
-  outright ([`conventions.md`](../conventions.md)); Standard tier, so free and capped at **4 KB**, and an
-  allow-list that outgrows that splits per plane rather than paying for Advanced.
-  A parameter change reaches the running host through an **SSM State Manager association** on a
-  `rate(30 minutes)` schedule that re-renders and runs `squid -k reconfigure` — so a list edit needs no
-  write API from the laptop, no host replacement, and no 30-second estate-wide outage. `./aws/proxy.py`
-  (7.3) diffs running against committed, which is what makes the association's silence readable.
-- **4.11 — [Claude⚡] Ship the access log**: the CloudWatch agent to a `[P]` log group in Production,
-  KMS-encrypted, with the proxy's role holding `CreateLogStream`/`PutLogEvents` and no delete; an export to
-  Log Archive so the author of the allow-list does not own its record (Lesson 18). Fields: time, source,
-  CONNECT host, status, bytes in and out. This is Stage 11's egress evidence.
-- **4.12 — [Claude⚡] Re-key the VPN-only conditions, as a union first**: a laptop's control-plane call now
-  exits through Squid, so `VPN_HOMES` yields `aws:SourceIp` = the **proxy's** EIP, `aws:SourceVpc` =
-  `VPC-Networking`, and `trusted_vpce_ids` gains `VPC-Networking`'s S3 gateway endpoint id (S3 from the
-  proxy still leaves through that gateway, so the call presents a VPC and a VPCE rather than the proxy's
-  public address — both branches of `DenyControlPlaneOffVpn` are load-bearing, which is why the
-  statement already pairs `NotIpAddress` with `StringNotEqualsIfExists`). **Apply the list containing both
-  the old WireGuard EIP and the new proxy EIP, measure pass 6, and trim in a second apply**: a single
-  cut-over apply is one typo away from locking out all six personas. Apply `identity/sso/` and
-  `data-governance/data/` as `InfrastructureAccess`, which carries no VPN-only deny by decision (open
-  question 17's recovery path). Read the Sandbox lake's and the projects bucket's policies in the same
-  sitting: any `aws:SourceVpce` branch there needs the hub's gateway id too.
-- **4.13 — Done in two halves: the host on 2026-09-06, the anchors, `sandbox.internal` and the folder at
-  6.5 on 2026-09-08.** The Elastic IP was *forgotten*, never released — it is Production's `[P]`
-  allocation; `VP-2` reads no orphan. *The original step follows:*
-- **4.13 — [Claude⚡] Destroy the old home, last**: `sandbox/vpn/` and the VPN anchors in
-  `sandbox/foundation/`, once pass 6's readings pass. `VP-2` (no orphan allocation) is the closing check.
+- **4.6a** No module-name collision between the two hosts (read 2026-09-06): the `wireguard` module builds
+  `awsds-<env>-vpn` and `awsds-<env>-vpn-health` and the proxy slice `awsds-<env>-proxy-*`, so no bump
+  was needed; `vpc-egress` was the module that needed a suffix (0.4a).
+- **4.7** `production/vpn/` `[D]`, built 2026-09-06 in `VPC-Networking`'s public tier from
+  `wireguard-v0.5.0`: `forward_destinations` lets tunnel packets reach RFC1918 destinations only and
+  REJECTs the rest, and `no_masquerade_cidrs` exempts traffic bound for the hub's public tier, so Squid
+  sees the device's `10.90.0.x`. The hub's public route table sends `10.90.0.0/24` to the WireGuard host's
+  ENI, the one exception 3.6 names, which gives the access log a per-device address with no logging
+  change. `vpc_nat_cidrs` was removed rather than renamed. `./aws/vpn.py` was re-homed to Production the
+  same sitting, or `VP-3` would have kept reading `pass` about Sandbox (Lesson 31).
+- **4.7a** The tunnel gained an IPv6 ULA on 2026-09-07 (`wireguard-v0.6.0`): `AllowedIPs = ::/0` had been
+  inert without an IPv6 `Address` (`SUP-332`, Lesson 56), and a live client held nine connections outside
+  the tunnel, four on a global IPv6 address. IPv6 now enters the tunnel and is refused at the host, which
+  has no IPv6 route (`SUP-338`); the `ip6tables` `REJECT` stays as the backstop, and `fd90::<n>` mirrors
+  `10.90.0.<n>`. It is no control against the device's owner, and macOS keeps the physical default as an
+  interface-scoped route for sockets that predate the tunnel (`SUP-333`). `vpn.md` §C6 carries the client
+  side.
+- **4.8** `production/proxy/` `[D]`, built 2026-09-06 in the same public tier: Squid from the Amazon Linux
+  2023 repositories, listening on plain TCP/3128. Its `squid.conf` order is the security property:
+  `http_access deny` to private destinations (`dst` over 10/8, 172.16/12, 192.168/16, 169.254/16 and
+  100.64/10) before every allow, so the proxy is never an L7 bridge between VPCs that peering keeps apart
+  and a public name resolving to a private address is caught; unsafe ports and `CONNECT` to anything but
+  443 denied; the per-plane lists (4.9); `deny all` last, so an unlisted name is a fast, named 403 rather
+  than a timeout.
+- **4.9** The proxy's planes derive from the peering matrix plus the tunnel, one source CIDR each, so a
+  spoke the security group admits always has a plane (Staging's was missing from the first draft). Each
+  plane carries a `mode`: the compute spokes are `allowlist` (`sandbox-foundation` is D5's short list for
+  SageMaker); the tunnel is `open`, a deny-list empty by decision, everything permitted and logged; the
+  build plane `production-foundation` is `open` since D38's amendment of 2026-09-08. The three global
+  denies of 4.8 hold on every plane. The client plane began as a 23-name allow-list, stricter than the
+  compute's, until the user found it on 2026-09-07: `objectives.md` restricts the compute and monitors the
+  client, and an institutional web filter is a deny-list over an open default (Lesson 57). The plan-time
+  collision check reads both kinds of list, and an unknown `mode` fails the plan.
+- **4.10** The lists are `[P]` data in the SSM parameter, rendered at boot and never state on a `[D]` disk
+  (Lessons 4 and 58): Standard tier, free and capped at 4 KB, a plan-time precondition holding the JSON
+  under 3,800 bytes; an outgrown list splits per plane rather than paying for Advanced. A State Manager
+  association re-renders it half-hourly (`cron(0/30 * * * ? *)`; a `rate()` schedule refuses
+  `ApplyOnlyAtCronInterval`, `SUP-068`) and runs `squid -k reconfigure`, so a list edit needs no write from
+  the laptop, no host replacement and no outage. `./aws/proxy.py` `PX-3` diffs running against committed.
+- **4.11** The access log, `/awsds/prod/proxy`, is `[P]` in `production/networking/`, not in the proxy
+  slice, so it outlives the host it describes: the CloudWatch agent writes time, source, CONNECT host,
+  status and bytes in and out, and the proxy's role holds `CreateLogStream`/`PutLogEvents` and no delete.
+  Retention is 365 days. It carried a customer managed key, `alias/awsds-prod-proxy-log`, until Stage 12
+  decision due 6 moved it to CloudWatch Logs' own encryption. The export to Log Archive, so the author of
+  the allow-list does not own its record (Lesson 18), is decision due 4.
+- **4.12** The VPN-only conditions were re-keyed onto the proxy on 2026-09-06: `VPN_HOMES` yielded
+  `aws:SourceIp` = the proxy's Elastic IP and `aws:SourceVpc` = `VPC-Networking`, and `trusted_vpce_ids`
+  gained the hub's S3 gateway endpoint, because S3 from the proxy leaves through that gateway; both
+  branches of `DenyControlPlaneOffVpn` (`NotIpAddress` with `StringNotEqualsIfExists`) were therefore
+  load-bearing (verification 4). It was applied as a union of the old and new rows first, as
+  `InfrastructureAccess`, which carries no VPN-only deny (open question 17), and trimmed at 6.5 once pass 6
+  had measured it: a single cut-over apply was one typo from locking out every persona. D39 removed the
+  condition at Stage 6g.
+- **4.13** The old home went in two halves: the host on 2026-09-06, and at 6.5 (2026-09-08) the Sandbox
+  anchors, `sandbox.internal` and `terraform-live/sandbox/vpn/`. The Elastic IP was forgotten, never
+  released, being Production's `[P]` allocation; `VP-2` reads no orphan.
 
 ### 5. Turn the spokes into design B
 
-**Action:** destroy all three NAT gateways, complete each VPC's endpoint set, and re-purpose the DNS
-firewall. **Why:** with the proxy reachable, the per-account NAT gateways are the last transparent path and
-the only metered thing in the egress slices. **Explanation:** removing them makes the proxy's allow-list
-the single filter, and makes the SMUS network-isolation page's required endpoint list apply, because its
-premise (no public egress) becomes true.
+With the proxy reachable, the NAT gateways were the last transparent path. Removing them made the proxy's
+allow-list the single filter and made the SMUS network-isolation page's required endpoint list apply,
+because its premise, no public egress, became true.
 
-- **5.1 — Done 2026-09-06 as code; it was never a destroy.** Measured first: **zero NAT gateways,
-  zero default routes and zero interface endpoints in every spoke account** — the `egress/` slices are
-  `[E]` and were all down, so there was nothing to destroy. The act is a code change so that the next
-  `make up` never creates one. `vpc-egress-v0.6.0` deletes `nat.tf` and **`egress_mode`,
-  `nat_public_subnet_id` and `private_route_table_ids` with it** (nothing else read the route tables),
-  carries 0.4a's `name_suffix` through one `name_prefix` local, and **removes the
-  `&& var.egress_mode == "A"` clause from `dns_firewall_enabled` in the same commit** — without that,
-  this step would have silently disabled the firewall 5.7 keeps. All four callers rewired; the two
-  NAT outputs deleted from each after checking nothing anywhere consumed them. **Proven by plan:**
-  zero NAT resources in any of the four, and the DNS Firewall's six resources still present in
-  Sandbox. `production/workloads-egress` reads *no infrastructure changes* — outputs only.
-  *The original step follows:*
-- **5.1 — [Claude⚡] Destroy all three NAT gateways**: `egress_mode = "B"` in **Sandbox, Staging and
-  Production** — `terraform-live/production/egress/main.tf` carries `egress_mode = "A"` today, so
-  `VPC-SharedServices` has one as well and "both NAT gateways" undercounted. Every private route table
-  loses its `0.0.0.0/0` entirely. `vpc-egress` drops the NAT half (and its `nat_public_subnet_id` input)
-  and carries 0.4a's `name_suffix` in the same version. **That version is v0.6.0**: v0.5.0 was spent on
-  5.3's `optional_service_groups` (2026-09-06). **It carries a coupling**, found while writing v0.5.0:
-  `dns-firewall.tf` reads `dns_firewall_enabled = var.dns_firewall && var.egress_mode == "A"`, so
-  **deleting mode A silently disables the DNS Firewall** that 5.7 wants kept in every compute VPC. One
-  condition, two intents ([Lesson 51](../lessons.md)): the clause goes in the same commit as the NAT, or
-  5.1 and 5.7 undo each other without either plan reading wrong.
-- **5.2 — Done 2026-09-06 (as code; the slice is `[E]` and down, so it takes effect at the next
-  `make up`).** Sandbox's `extra_services` goes from 4 to **10** — the three SageMaker names and
-  `s3tables`, plus `datazone`, `ssm`, `ssmmessages`, `ec2messages`, `ec2` and `secretsmanager`.
-  **18 interface endpoints in total**, counted from the slice's own plan. `q` is struck: the
-  Region's catalog (569 services, re-measured with a healthy session) carries `qapps` and
-  `quicksight*` and nothing named `q`.
-  **The three `layers.py` rates moved with the NAT and were counted, not computed** — Sandbox
-  **0.160 → 0.180**, Staging 0.160 → **0.110**, Production 0.150 → **0.100**. Sandbox's *idle floor*
-  rises because 5.2 enumerates what the NAT covered silently, and that is the only axis on which it
-  rises. Per gigabyte a NAT is **0.045** against an endpoint's **0.010**, so design B costs
-  +0.020/h fixed here and saves 0.035 on every GB: **break-even ≈ 0.57 GB/h**, which one container pull
-  passes in minutes. Estate-wide the fixed rate falls too, 0.470 → **0.390/h**. None of the three
-  includes 5.3's optional groups, which only exist for an apply that names them.
-  *The original step follows:*
-- **5.2 — [Claude⚡] Complete the required endpoint set**: Sandbox re-adds **`datazone`** — removed on
-  2026-08-25 only because its private zone shadowed a client-plane name, which cannot happen now — and
-  gains `ec2`, `ec2messages`, `secretsmanager`, `ssm`, `ssmmessages` and ~~`q`~~. **Measure rather than
-  copy**: the measurement caught this step's own list on 2026-09-06 — **there is no `q` endpoint
-  service in `us-west-2`.** The Region's catalog carries `qapps` and the `quicksight*` family and
-  nothing named `q`, so that entry is struck. `codewhisperer` is `us-east-1`-only for the same reason
-  ([6d](stage-06d-unified-studio-remainder.md) step 3.5 decides it).
-  **`s3tables` is always-on**, a name this step missed (user decision, 2026-09-06).
-  `S3TableCatalog` is one of category 1's **eleven** — enabled — and the S3 **gateway** endpoint does
-  not cover it: a gateway carries `s3` and `dynamodb`, while `s3tables` is its own service name. Under
-  design B a project using that blueprint had no path at all, which is 5.3's failure in a blueprint
-  nobody had named. Applied in `sandbox/egress`'s `extra_services`, not behind a flag.
-- **5.3 — Taken 2026-09-06, and it is none of the three shapes this step offered.** The user kept **both
-  families enabled** and made the endpoints the variable: `vpc-egress` **v0.5.0** takes
-  `optional_service_groups`, **empty by default**, threaded by `make up ENV=<x> GROUPS=bedrock,emr`.
-  A family nobody uses that day costs nothing, and nothing is removed from the portal. **The group
-  map lives in the module** (three hand-kept copies would diverge on the first addition) with a
-  **closed-list validation**, because an unknown group name fails *silently* — it contributes nothing,
-  the apply succeeds, and the blueprint fails on first use exactly as with no flag. Wired in
-  `sandbox/egress` alone: these are SMUS blueprints and the SMUS surface is in that account only.
-  **`bedrock` is four endpoints, not the three below** — the six enabled blueprints both author Bedrock
-  objects and invoke them, and `bedrock` (the control-plane `CreateGuardrail` and `CreateEvaluationJob`
-  call) is a different service from `bedrock-agent`. `mwaa` is **reserved and empty**: `Workflows` is
-  category 2 and the estate's decision is *MWAA Serverless only*, while the catalog splits
-  `airflow-serverless` from the provisioned trio, so filling it in now would settle a Stage 10 question
-  by accident. Stage 10 settled it on 2026-10-26: `vpc-egress-v0.19.0` fills the group with
-  `airflow-serverless` alone, the API the CI/CD CLI calls from a space, and the provisioned trio stays out.
-  Measured end to end: **12** interface endpoints with no flag, **23** with `bedrock,emr`.
-  *The original step follows:*
-- **5.3 — [Claude reads, user decides] Close the gap between the required table and the enabled
-  blueprints**: the guide's **optional** table is keyed to *"projects that include blueprints using the
-  services listed below"*, and this estate enables two of them in category 1 — the six `AmazonBedrock*`
-  blueprints (`bedrock-agent`, `bedrock-agent-runtime`, `bedrock-runtime`) and `EmrServerless`
-  (`emr-serverless`, `emr-serverless-services.livy`, `emr-serverless-services.sessions`,
-  `emr-serverless.dashboard`, `emr-dashboard`, `elasticmapreduce`, `elasticmapreduce-services`). Under
-  design A the NAT covered this silently; **with no default route, a project that uses either blueprint has
-  no path at all**. That is real money against D12 while those endpoints are up, so it is a decision, not a
-  list edit. Three shapes: (a) add them to `egress/`; (b) add them behind a per-session flag, since a
-  Bedrock or Spark session is not every session; (c) move the blueprints out of category 1 — the honest
-  answer if nobody uses them, because an enabled blueprint whose endpoints are missing is a feature that
-  exists in the portal and fails on first use. **Recommended: (c) for `EmrServerless` until a workload asks
-  for Spark, (b) for Bedrock.** Whatever is chosen, the enabled-blueprint list and the endpoint list move
-  in the same commit, and the check that compares them (`US-3` reads the first, `./aws/egress.py` the
-  second, nothing compares them today) is this step's other deliverable.
-- **5.4 — Taken 2026-09-06: pin the subnets**, the free option and the recommended one. The blueprint
-  takes a subnet list, so a project's apps are handed only the AZ that holds the endpoints — D9's
-  single-AZ rule stays intact and the resolution failure stops existing rather than being paid for.
-  Measured at [6d](stage-06d-unified-studio-remainder.md) step 3 either way. *The reading follows:*
-- **5.4 — [Claude reads, user decides] Settle the `sagemaker.runtime` AZ question, which D9's single-AZ
-  rule collides with**: the SageMaker AI guide is explicit that the interface endpoint *"must be activated
-  in the Availability Zone of your client… Otherwise, you may see DNS failures"*, and says it of the
-  **runtime** endpoint by name. Our metered endpoints live in **one** AZ while a project's apps may land in
-  either private subnet, so an app in `usw2-az2` invoking a model endpoint fails as a *resolution* error
-  rather than as the cross-AZ cent-per-gigabyte D9 accepted. Three ways out, in order of preference: pin
-  the SMUS app subnets to the endpoint's AZ (free — the blueprint takes a subnet list); put **only**
-  `sagemaker.runtime` in both AZs; or accept it and let the first `az2` invocation be the measurement.
-  **Recommended: pin the subnets**, and measure it at [6d](stage-06d-unified-studio-remainder.md) step 3
-  either way.
-- **5.5 — Done 2026-09-06; it covers two of the three VPCs the step names.** Sandbox got the trio
-  at 5.2; **`VPC-SharedServices` gets it here** (`production/egress` 10 → **13** endpoints,
-  0.100 → **0.130/h**), one step ahead of the buildbox 5.8 lands there. **`VPC-Workloads` does not**,
-  excluded by the step's own qualifier *every instance-bearing spoke*: that VPC bears none — measured,
-  Production's only two instances are in `VPC-Networking`, which reaches SSM through the IGW and needs
-  no endpoint. `workloads-egress` already refuses endpoints *"because the other egress slices have
-  them"* for a network nothing runs in, and 0.030/h of Session Manager path there is that same
-  purchase. **The refusal is written into the slice**, next to the empty lists. The endpoints arrive
-  with the first workload, from Stage 9/10.
-- **5.5 — [Claude⚡] Give every instance-bearing spoke its SSM path**: `ssm`, `ssmmessages` and
-  `ec2messages` in Sandbox, `VPC-SharedServices` and `VPC-Workloads`. Session Manager does not work through
-  an HTTPS proxy listener, and the shell that reads the proxy's own log must not depend on the proxy
-  (Lesson 24). `VPC-Networking`'s two hosts reach SSM through the IGW directly.
-- **5.6 — Done 2026-09-06 as code (`vpc-egress-v0.7.0`); the generator reads the names rather than
-  building them.** The module already turns a token into `com.amazonaws.<region>.<token>`, and
-  building the DNS name the same way is the obvious move and wrong: measured across the **29**
-  services this estate can declare, **eight** have a private DNS name no rule derives from the token
-  — `ecr.api` → `api.ecr.…`, `ecr.dkr` → `*.dkr.ecr.…`, `sagemaker.api`/`.runtime` reversed the same
-  way, `sagemaker.studio` → `*.studio.<region>.sagemaker.aws` (**a different TLD**),
-  `emr-dashboard` → `*.emrappui-prod.…` (**an unrelated name**),
-  `emr-serverless-services.sessions` → `*.s.…`, and `elasticmapreduce-services` wildcarded. A hand
-  list would have been wrong for **ECR**, the busiest path here, and wrong *silently*. So a
-  `data "aws_vpc_endpoint_service"` per declared service reads `PrivateDnsName` at plan time — free,
-  and needing no endpoint to exist.
-  **The step's own parenthesis was ambiguous in the dangerous direction.** *"S3 and DynamoDB ride
-  the gateway prefix lists"* can be read as *therefore omit them*; the reading that holds is
-  **therefore include them**. Measured 2026-09-06:
-  `com.amazonaws.<region>.s3` returns a `PrivateDnsName` for its **Interface** shape and **`None` for
-  its Gateway shape** — a gateway works by *routing* and never by resolution, so the generator
-  **cannot** emit them and they are hand-named in the fixed half. Omitted, every S3 call would go to
-  Squid, leave through the hub's IGW as a **public** call, and arrive carrying neither
-  `aws:SourceVpc` nor `aws:SourceVpce` — the two keys every bucket policy in this estate is written
-  on. The data perimeter would fail **open**, for the one service that holds the data.
-  **Rendered, not merely validated** (Lesson 54), on all four slices: Sandbox **26** entries, Staging
-  **19**, `VPC-SharedServices` **21**, `VPC-Workloads` **8** — the fixed half alone, which is the
-  right answer for a VPC with no interface endpoint and two `[P]` gateways. Three **output
-  preconditions** carry the three silent failures: no `*`, no `/`, no `:`. The `gitlab/awsds/dev-env/base` rule is
-  recorded in the slices' own `outputs.tf`, where a consumer meets it.
-  *The original step follows:*
-- **5.6 — [Claude] Generate `NO_PROXY` per VPC, from that VPC's endpoint list**: not a blanket
-  `.us-west-2.amazonaws.com`. A blanket suffix tells the client "reach every AWS service directly", and a
-  service with no endpoint then has no route at all — a timeout with no message (Lesson 42). Generated from
-  the list the `egress/` slice already declares, the same call is a proxy **403 naming the host**, which is
-  a finding rather than a hang. The generated list also carries `169.254.169.254`, `169.254.170.2`,
-  `localhost`, `127.0.0.1`, `.awsds.internal` and `.awsds-pages.internal` (S3 and DynamoDB ride the gateway
-  prefix lists). **It carries no CIDR block and no leading wildcard**: GitLab documents that `NO_PROXY`
-  wildcards work only as **suffixes** — not prefixes, not CIDR — so `10.0.0.0/8` in that variable is
-  silently ignored by the clients that matter, and an entry must never carry a port, which GitLab
-  documents as breaking DNS resolution for repository mirroring. Intranet reach is expressed as name
-  suffixes, and any literal address that must bypass the proxy is listed literally.
-  **Never an `ENV HTTP_PROXY` in `gitlab/awsds/dev-env/base`** — every application image inherits from it and runs as a
-  Production job behind endpoints, where a wrong `NO_PROXY` would send S3 and STS out through the proxy as
-  a public address. Build time is a BuildKit `--build-arg`; runtime in a Studio space is
-  `ContainerEnvironmentVariables` on the app image configuration, or a JupyterLab lifecycle configuration —
-  which for SMUS domains **must be attached in the console**, the CLI path being documented as not
-  supported.
-- **5.6a — Answered 2026-09-06: Staging keeps its firewall.** 6b reasoned that *a headless deployment
-  target resolves whatever its pipeline resolves* — true, and an argument about **filtering the
-  internet**, the job 5.1 ended by deleting the last default route. What is left is 5.7's job, *close the
-  recursive resolver as an exfiltration channel*, and that channel is a property of **a VPC where code
-  runs**, not of who runs it: Staging runs promoted models, unattended, from artefacts built in Sandbox.
-  The `.tf` keeps `dns_firewall = true`, the `dns-allowlist.py` row stays, and both moved in the same
-  commit as 5.7's re-cut.
-- **5.6a — This step owns a question 6b deferred to it** (2026-09-06). 6b step 5.1 wanted
-  `./aws/dns-allowlist.py` to drop the Staging slice, reasoning that a headless deployment target resolves
-  whatever its pipeline resolves. **The row was retargeted instead, not dropped**, because
-  `terraform-live/staging/egress/main.tf` still declares `dns_firewall = true` with an allow-list — a
-  check whose scope shrank while the thing it measures did not is Lesson 31. *"It stays in every **compute**
-  VPC"* is the sentence that decides it: **Staging carries the SageMaker runtime, so it is a compute VPC**
-  and keeps its firewall — or it does not, and both the `.tf` and the instrument row go together. Whichever
-  way, **the two move in the same commit**.
-- **5.7 — Done 2026-09-06 in both halves; the list went from 63 entries to 10.** Both compute
-  VPCs keep the firewall; `VPC-Networking` never had one and still does not; the four families are
-  `*.amazonaws.com`, `*.api.aws`, the two private zones — **and `*.sagemaker.aws`, which the step's
-  own list omitted**. That omission would have orphaned a **paid** endpoint: `sagemaker.studio`
-  answers on `*.studio.<region>.sagemaker.aws`, a TLD neither of the first two covers, and the symptom
-  is NXDOMAIN — indistinguishable from a network fault. **`vpc-egress-v0.8.0` turns it into a
-  plan-time failure**: a precondition computed from the same `describe-vpc-endpoint-services` reading
-  NO_PROXY uses, kept as a **separate** local because the two syntaxes look alike and are not
-  translatable by transcription (Lesson 53) — NO_PROXY needs `*.` gone, a Route 53 domain list needs
-  it present **and** the apex beside it. Proven by **negative control**: with the `sagemaker.aws` pair
-  removed the plan fails naming `*.studio.us-west-2.sagemaker.aws`; with it, green.
-  **A `"*"` came off the Sandbox list.** Commit `f6bb316` (*"allow-all egress"*, 2026-08-23) had put a
-  single wildcard at the top, so the sixty-two entries beneath it were decoration and the firewall was a
-  default-allow for a fortnight.
-  **`EXC-05` and `EXC-06` close; `EXC-04` does not**, though the stage file said it would. 5.7 changed
-  the **content** of the lists; `EXC-04`'s mechanism is the provider comparing two **spellings** of
-  whatever the content is. Ten entries churn exactly as sixty-three did, and it could not even be
-  re-measured — the symptom appears on the plan *after* an apply, and all four `egress/` slices are
-  `[E]` and down.
-  **`./aws/dns-allowlist.py` re-aimed at the five Squid planes** (`hub-anchors.tf` by default, the
-  SSM parameter with `--from-api`). `DN-1` unchanged in spirit — 46 names, all answering. **`DN-2` is
-  new**: Squid's two overlap outcomes differ in severity, and the apex-beside-its-own-`.x` pair is
-  `FATAL: Bungled`, a proxy that does not start. `DN-3` compares committed against deployed —
-  **5 planes, entry for entry** — and is the first of two links, `PX-3` being the second. `DN-4`
-  measures the design claim: **exactly one** entry (`.amazonaws.com`) is on both the tunnel and a
-  workload plane, so the two filters really are two. Both new checks proven with a negative control.
-  *The original step follows:*
-- **5.7 — [Claude] Re-cut the DNS Firewall**: it stays in every **compute** VPC and its allow-list shrinks
-  to `*.amazonaws.com`, `*.api.aws`, `.awsds.internal` and the proxy's name; the `BLOCK`-NXDOMAIN `*` rule
-  stays. Its job is no longer filtering the internet but closing the recursive resolver as an exfiltration
-  channel. `VPC-Networking` carries **none** — the proxy has to resolve. `EXC-04`, `EXC-05` and `EXC-06`
-  close with the old list, and **`EXC-05`'s whole failure mode retires with them**: Squid matches the
-  *requested* hostname, so a CDN that stops flattening its chain can no longer turn an allowed name into a
-  block that blames the wrong entry. Re-aim `./aws/dns-allowlist.py` at the Squid lists — `DN-1`..`DN-4`
-  become questions about the proxy's lists, read through SSM the way `vpn.py --on-host` reads the VPN host.
-- **5.8 — Done and exercised end to end 2026-09-06.** The slice is `production/buildbox/`, in
-  **`VPC-SharedServices`'s private tier**, not the isolated one the old home used: measured, the peering
-  routes to `VPC-Networking` are in the private route tables and **not** in the isolated one, so an
-  isolated-tier build host could not reach the proxy at all. The Sandbox state was already empty, so the
-  destroy half was free. `vpc_nat_cidrs` was already gone at `wireguard-v0.5.0`; the isolated-tier route
-  is deleted; **the `probes/` refusal is deleted rather than retargeted**, and `buildbox.py`'s two
-  refusals are now *read the `ssmmessages` endpoint before applying* and *start the proxy host*.
-  **The economics inverted**: `production/egress/` used to be an obstacle (*"build with `egress/`
-  down"*) and is now a prerequisite — its SSM endpoints are the host's only door — so a build
-  session pays **0.130 USD/h** it used to avoid.
-  **The proxy is told in four places**, an explicit proxy being anything but transparent:
-  `/etc/environment`, a docker daemon systemd drop-in, `~/.docker/config.json` for build containers, and
-  **the boot script's own exported environment**, which `/etc/environment` does not provide.
-  **Three defects the run found that neither `validate` nor `plan` could** (Lesson 54):
-  1. **`dnf.conf`'s `proxy=` has no exclusion setting**, so it sent the AL2023 repositories — which
-     are on S3 and must go direct — at the proxy. Removed; the environment is the only place that
-     expresses both halves.
-  2. **`s3.dualstack.<region>.amazonaws.com` is a different name**, not a label under
-     `s3.<region>.amazonaws.com`, so `NO_PROXY` did not cover it and the first boot died on
-     `Failed to download metadata`. `vpc-egress-v0.9.1` adds both gateway services' dualstack forms.
-     (**`v0.9.0` is abandoned on origin** — Lesson 46 a second time: a piped `git commit` returned
-     `tail`'s exit code and the `&&` chain tagged a commit that never happened.)
-  3. **`public.ecr.aws` redirects blob downloads to a CloudFront distribution**, and Squid matches the
-     hostname the client *requested* — so a redirect is a new request with a new name that must
-     itself be allowed. The name came **out of the access log**, which is what 4.11 is for:
-     `docker pull` said only `Forbidden`. **One distribution, not `.cloudfront.net`** — the tunnel
-     plane has the namespace and a build host must not.
-  **Verified inside a build container**, three outcomes: `pypi.org` **200**, `example.com` **403**,
-  the AL2023 S3 dualstack name **200 direct**. Plus a real `docker pull` completing, and — free from
-  the same session — `http://10.32.0.10/` returning **403**, which is 6.3's *"the proxy is not an L7
-  bridge"* reading taken early. Both slices torn back down afterwards.
-  *The original step follows:*
-- **5.8 — [Claude⚡] Move the build host**: `sandbox/buildbox/` is destroyed and re-created as
-  `production/buildbox/` in `VPC-SharedServices` beside the runners, with the docker daemon and the SSM
-  agent proxy-configured. It is `[E]` and holds no state that survives a session (`buildbox.md` §S), so
-  this is a destroy-and-create, **not** Recipe E. Its only egress today is a route to the WireGuard host's
-  ENI, and a route target cannot live in another VPC. The `vpc_nat_cidrs` input, the isolated-tier
-  security-group rule and the *must not coexist with `probes/`* rule all die in the same commit;
-  `runbooks/buildbox.md` is rewritten in the same sitting.
-- **5.9 — Done 2026-09-06, with a measured fallback.** The
-  re-statement itself was already carried by [D38](../decisions/D38-single-egress-hub.md) — MWAA
-  Serverless struck (its private shape *forbids* a NAT route; the requirements list demanding two NAT
-  gateways belongs to the public shape, Lesson 41), ECR's pull-through cache named as the candidate,
-  Stage 7 step 5.2 as the measurement. What 5.8's run adds is a **third fallback, ranked first**:
-  **pull the public image through the proxy and push it into ECR**, exercised end to end that day —
-  `docker pull public.ecr.aws/…/alpine:3.20` completed through Squid once the blob redirect's
-  CloudFront distribution was on the build plane, with the **layers taking the free S3 gateway path**.
-  It needs no host in the hub, no second build environment and no route. It does **not** make the
-  pull-through *cache* work — that is AWS fetching upstream on the service's own behalf, which no
-  client-side proxy setting reaches — so 5.2 still measures that. The estate no longer depends on that
-  answer to obtain a public image.
-  *The original step follows:*
-- **5.9 — [Claude] Re-state the NAT contingency, with its first candidate removed**: a NAT gateway is built
-  **only** for a named service that needs the internet and cannot be told about a proxy, in **that
-  service's own VPC**, with its own cost row and a trigger to remove it. **MWAA Serverless is no longer that
-  candidate**: AWS documents a private-routing shape whose subnets *"must not have a route table to a NAT
-  device… nor an internet gateway"*, with interface endpoints for `logs`, `monitoring` and `kms`, a
-  self-referencing security group and two private subnets in two AZs. The requirements list that demands
-  two NAT gateways is the **public-routing** shape of the same page (Lesson 41). Stage 10 builds the
-  private one. **One candidate is named, and it is not MWAA**: ECR documents that the **first** pull
-  through a pull-through cache rule *"may require a route to the internet"*, with a public subnet and an
-  IGW route as its own remedy — a route, which this design removes. [Stage 7](stage-07-gitlab-runners-ecr.md)
-  step 5.2 **measures** it, and only a failure there promotes `VPC-SharedServices` to an actual NAT
-  gateway, with a cost row and a removal trigger. Two cheaper fallbacks are ranked ahead of it in that
-  step, and the honest state is: the contingency has a candidate and no instance.
+- **5.1** `vpc-egress-v0.6.0` (2026-09-06) deleted the NAT half — `nat.tf`, `egress_mode`,
+  `nat_public_subnet_id`, `private_route_table_ids` — and carried 0.4a's `name_suffix` through one
+  `name_prefix` local. It was a code change, never a destroy: every `egress/` slice is `[E]` and was down,
+  so the estate held zero NAT gateways, default routes and interface endpoints that day, and no later
+  `make up` creates one. Three NATs had been in the code, `production/egress/`'s (`egress_mode = "A"`)
+  among them. The same commit removed `&& var.egress_mode == "A"` from `dns_firewall_enabled`, which would
+  otherwise have disabled the firewall 5.7 keeps (Lesson 51).
+- **5.2** Sandbox's required endpoint set was completed as code on 2026-09-06: the three SageMaker names
+  and `s3tables`, plus `datazone` (removed 2026-08-25 only because its private zone shadowed a client-plane
+  name, which cannot happen once the client resolves in the hub), `ssm`, `ssmmessages`, `ec2messages`,
+  `ec2` and `secretsmanager`. Each name was checked against the Region's catalog
+  (`describe-vpc-endpoint-services`): `us-west-2` has no `q` endpoint service (`SUP-082`). `s3tables`
+  serves the `S3TableCatalog` blueprint, which the S3 gateway endpoint does not cover; it was always-on
+  until `vpc-egress-v0.20.0` made it a group (`docs/SMUS.md`). That version cut every set to what the
+  sessions call, and each slice's code holds its own.
+- **5.3** The endpoints of the enabled blueprint families are a per-apply flag (decision due 1):
+  `optional_service_groups`, empty by default (`vpc-egress-v0.5.0`, 2026-09-06), threaded by `make up
+  ENV=<x> GROUPS=...`. A family nobody uses that day costs nothing, and nothing is removed from the
+  portal. The group map lives in the module with a closed-list validation, because an unknown group name
+  contributes nothing and the apply succeeds, so the blueprint fails on first use exactly as with no flag.
+  `mwaa` stayed reserved and empty until Stage 10 filled it with `airflow-serverless` alone
+  (`vpc-egress-v0.19.0`, 2026-10-26).
+- **5.4** `sagemaker.runtime` must be active in the client's AZ or its private DNS fails (the SageMaker AI
+  guide), which collides with D9's single-AZ endpoints as a resolution error rather than a cross-AZ charge.
+  The three ways out: pin the SMUS app subnets to the endpoint's AZ (free; the blueprint takes a subnet
+  list), put `sagemaker.runtime` alone in both AZs, or accept the failure. Taken 2026-09-06: pin the
+  subnets, D9 intact (decision due 2); measured at [6d](stage-06d-unified-studio-remainder.md) step 3.
+- **5.5** Every instance-bearing spoke carries Session Manager's trio, `ssm`, `ssmmessages` and
+  `ec2messages`: Session Manager does not work through an HTTPS proxy listener, and the shell that reads
+  the proxy's own log must not depend on the proxy (Lesson 24). Sandbox got it at 5.2 and
+  `VPC-SharedServices` on 2026-09-06, one step ahead of 5.8's build host. `VPC-Workloads` bears no
+  instance and takes none, a refusal written in its slice; `VPC-Networking`'s two hosts reach SSM through
+  the IGW (verification 2).
+- **5.6** `NO_PROXY` is generated per VPC from that VPC's endpoint list (`vpc-egress-v0.7.0`, 2026-09-06):
+  a service with no endpoint then reaches the proxy and gets a 403 naming the host, where a blanket
+  `.us-west-2.amazonaws.com` sends it to a route that does not exist, a silent timeout (Lesson 42). A
+  `data "aws_vpc_endpoint_service"` per declared service reads the private DNS name at plan time, because
+  no rule derives every service's name from its token (`SUP-080`). The S3 and DynamoDB
+  gateways are hand-named in the fixed half, since a gateway has no private DNS name: omitted, every S3
+  call would leave through the proxy as a public call carrying neither `aws:SourceVpc` nor
+  `aws:SourceVpce`, and the data perimeter would fail open. The fixed half also carries `169.254.169.254`,
+  `169.254.170.2`, `localhost`, `127.0.0.1`, `.awsds.internal` and `.awsds-pages.internal`. No CIDR, no
+  leading wildcard and no port: GitLab documents that `NO_PROXY` wildcards work only as suffixes and that
+  a port breaks DNS resolution for repository mirroring, and three output preconditions refuse `*`, `/`
+  and `:`. The egress slices' `outputs.tf` carry the rule that `gitlab/awsds/dev-env/base` bakes in no
+  proxy variable. The delivery into a space this step assumed, `ContainerEnvironmentVariables`, caps a
+  value at 256 characters, so 6d decision 8 puts the variables in the image (`docs/SMUS.md`).
+- **5.6a** Staging keeps its DNS Firewall (2026-09-06), the question 6b step 5.1 deferred here. Filtering
+  the internet ended with the last default route at 5.1; what is left is 5.7's job, closing the recursive
+  resolver as an exfiltration channel, a property of a VPC where code runs, and Staging runs promoted
+  models unattended. `dns_firewall = true` and the `./aws/dns-allowlist.py` row moved together.
+- **5.7** The DNS Firewall was re-cut on 2026-09-06 in every compute VPC, its job no longer filtering the
+  internet but closing the recursive resolver: the list went from 63 entries to 10, the families
+  `*.amazonaws.com`, `*.api.aws`, `*.sagemaker.aws` and the two private zones, with the `BLOCK`-NXDOMAIN
+  `*` rule kept. `VPC-Networking` carries none, since the proxy has to resolve. `*.sagemaker.aws` was
+  missing from the step's list and would have orphaned the paid `sagemaker.studio` endpoint as an
+  NXDOMAIN, so `vpc-egress-v0.8.0` makes that a plan-time failure: a precondition built from the same
+  endpoint-service reading `NO_PROXY` uses, kept in a separate local because the two syntaxes are not
+  translatable by transcription (Lesson 53). A single `*` at the top of the old Sandbox list (`f6bb316`,
+  2026-08-23) had made the firewall a default-allow. `EXC-05` and `EXC-06` closed with the re-cut, and
+  `EXC-04` the same day at `vpc-egress-v0.10.0` (`SUP-315`). `./aws/dns-allowlist.py` was re-aimed at
+  Squid's planes (`hub-anchors.tf`, or the parameter with `--from-api`): `DN-1` every listed name answers;
+  `DN-2` Squid's overlap outcomes, an apex beside its own `.x` being `FATAL: Bungled` (`SUP-331`); `DN-3`
+  committed equals deployed, the first link of the chain whose second is `PX-3`; `DN-4` no plane is `open`
+  except the ones a decision names (4.9).
+- **5.8** The build host moved to `production/buildbox/` in `VPC-SharedServices`' private tier on
+  2026-09-06, since the isolated tier has no route to the hub, and was exercised end to end; Stage 7 step
+  6.5 later retired it. The run left facts the estate still uses: an explicit proxy is told in four places
+  on a host (`/etc/environment`, a docker daemon drop-in, `~/.docker/config.json`, and the boot script's
+  own exported environment); `dnf.conf`'s `proxy=` has no exclusion, so the bypass comes from the
+  environment, and AL2023's repositories are reached by `s3.dualstack.<region>.amazonaws.com`, which
+  `vpc-egress-v0.9.1` added to `NO_PROXY` for both gateway services (`SUP-081`; `v0.9.0` is abandoned on
+  origin, Lesson 46); `public.ecr.aws` redirects blobs to a CloudFront distribution that must itself be on
+  the plane, named from the access log since `docker pull` says only `Forbidden` — one distribution, never
+  `.cloudfront.net` (`SUP-085`). Verified inside a build container: `pypi.org` 200, `example.com` 403, the
+  AL2023 dualstack name 200 direct, a `docker pull` completed, and `http://10.32.0.10/` 403, 6.3's
+  L7-bridge reading taken early.
+- **5.9** The NAT contingency, restated 2026-09-06 (D38's third amendment): a NAT gateway is built only for
+  a named service that needs the internet and cannot be told about a proxy, in that service's own VPC,
+  with its own cost row and a removal trigger. MWAA Serverless is not one: its private-routing shape
+  forbids a NAT route, and the requirements that demand NAT gateways belong to its public shape
+  (Lesson 41). The one candidate was ECR's pull-through cache, whose first pull AWS documents as possibly
+  needing a route to the internet, measured at [Stage 7](stage-07-gitlab-runners-ecr.md) step 5.2. 5.8's
+  run added a fallback ranked first: pull the public image through the proxy and push it into ECR,
+  exercised end to end that day with the layers on the free S3 gateway path. It does not make the
+  pull-through cache work, which fetches upstream on the service's own behalf.
 
 ### 6. The readings that close the stage
 
-**Action:** take six readings, each with two distinguishable outcomes. **Why:** every claim in this stage is
-about a path, and a path is measured, never read off a diagram. **Explanation:** three of these also close
-obligations older than the stage.
+Every claim in the stage is about a path, and a path is measured, never read off a diagram; each reading
+had two distinguishable outcomes.
 
-- **6.1 — Done 2026-09-07 by the user, all four readings.** The client edited **one line** —
-  `DNS = 10.31.0.2` — and the `Endpoint` and `PublicKey` lines did not move, which is the transfer and
-  the hand-copied host key paying off in the only place a user would notice. Readings: the DNS **pair**
-  discriminated (`prod.awsds.internal` answered, `sandbox.internal` did not); `proxy.awsds.internal` →
-  **`10.31.160.106`**, private, in the hub's public tier; no internet without the proxy; and
-  `curl -x` → **`184.33.8.126`**, the proxy's address.
-  **The third reading was a timeout where the runbook predicted a fast refusal**, and measuring the
-  host settled it: `FORWARD` rule 4 had rejected **8453 packets** with `icmp-admin-prohibited`, so the
-  host refuses as designed and the sender retransmits until it times out. 6.4 measured the cause, the
-  host's per-destination ICMP rate limit; the refusal is real and only legible in the **counter on the
-  refusing side** ([Lesson 55](../lessons.md)). Runbook §S2 and §C2 corrected.
-  **The run proved two things 6.1 did not ask for.** The proxy's access log carries
-  `10.90.0.2 CONNECT checkip.amazonaws.com:443 200 TCP_TUNNEL` — a **per-device** address, which is
-  4.7's no-masquerade exemption and 4.11's log working together end to end for the first time. The
-  NAT table confirms it from the other side: the `RETURN` rule for `10.31.160.0/24` counted exactly
-  the user's two connections.
-  *The original step follows:*
-- **6.1 — [user] Measure the tunnel from a client**: the `.conf` changes **only** its `DNS =` line (to
-  `VPC-Networking`'s `.2`); the `Endpoint` is unchanged because the address moved with it. Then
-  `runbooks/vpn.md` §C's three checks, plus a fourth: `curl https://1.1.1.1` **times out**, and
-  `curl -x proxy.awsds.internal:3128 https://checkip.amazonaws.com` prints the **proxy's** EIP.
-- **6.2 — Done 2026-09-07 by the user; the portal opened with no browser grant.** From the
-  tunnel, `agent.datazone.us-west-2.api.aws` → three **public** addresses;
-  `<domain-id>.studio.us-west-2.sagemaker.aws` → a CNAME to `studio.us-west-2.sagemaker.aws` and three
-  public ones. In a Chrome launched with `--proxy-server` and nothing else, the IdC start page, the
-  portal (`dzd-*.sagemaker.us-west-2.on.aws`), the project, its **catalog tab** and a **JupyterLab
-  space** all opened — the two surfaces that demanded the Local Network Access grant on 2026-08-26 —
-  and **Chrome asked for no permission**. Lesson 43's term is out of the reach question.
-  **One wrong turn on the way**: the bare `<domain-id>.studio.…` host, opened at its root, redirects to
-  AWS's SageMaker marketing page — it is the Studio front-end, not the portal. **A reading the step did
-  not ask for**: the space was first
-  started while `sandbox/egress` was **down** — the terminal worked and JupyterLab hung at *"IDE
-  configuration in progress"*, the kernel never returning; `make up ENV=sandbox` and a restart cleared
-  it (`getent hosts sts.…` → `10.20.32.164`, `curl` → `302`). Under design B an app's AWS call with no
-  endpoint gets **silence**, not an error (Lesson 42); `SMUS.md` §`VpcOnly` and the client runbook §1
-  carry the symptom. `docs/NETWORK.md` §10 restated from the readings.
-  *The original step follows:*
-- **6.2 — Close the shadowing** (Lesson 43's repair, and the reading that retires the interim):
-  - **[user] Resolve the two client-plane names from the tunnel**: `dig +short agent.datazone.us-west-2.api.aws`
-    and `dig +short <domain-id>.studio.us-west-2.sagemaker.aws` — both must return **public** addresses
-    (`NT-10` reads the hub-side half; this is the client's).
-  - **[user] Open the SMUS portal** with no Chrome Local Network Access grant and no proxy flag beyond
-    the one `runbooks/vpn.md` §C5a names; paste both `dig` outputs and the portal's result into the log.
-  - **[Claude] Restate `docs/NETWORK.md` §10's shadowing paragraph from the reading** — it is written from
-    the design until this lands, and 6.7 says so in the file.
-- **6.3 — Measured 2026-09-06 as four readings rather than two, not over SSM and not from a Workloads
-  probe.** Two things the step assumed did not hold. **The probes carry no IAM role at all** — they
-  report to `/dev/console`, read with `get-console-output`, which is why they work in a tier with no SSM
-  path; so the readings were added to the **peering probe's user data** rather than driven over Session
-  Manager, which makes them repeatable. And **there is no Workloads probe and cannot be one today**:
-  that VPC has no interface endpoint, by 5.5's refusal, so a host there would have no management path.
-  The mirror is taken from `VPC-SharedServices` instead (the buildbox, at 5.8):
-  `http://10.32.0.10/` → **403**.
-  From the Sandbox spoke, on the console:
+- **6.1** Measured 2026-09-07 by the user from a client whose `.conf` changed one line, `DNS = 10.31.0.2`,
+  the `Endpoint` and `PublicKey` standing: the address transfer and the hand-copied key paying off. The
+  DNS pair discriminated (`prod.awsds.internal` answered, `sandbox.internal` did not);
+  `proxy.awsds.internal` resolved to a private address in the hub's public tier; there was no internet
+  without the proxy; and `curl -x` printed the proxy's Elastic IP. The no-proxy reading
+  was a timeout, not a refusal: the host had rejected 8453 packets, which only the counter on the refusing
+  side shows (Lesson 55; 6.4 found the mechanism). The access log carried
+  `10.90.0.2 CONNECT checkip.amazonaws.com:443 200`, a per-device address: 4.7's exemption and 4.11's log
+  working end to end.
+- **6.2** The client-plane shadowing closed on 2026-09-07, read by the user (Lesson 43's repair): from the
+  tunnel, `agent.datazone.us-west-2.api.aws` and `<domain-id>.studio.us-west-2.sagemaker.aws` resolve to
+  public addresses, and in a Chrome launched with `--proxy-server` alone the IdC start page, the portal, a
+  project, its catalog tab and a JupyterLab space opened with no Local Network Access prompt (`SUP-330`,
+  verification 3). A space started while `sandbox/egress` was down hung at *"IDE configuration in
+  progress"* with a working terminal, until `make up ENV=sandbox` and a restart (`SUP-219`).
+  `docs/NETWORK.md` §10 carries the readings.
+- **6.3** The isolation was proven on 2026-09-06 from the Sandbox spoke, four readings added to the
+  peering probe's user data and read on the console with `get-console-output`; the probes carry no IAM
+  role, so the readings repeat with no SSM path:
 
   | reading | result | what it proves |
   |---|---|---|
-  | internet **without** the proxy | silence | **no default route** — design B's core claim, and it is the absence of a thing |
-  | an address in `VPC-Workloads`, **through** the proxy | **403** | `http_access deny to_private` fires before every allow: the proxy is **not an L7 bridge** between VPCs that peering deliberately keeps apart |
-  | a name on this plane | **200** | the peering, the proxy, and this source CIDR's allow-list |
-  | a name on **no** plane | **403** | the allow-list is *enforced*, not merely configured |
+  | internet **without** the proxy | silence | no default route, design B's core claim |
+  | an address in `VPC-Workloads`, **through** the proxy | **403** | `http_access deny to_private` fires before every allow: the proxy is not an L7 bridge between VPCs |
+  | a name on this plane | **200** | the peering, the proxy and this source CIDR's list |
+  | a name on **no** plane | **403** | the allow-list is enforced, not merely configured |
 
-  **The refused probes use `http://`**: over `https` a refusal is a CONNECT refusal and `curl`'s
-  `%{http_code}` reads **000** — the 403 is where that format string cannot see it.
-  **It found a stale vocabulary row on the way, as a timeout rather than a diff.** The first
-  run could not reach the proxy at all: `PROBE_PEERS` still read `{"sandbox": ["production"],
-  "development": [...]}` — blind to the peering pass 3 added, and carrying an account name 6b
-  retired. Its own comment had predicted *"the reading that will force PROBE_PEERS to name slices
-  rather than accounts"*. **Deleted rather than corrected**: `peer_cidrs` is now derived from
-  `PEERINGS` via `probe_peer_cidrs()`, so a probe cannot be blind to a peering the matrix has
-  (Lesson 33).
-  *The original step follows:*
-- **6.3 — [Claude] Prove the isolation over SSM**: from a Sandbox probe,
-  `curl -x proxy:3128 https://<a Workloads private address>` returns the proxy's **403** while
-  `https://pypi.org` returns 200; the mirror from a Workloads probe. Two distinguishable outputs.
-- **6.4 — Done 2026-09-07; reading B overturned 6.1's mechanism.** The user's half at 15:29 UTC
-  (`curl: (28)` timeout; Squid's `400` from `http://proxy.awsds.internal:3128` — an RFC1918 name still
-  reached) and again at 16:48, where the same command failed in **194 ms** (`curl: (7) … Couldn't
-  connect to server`). Reading A (16:36 UTC) → B (16:54): `REJECT` **21040 → 27681**; the nat `RETURN`
-  for `10.31.160.0/24` 1648 → 1724 — this session's own proxy use, not the curl's. **The accounting that
-  explains both client readings**: of 27681 refusals the host *spoke* **4366** and **silenced 23318**
-  (`Icmp OutRateLimitHost`; `icmp_ratelimit` 1000 ms per destination, `icmp_ratemask` 6168) — a refused
-  SYN gets its ICMP only when the per-destination bucket holds a token, and a laptop's refused
-  background traffic drains it several times a second. When the ICMP arrives macOS honours it at once;
-  **the timeout was the host's silence, not the client's deafness** — 6.1's sentence, Lesson 55's
-  mechanism, `NETWORK.md` §7, both runbooks and `vpn.py`'s comment corrected. **And the `ip6tables`
-  rule of 4.7/§C6 has never fired**: the client's ULA default is in place (`netstat -rn -f inet6` →
-  `default fd90:: utun4`), the host answered **191** ICMPv6 unreachables, and the rule reads **0** — a
-  tunnelled IPv6 packet dies as *no route* at the routing lookup, before `FORWARD`. Real, counted in
-  `/proc/net/snmp6`; the rule stays as the backstop. `aws/vpn.py --on-host` now reads the ICMP block.
-  *The original step follows:*
-- **6.4 — Prove the drop rule** (the FORWARD chain's REJECT is real and legible only on the refusing side —
-  Lesson 55):
-  - **[user] Unset the proxy** (`unset https_proxy http_proxy`, no browser flag) with the tunnel up:
-    `curl -m 15 https://1.1.1.1` **times out** (not "refused" — macOS ignores the ICMP), while
-    `curl -sI http://proxy.awsds.internal:3128` answers with Squid's own error page — an RFC1918 name still
-    reached through the tunnel (the intranet target until Stage 7 gives it `gitlab.awsds.internal`).
-  - **[Claude] Read the counter**: `./aws/vpn.py --on-host` prints `iptables -L FORWARD -v -n`,
-    `ip6tables -L FORWARD -v -n` and the nat table's `POSTROUTING` (added 2026-09-07 for this step). The
-    REJECT rule's packet count must have **grown** across the user's attempt; the nat `RETURN` rule for the
-    proxy's subnet must not.
-- **6.5 — Done 2026-09-08; verification 4 answered — two doors, by service family.** Both laptop
-  proofs ran from the new tunnel through the proxy as the Data Scientist — `demo.py` once per grant scope
-  (the sandbox lake's `sso-group-data-scientists/*`, then the project's `shared/*` by `--target`):
-  discover, vend, write, list, read-back all OK, each vend naming its own role — and the direct `aws s3 ls`
-  on the lake refused *"no identity-based policy allows"*. CloudTrail in Sandbox two minutes later:
-  `GetCallerIdentity` from **`184.33.8.126`**, the proxy's EIP, no `vpcEndpointId`; `GetDataAccess` and
-  `ListCallerAccessGrants` from **`10.31.160.181`**, the proxy host's private address, through
-  **`vpce-043a6f047c31e06cc`**, VPC-Networking's S3 gateway endpoint — the split 4.12 predicted, so both
-  branches of `DenyControlPlaneOffVpn` are load-bearing and `trusted_vpce_ids` was already complete (the
-  vends would otherwise have been denied). **The trim**: `VPN_HOMES = [("production", "networking")]`;
-  `identity/sso` planned `0 to add, 6 to change` — each set's `aws:SourceVpc` collapsing from
-  `[Sandbox, VPC-Networking]` to `VPC-Networking` alone, the address list unchanged because the transferred
-  EIP reads the same through either row — applied as `awsds-infra-identity`, re-plan `No changes`, `PX-5`
-  pass; `data-governance/data` planned **`No changes`** (Sandbox's gateway stays trusted as a consumer).
-  **The unfreeze**: `sandbox/foundation` planned `0 to add, 0 to change, 4 to destroy` with the Elastic IP
-  *"no longer managed, not destroyed"*; applied as `awsds-infra-sandbox-1` — `sandbox.internal`, the
-  world-open group, the host-key secret container (30-day recovery window) and its policy gone; re-plan
-  `No changes`. **The retirement**: `terraform-live/sandbox/vpn/` deleted with an empty state, its
-  `layers.py` row with it (28 slices, two `[D]`); `NT-12`'s dated note and `VP-3`'s Production-only scope
-  gone. **Re-measured**: `./aws/vpn.py` `VP-1`..`VP-9` pass, `VP-3` reading *"UDP/51820 in the VPN home,
-  none in the 4 other account(s) read"*; `./aws/networking.py` on the five infra profiles all pass, `NT-12`
-  five zones and no others — and **`NT-10` went red on the first run with `sandbox/egress` up**, reading
-  Sandbox's `datazone` endpoint as a client-plane seizure: a check written for the world in which the
-  laptop resolved in Sandbox (Lesson 50). Re-cut the same sitting — a seizure in a **compute** VPC is
-  design B working, only one in the hub is the finding. *The original step follows:*
-- **6.5 — Re-measure the vending path, then trim the union** (the proof that 4.12's re-keying was complete
-  is the gate that unfreezes `sandbox/foundation`):
-  - **[user] Run the two laptop-side proofs from the new tunnel**, proxy variables exported:
-    the `s3-read-write` tool (`s3-read-write/README.md`'s laptop recipe) and
-    `runbooks/sandbox-lake.md` §T's laptop half. Both must succeed;
-    paste the outputs.
-  - **[Claude] Read CloudTrail for each call**: `sourceIPAddress` must be the **proxy's** Elastic IP and
-    `vpcEndpointId` absent — a laptop call crosses the proxy to S3's public endpoint, never the hub's
-    gateway endpoint (verification 4). The laptop's own address there is a split tunnel; the WireGuard
-    host's is a masquerade hole where none should be.
-  - **[Claude⚡] Trim the union**: remove the `("sandbox", "foundation")` row from `VPN_HOMES` in
-    `scripts/tfhygiene/backend.py`; regenerate; plan `identity/sso/` (the six sets lose the old address,
-    `PX-5` stays green) and `data-governance/data/` (the bucket-policy branch); apply both, as
-    `awsds-infra-identity` and `awsds-infra-data`.
-  - **[Claude⚡] Unfreeze `sandbox/foundation`**: a `removed {}` block for the Elastic IP (forget, never
-    destroy — the allocation lives in Production), delete `vpn-anchors.tf`'s other two objects (the
-    world-open security group and the host-key secret container — a `[P]` destroy, named in chat first;
-    the secret keeps Secrets Manager's recovery window) and the `sandbox.internal` zone; the plan must read
-    **`0 to add`**; apply as `awsds-infra-sandbox-1`; re-plan `No changes`.
-  - **[Claude] Retire the folder and re-measure**: delete `terraform-live/sandbox/vpn/` and its
-    `layers.py` row; `NT-12` and `VP-3` lose their dated notes; widen `VP-3` to read **every** account's
-    security groups rather than Production's alone (Lesson 31 — a check inherits the account it was
-    written in); restate `docs/NETWORK.md`, `AWS_STATE.md`'s last §C row and `cost-model.md`'s zone count
-    from the readings.
-- **6.6 — Done 2026-09-07: the user chose (ii), recorded acceptance, as a deviation rather than a
-  gap.** Superseded by D39: the portal's ingress from any network is the design, not a deviation. Taken after 6.2's reading (the portal, the catalog tab and a JupyterLab space open from the
-  tunnel with no browser grant; off the tunnel the same surfaces open with a valid IdC session — measured
-  2026-08-22, unchanged). Fallback (i) — `NotIpAddress` on the proxy's EIP **and** `StringNotEqualsIfExists`
-  on `aws:SourceVpc`, on the **domain execution role**, keeping the `userid` and `ViaAWSService`
-  carve-outs — is authored nowhere and applied nowhere; its shape stays in the original step below so the
-  revisit does not rediscover it. **What (ii) records**: the portal is reachable from any network by anyone
-  holding an IdC session for the domain, so `objectives.md`'s *client reaches the cloud infrastructure only
-  through the VPN* is **not met for the portal**, and `README.md` item 3 says so in those words. **The
-  revisit is Stage 11's, by name**: its step **3.4** re-takes the choice with the inputs it lists, its
-  **5.2** gains the detective rule for a portal session arriving from any address but the proxy's (the
-  compensation — an acceptance that nothing watches is Lesson 5), and its **6.1** reads the ledger row
-  instead of deferring it again. Verification 3 was answered at 6.2; decision due 3 is taken.
-  *The original step follows:*
-- **6.6 — Take INT-16's closing choice** (fallback (i) versus recorded acceptance — the proxy's address is
-  now stable and owned by this stage, which is what the choice was waiting for):
-  - **[user] Choose**, after 6.2's reading: the portal is entered by an IdC sign-in and stays reachable off
-    the tunnel; (i) narrows the **domain execution role**'s calls to the proxy's address, acceptance
-    records the gap in `README.md` item 3 and hands it to Stage 11.
-  - **[Claude] If (i), author it in `policies-shared.tf`'s shape and never AWS's example**: `NotIpAddress`
-    on `aws:SourceIp` (the proxy's EIP) **and** `StringNotEqualsIfExists` on `aws:SourceVpc`, keeping the
-    `aws:userid` `*:user-*` and `aws:ViaAWSService` carve-outs. AWS's `StringNotEquals` on `aws:SourceVpc`
-    matches whenever the key is **absent** — every browser-origin call, since the hub holds no interface
-    endpoint — so the documented policy would deny the portal outright.
-  - **[Claude⚡] Apply** in `data-governance/governance/` as `awsds-infra-data`; **[user]** repeat 6a step
-    1.7's off-tunnel portal reading — it must now be **refused**, and the wording goes into the log.
-- **6.7 — Done 2026-09-07, rewritten from the readings rather than promoted from §T.** `docs/NETWORK.md`
-  (331 lines) from `describe-vpcs`/`-subnets`/`-route-tables`/`-vpc-peering-connections` across three
-  profiles plus `NT-1`..`NT-12`, `PX-1`..`PX-5`, `DN-1`..`DN-4`, `VP-1`..`VP-9` and the rendered proxy
-  parameter; where §T said *"five peerings"* the body names which five, by `pcx-` id and CIDR pair, and
-  which five are absent. The gate found two things reading would not: it wants **every subnet CIDR
-  literally** (no `x.0.0/18`), and **`sandbox/vpn/` named** while the folder is on disk. `AWS_STATE.md`'s
-  §C row restated as a record — and its prediction *"three NAT gateways destroyed"* corrected to **none**,
-  every `egress/` having been `[E]` and down at 5.1 — with a new row for what the stage leaves owed
-  (`sandbox.internal`, the Sandbox anchors, the `1 to add`). **Not yet carried, said in the file**: 6.2's
-  reading — §10's shadowing paragraph is written from the design until it lands.
-  *The original step follows:*
-- **6.7 — [Claude] Re-measure the documents, same sitting**: `docs/NETWORK.md` rewritten **from the
-  readings**, not from this file (its §T becomes §0-§14); `./scripts/check-network-doc.py` green;
-  `./aws/networking.py` and `./aws/egress.py` snapshots regenerated; `docs/AWS_STATE.md`'s §C rows, the VPN
-  row and the DNS rows restated.
+  The refused probes use `http://`, because a refused `CONNECT` reads `000` at `curl` (`SUP-339`). The
+  mirror was taken from `VPC-SharedServices` at 5.8 (`http://10.32.0.10/` → 403): `VPC-Workloads` has no
+  probe, holding no endpoint for one (5.5). The probes' peers are derived from `PEERINGS`
+  (`probe_peer_cidrs()`) since the hand-kept `PROBE_PEERS`, blind to pass 3's peering, surfaced here as a
+  timeout (Lesson 33).
+- **6.4** The drop rule was proven on 2026-09-07: the user's no-proxy `curl https://1.1.1.1` timed out, and
+  once failed in 194 ms, while `./aws/vpn.py --on-host` read the `FORWARD` `REJECT` counter grow 21040 →
+  27681 and the nat `RETURN` for the proxy's subnet grow only by the session's own proxy use. The host
+  sent 4366 refusals and suppressed 23318: Linux rate-limits the ICMP a `REJECT` promises, per
+  destination, and a laptop's refused background traffic drains the bucket (`SUP-335`), so the timeout
+  was the host's silence, not the client's deafness. The `ip6tables` rule has never fired, a tunnelled
+  IPv6 packet dying at the routing lookup (`SUP-338`). `vpn.py --on-host` reads the ICMP counters since;
+  `docs/NETWORK.md` §7 holds the accounting.
+- **6.5** Pass 6 closed on 2026-09-08. Both laptop proofs (the `s3-read-write` tool and
+  `runbooks/sandbox-lake.md` §T's laptop half) ran from the new tunnel through the proxy as the Data
+  Scientist, each vend naming its own role, and CloudTrail answered verification 4. The union was trimmed
+  to `VPN_HOMES = [("production", "networking")]`: `identity/sso` `0 to add, 6 to change` as
+  `awsds-infra-identity`, `data-governance/data` `No changes`. `sandbox/foundation` was unfrozen as
+  `awsds-infra-sandbox-1`, `0 to add, 0 to change, 4 to destroy`: the Elastic IP forgotten by `removed {}`,
+  and `sandbox.internal`, the world-open group, the host-key secret container and its policy destroyed.
+  `terraform-live/sandbox/vpn/` was deleted with an empty state, its `layers.py` row with it. `VP-3`
+  reads every account's security groups since, and read one world-open rule in the estate that day.
+  `NT-10` was re-cut the same sitting: a client-plane seizure in a compute VPC is design B working, and
+  only one in the hub is a finding (Lesson 50).
+- **6.6** INT-16's closing choice, taken 2026-09-07 by the user after 6.2: (ii), a recorded acceptance of
+  the portal's reach from any network with an IdC session, over (i), narrowing the domain execution role's
+  calls to the proxy's address. [D39](../decisions/D39-access-by-identity.md) superseded it: the portal's
+  ingress from any network is the design. Fallback (i) was authored nowhere. Its shape was `NotIpAddress`
+  on the proxy's address and `StringNotEqualsIfExists` on `aws:SourceVpc`, keeping the `aws:userid` and
+  `aws:ViaAWSService` carve-outs, and never AWS's `DenyUserAccessFromUnauthorizedVPCs`, whose
+  `StringNotEquals` on `aws:SourceVpc` matches when the key is absent, as on every browser-origin call, and
+  so denies the portal outright.
+- **6.7** `docs/NETWORK.md` was rewritten on 2026-09-07 from the readings, not from this file: the
+  `describe-*` calls across three profiles plus `NT-1`..`NT-12`, `PX-1`..`PX-5`, `DN-1`..`DN-4`,
+  `VP-1`..`VP-9` and the rendered proxy parameter. `./scripts/check-network-doc.py` wants every subnet
+  CIDR written literally. `docs/AWS_STATE.md`'s rows were restated as records.
 
 ### 7. Close the stage — cost, lifecycle and the operational instruments
 
-**Action:** split the hub's lifecycle out of `make up`, turn a stopped hub into an error, and restate the
-cost from measurements. **Why:** the hub makes one account's `[D]` host a dependency of every other
-account's session, and `make up`/`down` has no concept of that. **Explanation:** left alone, a stopped hub
-host is a blackhole rather than an error — the failure mode `buildbox.md` documents for one tier, now
-estate-wide (INT-21's availability cost).
+The hub makes one account's `[D]` hosts a dependency of every other account's session, INT-21's
+availability cost; left alone, a stopped hub host is a blackhole rather than an error.
 
-- **7.1 — Done 2026-09-06.** `make hub-up` / `make hub-down`, over
-  `./scripts/slices.py up --env production --only vpn,proxy`. `--only` **narrows and never
-  widens** — a slice the env already refuses stays refused, with its reason still printed — and it
-  is a **closed list**: an unknown name is an error, not a run that quietly does nothing. It
-  filters the `[D]` hook as well as the `[E]` loop, which is what makes `hub-up` act on the two
-  hosts and **no** endpoint slice. **No `ENV` argument**: there is one hub, and a parameter with one
-  legal value invites a second. Verified by dry-run on both directions: `[E] (0)`, both `[D]` hosts
-  named.
-  *The original step follows:*
-- **7.1 — [Claude] Split the hub's lifecycle**: `make hub-up` / `make hub-down`, over a new
-  `./scripts/slices.py up --env production --only vpn,proxy`, so a Sandbox session starts the two hub hosts
-  **without** starting GitLab or Production's `[E]` endpoints.
-- **7.2 — Done 2026-09-06, with one asymmetry.** A spoke's `make up` reads both hub
-  hosts **before** the `[D]` hook and before the first apply — a refusal after either would leave
-  the env half-raised — and names the stopped one. **A direct `describe-instances` rather than
-  `./aws/vpn.py`**, which the step named: that instrument writes a nine-check report for a person
-  asking *why* the tunnel is unhappy, while this needs one boolean. The two agree because both find
-  the host by the same Name tag.
-  **Unreadable is waived, not refused** (Lesson 13): a spoke operator may hold no session on
-  Production at all, so a failed read must not make a legitimate `make up ENV=sandbox` impossible. A
-  read that **succeeds** and says `stopped` is what stops the apply. **All four outcomes exercised** —
-  both running (proceed), proxy stopped (refuse, naming it), unreadable (waive with a printed reason),
-  and the hub's own env (never checked, since `up` is what starts it).
-  *The original step follows:*
-- **7.2 — [Claude] Turn the blackhole into an error**: `make up ENV=<spoke>` reads the hub hosts' state
-  through `./aws/vpn.py` and **refuses**, naming the stopped host, when either is down.
-- **7.3 — Done 2026-09-06: `./aws/proxy.py`, all five checks; two of them found defects in
-  themselves before finding anything in AWS.** Shaped after `vpn.py` — same two-profile default, same
-  typed `--on-host` fence around `ssm:SendCommand`, same "an empty answer and a failed answer are
-  different things" discipline — so a reader who knows one instrument does not have to learn the other.
-  **PX-1** `pass`: five rules, all TCP/3128, from the four spoke CIDRs and the tunnel.
-  **PX-2** `pass` on **both** sources; the committed template needs no session at all, which
-  matters because the answer is most wanted *before* an apply. **PX-3** `pass`: five planes,
-  entry for entry. **PX-4** is a **`note`, not a `fail`** — the log group exists with 365 days
-  and has no export, and 4.11's second half was an open decision (due #4, taken 2026-09-08 as (c)),
-  so a `fail` would report a gap the plan holds open. **PX-5** `pass`: the proxy's address is in
-  `DenyControlPlaneOffVpn` on all six persona sets, `InfrastructureAccess` exempt by decision.
-  **The two self-defects, both found by running it** (Lesson 54 again): the per-plane lists are
-  an **`include`d drop-in**, not part of `squid.conf`, so reading the two files as one blob made
-  the ordering check see `allow` lines after `deny all` and PX-3 see zero planes; and
-  `render-squid.sh` spells a plane `production_foundation` where the parameter says
-  `production-foundation` (`gsub("-"; "_")`), so the raw keys reported every plane as **both**
-  missing and extra. Both are Lesson 53 at its smallest — one intent, two spellings, and a rule
-  between them nothing had written down. **PX-2 also decided its verdict from the committed
-  template alone while merely printing the running one**, which would have passed a host serving
-  a file nobody committed; both sources count now. Negative controls run for PX-2 (an allow moved
-  above the deny → `1 allow(s) precede it`; the deny deleted → `no ... line at all`).
-  *The original step follows:*
-- **7.3 — [Claude] Write the proxy instrument**: `./aws/proxy.py`, read-only by default with an
-  `--on-host` flag on the `vpn.py` pattern. Checks: the security group admits only the spoke and tunnel
-  CIDRs (`PX-1`); no `http_access allow` precedes the private-destination deny (`PX-2`); the running
-  allow-list equals the committed one (`PX-3`, over SSM Run Command); the access log group exists with its
-  Log Archive export (`PX-4`); the EIP is the one `identity/sso/` names (`PX-5`).
-- **7.4 — Done 2026-09-06; re-measuring found one wrong number, in the direction that
-  flattered a rejection** ([Lesson 7](../lessons.md)). The three rows this step wanted in
-  `PRICING.md` were already there from the 2026-09-05 review; re-read against offer files
-  republished **2026-08-31**, the `us-west-2` figures held **exactly** (Transit Gateway 0.05 per
-  attachment-hour and 0.02/GB, Resolver endpoint **0.125 per ENI-hour**, the same in both regions).
-  **`sa-east-1`'s Transit Gateway attachment is 0.09/h, not 0.05** — so the hub-and-spoke this
-  estate does *not* build would be ≈ **USD 328/month** there rather than 182. Corrected.
-  **`cost-model.md`'s hourly table is rewritten rather than annotated.** The 2026-09-05 repricing
-  sat below it as a list of corrections — one intent in two places, the shape that drifts
-  (Lesson 33) — so the corrections are folded in and the endpoint counts are now **counted, not
-  ranged**: Sandbox **18** = 0.180/h, Staging **11** = 0.110, `VPC-SharedServices` **13** = 0.130,
-  `VPC-Workloads` **0**. The old `Production egress/` row said *"NAT ~0.050 + endpoints
-  ~0.100-0.120"* — a range over a set nobody had counted.
-  **`architecture.md` §4.3a's proxy cell now names the shape that exists** — `t3.micro` at
-  **0.0104/h**, sized up from `t3.nano` because `dnf` was OOM-killed on 415 MiB — and adds the half
-  the comparison kept omitting: **an EC2 proxy charges nothing per GB**, where a NAT gateway adds
-  0.045/GB of processing. **Estate-wide the fixed rate fell 0.470 → 0.390/h**; Sandbox's own idle
-  floor **rose** 0.160 → 0.180, and that is the only axis on which it rose — break-even against a
-  NAT is ≈ **0.57 GB/h**.
-  *The original step follows:*
-- **7.4 — [Claude] Restate the cost, measured before written** (Lesson 6): add the rows to
-  `docs/PRICING.md` first — Transit Gateway per attachment-hour plus per GB (the number that records why
-  peering was chosen), the Route 53 Resolver endpoint per ENI (which ruled out the forwarding-rule shape of
-  open question 23), the Squid host's instance rate, and MWAA Serverless per task-hour — then rewrite
-  `docs/plan/cost-model.md`'s hourly table on the zero-NAT basis. Correct `architecture.md` §4.3a's proxy
-  figure against the measured rate, and reconcile PRICING with the cost model on peering (charged
-  **cross-AZ** only).
+- **7.1** `make hub-up` / `make hub-down` (2026-09-06) run `./scripts/slices.py up --env production
+  --only vpn,proxy`, so a session starts the two hub hosts without GitLab or Production's `[E]` endpoints.
+  `--only` narrows and never widens, is a closed list (an unknown name is an error, not a run that does
+  nothing), and filters the `[D]` hook as well as the `[E]` loop. It takes no `ENV`: there is one hub.
+- **7.2** A spoke's `make up` reads the hub hosts by their `Name` tags before the `[D]` hook and the first
+  apply, and refuses while the proxy is stopped, naming it (2026-09-06; Stage 6g decision 2 dropped the
+  WireGuard host from the refusal on 2026-09-17). A read that fails is waived with a printed reason, since
+  a spoke operator may hold no Production session (Lesson 13); a read that succeeds and says `stopped` is
+  what refuses.
+- **7.3** `./aws/proxy.py` (2026-09-06), read-only with a typed `--on-host` fence around
+  `ssm:SendCommand`, shaped after `vpn.py`: `PX-1` the security group admits TCP/3128 from the spoke and
+  tunnel CIDRs only; `PX-2` no `http_access allow` precedes the private-destination deny, read from the
+  committed template and the running host alike; `PX-3` the running lists equal the committed parameter;
+  `PX-4` the access log group exists, a note while its export is decision due 4's. `PX-5`, the proxy's
+  address in the persona deny, is retired after D39 rather than renumbered.
+- **7.4** The cost was re-measured on 2026-09-06 against offer files republished 2026-08-31 (Lesson 6): the
+  `us-west-2` Transit Gateway and Resolver-endpoint rows held, and `sa-east-1`'s Transit Gateway
+  attachment, 0.09/h rather than 0.05, was corrected, the error having flattered the rejection (Lesson 7).
+  `docs/plan/cost-model.md`'s hourly table was rewritten on the zero-NAT basis with counted endpoints, and
+  `architecture.md` §4.3a's proxy cell names the measured host, sized up from a `t3.nano` after `dnf` was
+  OOM-killed on 415 MiB (`SUP-405`), and its absent per-GB charge.
 
 ### 8. The split-tunnel client profile
 
-**Action:** give every enrolled device a second `.conf`, differing from the first in **one line**, and write
-down which of the two a session uses and why. **Why:** the **monitored** profile (a) — the one every reading
-above was taken under — is the institution's: every byte of the client's internet crosses Squid, which is
-`objectives.md`'s sentence and Stage 11's evidence. It also makes a day of building this project slow: a
-proxy in every terminal and every browser, no SSH to `github.com`, no protocol but HTTP, a
-browser-launched program with no way to find the proxy ([6d](stage-06d-unified-studio-remainder.md) step
-7), and every refused background packet of the laptop counted on the host. The user asked on 2026-09-08 for
-a **split-tunnel** profile (b) beside it: the tunnel carries the private address space only, the
-client's internet leaves through its own uplink, and the monitored profile is reached for whenever the
-institution is what is being tested. **The names are the requirement's** — `objectives.md` says
-*monitored* and *split-tunnel* (the user, 2026-09-08); *open* is the proxy plane's `mode`, a different
-object with a similar word. **Explanation:** (b) is cheap because `AllowedIPs` is a routing directive of
-the device's owner and never a control (`runbooks/vpn.md` §C6), and safe because the cloud cannot tell the
-two profiles apart and does not need to: the host's `FORWARD` chain still refuses every tunnel packet
-bound for the internet (under (b) none arrives), and `DenyControlPlaneOffVpn` and the lake's
-`DenyOutsideTrustedNetworks` still accept a persona's call only from the proxy's exit. **The two profiles
-differ on the laptop and nowhere else** — no host edit, no roster row, no Elastic IP, no instance, no
-apply. What (b) changes is the reach table, and the change is **by identity, not by network**: a persona's
-AWS work under (b) must still be pointed at the proxy (`proxy-on` in that terminal, the flag on that
-Chrome); `InfrastructureAccess` carries no such deny (open question 17) and needs no proxy at all under
-(b). Nothing (a) reaches is out of (b)'s reach, and (b) reaches what (a) cannot — SSH to `github.com:22`,
-any protocol, IPv6 — unmonitored, by decision. `aws sts get-caller-identity` is **not** a discriminator
-between the two: AWS documents that no permission is required for it and that an explicit deny does not
-affect it, so the persona contrast below uses `list-buckets`, the call 4d's proof already used.
+The **monitored** profile, under which every earlier reading was taken, sends all of a laptop's traffic
+into the tunnel and so through Squid: the institution's shape, and `objectives.md`'s. The user asked on
+2026-09-08 for a **split-tunnel** profile beside it for building the project: the tunnel carries the
+private address space only, and the client's internet leaves through its own uplink. The names are the
+requirement's; *open* is a proxy plane's `mode`, a different object. The two profiles differ on the laptop
+alone — one `AllowedIPs` line, the same key, no host edit, no roster row, no apply — because `AllowedIPs`
+is a routing directive of the device's owner and never a control (`vpn.md` §C6), and the host's `FORWARD`
+chain refuses every tunnel packet bound for the internet under either. `docs/NETWORK.md` §7 is the reach
+table by profile, and `vpn.md` §C7 the rule for choosing.
 
-- **8.1 — Done 2026-09-08, on decisions due 5 and 6 (one key; `DNS` unchanged), confirmed by the user the
-  same evening.** `vpn.md` §C7: the table of the two profiles (what each
-  reaches, and by which door), why the host is untouched, the one discipline, what the profile changes in
-  the reading of the runbook, what it is not, and the decisions it was written on; the scope rule
-  re-worded, the banner and the C0-C3 stub pointing at it, §S4's sentence. The client runbook: the second
-  file in §3.3 (one `sed` over the first — `mbp-split.conf`), the `AllowedIPs` row, §3.4's inverted third
-  reading, §4's first sentence, the two profile notes in the session order. **Written from the design and
-  the client's source, not from a reading**: 8.3 proves the file, and the user's first split-tunnel
-  `.conf`, shown in chat the same evening, matched the template line for line.
-  *The original step follows:*
-- **8.1 — [Claude] Write the profile before anyone uses it.** `runbooks/vpn.md` gains **§C7, the two
-  profiles**: the one-line difference; the rule for choosing — **monitored** for anything that models
-  the institution (a persona at work, the portal under Stage 11's alarm, any reading of the access log),
-  **open** for building the plan; the one discipline — **one profile active at a time**, because the
-  same key is *one* peer on the host and two live tunnels on it would have the host answering whichever
-  spoke last; and why the host is untouched. The scope table's *"Full tunnel, never split"* becomes
-  *"Full tunnel in the monitored profile; the split-tunnel profile is §C7"*, and §S4 gains the sentence that
-  under (b) a persona's proxy is the terminal's, not the tunnel's. The client runbook §3.3 gains the
-  second template — `AllowedIPs = 10.20.0.0/16, 10.30.0.0/16, 10.31.0.0/16, 10.32.0.0/16, 10.50.0.0/16,
-  10.90.0.0/24`, the five VPC CIDRs of `NETWORK.md` §1 plus the tunnel's own range (a sixth VPC —
-  `10.60.0.0/16` is reserved — is a new line in (b) and nothing in (a); `10.0.0.0/8` is the one-line
-  alternative and it captures a home LAN numbered in `10.x`, so the explicit list is the template) —
-  §3.4's check 3 gains its (b) reading (a `2xx`/`3xx` **is** the pass; (a)'s `28`/`7` is the finding),
-  and §4 its first sentence: *under the split-tunnel profile this section applies only to the applications
-  that act as a persona*. **`DNS = 10.31.0.2` stays in both** (decision due 6): read from the App Store
-  client's own source on 2026-09-08, a `DNS` line is applied to **every** query (`matchDomains = [""]`)
-  whatever `AllowedIPs` says, and `wg-quick`'s `set_dns` writes it on every network service — so under
-  (b) every name resolves through the hub and the traffic leaves direct. The cost is one tunnel round
-  trip per uncached name (**194 ms** laptop → host, measured at 6.4) and CDN answers geolocated to
-  Oregon; the refinement, if that shows, is the **scoped resolver** with no `DNS` line
-  (`/etc/resolver/awsds.internal` → `10.31.0.2`, macOS `resolver(5)`; `resolvectl domain %i
-  ~awsds.internal ~awsds-pages.internal` on Linux) — documented, not exercised (Lesson 54), and `dig`
-  ignores scoped resolvers, so its reading is `dscacheutil -q host -a name proxy.awsds.internal`.
-- **8.2 — Done 2026-09-08, both halves.** The user's: `objectives.md`'s VPN bullet is now *two types of
-  VPN access* — **monitored** and **split-tunnel**, in the user's words, with the sentence that nothing on
-  the cloud side changes and that a persona's calls still leave through the proxy; the first draft had
-  said *restricted*, which is the word Lesson 57 caught on 2026-09-07 (the client plane is monitored,
-  the compute plane restricted), and *opened*, which collides with the proxy plane's `mode`. Claude's:
-  `institutional-delta.md`'s device-trust row (a fourth instance — the configuration file itself),
-  `NETWORK.md` §7 (a dated paragraph saying every reading there is the monitored profile's and the
-  split-tunnel readings are owed — nothing edited ahead), `GLOSSARY.md` (one row for the pair, naming
-  the `mode = open` collision), and `architecture.md` §3's *full tunnel* sentence qualified.
-  *The original step follows:*
-- **8.2 — [user] Amend the requirement, in your own words** (Lesson 57 — a plan step that restates a
-  requirement forks it): `objectives.md`'s VPN bullet gains the two profiles and which of them is the
-  institution's. **[Claude]** then: `institutional-delta.md`'s device-trust row names the split-tunnel profile
-  as the lab's second gap of the same kind (the institution fixes the client's profile by MDM; here the
-  owner chooses); `NETWORK.md` §7's title gains *"under which profile"* and the section is **re-measured
-  at 8.3, never edited ahead** (its own rule); `AWS_STATE.md` gains no row, because no invariant moves;
-  `GLOSSARY.md` gains the two terms, *monitored profile* and *split-tunnel profile*.
-- **8.3 — Done 2026-09-08 (02:30-02:53 UTC), the user's half and Claude's from the same laptop; the
-  step's wording was one flag short.** The `.conf` matched the template line for line.
-  **Routes**: the IPv4 default stays on `en0` (`UGScg`), the six private routes sit on `utun4`, and the
-  `utun4` default carries **`I`** — interface-scoped, inert for any unbound socket; the IPv6 `fd90::`
-  default carries `I` too, where 6.4's monitored reading had it `UGcg`, primary. *The step said "no
-  `fd90::` default"; the reading is "no PRIMARY one" — the discriminator is the flag, the platform fact of
-  `lessons.md`'s second list one family over.* **DNS**: `scutil --dns` resolver #1 is `10.31.0.2` on
-  `utun4`, order 102200 ahead of `en0`'s 200000, no domain restriction; `/etc/resolv.conf` names it; `dig`
-  answered `proxy.awsds.internal` → `10.31.160.181` and `prod.awsds.internal`'s SOA — **verification 5
-  answered: every query.** **The internet**: `https://1.1.1.1` → **`301` in 10 ms** direct (check 3
-  inverted); `checkip` direct → the laptop's own address (never written down), through the proxy →
-  `184.33.8.126`; `ssh -T git@github.com` → GitHub's greeting. **The identity half — the finding,
-  measured**: `InfrastructureAccess` direct with no proxy variable, `get-caller-identity` and
-  `describe-instances` (both hub hosts `running`); the Data Scientist's `list-buckets` **direct → "with an
-  explicit deny in an identity-based policy"**, **through the proxy → "because no identity-based policy
-  allows"**; and a positive control stronger than the step's, `list-caller-access-grants`, a read the
-  persona holds — **direct → the explicit deny; through the proxy → the two `READWRITE` grants**. Same
-  session, same call, the proxy setting alone. **Check 1 was read on the WireGuard app's window**, not
-  `wg show` — the App Store tunnel is a Network Extension `wg` does not list (the user's report): latest
-  handshake 1 min 33 s, 194.88 KiB received / 99.84 KiB sent, the six ranges, the endpoint, both
-  addresses, the DNS. **One defect of the readings line, kept**: pasted with `\;`, it became ONE `curl`
-  with five arguments — the two URLs ending in `;` were *Bad hostname* (`000`), the two words `curl` were
-  fetched **through the proxy** (Squid **`503 ERR_DNS_FAIL`** for a host named `curl`: the proxy resolving,
-  and refusing by name), and only the last URL passed. Claude took the two lost readings from its own
-  shell on the same laptop. *The original step follows:*
-- **8.3 — [user] Write the (b) file and take the readings** — the `.conf` (a) with its one line changed,
-  the (a) tunnel **down** first. Each reading has two distinguishable outcomes:
-  - `sudo wg show` — a handshake, as under (a). `netstat -rn -f inet | grep -E 'utun|^default'` — the
-    six routes on the `utun`, and the **default still on `en0`** (under (a) the default is on the
-    `utun`). `netstat -rn -f inet6 | grep default` — **no `fd90::` default** (6.4's (a) reading had one).
-  - `dig +short proxy.awsds.internal` → a private `10.31.160.x` address, and `dig +short SOA
-    prod.awsds.internal` **answering**: the hub is still the resolver. `scutil --dns` — the tunnel's
-    resolver listed with no domain restriction (verification 5).
-  - `curl -sS --max-time 15 https://1.1.1.1` → a **`301`** (the site redirects) — the exact opposite of
-    (a)'s check 3, and the reading that says the internet is direct. Then
-    `curl -s https://checkip.amazonaws.com` → **the laptop's own uplink address**, and
-    `curl -s -x http://proxy.awsds.internal:3128 https://checkip.amazonaws.com` → **`184.33.8.126`**:
-    the proxy is still there for whoever asks for it.
-  - **The identity half, no proxy variable set.** `aws sts get-caller-identity --profile
-    awsds-infra-prod` **succeeds** — and so does a real call, `aws ec2 describe-instances --profile
-    awsds-infra-prod --query 'length(Reservations)'`: the infrastructure user's whole surface is direct
-    under (b). Then the persona pair on one command, `aws s3api list-buckets --profile
-    awsds-scientist-sandbox`: **direct**, an *explicit* deny — the network branch of
-    `DenyControlPlaneOffVpn` fired, the wording names it; **after `proxy-on` in the same shell**, an
-    *implicit* deny — the network branch passed and the grant is simply absent, which is the same
-    sentence 4d's proof read on 2026-08-20 (Lesson 42: the two refusals differ in their text, never in
-    their exit code). The positive control is the `s3-read-write` tool through `proxy-on`, 6.5's own
-    proof, succeeding under (b). Paste all of it verbatim.
-  - `ssh -T git@github.com` → GitHub's greeting: the one door (a) has none for.
-- **8.4 — Done 2026-09-08: two `--on-host` reads two minutes apart, a deliberate burst between them, and
-  the `REJECT` counter did not move.** The user authorized both `ssm:SendCommand`s in chat. Reading A at
-  02:53:04Z, reading B at 02:55:01Z; between them, from the laptop: four public sites direct (`301`, `200`,
-  `200`, `200`), one IPv6 attempt (`Couldn't connect … after 397 ms` — no primary IPv6 route on the laptop,
-  so nothing to enter the tunnel), three names through the tunnel's resolver, two `checkip`s through the
-  proxy. **`FORWARD` `REJECT` 82009 → 82009**; `ip6tables` 0 → 0; nat `RETURN` for `10.31.160.0/24`
-  **3622 → 3624** — the two proxied calls and nothing else; `MASQUERADE` 6907 → 6948, the DNS queries;
-  `Icmp` `OutDestUnreachs` 12203 → 12203 and `OutRateLimitHost` 69809 → 69809 — the host spoke no refusal
-  because none was owed; `Icmp6OutDestUnreachs` 17197 → 17197. The handshake log read `peer=mbp` at 21 s
-  and 91 s, then 39 s and 109 s. *For scale: between 6.4's reading B (16:54Z the day before) and reading
-  A, the monitored sessions had grown `REJECT` by 54328 and `Icmp6OutDestUnreachs` by 17006 — the ULA line
-  at work, every IPv6-capable application refused at* no route. `VP-1`..`VP-9` pass on both reads.
-  *The original step follows:*
-- **8.4 — [Claude] Read the host across a (b) session**: `./aws/vpn.py --on-host` before the user's 8.3
-  and after it — the user authorizes the two `ssm:SendCommand`s in chat, as at 6.4. The `FORWARD`
-  `REJECT` count must **not grow**: 6.4's (a) sessions grew it by thousands, and a count that grows under
-  (b) is a client still sending internet-bound packets into the tunnel — a stale route, a second tunnel
-  active. `OutRateLimitHost` must not grow either. The nat `RETURN` for `10.31.160.0/24` grows by the
-  proxied `checkip` and the proxied `list-buckets` alone. That is the reading which separates *the
-  profile is what it claims* from *the profile parsed* (Lesson 54, on a configuration file).
-- **8.5 — Done 2026-09-08.** `NETWORK.md` §7 re-measured with a profile column and its *owed* paragraph
-  retired; the client runbook's check 1 gains the app's fields (the App Store tunnel is invisible to `wg
-  show`) and its split-tunnel paragraph carries the measured values and the flag; `vpn.md` §C7 and its
-  banner say *measured* where they said *owed*; `lessons.md`'s second list gains the App Store client's
-  two behaviours **from the readings** — the `DNS` line applied to every query under a split
-  `AllowedIPs`, and the interface-scoped defaults it installs in both families, inert; **Stage 11 step
-  3.4 gains input (f)** — a split-tunnel portal session arrives from the laptop's own address, so 5.2's
-  rule fires on the lab's own sessions unless the portal is opened in the proxied Chrome, and 5.2's arming
-  test is taken under the monitored profile; **6d decision due 4 gains the line** that Method 1 is expected
-  to work under split-tunnel with nothing configured, and 7.5 reads it under both profiles; `CLAUDE.md`'s
-  position; the log. `make check` OK, `check-plan-refs` unchanged. *The original step follows:*
-- **8.5 — [Claude] Restate from the readings, and carry the two consequences to the stages that own
-  them.** `NETWORK.md` §7 re-measured, with a profile column; `lessons.md`'s second list gains the App
-  Store client's `DNS` behaviour **only once 8.3 has measured it**, never from the source read alone;
-  `CLAUDE.md`'s position. **Stage 11 step 3.4 gains an input**: under (b) a portal session arrives from
-  the laptop's own address, so `awsds-data-portal-offproxy` (its 5.2) **fires on every split-tunnel
-  portal session** — either the portal is opened in the proxied Chrome even under (b), or the alarm is
-  understood as one the lab's own sessions trip; 3.4 decides, and 5.2's arming test (quiet with the
-  tunnel up) is taken under (a). **6d decision due 4 gains a line**: its recommendation of Method 3
-  rests on the proxy not reaching a browser-launched process — under (b) that process dials
-  `ssmmessages` on the laptop's own uplink, and Method 1's `StartSession` is the project role's,
-  server-side, carrying no persona deny — so the deep link is expected to work with nothing configured,
-  and **6d 7.5 measures it under both profiles** before the method is chosen. `make check`;
-  `check-plan-refs` unchanged.
-
----
-
-## Deliverables
-
-- `production/{networking,workloads}/` and the re-labelled `production/foundation/` — three VPCs, one IGW.
-- `production/vpn/` and `production/proxy/`, two `[D]` instances over `[P]` anchors that live in
-  `networking/`, with two Elastic IPs, one of them transferred rather than allocated.
-- Five peerings with routes on both sides, generated from one map.
-- `awsds.internal` + three child zones + `awsds-pages.internal`, with the association matrix in
-  `NETWORK.md` §10 and `NT-12` reading it.
-- Zero NAT gateways, zero default routes outside `VPC-Networking`, and a DNS firewall in every compute VPC
-  with an intranet-only list.
-- `./aws/proxy.py`, `./aws/eip-transfer.py`, `make hub-up`/`hub-down`, and the spoke guard.
-- **The split-tunnel client profile** (pass 8, 2026-09-08): `vpn.md` §C7, the (b) template in the client
-  runbook, the requirement amended by the user, and the readings of 8.3/8.4 — laptop-only, no host change.
-
-## Validation
-
-- `./aws/networking.py`: `NT-3`/`NT-6` re-cut (no route or peering between an Interactive VPC and a
-  Workloads or Staging VPC), `NT-4` (no `10.90.0.0/24` route outside the hub), `NT-10` (the hub seizes no
-  client-plane name), `NT-11` (every peering routed both ways), `NT-12` (the zone matrix as documented) —
-  all `pass`.
-- `./aws/egress.py`: no NAT gateway in any account; every private route table without a default route.
-- `./aws/proxy.py`: `PX-1`..`PX-5` pass.
-- `./aws/vpn.py`: `VP-1`..`VP-9` from the new home, `VP-2` with no orphan allocation, `VP-3` still one
-  world-open rule in the estate — **it reads Production alone today (Lesson 31); the Sandbox rule stands
-  until 6.5, which widens the check.**
-- The six readings of pass 6, each with its two distinguishable outcomes.
-- **Pass 8's readings** (owed): check 3 inverted under (b), the persona contrast pair on `list-buckets`
-  (explicit direct, implicit through the proxy), and the `FORWARD` `REJECT` counter **flat** across a (b)
-  session.
-
-## Cost
-
-**The address and gateway count** ([D38](../decisions/D38-single-egress-hub.md) §3 carries the full
-table): this stage takes the estate from **4 Elastic IPs and 3 NAT gateways** (one `[P]` WireGuard
-address plus one `[E]` NAT address per `egress/` slice) to **2 Elastic IPs and 0 NAT gateways** — both
-addresses `[P]` in `production/networking/`, one of them transferred rather than allocated. Peak during
-the cut-over was projected at **3** addresses in Production for one sitting, against a default quota of
-five. **Measured 2026-09-06 at 4.2: the peak is 2, and the headroom 4 of 5.** Production held **zero**
-Elastic IPs before 4.1 — the projection counted an `[E]` NAT address per `egress/` slice, and those slices
-are torn down. The destination quota is the figure that matters, and `AddressLimitExceeded` enforces it at
-*accept* time; `ET-6` is where it is read.
-
-Measured rates, `us-west-2` (PRICING §7/§8 after 7.4's additions): the design **removes three NAT
-gateways** (−0.150/h while a session runs, plus their per-GB processing — 0.045 each plus 0.005 for each
-one's address) and **adds one Elastic IP** (the proxy's, +0.005/h ≈ 3.65/month), one to two private hosted
-zones, **and one CMK — `alias/awsds-prod-proxy-log`, USD 1.00/key-month measured
-(`docs/PRICING.md`)**. It is the first key in this estate created for a log: every other log group here
-declined one because it holds diagnostics, while this one records what left the estate. Stage 12
-decision due 6 removes the key at its step 11.1, the log group back on CloudWatch Logs' own encryption. The two `[D]`
-hosts bill only while running. Interface endpoints stay per-VPC, single AZ — `VPC-Networking` carries
-none. Peering is free within an AZ and charged each way across one, so pinning both hosts and the endpoint
-sets to `usw2-az1` keeps the common path free. **A standing NAT gateway is the largest single line the
-design avoids**, which is why it is a contingency. Every figure above is written into `docs/PRICING.md`
-from a measurement before it is used in the cost model.
+- **8.1** `vpn.md` §C7, written 2026-09-08 from the design and the client's source, holds the two
+  profiles: what each reaches and by which door, the one discipline (one profile active at a time, the
+  same key being one peer on the host), and decisions due 5 and 6. The client runbook's §3.3 carries the
+  second template, `AllowedIPs = 10.20.0.0/16, 10.30.0.0/16, 10.31.0.0/16, 10.32.0.0/16, 10.50.0.0/16,
+  10.90.0.0/24`: the five VPC CIDRs and the tunnel's own range, never `10.0.0.0/8`, which captures a home
+  LAN numbered in `10.x`. A new VPC adds its CIDR to that line.
+- **8.2** The user amended the requirement on 2026-09-08: `objectives.md`'s VPN bullet names two types of
+  VPN access, **monitored** and **split-tunnel**, with nothing changing on the cloud side. Claude's half:
+  `institutional-delta.md`'s device-trust row, `docs/NETWORK.md` §7, the pair's row in `GLOSSARY.md`, and
+  `architecture.md` §3's full-tunnel sentence.
+- **8.3** Measured 2026-09-08 (02:30-02:53 UTC) by the user and Claude from the same laptop, the `.conf`
+  matching the template line for line. The IPv4 default stays on `en0`, the six private routes sit on the
+  `utun`, and the `utun` defaults in both families carry `I`, interface-scoped and inert (`SUP-337`): the
+  discriminator is the flag, not the absence of a `fd90::` default. The tunnel's resolver answers every
+  query (verification 5, `SUP-336`). `https://1.1.1.1` answered `301` in 10 ms direct, check 3 inverted;
+  `checkip` printed the laptop's own address direct and the proxy's through it; `ssh -T git@github.com`
+  reached GitHub. The persona pair on one command, the Data Scientist's `list-buckets`: direct, an explicit
+  deny; through the proxy, an implicit one; and `list-caller-access-grants`, a read the persona holds,
+  refused direct and listed the two `READWRITE` grants through the proxy. D39 has since removed the network
+  branch those readings separated. `get-caller-identity` discriminates nothing: AWS documents that it
+  needs no permission and that an explicit deny does not affect it. Check 1 is read on the WireGuard app's
+  window, since `wg show` does not list a Network Extension tunnel.
+- **8.4** `./aws/vpn.py --on-host` read the host before and after a deliberate burst under the
+  split-tunnel profile (2026-09-08, 02:53:04Z and 02:55:01Z, both `ssm:SendCommand`s authorized by the
+  user): `FORWARD` `REJECT` 82009 → 82009, `ip6tables` 0 → 0, the nat `RETURN` for the proxy's subnet
+  3622 → 3624 (the two proxied calls and nothing else), `OutRateLimitHost` flat. The profile is what it
+  claims, not merely a file that parsed (Lesson 54).
+- **8.5** Restated on 2026-09-08 from the readings: `docs/NETWORK.md` §7 with a profile column, the
+  client runbook's check 1, `vpn.md` §C7, and `lessons.md`'s second list (the App Store client's two
+  behaviours). Two consequences went to the stages that own them. Stage 11 step 3.4 gained input (f): a
+  split-tunnel portal session arrives from the laptop's own address, so 5.2's rule fires on the lab's own
+  sessions unless the portal is opened in the proxied Chrome, and 5.2's arming test is taken under the
+  monitored profile. 6d decision due 4 gained the line that Method 1's deep link is expected to work under
+  split-tunnel with nothing configured, and 6d 7.5 reads it under both profiles.
 
 ## Decisions due while executing
 
-1. ~~**The optional-endpoint trade for the two enabled blueprint families** (5.3)~~ — **taken 2026-09-06,
-   as a fourth shape**: both stay enabled, the endpoints become a per-apply flag (`GROUPS=bedrock,emr`),
-   empty by default. `s3tables` is always-on rather than optional. `make help` documents it.
-2. ~~**The `sagemaker.runtime` AZ answer** (5.4)~~ — **taken 2026-09-06: pin the subnets** (free; D9 intact).
-3. ~~**INT-16's closing choice** (6.6)~~ — **taken 2026-09-07: (ii), recorded acceptance**; superseded by
-   D39, which removed the requirement the acceptance deviated from. The (i) condition shape stays in 6.6's
-   original text as a record.
-4. ~~**How the proxy's access log reaches Log Archive**~~ — **taken 2026-09-08: (c), the 365-day
-   in-account retention stands until Stage 11, recorded.** Measured first (Lesson 6; `PRICING.md`): the
-   log runs 0.13-0.53 MB/day; Firehose is 0.029 USD/GB in 5 KB increments, the Scheduler free, and the
-   catalogue holds no SKU for an export task or a Standard-class subscription — under a cent a month
-   whichever way, so the money did not decide. What did: (a) and (b) both need objects built by hand in
-   Log Archive, an account with no CLI profile and no IaC (Lesson 35's shape); the record's destruction
-   is not silent meanwhile — `DeleteLogGroup` and `PutRetentionPolicy` are management events on the
-   organization trail, which already lands in Log Archive; and Stage 11 step 5.1 decides once where
-   every log the author must not own lands (its decision 7), where this group now joins. The author of
-   the allow-list owns its record until then, knowingly; `PX-4` carries it as a note. *The question as
-   opened (4.11, 2026-09-06):* the requirement is Lesson 18's — the author of the allow-list must not own
-   its record — and the group plus its CMK are built; only the *export* is open. Candidates: (a) a
-   CloudWatch Logs **subscription filter** into a Kinesis Data Firehose owned by Log Archive, continuous and
-   carries a per-GB Firehose rate; (b) a scheduled **`CreateExportTask`** to a Log Archive bucket, which is
-   cheap and batchy and needs something to schedule it; (c) accept the 365-day in-account retention until
-   Stage 11 and record that. **Both rates are measured before the choice, never estimated** (Lesson 6).
-5. ~~**One key, or one per profile** (8.1)~~ — **taken 2026-09-08 by the user: one key**
-   (*"Confirmo as decisões 5 e 6. Uma chave."*). The profile is invisible to the host, and nothing moves;
-   the alternative would have named the profile in the handshake log at the price of a roster row per
-   device — an instance replacement (`vpn.md` §K4) — and a second tunnel address per device.
-6. ~~**Where the split-tunnel profile resolves** (8.1)~~ — **taken 2026-09-08 by the user:
-   `DNS = 10.31.0.2` in both** (*"DNS 10.31.0.2"*) — the measured path, and one line of difference between
-   the two files. The scoped resolver (no `DNS` line, `/etc/resolver/awsds.internal`) stays the refinement
-   if the tunnel round trip per name shows; it is documented, not exercised, and `dig` cannot read it.
+1. **The optional-endpoint trade for the two enabled blueprint families** (5.3). Taken 2026-09-06 by the
+   user: both families stay enabled, and their endpoints are a per-apply flag (`GROUPS=...`), empty by
+   default; `make help` documents it.
+2. **The `sagemaker.runtime` AZ answer** (5.4). Taken 2026-09-06: pin the subnets (free; D9 intact).
+3. **INT-16's closing choice** (6.6). Taken 2026-09-07: (ii), recorded acceptance; superseded by D39, which
+   removed the requirement the acceptance deviated from.
+4. **How the proxy's access log reaches Log Archive** (4.11). Taken 2026-09-08 by the user: (c), the
+   365-day in-account retention stands until Stage 11, recorded. The rates were measured first
+   (`PRICING.md`, `SUP-053`): the log ran 0.13-0.53 MB/day and Firehose is 0.029 USD/GB, under a cent a
+   month whichever way, so the money did not decide. (a), a subscription filter into a Firehose in Log
+   Archive, and (b), a scheduled `CreateExportTask` to a Log Archive bucket, both need objects built by
+   hand in an account with no CLI profile and no IaC (Lesson 35's shape), while the record's destruction is
+   not silent meanwhile: `DeleteLogGroup` and `PutRetentionPolicy` are management events on the
+   organization trail, which lands in Log Archive. [Stage 11](stage-11-dlp.md) step 5.1 decides where
+   every log the author must not own lands (its decision 7), and `/awsds/prod/proxy` joins that delivery;
+   `PX-4` carries it as a note.
+5. **One key, or one per profile** (8.1). Taken 2026-09-08 by the user: one key. The profile is invisible
+   to the host; a key per profile would have named the profile in the handshake log at the price of a
+   roster row per device, an instance replacement (`vpn.md` §K4), and a second tunnel address per device.
+6. **Where the split-tunnel profile resolves** (8.1). Taken 2026-09-08 by the user: `DNS = 10.31.0.2` in
+   both profiles, one line of difference between the two files. The App Store client applies a `DNS` line
+   to every query (`SUP-336`), so under split-tunnel every name resolves through the hub, at one tunnel
+   round trip per uncached name and with CDN answers geolocated to Oregon. The refinement, if that shows,
+   is a scoped resolver with no `DNS` line (`/etc/resolver/awsds.internal` → `10.31.0.2` on macOS,
+   `resolvectl domain %i ~awsds.internal ~awsds-pages.internal` on Linux), documented and not exercised;
+   `dig` ignores scoped resolvers, so its reading is `dscacheutil -q host -a name proxy.awsds.internal`.
 
 ## Verifications to answer while executing
 
-1. ~~Does the allocation id survive the address transfer?~~ **Answered 2026-09-06 at 4.5: it does not** —
-   the address kept its value and arrived under a new `eipalloc-` id, so 4.6 was an `import` of the new id
-   and a `removed {}` is owed in Sandbox (6.5).
-2. ~~Does Session Manager reach both hub hosts through the IGW with no interface endpoint?~~ **Answered
-   2026-09-06: yes** — both hosts are read over SSM (`vpn.py --on-host`, `proxy.py --on-host`) with
+1. Does the allocation id survive the address transfer? **Answered 2026-09-06 at 4.5: no.** The address
+   kept its value and arrived under a new `eipalloc-` id, so 4.6 imported the new id (`SUP-062`).
+2. Does Session Manager reach both hub hosts through the IGW with no interface endpoint? **Answered
+   2026-09-06: yes.** Both are read over SSM (`vpn.py --on-host`, `proxy.py --on-host`) with
    `VPC-Networking` carrying no endpoint.
-3. ~~Does the SMUS portal open with no browser grant once the client resolves in the hub?~~ **Answered
-   2026-09-07 at 6.2: yes** — the portal, the catalog tab and a JupyterLab space, with no Local Network
-   Access prompt, and both client-plane names public from the tunnel (Lesson 43's term retired).
-4. ~~Which door does a laptop's S3 call take after the re-keying — the hub's gateway endpoint, or the proxy's
-   public address?~~ **Answered 2026-09-08 at 6.5: both, by service family.** `sts` arrives from the proxy's
-   Elastic IP with no endpoint; `s3control` (`GetDataAccess`, `ListCallerAccessGrants`) arrives from the proxy
-   host's private address through VPC-Networking's S3 gateway endpoint — so both branches of
-   `DenyControlPlaneOffVpn` are load-bearing, and `trusted_vpce_ids` was complete (the vends succeeded).
-5. ~~Does the App Store client apply a `DNS` line to **every** query under a split `AllowedIPs`, as its
-   source says (`matchDomains = [""]`, read 2026-09-08)?~~ **Answered 2026-09-08 at 8.3: yes** —
-   `scutil --dns` lists the tunnel's resolver first (order 102200, no domain restriction, `if_index` the
-   `utun`), `/etc/resolv.conf` names it, and `dig` resolved a private name through it. In `lessons.md`'s
-   second list from that reading.
+3. Does the SMUS portal open with no browser grant once the client resolves in the hub? **Answered
+   2026-09-07 at 6.2: yes.** The portal, the catalog tab and a JupyterLab space opened with no Local
+   Network Access prompt, and both client-plane names resolve public from the tunnel.
+4. Which door does a laptop's S3 call take after the re-keying, the hub's gateway endpoint or the proxy's
+   public address? **Answered 2026-09-08 at 6.5: both, by service family.** `sts` arrived from the proxy's
+   Elastic IP with no endpoint; `s3control` (`GetDataAccess`, `ListCallerAccessGrants`) from the proxy
+   host's private address through `VPC-Networking`'s S3 gateway endpoint, so `trusted_vpce_ids` was
+   complete (`SUP-042`).
+5. Does the App Store client apply a `DNS` line to every query under a split `AllowedIPs`, as its source
+   says (`matchDomains = [""]`)? **Answered 2026-09-08 at 8.3: yes.** `scutil --dns` lists the tunnel's
+   resolver first with no domain restriction, `/etc/resolv.conf` names it, and `dig` resolved a private
+   name through it (`SUP-336`).
 
 ## Risks
 
-- **The address transfer fails or the allocation id changes.** Mitigated by 4.2's preflight, by
-  disassociating first, and by the `import`/`removed` pair. If the transfer is refused outright, the
-  fallback is a new allocation and a new `Endpoint` line in every `.conf` — a client-side edit, not a
-  redesign.
-- **A re-keying that locks every persona out.** Mitigated by 4.12's union-then-trim, by
-  `InfrastructureAccess` carrying no VPN-only deny, and by reading the `identity/sso/` plan against the
-  generated list before applying it.
-- **The blackout window.** Between the disassociation and the new host coming up, the tunnel, the buildbox,
-  the sandbox lake, `s3-read-write` and the portal are unavailable. One sitting, planned, with both
-  accounts' `[P]` anchors already applied.
-- **A service that cannot use a proxy is discovered late.** Named as the per-VPC NAT contingency (5.9),
-  with no candidate today.
-- **One stopped hub host takes every account's internet with it.** That is INT-21's new availability cost;
-  7.1 and 7.2 turn it from a blackhole into a refusal that names the host.
-- **The split-tunnel profile becomes the only one used, and the monitored one stops being exercised** (pass 8).
-  The institutional mode then survives as a file nobody has brought up in weeks — Lesson 5's shape, an
-  intention standing in for a control. Mitigation: §C7's rule names the moments (a) is mandatory, and an
-  access log empty across a sitting that claims to have tested a persona is the finding.
+- **One stopped hub host takes every account's internet with it**, INT-21's availability cost; 7.1 and
+  7.2 turn it from a blackhole into a refusal that names the proxy.
+- **The split-tunnel profile becomes the only one used**, and the monitored one survives as a file nobody
+  brings up (Lesson 5). `vpn.md` §C7 names the moments the monitored profile is mandatory, and an access
+  log empty across a sitting that claims to have tested a persona is the finding.
+- **A service that cannot use a proxy is discovered late**: 5.9's per-VPC NAT contingency is the answer.
 
 ---
 

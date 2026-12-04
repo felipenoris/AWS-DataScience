@@ -2,1016 +2,364 @@
 
 | | |
 |---|---|
-| **Status** | **Done 2026-09-06**, every pass in one day. The account is `Staging Account` in `Workloads`; the SMUS surface, the lake share, the persona and the vending policy are gone; `terraform-live/development/` migrated to `staging/` on `awsds-staging-tfstate` and the old bucket is destroyed; every instrument and eleven documents are re-scoped. Preserved: the VPC keeps `10.50.0.0/16` (a CIDR is immutable), both `[P]` gateway-endpoint ids survived the folder rename, the state migration and the token flip, and Production's peering kept its `pcx-` id through a `for_each` key rename. `10.40.0.0/16` stays unallocated (6c step 0.2). Three steps listed fewer resources than their plans showed (4.4's replacements, 4.5's `for_each` keys, 4.6's third assignment); each was caught by saving the plan to a file and reading it, and 4.6's would have revoked the access the apply ran through. Two instructions were replaced rather than followed: 4.7's by-hand bucket emptying became a `force_destroy` line in a diff, and 5.1's removal of the DNS slice was refused because the code still declares the firewall. [Logged](../../log/log-stage-06b-development-becomes-staging.md) throughout |
-| **Prerequisites** | [6a](stage-06a-unified-studio.md) — what is unwound here was built there. 6c is not a prerequisite, but this stage runs first: see "Why this stage precedes 6c" below |
+| **Status** | **Done 2026-09-06**, every pass in one day ([log](../../log/log-stage-06b-development-becomes-staging.md)). The account is `Staging Account` in `Workloads`, with no SMUS surface, lake share, read-write persona or vending policy; `terraform-live/development/` is `staging/` on `awsds-staging-tfstate`, and `awsds-dev-tfstate` is destroyed. The VPC kept `10.50.0.0/16`, both `[P]` gateway-endpoint ids survived the folder rename, the state migration and the token flip, and Production's peering kept its `pcx-` id; `10.40.0.0/16` stays unallocated (6c step 0.2). Later stages reversed two outcomes: Stage 9 gave Staging a read share of the lake (D20, amended 2026-10-22), and the account is associated with the domain again since 2026-11-11, holding a deployment project (Stage 19 decision 6 (b)). Left to a later policy change: `development` is still an allowed `Environment` tag value (3.7) |
+| **Prerequisites** | [6a](stage-06a-unified-studio.md) — what is unwound here was built there. 6c is not a prerequisite, but this stage ran first: see "Why this stage precedes 6c" below |
 | **Consumes** | [D17](../decisions/D17-interactive-vs-runtime.md), [D18](../decisions/D18-data-scientist-access.md), [D20](../decisions/D20-staging-account.md), [D21](../decisions/D21-development-account.md), [D22](../decisions/D22-data-governance-account.md), [D26](../decisions/D26-unified-studio.md), [D32](../decisions/D32-account-factory-sso-user.md), [D35](../decisions/D35-sandbox-cardinality.md) |
 | **Proves** | Nothing new crosses an account boundary. Retired: [INT-04](../integrations.md) (merged into INT-07), the Development halves of INT-01/02/12/15/17/18/19, INT-03's third consumer, and [INT-09](../integrations.md)'s premise (a Studio project cloning GitLab), whose peering 6c re-purposes |
 
-*Read with [`docs/plan/conventions.md`](../conventions.md) (naming, layout, `[P]`/`[D]`/`[E]`, §6's slice
-tree) and [`docs/plan/runbooks/terraform-changes.md`](../runbooks/terraform-changes.md) (Recipe E, moving
-a slice between folders; Recipe F, a staged `awscc` destroy).*
+*Read with [`docs/plan/conventions.md`](../conventions.md) (§6's slice tree) and
+[`docs/plan/runbooks/terraform-changes.md`](../runbooks/terraform-changes.md): Recipe E (moving a slice
+between folders) was written for this stage, Recipe F (a staged `awscc` destroy) was not needed, and
+Recipe G (a whole-slice teardown) is step 1.7's form.*
 
 ---
 
-## What this stage changes, and in which account
+## What this stage changed, and in which account
 
-| Object | Where | Becomes |
+| Object | Where | Became |
 |---|---|---|
-| 11 blueprint configurations + 11 authorization grants | the member account, `development/sagemaker/` | destroyed **while the account is still in `Interactive`** |
-| The `engineering` project profile + its grant | `data-governance/governance/` | destroyed |
-| The SMUS account association | the domain, Data Governance | disassociated (console only) |
-| The `DataScientistAccess` and `DevEnvStewardAccess` **assignments** — the sets themselves survive on other accounts | `identity/sso/` | `DataScientistStagingAccess` alone; the steward seat is removed |
-| The lake share (2 TBAC triples, 2 resource links, 4 re-grants) | `data-governance/data/` + `development/data/` | revoked, then the consumer slice destroyed |
-| `awsds-org-project-storage-vending` | `development/foundation/` | destroyed |
-| The account's name and OU | Organizations / Control Tower | `Staging Account`, OU `Workloads` |
-| `terraform-live/development/` on `awsds-dev-tfstate` | the tree | `terraform-live/staging/` on `awsds-staging-tfstate` |
+| 11 blueprint configurations + 11 authorization grants | the member account, `development/sagemaker/` | destroyed while the account was still in `Interactive` (1.2) |
+| The `engineering` project profile + its grant | `data-governance/governance/` | destroyed (1.1) |
+| The SMUS account association | the domain, Data Governance | disassociated in the console (1.4) |
+| The `DataScientistAccess` and `DevEnvStewardAccess` **assignments** | `identity/sso/` | `DataScientistStagingAccess` alone; the steward seat removed (2.1) |
+| The lake share (2 TBAC triples, 2 resource links, 4 re-grants) | `data-governance/data/` + `development/data/` | revoked, then the consumer slice destroyed (2.3, 2.4) |
+| `awsds-org-project-storage-vending` | `development/foundation/` | destroyed (2.2) |
+| The account's name and OU | Organizations / Control Tower | `Staging Account`, OU `Workloads` (3.2, 3.4) |
+| `terraform-live/development/` on `awsds-dev-tfstate` | the tree | `terraform-live/staging/` on `awsds-staging-tfstate` (pass 4) |
 
-This stage does not touch the network (6c owns it), does not build Staging's runtime (Stage 9), and
-creates no data share: D20's Staging is never on the lake share.
+The stage did not touch the network (6c owns it), built none of Staging's runtime (Stage 9) and created no
+data share.
 
 ## Why this stage precedes 6c
 
-Running it second would cost two edits instead of one and put a rename inside a network cut-over:
+Run second, it would have cost two edits instead of one and put a rename inside a network cut-over:
 
-- 6c writes the peering map once. The map in `backend.py` (6c step 3) is authored with `staging` already
-  in it; in the other order 6c writes `development` and 6b rewrites both sides of the same peering plus
-  the four literal provider aliases a week later.
-- `production/foundation/peers.tf` finds a peer by the tag `awsds-<env>-vpc`. The token flip (step 4.4)
-  renames that tag to `awsds-staging-vpc`, so the accepter side is authored against the final name.
-- 6b destroys three slices 6c would otherwise have to reason about (`sagemaker/`, `data/`, and the
-  Interactive surface behind them).
+- 6c writes the peering map once. `backend.py`'s map (6c step 3) was authored with `staging` already in
+  it; the other order would have had 6b rewrite both sides of the same peering and the literal provider
+  aliases a week later.
+- `production/foundation/peers.tf` finds a peer by the tag `awsds-<env>-vpc`, which the token flip (4.4)
+  renamed to `awsds-staging-vpc` before 6c authored the accepter side.
+- 6b destroyed the slices 6c would otherwise have reasoned about: `sagemaker/`, `data/` and the
+  Interactive surface behind them.
 
-The one object the two stages share is the `Development ↔ Production` peering. It stays as it is until
-6c re-cuts it; nothing in this stage touches a route table.
-
-## Who executes each action
-
-| Marker | Meaning |
-|---|---|
-| **[Claude]** | repository edits and read-only AWS calls — done without asking |
-| **[Claude⚡]** | `terraform apply`/`destroy` or any AWS write — run **only after the user authorizes that specific action in chat**, with the SSO user / account / permission set stated first |
-| **[user]** | console and CloudShell acts (Management holds no CLI profile for this work), `~/.aws/config`, git commits, and the log entries the user writes |
-
-## Step numbers are identifiers, not an order
-
-The sequence is six passes. Passes 1 and 3 are order-critical and pass 1 completes first: the
-`Workloads` OU denies `datazone:*` (`awsds-org-scp-ou-workloads`, `DenyDataZoneEntirely`), the eleven
-blueprint configurations are owned by the member, and only the member can delete them. An account moved
-to `Workloads` with a configuration still attached can never delete it, and an incomplete configuration
-pins its dependents in both directions (Lesson 39).
-
-| Pass | What | Slices touched | Applied as |
-|---|---|---|---|
-| **0** | preflight readings — done: 0.1-0.5a 2026-09-05, 0.5b 2026-09-06 | none | read-only |
-| **1** | the SMUS unwind, inside `Interactive` | `data-governance/governance/`, `development/sagemaker/`, and `scripts/tfhygiene/backend.py`, whose vocabulary edit flips the flag (1.2/1.6) | `awsds-infra-data`, `awsds-infra-dev` |
-| **2** | persona swap and lake revocation | `identity/sso/`, `data-governance/data/`, `development/{foundation,data}/` | `awsds-infra-identity`, `awsds-infra-data`, `awsds-infra-dev` |
-| **3** | the rename and the OU move | `identity/sso/` (value only), `identity/org-policies/` (3.8's new Sid), `aws/probes/` (3.7's token) | console + `awsds-infra-identity` |
-| **4** | the folder and token migration | every surviving slice | `awsds-infra-dev` → `awsds-infra-staging` |
-| **5** | instruments, vocabularies, documents | `aws/`, `scripts/`, `docs/` | — |
+The one object the two stages share is the `Development ↔ Production` peering; this stage touched no route
+table, and 6c re-cut the peering.
 
 ---
 
-## To execute
+## Steps
 
 ### 0. Measure what the account holds before anything is removed
 
-**Action:** take the readings and paste them into the stage log. **Why:** every destroy count below is
-quoted from a snapshot; a reading that contradicts this file stops the stage rather than adjusting it,
-and the disagreement is the finding.
+The readings are in the log's 2026-09-05 entry.
 
-> Pass 0 is complete: 0.1-0.5a on 2026-09-05 as the infrastructure user through `InfrastructureAccess`,
-> 0.5b on 2026-09-06 from CloudShell in Management. Two readings contradicted this file (0.3's count,
-> 0.5b's switch). The readings are in
-> [`log-stage-06b-development-becomes-staging.md`](../../log/log-stage-06b-development-becomes-staging.md);
-> each step below carries only what its reading decides.
-
-- **0.1 — [Claude] Read the SMUS surface**: `./aws/studio.py`. For the Development profile expect `US-3` =
-  11 blueprint configurations, `US-4` = both project profiles, no project, and no SageMaker AI domain. A
-  project would add a project delete to pass 1 before 1.4, and the stage would wait for it.
-  **Measured 2026-09-05, `0 check(s) FAILED`: exactly that.** `US-8` reads *"no blueprint-provisioned
-  role exists yet — the check is unexercised here"*, the no-project reading from the other side. Pass 1
-  needs no project delete.
-- **0.2 — [Claude] Read the lake surface**: `./aws/datalake.py`. Record the Development rows —
-  `DataLakeSettings` admins, the two resource links, the four re-grants, and the two TBAC share triples
-  `data-governance/data/` holds for this consumer: step 2.3's expected destroy count.
-  **Measured 2026-09-05, `0 check(s) FAILED`:** two resource links (`curated`, `raw`); `DL-13` = the
-  `InfrastructureAccess` seat alone — no service-appointed Lake Formation admin in this account, unlike
-  Sandbox, so `OQ 24` does not reach the conversion; `DL-5` = `CROSS_ACCOUNT_VERSION=4, SET_CONTEXT=TRUE`.
-  - The four re-grants are not in `datalake.py`, which has no section for consumer-side permissions.
-    Read them with `aws lakeformation list-permissions --profile awsds-infra-dev`. **Measured: 6
-    permissions, of which 4 name `AWSReservedSSO_DataScientistAccess_*`** (two `DESCRIBE` on `Database`,
-    two on `LFTagPolicy`) and 2 name the `InfrastructureAccess` role. The four are step 2.4's expected
-    loss; the two Infrastructure ones belong to the local databases and go with the slice.
-- **0.3 — [Claude] Read the identity surface**: `./aws/list-identities.py`. Record the permission sets
-  assigned and the customer-managed `awsds-org-project-storage-vending` reference.
-  **Measured 2026-09-05: seven assignments**, against the four this step expected. Four are this
-  project's personas — `InfrastructureAccess`, `DataScientistAccess`, `DeploymentManagerAccess`,
-  `DevEnvStewardAccess`, each to its `sso-group-*` — and three are the landing zone's, identical in every
-  governed account: `AWSOrganizationsFullAccess` → `AWSControlTowerAdmins`, `AWSPowerUserAccess` →
-  `AWSSecurityAuditPowerUsers`, `AWSReadOnlyAccess` → `AWSSecurityAuditors`. This stage touches none of
-  the three, so the account ends at six assignments, three of them the project's, which is what the
-  Deliverables and Validation say.
-  - No direct `AWSAdministratorAccess` assignment today: 1b step 5.1's removal still holds. That negative
-    baseline is what makes step 3.6 a real question — the account update is the event that may re-create
-    it, and a return is detectable.
-- **0.4 — [Claude] Read the conversion in one report**: `./aws/rename-check.py`. Expect the BEFORE
-  verdict — old name, `Interactive`, DataZone objects present, share present. A MIXED row before the
-  stage starts is a finding, not a phase.
-  **Measured 2026-09-05; the first run found three faults in the instrument, none in the estate.**
-  (i) `RC-6` could never have answered: `list-permissions --principal <account>` without `--resource` is
-  refused — *"Resource is mandatory if Principal is set in the input"* — so it returned `(call failed)`
-  in the BEFORE state and would have returned it identically in the AFTER one (Lesson 13). It now lists
-  the catalog and matches client-side, and reads **2**: the two TBAC triples. (ii) `RC-5` failed on the
-  untouched estate: it had no BEFORE branch, and the finding it exists for is an account already renamed
-  or moved while still holding the two sets. (iii) `RC-4` reported three RAM shares as one question —
-  the `DataZone-*` share goes at step 1, the two `LakeFormation-V4-*` shares at 2.3 — and is now split
-  into `RC-4` / `RC-4b` / `RC-4c`, so a mid-stage reading names the step that clears it.
-  After the fixes: six notes, `0 check(s) FAILED` — the clean BEFORE verdict.
-- **0.5 — Read the organization's two switches, with the two instruments that already read them.** A
-  third script (`aws/cloudshell/management-account-switches.sh`) was not written: both switches were
-  already read, one per instrument (Lesson 33); what each lacked was the interpretation.
-  - **0.5a — [Claude] `account.amazonaws.com` trusted access**: `./aws/org-trusted-access-services.py`,
-    from the laptop as `awsds-infra-identity`. Section 1 lists every principal and names this one as a
-    switch: it is the prerequisite for passing `--account-id` to the Account Management API, which is
-    how a member account is renamed (step 3.2). No CloudShell session is needed for this half —
-    Organizations reads answer from Identity, measured on 2026-08-12. **Measured 2026-09-05:
-    `account.amazonaws.com` is absent.** Nine principals hold trusted access (`access-analyzer`,
-    `cloudtrail`, `config`, `controltower`, `iam`, `member.org.stacksets.cloudformation`, `ram`,
-    `securityhub`, `sso`) and Account Management is not one of them, so step 3.1 is a real step.
-  - **0.5b — [user] account auto-enrollment**: `./aws/cloudshell/management-landing-zone-drift.sh`,
-    CloudShell in Management as the `AWS Control Tower Admin` user, permission set
-    `AWSAdministratorAccess` (the `awsds-ctadmin-orgfull-*` profiles do not reach Management). Its
-    section 2 prints `remediationTypes` and says what the value decides: `INHERITANCE_DRIFT` present =
-    Control Tower re-baselines an account moved with the Organizations API; absent = a hand move leaves
-    the source OU's baseline and controls attached and raises inheritance drift. The feature needs
-    landing zone 3.1 or later; this one is 4.0.
-    **Measured 2026-09-06, from CloudShell in Management: `remediationTypes: INHERITANCE_DRIFT` —
-    auto-enrollment is on**; this step had predicted "absent". The value was already in the repository:
-    `INV-17` has carried it since 2026-08-16, and the prediction was written without consulting
-    `docs/AWS_STATE.md`.
-    The same run re-confirmed the rest of `INV-17` unchanged: `ACTIVE`, 4.0 = latest, `IN_SYNC`, and one
-    operation ever (`CREATE`/`SUCCEEDED`), so the landing zone has not re-run since the Stage 2
-    delegation; section 5 still reads the resource policy `PRESENT` with its condition on two
-    statements.
-  - Neither reading changes step 3.4, but one of its two reasons is void. Auto-enrollment does not
-    create, modify or terminate the Account Factory provisioned product, and does not prevent
-    `Moved member account` drift when the two OUs differ in configuration, as `Interactive` and
-    `Workloads` do; those two keep the Control Tower `Update account` path the supported one. What the
-    measurement removes is 3.4's second clause: with the switch on, an Organizations move would no longer
-    strand the source OU's Config-rule controls.
-- **0.6 — [user] Paste the five readings into the stage log's first entry**, so every count below is
-  measured rather than quoted.
+- **0.1** `./aws/studio.py`, 2026-09-05: no project and no SageMaker AI domain in the member, so pass 1
+  needed no project delete.
+- **0.2** `./aws/datalake.py`, 2026-09-05: the member had no service-appointed Lake Formation admin, unlike
+  Sandbox, so `OQ 24` did not reach the conversion.
+- **0.3** `./aws/list-identities.py`, 2026-09-05: no direct `AWSAdministratorAccess` assignment (1b step
+  5.1's removal holding), the negative baseline for 3.6.
+- **0.4** `./aws/rename-check.py`, the stage's instrument, read the BEFORE verdict on 2026-09-05,
+  `0 check(s) FAILED`.
+- **0.5** The organization's two switches, read with the instruments that already read them (Lesson 33).
+  - **0.5a** `account.amazonaws.com` trusted access, `./aws/org-trusted-access-services.py` section 1 as
+    `awsds-infra-identity`: absent on 2026-09-05, so step 3.1 ran. It is the prerequisite for
+    `put-account-name --account-id`, which is how Management renames a member (3.2).
+  - **0.5b** Account auto-enrollment, `./aws/cloudshell/management-landing-zone-drift.sh` section 2,
+    CloudShell in Management as `AWS Control Tower Admin` / `AWSAdministratorAccess`:
+    `remediationTypes: INHERITANCE_DRIFT` on 2026-09-06, so auto-enrollment is on (`INV-17`). With it on,
+    an Organizations move no longer leaves the source OU's Config-rule controls attached, but
+    auto-enrollment neither updates the Account Factory provisioned product nor prevents
+    `Moved member account` drift between two OUs that differ, as `Interactive` and `Workloads` do, so
+    Control Tower's *Update account* stayed the supported path (3.4; the feature's limits are in
+    [`docs/REFERENCES.md`](../../REFERENCES.md), "Control Tower account auto-enrollment").
+- **0.6** The readings are the log's 2026-09-05 entry.
 
 ### 1. Unwind the SMUS surface inside `Interactive`
 
-**Action:** delete the project profile, the eleven blueprint configurations and their grants, then
-disassociate the account from the domain. **Why:** this is the only window in which the deletes are
-permitted (see the ordering note above). **Explanation:** the order inside the pass is profile →
-configurations → association → vocabulary, the reverse of how 6a built it; each step has a read-back,
-because an error and an empty list are different outcomes and only the empty list closes a step.
+The pass ran while the account was still in `Interactive`, the only window in which the deletes were
+permitted. `Workloads` denied `datazone:*` to every principal (`awsds-org-scp-ou-workloads`,
+`DenyDataZoneEntirely`; Stage 19 decision 13 (b) later excepted three principal patterns), and only the
+member can delete its blueprint configurations, so an account moved with a configuration attached could
+never delete it, and an incomplete configuration pins its dependents in both directions (Lesson 39). The
+recovery would have been a temporary OU move back. The order reverses 6a's build — profile,
+configurations, association, vocabulary — with a read-back after each, because an error and an empty list
+are different outcomes.
 
-- **1.1 done 2026-09-06.** Applied as `awsds-infra-data`: **`0 to add, 0 to change, 2 to destroy`**,
-  exactly the two the step named —
-  `awscc_datazone_policy_grant.create_project_from_profile["engineering"]` and
-  `awscc_datazone_project_profile.this["engineering"]` — re-plan **`No changes`**, and the domain now
-  lists **one** project profile (`experimentation`, `ENABLED`) with **one**
-  `CREATE_PROJECT_FROM_PROJECT_PROFILE` grant, to the data-scientists group. Three comments the removal
-  invalidated were corrected in the same commit: `providers.tf`'s "TWO ALIASES", `data.tf`'s "member
-  accounts" plural, and `locals.tf`'s "WHY THESE TWO GROUPS" — the last of which had itself predicted this
-  removal as *"the expected outcome, not a regression"*.
-  - **`studio.py`'s `US-4` went red when the apply landed** — it asserted the *two*-profile
-    shape, so it now read `missing engineering`. Re-scoped in the same sitting to expect
-    `experimentation` **alone**, with `engineering` kept as a `RETIRED_PROFILE_NAMES` entry so its
-    **return** is the failure rather than an unknown name: a check that only knows what it expects cannot
-    report what it found. `0 check(s) FAILED` after the fix. **This is the third instrument that pass 5
-    would have re-scoped four passes too late** (the probe token at 3.7 was the second) — see the note on
-    pass 5.
-- **1.1 — [Claude] Remove the `engineering` project profile — four sites in three files**: the
-  `engineering` key in `local.project_profiles` **and** the `development` row of `local.member_account_ids`
-  (`locals.tf`), `data.aws_caller_identity.development` (`data.tf`), and the `aws.development` provider
-  alias (`providers.tf`). They come out together — the data source is the alias's only consumer and
-  `member_account_ids` is the profile's. **[Claude⚡] Apply as `awsds-infra-data`. Expect exactly
-  `2 destroyed`** — the profile and its `CREATE_PROJECT_FROM_PROJECT_PROFILE` grant to
-  `sso-group-deployment-managers`; the two removals above are a data source and a provider, which have no
-  plan line of their own. **This precedes 1.2's vocabulary edit**, which is what removes the `members` map
-  row those sites read.
-- **1.2 done 2026-09-06.** Applied as `awsds-infra-dev`: **`0 to add, 1 to change, 22 to destroy`** —
-  the count this step was corrected to predict, and the composition read out of the saved plan before
-  applying: **11 × `awscc_datazone_environment_blueprint_configuration`** and **11 ×
-  `awscc_datazone_policy_grant`** deleted, **1 × `aws_kms_key` updated**, namely
-  `module.sagemaker_prereqs.module.project_key.aws_kms_key.this`. One apply, in one plan — **Recipe F was
-  not needed**, which answers this stage's verification 1: the provider orders the grant before its
-  configuration by itself. Re-plan **`No changes`**.
-- **1.2 — [Claude⚡] Destroy the eleven configurations and their grants; the edit that does it is
-  1.6's, taken here.** `blueprints_enabled` is **generated**: `scripts/tfhygiene/backend.py` emits it as
-  `account in SMUS_ASSOCIATED`, `slices.py`'s `prepare()` re-runs `gen-tfvars.py` before **every** `init`,
-  and `terraform.auto.tfvars` is git-ignored — so a hand-edited flag is overwritten by the very command
-  that would consume it. **Do 1.6's vocabulary edit first** (both lists, one commit), regenerate, then
-  apply as `awsds-infra-dev`.
-  - **Expect `1 to change, 22 to destroy`, not `22 destroyed`.** The 22 are the eleven configurations and
-    their eleven grants. The **1** is the project CMK: `blueprints_enabled = false` also nulls
-    `domain_execution_role_arn`, `domain_id` and `root_domain_unit_id` (this slice's `main.tf` gates all
-    three on the flag), and `sagemaker-prereqs`' `kms.tf` drops the domain execution role from
-    `AllowKmsKeyUsageForSageMakerDomain` and every statement it filters with `if var.domain_id != null`.
-    The policy is inline on `aws_kms_key.this`, so it is **one in-place update** to
-    `module.sagemaker_prereqs.module.project_key.aws_kms_key.this` — harmless, because 1.7 destroys that
-    key anyway, and worth writing down because this stage stops on a plan it did not predict.
-  - If the provider orders grant and configuration wrongly, fall back to **Recipe F** (staged destroy, one
-    `-target` per resource type, `plan` between them) — a destroy of a blueprint configuration with a grant
-    attached has never been exercised in this estate.
-- **1.3 done 2026-09-06; the second call cannot give the answer this step asked for.**
-  `list-environment-blueprint-configurations` from `awsds-infra-dev` returns **0 items** — empty, and
-  *succeeding*, which is the association still being in place. But `list-policy-grants` on the grant's own
-  entity (`ENVIRONMENT_BLUEPRINT_CONFIGURATION`, identified `<account>:<blueprintId>`) **cannot return
-  empty**: with the configuration destroyed it raises
-  `ValidationException: Environment Blueprint Configuration with id: … does not exist in account: …`.
-  An error and an empty list are different outcomes and only one of them was available here — the grants
-  `for_each` rides the configurations, so the entity the grant hangs off is gone with it. **Read the
-  error, not an empty list**; the empty list belongs to the *first* call only.
-- **1.3 — [Claude] Read the member back**: `aws datazone list-environment-blueprint-configurations` and
-  `list-policy-grants` from `awsds-infra-dev`.
-- **1.4 — [user] Disassociate the account**, console. **Sign in as the *Infrastructure User*, account
-  **Data Governance**, permission set **`InfrastructureAccess`** — the same identity that made the
-  association, recorded verbatim in [6a's log](../../log/log-stage-06a-unified-studio.md) for 2026-08-21:
-  *"Login AWS Console as Infrastructure User -> Data Governance Account -> InfrastructureAccess -> Amazon
-  DataZone -> View Domains -> `awsds-studio` -> Account Associations"*. **`GovernanceManagerAccess` cannot
-  do it** despite owning that account's governance surface: its `datazone` actions are subscription-shaped
-  (`AcceptSubscriptionRequest`, `Create/DeleteProjectMembership`, `Get*`, `List*`), and an association is
-  not a subscription.
-  - **Two front doors to the same object**: *SageMaker Unified Studio → domain `awsds-studio` → Account
-    associations*, or the **Amazon DataZone** console → *View Domains → `awsds-studio` → Account
-    Associations*. The second is the one 6a actually walked; either lands on the member row. Select the
-    member → **Disassociate**, typing `disassociate` to confirm. There is no API for this, and the
-    documentation lists no prerequisite — which is why 1.3 runs first.
-- **1.5 done 2026-09-06, both halves.** `list-environment-blueprint-configurations` from the member
-  now raises **`UnauthorizedException: Unauthorized`** — it fails rather than returning empty, which
-  **answers this stage's verification 2** and is 6a step 1.3's proof exactly in reverse. And the RAM
-  listing is down to the **two `LakeFormation-V4-*` shares, both `ACTIVE`**: the
-  `DataZone-EXTENDED_ACCESS-…-ORG-ONLY` share went with the disassociation. `./aws/rename-check.py` turns
-  **RC-3 and RC-4 to `pass`** ("no domain visible - the association is gone", "no DataZone share held - the
-  disassociation has landed") with RC-4b still noting the lake's two. Unsplit, RC-4 would still be
-  reporting *"the console disassociation has not run"* about a step that had just run.
-  - **`studio.py` needed a third state, and got one.** Its two "nothing here" notes read *"correct **before**
-    this account's association"* — green, and describing the wrong side of the event: an operator debugging
-    an incident would be told the association is *pending* when it was *retired*. Added
-    `RETIRED_MEMBER_PROFILES` — a member whose association was removed on purpose, whose OU has not changed
-    yet, so `datazone:*` is not denied and it is not headless either. Both notes now say what happened, and
-    the row leaves with the profile rename at 5.1. **`0 check(s) FAILED`.**
-- **1.5 — [Claude] Read the association back**: from `awsds-infra-dev`,
-  `aws ram get-resource-shares --resource-owner OTHER-ACCOUNTS` shows no DataZone share, and
-  `list-environment-blueprint-configurations` now **fails** rather than returning empty — 6a step 1.3's
-  proof, in reverse. **The account holds three shares, from two different steps** (measured 2026-09-05):
-  the `DataZone-EXTENDED_ACCESS-…-ORG-ONLY` one is this step's, and the two `LakeFormation-V4-*` are the
-  lake's and are **expected to survive until 2.3**. Read `RC-4` and `RC-4b` rather than a share count —
-  "three became two" is the success here, and a bare count would read like a failed disassociation.
-- **1.6 — [Claude] The vocabulary edit, and the proof it cost nothing else; performed at 1.2** (the
-  numbers are identifiers, not an order): remove `development` from **both** `SMUS_MEMBERS` and
-  `SMUS_ASSOCIATED` in `scripts/tfhygiene/backend.py`, regenerate the tfvars, and re-plan
-  `data-governance/governance/` to **`No changes`**. **Done 2026-09-06**: the governance re-plan is
-  `No changes`, so `profiles_enabled` did not flip and `experimentation` survived. `profiles_enabled` is
-  `set(SMUS_MEMBERS) <= set(SMUS_ASSOCIATED)`, so editing one list alone flips it false and destroys the
-  **`experimentation`** profile too; the empty plan is the proof that it did not. What is left at *this*
-  point in the pass is that re-plan, taken after 1.5.
-  - **Two side effects of the same edit, both by design.**
-    (i) **Avoided, on the vocabulary's own instruction (2026-09-06).** `PERSONA_VENDING_ACCOUNTS` is
-    derived as `list(SMUS_MEMBERS)`, so this edit would have dropped `persona_vending_policy_name` from
-    `development/foundation/`'s tfvars and left that slice carrying a **destroy blocked by
-    `prevent_destroy`** for a whole pass. But the comment above that constant already says what to do when
-    the two lists diverge — *"THIS LIST FOLLOWS THE ASSIGNMENTS, not the members"* — and they diverge
-    exactly here, because `DataScientistAccess` stays assigned until 2.1. So the derivation was replaced by
-    the literal `["sandbox", "development"]` for the window, with the reason and its expiry in the comment.
-    **Measured: `development/foundation/` re-plans `No changes`.** Step 2.2 restores the derivation.
-    (ii) `SMUS_ASSOCIATED` briefly disagrees with AWS: the console association still exists until 1.4. The
-    list's operative meaning is *"this member should carry blueprint configurations"*, and 6b is the one
-    pass where that separates from *"is associated"* — necessarily, since the configurations must go
-    **before** the association does.
-- **1.7 done 2026-09-06.** **`0 added, 0 changed, 14 destroyed`**, re-plan `No changes`: the two service
-  roles and their attachments, the D13 boundary policy, the project CMK and its alias, the
-  `/awsds/dev/studio` log group, and the projects bucket with its five configuration resources. **Every
-  line in the plan was a delete.** The bucket needed no emptying — `list-object-versions` returned
-  **0 versions and 0 delete markers**, which is 0.1's "no project" seen a third way. The project CMK
-  `alias/awsds-dev-project` is `PendingDeletion` with **`DeletionDate` 2026-10-06**; the alias and the
-  bucket are gone (`404` on `head-bucket`).
-  - **The two-commit shape does not survive this repository's own gates.** With the module call removed,
-    the slice's remaining declarations are
-    orphans — three `terraform_remote_state` data sources and one variable — and **tflint fails the commit**
-    on `terraform_unused_declarations`. So "the configuration that permits the destroy" is **not a
-    committable state** here. The runbook's two-commit rule is for lifting `prevent_destroy` on a resource
-    that *stays*; a whole-slice teardown applies from the working tree and commits the **end** state: the
-    folder deleted, its `layers.py` row with it.
-  - **Same sitting**: `docs/NETWORK.md`'s row for the two `sagemaker/` slices
-    loses this one, and `terraform-live/README.md`'s "applied twice, so the two accounts cannot drift"
-    becomes a dated past tense. `docs/plan/conventions.md` §6, `D21` and `INT-15` still name the slice and
-    are **5.3's**, not this step's.
-- **1.7 — [Claude⚡] Destroy the rest of the slice**: list and empty `awsds-dev-smus-projects` by hand,
-  remove the module call so the `prevent_destroy` lifecycle block leaves the configuration with it, then
-  destroy `terraform-live/development/sagemaker/`. **Measured 2026-09-05: the bucket is empty** —
-  `list-objects-v2` returns no `Contents` at all, which is 0.1's "no project" seen from the storage side.
-  Still list it rather than assuming: the bucket is versioned, so **delete markers and non-current versions
-  are a separate listing** (`list-object-versions`) and they are what a destroy actually trips on. The project CMK
-  `alias/awsds-dev-project` enters its deletion window — **record the scheduled date in the log**.
-- **1.8 done 2026-09-06; it closes pass 1.** `./aws/studio.py`: **`0 check(s) FAILED`**, one
-  associated account, `US-4` `pass` at one project profile, and every row about this account naming the
-  **retirement** rather than a pending association. `US-8`'s note lost the word *"yet"* in the same
-  sitting — with the two service roles and the boundary destroyed at 1.7, no blueprint-provisioned role
-  will ever appear here, and a note saying one has not appeared *yet* is a check pointing at a future that
-  is not coming.
-- **1.8 — [Claude] Re-read the estate**: `./aws/studio.py` shows one associated account, one project
-  profile, and no Development row anywhere. `US-6` ("datazone reads denied in Workloads") is checked again
-  at step 3.6, after the move.
+- **1.1** The `engineering` project profile and its `CREATE_PROJECT_FROM_PROJECT_PROFILE` grant left
+  `data-governance/governance/` with the `development` row of `local.member_account_ids`,
+  `data.aws_caller_identity.development` and the `aws.development` provider alias; applied as
+  `awsds-infra-data` 2026-09-06, `2 to destroy`. `studio.py` fails if `engineering` returns
+  (`RETIRED_PROFILE_NAMES`).
+- **1.2** The eleven blueprint configurations and their eleven grants were destroyed in
+  `development/sagemaker/` as `awsds-infra-dev` on 2026-09-06: `1 to change, 22 to destroy` in one plan, so
+  Recipe F was not needed (verification 1). The flag that does it, `blueprints_enabled`, is generated as
+  `account in SMUS_ASSOCIATED` into the git-ignored tfvars, which `slices.py`'s `prepare()` regenerates
+  before every `init`, so a hand edit is overwritten and the edit is 1.6's. The one change is the project
+  CMK's inline policy: with the flag false the slice nulls the domain inputs, and `sagemaker-prereqs`'
+  `kms.tf` drops the domain execution role from `AllowKmsKeyUsageForSageMakerDomain` and every statement
+  gated on `var.domain_id`.
+- **1.3** The member read back 2026-09-06: `list-environment-blueprint-configurations` returned 0 items,
+  succeeding while the association stood. `list-policy-grants` on a grant's entity
+  (`ENVIRONMENT_BLUEPRINT_CONFIGURATION`, identified `<account>:<blueprintId>`) cannot return empty once
+  the configuration is gone: it raises
+  `ValidationException: Environment Blueprint Configuration with id: … does not exist in account: …`, and
+  that error is the call's success.
+- **1.4** The user disassociated the account in the console on 2026-09-06, signed in as the Infrastructure
+  User, account Data Governance, permission set `InfrastructureAccess`, the identity that made the
+  association ([6a's log](../../log/log-stage-06a-unified-studio.md), 2026-08-21): *SageMaker Unified
+  Studio → domain `awsds-studio` → Account associations*, or the **Amazon DataZone** console → *View
+  Domains → `awsds-studio` → Account Associations*; select the member → **Disassociate**, typing
+  `disassociate`. `GovernanceManagerAccess` cannot: its `datazone` actions are subscription-shaped. No
+  DataZone API call does it (`SUP-349` reads the console's association as one RAM call), and AWS names no
+  prerequisite for it, which is why the configurations went first.
+- **1.5** Read back 2026-09-06: `list-environment-blueprint-configurations` from the member raises
+  `UnauthorizedException: Unauthorized` (verification 2, `SUP-152`), and RAM holds no DataZone share.
+- **1.6** The vocabulary edit, taken at 1.2: `development` left both `SMUS_MEMBERS` and `SMUS_ASSOCIATED`
+  in `scripts/tfhygiene/backend.py` in one commit, and `data-governance/governance/` re-planned
+  `No changes`. `profiles_enabled` is `set(SMUS_MEMBERS) <= set(SMUS_ASSOCIATED)`, so shrinking one list
+  alone flips it false and destroys `experimentation` too. `PERSONA_VENDING_ACCOUNTS`, derived as
+  `list(SMUS_MEMBERS)`, would have dropped the vending policy's tfvar while `DataScientistAccess` was still
+  assigned, leaving a destroy blocked by `prevent_destroy` for a pass, so it held the literal
+  `["sandbox", "development"]` until 2.2 restored the derivation; `SMUS_ASSOCIATED` disagreed with AWS
+  until 1.4. `backend.py`'s comments carry both windows for the next account to leave.
+- **1.7** The rest of `development/sagemaker/` was destroyed 2026-09-06, `14 destroyed`, every line a
+  delete, its projects bucket holding no version and no delete marker. The bucket comes from
+  `terraform-modules/s3-bucket`, which hard-codes `prevent_destroy`, so the module call was removed rather
+  than a flag lifted. The runbook's two-commit rule did not survive the gates: with the call gone, the
+  slice's remaining data sources and variable fail tflint's `terraform_unused_declarations`, so a
+  whole-slice teardown applies from the working tree and commits the end state, the folder and its
+  `layers.py` row deleted (Recipe G).
+- **1.8** `./aws/studio.py` closed pass 1 on 2026-09-06, `0 check(s) FAILED`.
 
 ### 2. Make the account read-only
 
-**Action:** replace the read-write data-scientist seat with `DataScientistStagingAccess`, revoke the lake
-share from the producer side, and destroy the consumer slice. **Why:** D18 says "Staging — read-only, and
-nothing else" and D20 says Staging is never on the lake share; the account holds the opposite of both.
-**Explanation:** the order matters twice — an assignment is removed **before** the customer-managed policy
-it references by name, and the share is revoked from the **producer** side before the consumer slice that
-uses it is destroyed.
+D18 makes Staging read-only and D20 kept it off the lake share; the account held the opposite of both. Two
+orders mattered: an assignment goes before the customer-managed policy it references by name, and the
+share is revoked from the producer side before the consumer slice is destroyed.
 
-- **2.1 done 2026-09-06.** Applied as `awsds-infra-identity`: **`1 added, 0 changed, 2 destroyed`** —
-  `data-scientist@development` **replaced** (the permission-set ARN is a forced replacement; the map key,
-  and therefore the resource address, is untouched) and `dev-env-steward@development` deleted. Re-plan
-  `No changes`. **The account now carries exactly six permission sets** — `DataScientistStagingAccess`,
-  `DeploymentManagerAccess`, `InfrastructureAccess`, beside the landing zone's three — which is the count
-  0.3 corrected this stage to expect.
-- **2.1 — [Claude] Swap the permission set without renaming the key**: in
-  `terraform-live/identity/sso/locals.tf`, leave the assignment key `data-scientist@development` and the
-  `account = "development"` field alone, and change only `set = "data_scientist"` →
-  `set = "data_scientist_staging"` (`DataScientistStagingAccess` already exists, unassigned, with
-  `DenyEveryWrite` and no `athena:` action). Delete `dev-env-steward@development`. **Renaming the map key
-  here would change the resource address and destroy/recreate the assignment for no reason**; the key is
-  renamed at step 4.6 behind `moved {}` blocks, after the account itself is renamed.
-  **[Claude⚡] Apply as `awsds-infra-identity`.**
-  - **Why the steward seat goes.** The reason is D14's: the steward curates **images**, the registry is
-    ECR **in Production**, and Staging has no registry to steward. It is not that a Workload account has
-    no image steward — **Production is a Workload account and holds `DevEnvStewardAccess` today**.
-  - **Both permission sets survive the stage**: `DataScientistAccess` stays on Sandbox,
-    `DevEnvStewardAccess` on Sandbox and Production. What is deleted here is two *assignments*, never a
-    set — which is also why nothing in `identity/sso/`'s permission-set half changes.
-- **2.2 done 2026-09-06, in the two commits the runbook asks for.** Commit 1 lifted `prevent_destroy`
-  and the plan after it read **`No changes`**: "the guard came off" is a reviewable act with no side
-  effect. Commit 2 removed the object, its variable and the derivation's literal together, and applied
-  **`0 added, 0 changed, 1 destroyed`**; re-plan `No changes`.
-  - **The variable is `nullable = false` with no default**, so the intermediate state — the resource still
-    declared while the tfvar stops being emitted — is not a state Terraform will
-    even load: it fails with *no value for required variable*. That is why the resource, the variable and
-    the `PERSONA_VENDING_ACCOUNTS` restoration are **one** commit, and only the guard is its own.
-  - **Read back in both accounts**: the policy is gone from this one and **still present in Sandbox**,
-    whose `DataScientistAccess` still references it by name. That pair is the check — a per-account object
-    removed from the wrong account is a provisioning failure nobody is watching.
-- **2.2 — [Claude⚡] Retire the vending policy, two commits.** **Restore the derivation first**:
-  `PERSONA_VENDING_ACCOUNTS` is the literal `["sandbox", "development"]` since 1.2 (see 1.6's side effect
-  (i)), and it goes back to `list(SMUS_MEMBERS)` here — after 2.1 has removed the assignment that made the
-  literal necessary. That edit is what drops `persona_vending_policy_name` from the slice's tfvars, so it
-  and the guard belong in the same pass: lift `prevent_destroy` on
-  `awsds-org-project-storage-vending` in `terraform-live/development/foundation/persona-vending.tf` in one
-  commit and destroy it in the next (the runbook's two-commit rule). The object is referenced **by name**
-  by the permission set, so it goes after 2.1 and never before.
-- **2.3 done 2026-09-06.** Applied as `awsds-infra-data`: **`0 added, 6 changed, 2 destroyed`**, the
-  shape this step predicts. The **2 destroyed** are the TBAC triples
-  (`share_databases["development"]`, `share_tables["development"]`); the **6 changed** are the **five
-  bucket policies and the lake's data CMK key policy**, because the account's root principal and its S3
-  gateway endpoint leave `trusted_vpce_ids`. Re-plan `No changes`. `list-permissions` naming that account
-  went from **2 to 0**. Six register rows in `docs/AWS_STATE.md` annotated **REVOKED 2026-09-06**, none
-  deleted.
-- **2.3 — [Claude⚡] Revoke the share**: remove `development` from `consumer_accounts` and
-  `writer_role_patterns` in `terraform-live/data-governance/data/`; apply as `awsds-infra-data`. Annotate
-  the two triples in `docs/AWS_STATE.md`'s grant register as **revoked, with the date** — never delete a
-  register row.
-  - **This apply also rewrites the lake's bucket policies** (read 2026-09-06).
-    `local.consumer_vpce_ids` is built by iterating `data.terraform_remote_state.consumer_foundation`,
-    which is keyed by `consumer_accounts` — so dropping the row also drops **this account's S3 gateway
-    endpoint id** out of `local.trusted_vpce_ids`, which is INT-05's `aws:SourceVpce` allow-list in
-    `buckets.tf`. Expect bucket-policy updates in the plan and read them: the perimeter narrowing is
-    correct and intended, but it is a **different kind of change** from a grant revocation and it is the
-    one that could lock out a principal nobody was thinking about.
-- **2.4 done 2026-09-06.** **`0 added, 0 changed, 5 destroyed`**, state empty afterwards, folder and
-  `layers.py` row removed. Three things measured:
-  - **The blocker was the missing variable, not the missing role.** **`one()` returns null on an empty
-    collection** and errors only on two or more, so 2.1 would have produced a silent null rather than the
-    plan-time failure this step predicted. What stops the slice is 2.3 dropping the account from
-    `DATA_CONSUMERS`: the `lake` variable is `nullable = false` with no default and stops being emitted,
-    so Terraform cannot **load** the slice. The configuration was stripped, as at 1.7.
-  - **The four Lake Formation re-grants were gone before the apply reached them** — the plan carried
-    5 deletes, not 9, and `list-permissions` in the account reads **0** afterwards. They went with the
-    resource-link databases and the share, not by a separate revocation; there is no orphan.
-  - **Destroying `aws_lakeformation_data_lake_settings` is a reset, not a deletion.** The account came back
-    with `CROSS_ACCOUNT_VERSION=1` and an **empty administrator list**, which read as `DL-5` and `DL-13`
-    failing until `datalake.py` was re-scoped (below). `DL-6` did **not** revert — no `IAMAllowedPrincipals`
-    default returned.
-- **2.5 done 2026-09-06.** `./aws/datalake.py` **`0 check(s) FAILED`** with `DL-7` at **2 resource
-  links** (from 4, both survivors Sandbox's); `./aws/rename-check.py` turns **RC-5 and RC-6 to `pass`** —
-  the six permission sets and **no** Lake Formation grant naming the account — leaving only RC-1 and RC-2,
-  which are pass 3's console acts. **`datalake.py` was the fifth instrument to need its scope moved at the
-  step that moved it** rather than at 5.1: `CONSUMER_PROFILES` is now one profile, with the reset above
-  written into the comment so the next reader does not re-diagnose it as drift.
-- **2.4 — [Claude⚡] Destroy the consumer slice**: `terraform-live/development/data/`. It cannot be
-  converted — its `data.tf` resolves `AWSReservedSSO_DataScientistAccess_*` with `one()`, which fails at
-  plan time the moment 2.1 lands. The account data CMK `alias/awsds-dev-data` goes with it; **Stage 9
-  creates Staging's CMK under its own name**, so no `dev` string survives into the new role.
-- **2.5 — [Claude] Read the conversion**: `./aws/datalake.py` `DL-7`'s resource-link count falls from
-  **4 to 2** (both survivors Sandbox's) and `DL-5`/`DL-13` show no Development consumer and no orphan
-  admin.
-  - **`DT-8` is not answerable here.** `deploytargets.py` gates **every** Staging
-    reading on `STAGING_PROFILE = "awsds-infra-staging"` being live, and at 2.5 the account is still
-    reached as `awsds-infra-dev`: the check is not failing, it is **not running**, which is the pair
-    Lesson 13 is about. It becomes answerable after step 4's migration and the `~/.aws/config` rename of
-    5.0, and it is asserted in the Validation rather than here. The instrument also still says
-    *"`Staging` has no profile until the vend"*, corrected at 5.1.
+- **2.1** In `terraform-live/identity/sso/locals.tf` the assignment `data-scientist@development` kept its
+  key and its `account` field and changed only `set` to `data_scientist_staging`
+  (`DataScientistStagingAccess`: `DenyEveryWrite`, no `athena:` action); `dev-env-steward@development` was
+  deleted. Applied as `awsds-infra-identity` 2026-09-06, `1 added, 0 changed, 2 destroyed`: the
+  permission-set change replaces the assignment, and the unchanged key keeps its address; the keys moved at
+  4.6 behind `moved {}` blocks. The steward seat left for D14's reason: the images it curates live in
+  Production's ECR, and Staging has no registry to steward.
+- **2.2** `awsds-org-project-storage-vending` left `development/foundation/` in two commits on 2026-09-06:
+  the first lifted `prevent_destroy` and planned `No changes`; the second removed the resource, its
+  variable and 1.6's literal together and applied `1 destroyed`. The variable is `nullable = false` with no
+  default, so a configuration that declares the resource while the tfvar is no longer emitted does not load
+  (*no value for required variable*).
+- **2.3** `development` left `consumer_accounts` and `writer_role_patterns` in
+  `terraform-live/data-governance/data/`; applied as `awsds-infra-data` 2026-09-06,
+  `0 added, 6 changed, 2 destroyed`. The two destroyed are the TBAC triples
+  (`share_databases["development"]`, `share_tables["development"]`). The six changed are the five lake
+  bucket policies and the data CMK's key policy: `local.consumer_vpce_ids` iterates the consumer remote
+  states, so the account's root principal and its S3 gateway endpoint left `local.trusted_vpce_ids`,
+  INT-05's `aws:SourceVpce` allow-list. The grant-register rows in `docs/AWS_STATE.md` are annotated
+  **REVOKED 2026-09-06**, never deleted.
+- **2.4** `terraform-live/development/data/` was destroyed 2026-09-06, `5 destroyed`: the two
+  resource-link databases, the account's `aws_lakeformation_data_lake_settings`, and the data CMK with its
+  alias `alias/awsds-dev-data`; Stage 9 created Staging's CMK under its own name. The slice stopped loading
+  once 2.3 stopped emitting its `lake` variable (`nullable = false`, no default), so its configuration was
+  stripped as at 1.7; `data.tf`'s `one()` over `AWSReservedSSO_DataScientistAccess_*` would not have
+  stopped it, since `one()` returns null on an empty collection. The four re-grants went with the resource
+  links and the share, with no separate revocation and no orphan (`list-permissions` read 0). The settings'
+  destroy reset the account from version 4 to AWS's defaults, `CROSS_ACCOUNT_VERSION=1` and no
+  administrator (`SUP-316`).
+- **2.5** On 2026-09-06 `./aws/datalake.py` read `0 check(s) FAILED`, and `./aws/rename-check.py` read
+  `RC-5` and `RC-6` `pass`, leaving `RC-1` and `RC-2` to pass 3.
 
 ### 3. Rename the account and move the OU
 
-**Action:** enable trusted access — **0.5a measured it absent** — rename the account, move it to
-`Workloads` through Control Tower, and re-point the two sites that resolve it by name. **Why:** `identity/sso/locals.tf` resolves the
-account by the exact string `Development Account` behind a precondition that fails the plan, and
-`aws/import-ids.py` maps the same string. **Explanation:** between the rename and the code edit the
-`identity/sso` plan is **expected** to fail, which is why both happen in one sitting.
+`identity/sso/locals.tf` resolves the account by its exact name behind a precondition that fails the
+plan, and `aws/import-ids.py` maps the same string, so the rename and the code edit ran in one sitting.
 
-- **3.1 done 2026-09-06 by the user**, CloudShell in Management; the call produced no output, which is
-  its success. **Read back the same day**: `./aws/org-trusted-access-services.py` section 1 now reports
-  *"PRESENT — `account.amazonaws.com` holds trusted access"*, so `put-account-name --account-id` is
-  available and **step 3.2 is unblocked**. `INV-09` restated: **ten** principals, not nine; `account` is
-  the fourth this project turned on, it holds no delegation, and the delegated count stays **four**.
-- **3.1 — [user] Enable trusted access**; 0.5a measured it absent on 2026-09-05, so this runs.
-  Management, CloudShell as `AWS Control Tower Admin` / `AWSAdministratorAccess`:
+- **3.1** The user enabled trusted access for Account Management on 2026-09-06, CloudShell in Management
+  as `AWS Control Tower Admin` / `AWSAdministratorAccess`; success prints nothing:
 
   ```bash
   aws organizations enable-aws-service-access --service-principal account.amazonaws.com
   ```
 
-  AWS documents this as the prerequisite for using the `--account-id` parameter of the Account Management
-  API against a member: management (or delegated-admin) credentials, **all features enabled**, trusted
-  access on. Success produces no output. **[Claude]** restates `INV-09`'s count afterwards.
-- **3.2 done 2026-09-06 by the user**, and the **root e-mail was changed in the same sitting**: the
-  account now carries a `staging`-flavoured root address, so the vended-name pattern and the root address
-  agree again.
-  **Read back the same day** with `./aws/rename-check.py`: `RC-1 pass — Staging Account`, resolved by
-  **exact** match against the ACTIVE roster. No propagation delay was observed between the console act
-  and the read.
-- **3.2 — [user] Rename the account**, Management: *Organizations → AWS accounts → select the member →
-  Actions → Update account name*, or
+  It is the prerequisite for the Account Management API's `--account-id` against a member
+  ([`docs/REFERENCES.md`](../../REFERENCES.md), "Account Management: trusted access and `PutAccountName`").
+  `INV-09` records it, with no delegation.
+- **3.2** The user renamed the account to `Staging Account` on 2026-09-06, and changed its root e-mail to
+  a `staging` address in the same sitting. The rename, from Management (*Organizations → AWS accounts →
+  the member → Actions → Update account name*) or:
 
   ```bash
   aws account put-account-name --account-id <the account> --account-name "Staging Account"
   ```
 
-  The caller needs `account:PutAccountName`; the name is 1-50 characters matching `[ -;=?-~]+`; the
-  management account cannot pass **its own** id. **Keep the ` Account` suffix** — it is the vended-name
-  pattern the SSO slice measured. **A propagation delay is not documented**: read the name back with
-  `aws organizations list-accounts` rather than re-issuing the call, and record what the read showed.
-- **3.3 done 2026-09-06.** Both **values** changed, both **keys** left alone (`development` stays the
-  for_each key until 4.6 renames it behind a `moved {}` block). `identity/sso/` re-planned as
-  `awsds-infra-identity`: **`No changes`** — the precondition resolves the account by the new name and
-  not one assignment moved, which is the gate.
-  - **A third site was corrected in the same commit, in prose rather than code**:
-    `aws/import-ids.py`'s header said *"`Staging` arrives at the vend"*, the vend the quota refused.
-    It now says the row's key is the **AWS name** and its value the **folder**, that the two disagree on
-    purpose between 3.2 and 4.6, and that matching the row to the slice is the reason the row exists.
-- **3.3 — [Claude] Re-point the two name-keyed sites, same sitting**: in
-  `terraform-live/identity/sso/locals.tf` change the **value** `development = "Development Account"` to
-  `"Staging Account"` (not the key), and update `aws/import-ids.py`. Re-plan `identity/sso/` and expect the
-  precondition to pass again with **`No changes`** to the assignments.
-- **3.4 done 2026-09-06 by the user, "via console AWS"; the account is in `Workloads`.** Which console
-  was used is the half that still matters, and **3.5's read-back settles it** — 3.5 is the same act
-  either way: Control Tower *Update account* is both the reading and, if the move went through the
-  Organizations console, the repair. **One consequence to expect**: that act is the account update
-  Stage 1b verification (vi) watches for, so a direct `AWSAdministratorAccess` assignment reappearing
-  afterwards is **expected** and gets restated, not reported as a finding. **The account is in
-  `Workloads`, measured two independent ways on 2026-09-06**: `./aws/rename-check.py` `RC-2 pass` from
-  `organizations list-parents`, and — the stronger one, because it is the ceiling answering rather than
-  the directory — the battery's `region` phase attributing the us-east-1 deny in this account to
-  **`p-i0ney7mx`, the same policy id Production returns**, where `Sandbox Account 1` returns a different
-  one. Same id, same OU, said by a denial rather than by a list.
-  - **What no instrument here can distinguish** is Control Tower *Update account* from
-    `organizations move-account`, and the difference is not cosmetic: the second leaves the Account
-    Factory **provisioned product** pointing at the old OU under the old name, and raises
-    `Moved member account` drift when the two OUs differ in configuration — which auto-enrollment
-    (**ON**, 0.5b) re-baselines but does not un-drift. Both are visible only from Management, which holds
-    **no CLI profile**, so this is a **console reading owed by the user**, not a gap in the tree.
-- **3.4 — [user] Move the OU**, Control Tower console: *Organization → the account → **Update account** →
-  registered OU = `Workloads`*, or the Service Catalog update of the provisioned product with
-  `ManagedOrganizationalUnit = Workloads`. **Never `aws organizations move-account`** — that path raises
-  `ACCOUNT_MOVED_BETWEEN_OUS` drift and leaves the Account Factory **provisioned product** pointing at the
-  old OU under the old name, which auto-enrollment explicitly does not fix.
-- **3.5 done 2026-09-06 by the user: the provisioned product does not follow an out-of-band rename, and
-  it cannot be made to.** On Control Tower's *Update account* screen,
-  **`Display Name` and `Account Email` are rendered read-only**, still
-  holding `Development Account` and the old root address — while the OU tree beside them already reads
-  `Staging Account`. This step asked *"whether `AccountName` follows is not documented"*; the answer is no,
-  and there is no field through which to correct it. **It is a permanent divergence of the provisioned
-  product**, exactly the treatment D32 gives the direct assignment.
-  - **The e-mail half is the sharper one.** The user changed the account's root address out of band in the
-    same sitting as the rename; AWS documents the e-mail as *not* following such a change, and the screen
-    confirms it. So the provisioned product now disagrees with Organizations on **two** fields, and a
-    future reader comparing them will see what looks like drift and is not.
-  - **The editable fields — OU and access configuration — already held the right values**, and the update
-    was run anyway: it is the supported reconciliation, it clears any `Moved member account` drift left by
-    an out-of-band move, and it is the only controlled way to fire the event Stage 1b verification (vi)
-    had been waiting on for 25 days.
-  - **Nothing that mattered changed**: `RC-1` still reads `Staging Account`, `RC-2` still `Workloads`,
-    `0 check(s) FAILED`. The read-only fields did not submit, which is what a disabled field means.
-- **3.5 — [user] Update the provisioned product's parameters, same sitting**: re-enter `AccountName` as
-  `Staging Account` alongside the new OU, then **read the parameters back**. Control Tower documents the
-  e-mail field as *not* following an out-of-band change; whether `AccountName` does is not documented. If
-  it refuses, record the divergence as a permanent property of the provisioned product — the treatment D32
-  gives the direct assignment.
-- **3.6 re-read 2026-09-06 after 3.5; the trigger did fire.** The morning's reading — six
-  assignments, no direct `USER` one — was taken **before** any account update had run, which is the
-  ambiguity it recorded. After the *Update account*, `./aws/list-identities.py` §5.2 reads **seven**, the
-  new row being **`AWSAdministratorAccess` → the infrastructure user `(USER)`**. **Stage 1b verification
-  (vi) closes in the affirmative**, 25 days after 5.1 removed it: a Control Tower account update
-  **re-asserts** the direct assignment. 1b step 5.1's own instruction for this branch is followed — it is
-  recorded as permanent in `D32` and `docs/AWS_STATE.md`, and **not deleted again**.
-  - **The consequence is a rule rather than a row.** The absence of that assignment on the other four
-    vended accounts is **not a control** — it survives only until each account's next update, and no gate
-    may be written assuming otherwise.
-  - **`rename-check.py`'s `RC-5` passed while listing it**, which is correct scoping rather than a
-    miss: it checks D18's persona row (no read-write, no image steward), and the landing zone's sets are
-    not its subject.
-- **3.6 read 2026-09-06 before the update; the trigger had not fired.**
-  `./aws/list-identities.py` §5.2: `Staging Account` carries **six** assignments — the three
-  landing-zone group ones (`AWSOrganizationsFullAccess`, `AWSPowerUserAccess`, `AWSReadOnlyAccess`) and
-  this repository's three (`InfrastructureAccess`, `DeploymentManagerAccess`,
-  `DataScientistStagingAccess`). **No direct `USER` assignment, and no `AWSAdministratorAccess` at all**,
-  so `AWS_STATE.md`'s roster row and `INV-05` stand unedited, and the one surviving D32 direct assignment
-  is still `Policy Canary`'s alone.
-  - **This does not yet answer Stage 1b verification (vi).** That
-    verification watches for the direct assignment returning *when an account update runs*. Whether an
-    account update ran at all is exactly what 3.4 above cannot read from this side. If the user took the
-    Control Tower path, this reading answers (vi) **in the negative** and it can be closed; if the move
-    was `organizations move-account`, the event never happened and (vi) is still waiting — a
-    verification that reads the same on "it did not fire" and "it was never triggered" is not yet a
-    verification (Lesson 13).
-- **3.6 — [Claude] Check D32's trigger**: `./aws/list-identities.py`. An *account update* is exactly what
-  re-creates the direct `AWSAdministratorAccess` assignment (Stage 1b verification (vi)); if it came back,
-  it is **expected**, and the row is restated rather than removed.
-- **3.7 done 2026-09-06. Full battery, every phase: `89 as expected, 0 unexpected, 10 not measured`**
-  — all ten notes are the by-design ones (`EXC-03`'s four `DENY-NOT-SCP` Athena rows, six `UNTESTED` in
-  accounts with no subnet). **The token is `staging` in both files** and no `dev` string survives
-  anywhere under `aws/probes/`.
-  - **The account did not lose `DenyAthenaSparkStartSession`**, against this step's prediction that the
-    Sid exists only in the `Interactive` document: **3.8 put the Sid into the Workloads document three
-    hours earlier**, before the move, so the account crossed with the deny rather than into a gap. The
-    rest of the prediction held: it lost `DenyClassicNotebookInstances` (fully absorbed) and gained
-    `DenyInteractiveSageMakerSurface` and `DenyDataZoneEntirely`.
-  - **The `ou` phase was a re-composition rather than a retarget — five rows, and only one moved to
-    `staging`.** A token flip alone would have produced three copies of questions `prod` and
-    `sandbox1` already ask, and a battery whose probe count stops meaning a question count is the failure
-    this file's own comments warn about:
-    - **Two `allow` rows moved to `sandbox1`** (`sagemaker:CreateSpace`, `datazone:ListDomains`): the
-      block exists to show that decision 1 *costs no feature*, and deleting them would have left the
-      Interactive document with no permissive evidence at all. **Both passed.** The sample is now an
-      **inherited** one, and it is not weaker: an SCP can only deny, `Sandboxes` carries no document of
-      its own (the row below them is that evidence), so an `allow` under Interactive+Sandboxes is at
-      least as strong as one under Interactive alone. What is gone is the direct-attachment sample, and
-      **no account can restore it** — nothing sits directly in `Interactive` any more.
-    - **Three rows deleted, not moved**: `sagemaker:CreateNotebookInstance` (the same question, from a
-      different Sid, already asked by `prod` and `sandbox1`), `athena:StartSession` (`sandbox1` carries
-      the Interactive half, `prod` the Workloads half), and 1.6's `athena:StartQueryExecution` negative
-      probe — whose own comment already said Sandbox's identical row exists as 4e's contrast. That row
-      is now the **only** place D13's query path is watched, and it passed.
-    - **One row added for `staging`**, asking something none of the others do: *did the account this
-      stage moved actually acquire the Workloads document*. It is `datazone:ListDomains`, `ro`, and it
-      came back **`DENY-SCP p-83t232f4` — the same policy id Production's three rows return**. That is
-      3.4's attribution, kept permanently: this is the account that will hold deploy credentials.
-  - **The silent half of the flip was the tag values, and both were caught**: the `tags` allow-probe and
-    the `decl` IMDSv1 probe hard-coded `Environment=development` in their `--tag-specifications`. The tag
-    policy allows all six values org-wide, so neither would have *failed* after the flip — they would
-    have quietly asserted a value nothing carries. Both now read `staging`, and `staging` is confirmed an
-    allowed value in `awsds-org-tag-policy.json`.
-- **3.7 — [Claude⚡] Re-run the battery**: `./aws/probes/scp-battery.py --phase ou` with the new `staging`
-  token and **`Workloads` expectations**. Two consequences to record rather than discover: the account
-  **loses** `DenyAthenaSparkStartSession` (that Sid exists only in the `Interactive` document) and **gains**
-  `DenyInteractiveSageMakerSurface` and `DenyDataZoneEntirely`; and `Sandbox Account 1` becomes the only
-  Interactive sample the battery has.
-  - **The delta, measured 2026-09-06 rather than predicted** (`./aws/org-policies.py` §2, both accounts
-    read side by side): the account sits at **25 statements in force** today and Production — a Workloads
-    account — sits at **25 as well**, so the count is not the check; the composition is. It **loses two**
-    Interactive Sids, not one: `DenyClassicNotebookInstances` **and** `DenyAthenaSparkStartSession`. The
-    first is **fully absorbed** — `DenyInteractiveSageMakerSurface` denies `sagemaker:CreateNotebookInstance`
-    and `CreatePresignedNotebookInstanceUrl`, exactly the two actions it carried — so **only the Athena one
-    is a gap**, which is what 3.8 closes. Everything else is unchanged: both OUs carry a Control Tower
-    guardrail, the Region ceiling (`CTMULTISERVICEPV1`) and the root controls, and the three root documents
-    apply either way.
-  - **The token edit belongs here, not at 5.1**: a battery run against a `dev` token that no longer
-    resolves is not a measurement. It is **two files,
-    not one**: `scp-battery.py`'s `PROFILES` map — the single place a probe's account token becomes a CLI
-    profile, and a token missing from it **stops the run** rather than skipping a probe — and `probes.py`,
-    where the token is the probe's second positional argument and the OU expectations hang off it.
-  - **Two probes also hard-code `Environment=development` in their `--tag-specifications`** (the `tags`
-    allow-probe and the `decl` IMDSv1 probe). The tag policy allows all six values **org-wide**, so neither
-    will fail after the flip — they will simply be asserting the wrong account, which is worse than a
-    failure because nothing reports it. Move both with the token.
-  - **Left deliberately undone:** `development` stays an allowed value in `awsds-org-tag-policy` even
-    though nothing carries it after 4.4. Removing a value is a policy change with its own `POLICIES.md`
-    row and its own battery run, and it is not this stage's.
-- **3.8 done 2026-09-06, before the OU move rather than after it.** The step is listed after
-  3.4 but does not depend on it, and the order matters in one direction only: applied first, the account
-  **never spends a moment in `Workloads` without the deny it had in `Interactive`**; applied after, that
-  window is real. Applied as `awsds-infra-identity`, **`0 added, 1 changed, 0 destroyed`**, re-plan
-  `No changes`, and the document read back from Organizations carries three Sids.
-  - **The Sid was copied verbatim** — three actions, workgroup-scoped — because the two OUs deny the same
-    thing for the same reason and a paraphrase is a second spelling to keep in step (Lesson 33).
-  - **`EXC-03` named this event in advance and it arrived**: *"the row to watch is the contrast one — if it
-    ever turns into a denial too, the pair stops attributing"*. Production **was** the contrast precisely
-    because its OU document carried no athena action; now it inherits the deny. The contrast moved to
-    **`Policy Canary`** (`Policy Test` carries no project SCP), and the battery was re-run the same day:
-    **25 as expected, 0 unexpected** — `prod` and both Interactive rows `DENY-NOT-SCP`, the canary
-    `ALLOWED / reached-authorization`, and 1.6's negative probe still reading
-    *"athena:StartQueryExecution STILL WORKS"*, so **SQL and D13's query path are untouched**.
-  - `POLICIES.md` reviewed in the same sitting (`./scripts/check-index.py` clean), and `EXC-03` rewritten
-    with the move.
-- **3.8 — [Claude⚡] Close the Athena Spark gap**: add `DenyAthenaSparkStartSession` to
-  `awsds-org-scp-ou-workloads`. The SMUS network-isolation guide states that *"Amazon Athena for Apache
-  Spark does not currently support Amazon VPC"* and gives the SCP denying `athena:StartSession` **and**
-  `athena:UpdateSession` as the control — so a Workload account that can start a session has an unproxied
-  path out of the account that will hold deploy credentials. Keep `UpdateSession` even though it appears in
-  no API model this project could read: the deny costs nothing and AWS's own example carries it.
-  - **Copy the Sid as it stands — three actions, workgroup-scoped** (read 2026-09-06; this
-    step named two actions and no resource). The applied statement denies `athena:StartSession`,
-    `athena:UpdateSession` **and `athena:StartCalculationExecution`** on
-    **`arn:aws:athena:*:*:workgroup/*`**, not on `*`. `POLICIES.md` records all three; only this step was
-    short, and the missing one is the action that actually runs the calculation. Review
-  [`terraform-live/identity/org-policies/POLICIES.md`](../../../terraform-live/identity/org-policies/POLICIES.md)
-  in the **same sitting**, and move `EXC-03`'s Athena contrast probe to `Policy Canary`.
+  The call's permission and name constraints are in the same `docs/REFERENCES.md` entry. The ` Account`
+  suffix is the vended-name pattern the SSO slice resolves. `RC-1` read the new name by exact match
+  against the `ACTIVE` roster the same day, with no propagation delay (`SUP-031`).
+- **3.3** The two name-keyed sites changed their values and kept their keys: `development = "Staging Account"`
+  in `terraform-live/identity/sso/locals.tf`, and the `aws/import-ids.py` row, whose key is the AWS name and
+  whose value the folder. `identity/sso/` re-planned `No changes` as `awsds-infra-identity`.
+- **3.4** The user moved the account to `Workloads` on 2026-09-06, "via console AWS". The supported path
+  for an Account Factory account is Control Tower's *Update account* with the registered OU `Workloads` (or
+  the Service Catalog update of the provisioned product with `ManagedOrganizationalUnit = Workloads`),
+  never `aws organizations move-account`, which leaves the provisioned product on the old OU under the old
+  name and raises `Moved member account` drift (`ACCOUNT_MOVED_BETWEEN_OUS`) between OUs that differ, and
+  auto-enrollment (0.5b) clears neither. The account read back in `Workloads` the same day. Which console
+  the user took cannot be read outside Management, which holds no CLI profile; 3.5's *Update account* ran
+  either way.
+- **3.5** The user ran Control Tower *Update account* on 2026-09-06. `Display Name` and `Account Email`
+  are read-only there and still hold `Development Account` and the old root address, so the provisioned
+  product disagrees with Organizations on both fields permanently, the treatment D32 gives the direct
+  assignment (decision 1, `SUP-032`). The editable fields, OU and access configuration, already held the
+  right values; the update ran anyway, as the supported reconciliation that clears any `Moved member
+  account` drift and the controlled way to fire the event Stage 1b verification (vi) waited on.
+- **3.6** `./aws/list-identities.py` §5.2 read no direct `USER` assignment on the morning of 2026-09-06,
+  before any account update had run (Lesson 13: that reading cannot tell a trigger that produced nothing
+  from one that never fired). After 3.5 it read the row `AWSAdministratorAccess` → the infrastructure user
+  `(USER)`, closing Stage 1b verification (vi) in the affirmative: a Control Tower account update
+  re-asserts the direct Account Factory assignment (`SUP-032`). It is recorded as permanent in `D32` and
+  `docs/AWS_STATE.md` and never deleted again; its absence on the other vended accounts is not a control,
+  and no gate may assume it.
+- **3.7** The battery follows the account: the token is `staging` in `scp-battery.py`'s `PROFILES` (a
+  missing token stops the run) and in `probes.py` (every probe's second argument), and the full battery
+  read `89 as expected, 0 unexpected, 10 not measured` on 2026-09-06. The move cost the account
+  `DenyClassicNotebookInstances`, absorbed by `DenyInteractiveSageMakerSurface`, which denies the same two
+  actions, and gained that Sid and `DenyDataZoneEntirely`; it kept `DenyAthenaSparkStartSession` because
+  3.8 ran first. The battery's Interactive sample is `sandbox1`, an inherited one since nothing sits
+  directly in `Interactive`, and no weaker, since an SCP only denies and `Sandboxes` carries no document of
+  its own. `development` stays an allowed value in `awsds-org-tag-policy` though nothing carries it:
+  removing one is a policy change with its own `POLICIES.md` row and battery run, not this stage's.
+- **3.8** `DenyAthenaSparkStartSession` joined `awsds-org-scp-ou-workloads`, applied as
+  `awsds-infra-identity` 2026-09-06 before the OU move, so the account never spent a moment in `Workloads`
+  without the deny it had in `Interactive`. The Sid is copied verbatim from the `Interactive` document
+  (Lesson 33): `athena:StartSession`, `athena:UpdateSession` and `athena:StartCalculationExecution` on
+  `arn:aws:athena:*:*:workgroup/*`. The reason is the SMUS network-isolation guide, *"Amazon Athena for
+  Apache Spark does not currently support Amazon VPC"*: a Workload account that can start a session has an
+  unproxied path out of the account that holds deploy credentials. `EXC-03`'s Athena contrast moved from
+  Production, which now inherits the deny, to `Policy Canary` (`Policy Test` carries no project SCP). SQL
+  stays open: Stage 6 step 1.6's `athena:StartQueryExecution` probe, the battery's watch on D13's query
+  path, still read *"STILL WORKS"* on 2026-09-06.
 
 ### 4. Migrate the tree from `development/` to `staging/`
 
-**Action:** create the new state home, move each surviving slice with Recipe E, then flip the token.
-**Why:** the folder name is the Terraform state key and the token is every physical name. **Explanation:**
-splitting *migration* from *token flip* is what keeps each plan readable — the first must produce
-`No changes`, the second a short, explainable replacement list. Recipe E was written on 2026-09-05 and is
-followed here, not authored.
+The folder name is the Terraform state key and the token is every physical name, so Recipe E migrates
+first, proves it with an empty plan, and only then flips the token.
 
-- **4.1 done 2026-09-06, split in two on purpose.** `CIDRS["staging"]` is `10.50.0.0/16` as of
-  the 4.3 commit — the half that prevents the VPC replacement, and it had to land in the same commit as
-  the `git mv` because the tfvars are generated from the folder key. **The `development` row was not
-  deleted and 10.40 is not free yet**: `production/foundation/peers.tf` reads `var.peers["development"]`
-  by literal, and that map is built from this table's keys, so deleting the row breaks Production's slice
-  until 4.5 re-points the four hand-written provider aliases. Both go in that one commit — Recipe E step
-  8's rule (*keep the old vocabulary rows alive*) applied to the one table that is read by another
-  account. **6c step 0 does not consume 10.40 at all**: step 0.2 keeps it unallocated.
-- **4.1 — [Claude] Fix the address table before the token flip — the hazard that would replace the VPC**:
-  in `scripts/tfhygiene/backend.py`, `CIDRS` is keyed by **account folder** and today reads
-  `staging = 10.40.0.0/16`, `development = 10.50.0.0/16`. The moment the folder becomes `staging/`, the
-  generated `vpc_cidr` would change and the plan would propose **replacing the VPC**. Set
-  `CIDRS["staging"] = "10.50.0.0/16"` and delete the `development` row. **`10.40.0.0/16` is freed and
-  6c step 0.2 leaves it unallocated**; the hub is built from 10.30 re-labelled plus 10.31 and 10.32. The
-  account keeps 10.50 because a VPC CIDR is immutable and a rebuild would replace every subnet, route
-  table, endpoint and the peering with it.
-  - **The lake is not the reason.** A rebuild would invalidate the `[P]` gateway-endpoint ids, but
-    **step 2.3 already removes this account's endpoint from `trusted_vpce_ids`**, so by pass 4 the lake
-    names none of them. The reason that holds: a VPC replacement rebuilds the whole `foundation/` slice
-    and forces 6c to re-cut a peering it has not built yet. Second instance of that shape in this stage —
-    step 3.4's Config-rule clause was the first — and both are Lesson 3 read backwards: a fact that moved
-    invalidates the sentence that cited it, even when the conclusion holds.
-- **4.2 done 2026-09-06** (the user ran the apply; Claude wrote, planned and migrated).
-  **`8 to add, 0 to change, 0 to destroy`** → `awsds-staging-tfstate` and
-  `alias/awsds-staging-tfstate`, then **phase 2 of the bootstrap pattern**: backend uncommented,
-  `init -migrate-state` into the bucket the slice had just created, local state deleted, re-plan
-  **`No changes`**. `./scripts/check-bootstrap-parity.py` clean in both phases.
-  - **The parity check rejected the first attempt.** Three lines of
-    prose were added above the commented backend block explaining the phase. Parity compares that file
-    **with the comment markers removed**, so prose inside it is *content*, and the slice read as diverged.
-    The two forms it tolerates are exactly two — commented and live — and the explanation already lives
-    in the header every copy shares.
-- **4.2 — [Claude⚡] Create the new state home**: `terraform-live/staging/bootstrap/`, producing
-  `awsds-staging-tfstate` and `alias/awsds-staging-tfstate` from the existing bootstrap module. **`PROFILES`
-  is the only table missing a `staging` row** — `ENV_TOKENS`, `ENVIRONMENT_TAGS` and `ZONE_IDS` already
-  carry one (read 2026-09-05). **`CIDRS` carries one
-  too, with the wrong value** — that is 4.1's edit, not this one, and the two must not both claim it. The
-  `staging` slice rows go into `scripts/tfhygiene/layers.py`, whose `staging joins at vend` comment is
-  stale prose to correct in the same commit. **Keep the `development` rows alive** until the old bucket is gone — the
-  generator still has to emit the old backend.
-- **4.3 done 2026-09-06. The gate passed: `terraform plan` → `No changes` after
-  `init -migrate-state`**, with the same gateway-endpoint ids the baseline showed, so the state arrived
-  intact. `foundation/`, `egress/` and `probes/` moved with `git mv`; `development/bootstrap/` stayed.
-  - **The tfvars were not regenerated, which is Recipe E step 3.** The untracked
-    `terraform.auto.tfvars` moved with the directory still reading `env = "dev"`,
-    `environment_tag = "development"`, so the plan compares the same names against the same resources
-    and an empty plan means the migration. Only `gen-backend-hcl.py` ran.
-  - **The two `[E]` slices were migrated after all**, though they need not have been: zero resources is
-    still a state object with a lineage (measured: 749 and 697 bytes in the old bucket), and their
-    `.terraform/` directories moved still pointing at `awsds-dev-tfstate`, a bucket 4.7 destroys. Leaving
-    them would have made the next `make up` prompt for a backend change in a slice nobody was thinking
-    about. Two `init -migrate-state` calls, no plan gate, because there is nothing to gate in a torn-down
-    slice.
-- **4.3 — Recipe E step 1 done 2026-09-06; steps 3-5 wait on 4.2's apply.** `development/foundation/`
-  initialised against the old backend (`awsds-dev-tfstate`, key `development/foundation/…`) and planned:
-  **`No changes`**. That is the baseline the recipe rests on, and it is taken *before* the
-  move: with it, a non-empty plan on the far side is the **migration**; without it, a
-  non-empty plan is ambiguous between the migration and drift that was already there. The state is now
-  cached locally, which is what Recipe E step 1 exists to produce.
-  - **The generated `peers` map already carries both keys** — `development` and `staging`, both resolving
-    to `awsds-infra-staging` — because 4.2 added the `staging` PROFILES row while `staging` was still in
-    `CIDRS`. It is **inert**: `production/foundation/peers.tf` builds `local.peer_vpc_ids` as a
-    hand-written two-row map and never iterates `var.peers`, so an extra key creates no peering. Checked
-    rather than assumed, because the opposite would have been a third VPC peering proposed by a plan
-    nobody was reading for that.
-- **4.3 — [Claude⚡] Migrate with Recipe E; only one slice needs it** (measured
-  2026-09-06). `foundation/` is the only surviving slice carrying resources; **`egress/` and `probes/` are
-  `[E]` and their states are empty — zero resources each**, because D11 leaves them torn down between
-  sittings. So they are not migrations at all: their folders move with a `git mv` and their state is
-  created fresh at the next `up`, with no `init -migrate-state` and no empty-plan gate, because there is
-  nothing to gate. This also settles a contradiction: `conventions.md` §6 said `egress/` was *destroyed*
-  while this step said it *migrated*, and the measurement says neither word was right. (`sagemaker/` and
-  `data/` were destroyed in passes 1-2; `bootstrap/` is last and is 4.7's.) For `foundation/`, Recipe E's
-  gate is that
-  `terraform plan` returns **`No changes`** after `init -migrate-state`; nothing proceeds past a slice that
-  does not.
-- **4.4 done 2026-09-06** (the user ran the apply). **Re-plan `No changes`.** The outputs are the
-  verification: **`s3_gateway_endpoint_id = vpce-0a222aef0c577abbb`
-  and `dynamodb_gateway_endpoint_id = vpce-0d70ec5dc14566c45` — byte-identical to the pre-move
-  baseline**, so INT-05's anchors survived a folder rename, a state migration and a token flip. The
-  private route tables kept their ids too. **All four security groups came back new**, as planned.
-- **4.4 planned and read 2026-09-06.** `8 to add, 16 to change, 8 to destroy`, and
-  the shape is the predicted one: **the VPC, all six subnets, both gateway endpoints, all four route
-  tables, the IGW and `aws_vpc_peering_connection.to_production` are in-place tag changes** — every id
-  survives, which is what INT-05's anchors and the peering depend on.
-  - **The step named five replacements; there are eight, all of one class.** Predicted: the four
-    security groups (`endpoints` + the three tiers) and the flow-log **log group**. Also replaced, and
-    unlisted: **`module.flow_log_role.aws_iam_role.this`** (its name is `awsds-dev-vpc-flow-logs`, an
-    input built from the env token — exactly the class the step describes), **its inline policy**, and
-    **`aws_flow_log.this`**, which binds the two and cannot outlive either. The rule holds and the
-    enumeration was short: *every resource whose name is built from the env token, plus whatever binds
-    them*.
-  - **Nothing outside the account is replaced**: the lake's
-    `trusted_vpce_ids` stopped naming this account at 2.3, and the gateway endpoints keep their ids
-    anyway; the two `[E]` slices that read this state are torn down. **What breaks the moment this
-    applies is `production/foundation/`**, whose data sources look the VPC up by the tag `awsds-dev-vpc`
-    — which is 4.5, and why the two applies are back to back.
-- **4.4 — [Claude⚡] Flip the token**: set `env = "staging"` and `environment_tag = "staging"` and read the
-  plan carefully. The VPC, its subnets and the `[P]` S3 and DynamoDB **gateway endpoints keep their ids**
-  (in-place tag changes only — INT-05's anchors; **not** the lake's `trusted_vpce_ids`, which stopped
-  naming this account at 2.3),
-  while the security groups and the flow-log group **are replaced**. Anything else in the replacement list
-  is a surprise and stops the step.
-- **4.5 done 2026-09-06, planned and read; the apply is the user's.**
-  **`production/foundation`: `4 to add, 1 to change, 4 to destroy`** — and the one change is
-  **`aws_vpc_peering_connection_accepter.peer["staging"]` updated in place**, which is what the five
-  `moved {}` blocks are for: eight addresses moved in state and the peering was never touched. The
-  four adds and four destroys are `aws_route.return`, the deliberate exception, with unchanged
-  destination CIDRs.
-  **`production/registry`: `No changes`** — as predicted, because the account id behind the renamed
-  alias is the same account, so none of the four policies moved.
-- **4.5 read before writing, 2026-09-06: without `moved {}` blocks it destroys the peering.**
-  The step describes an edit to the accepter side and four provider
-  aliases. What it does not say is that `development` is a **`for_each` key**, not just a name, in
-  `production/foundation/peers.tf` — so renaming it is an address change, and Terraform's answer to an
-  address change is destroy-and-create:
-  - **`aws_vpc_peering_connection_accepter.peer["development"]`** — the load-bearing one. Destroying an
-    accepter deletes the peering connection. **One `moved {}` block, literal key.**
-  - **`aws_route53_vpc_association_authorization.peer["prod.development"]` and `["pages.development"]`** —
-    two literal keys, two blocks.
-  - **`aws_route53_zone_association.development`** and **`aws_route.development_forward`** — resource
-    *names*, not keys (both `for_each` over keys that carry no token), so **one block each** covers every
-    instance.
-  - **`aws_route.return`** is the exception and it is taken deliberately. Its keys are
-    `"<route-table>|development-private-<subnet-id>"`, so a `moved {}` would have to name `[P]` subnet
-    ids in a tracked file — precisely what this file's own header forbids (*"the peer's facts are READ,
-    NEVER PASTED"*, Lesson 3). **Those routes are re-created instead**: the destination CIDRs are
-    unchanged, a route is idempotent and cheap, and the far end is `[E]` and torn down. The cost is a
-    handful of seconds on a path nothing is using; the alternative is a stale id in the tree forever.
-  - **`production/registry/` is the fourth alias and it is the easy half**: the provider alias,
-    `data.aws_caller_identity.development` and one `locals` reference. Data sources hold no address the
-    apply defends, and the account id behind them is unchanged, so its policies do not move.
-  - **`REGISTRY_CONSUMERS` keeps the row**, renamed — Staging pulls images and packages like any deploy
-    target; it is `DATA_CONSUMERS` that lost it (2.4). The two lists answer different questions.
-- **4.5 — [Claude] Re-point the peer lookup in the same commit**: `production/foundation/peers.tf` finds a
-  peer by the tag `awsds-<env>-vpc`, which 4.4 renames to `awsds-staging-vpc`. Edit the accepter side and
-  the four literal provider aliases (`production/foundation/peers.tf`,
-  `production/registry/providers.tf`, `data-governance/data/providers.tf`,
-  `data-governance/governance/providers.tf`) together — provider aliases cannot be iterated, so all four
-  are hand-written and all four move in one commit with the `backend.py` lists (Lesson 14).
-- **4.6 done 2026-09-06, planned to `0 to add, 0 to change, 0 to destroy` exactly as this step
-  predicts; the apply is the user's.** Three `moved {}` blocks, in `identity/sso/moved.tf`.
-  - **The step names two moves; there are three, and the third is the dangerous one.** It lists the two
-    `local.assignments` keys and the `accounts` map key. What it does not say is that
-    **`aws_ssoadmin_account_assignment.infrastructure` `for_each`es over `local.accounts` itself** — so
-    renaming that map key moves a third address. Without a block for it the plan read **`1 to add, 0 to
-    change, 1 to destroy`: `InfrastructureAccess` revoked on the account and re-granted**, which is the
-    assignment whoever runs the apply is signed in through. **The plan found it; reading the step did
-    not.** Third time in this stage a step's rule was right and its list was short (4.4's replacements,
-    4.5's `for_each` keys, now this), and every one was caught by saving the plan and reading it.
-  - `aws/import-ids.py` closed its seam in the same commit — the row that deliberately read
-    `"Staging Account" → "development"` across passes 3 and 4 now reads `→ "staging"`.
-- **4.6 — [Claude⚡] Rename the assignment keys behind `moved {}` blocks**: `data-scientist@development` →
-  `data-scientist-staging@staging` and `deployment-manager@development` → `…@staging`, plus the
-  `accounts` map key `development` → `staging`. Without `moved {}` these are address changes and Terraform
-  destroys and re-creates each assignment; with them the plan reads `0 to add, 0 to change, 0 to destroy`.
-- **4.7 done 2026-09-06. `awsds-dev-tfstate` and `alias/awsds-dev-tfstate` are gone;
-  `awsds-staging-tfstate` is the only bucket in the account.** `terraform-live/development/` no longer
-  exists, and the `development` row left `ENV_TOKENS`, `ENVIRONMENT_TAGS`, `PROFILES`, `layers.py`,
-  `check-bootstrap-parity.py`, `conventions.md` §6 and `terraform-live/README.md` in one commit.
-  - **Both buckets were read before anything was touched, and one reading stopped the hand.**
-    `development/sagemaker` reported **`serial 11 | resources: 2`** in a slice step 1.7 recorded as
-    destroyed. **Both are `mode: data`** (`terraform_remote_state` reads of `foundation` and `lake`) —
-    a data source stays in state after a destroy because it is re-read, not destroyed. Nothing was
-    orphaned and 1.7's record stands, but *"2 resources"* in a state about to be deleted is exactly the
-    reading that should stop one, and the field that answers it is one word.
-  - **Object Lock re-measured** (`ObjectLockConfigurationNotFoundError`): it is the single property that
-    would have made this step unexecutable.
-  - **The state left the bucket by returning the slice to local state**, a refinement of Recipe E step 7
-    rather than a deviation. The recipe says *migrate*; its purpose is to get the state out of the
-    bucket about to be destroyed, and this slice is **destroyed, not moved**, so no destination outlives
-    it. Commenting the backend block is phase 1 of the bootstrap pattern in reverse — only the two forms
-    that file documents, and no temporary lie in the vocabulary tables to name a bucket the generator
-    would otherwise refuse to produce.
-  - **`force_destroy` replaced this step's "empty it by hand" instruction** — measured **163 object
-    versions and 98 delete markers**. Emptying through `terraform destroy` makes it a **reviewable code
-    change** and a planned operation rather than a loop of `delete-objects` calls whose blast radius
-    exists only in the operator's head.
-  - **The two-commit shape did not survive the gates**, its second instance in this stage.
-    A bootstrap slice with `prevent_destroy` lifted has stopped being a copy, so
-    `check-bootstrap-parity.py` fails the intermediate commit; dropping the folder from its lists early
-    fails it the other way. **There is no committable intermediate state** — the teardown commits its
-    **end** state, which is what step 1.7 found about a whole slice on the same day.
-- **4.7 — [Claude⚡] Retire the old bucket, last**: migrate `development/bootstrap/`'s own state to the new
-  bucket, lift `prevent_destroy` in one commit, empty the versioned bucket by hand (object versions **and**
-  delete markers), destroy it in the next commit. **Measured 2026-09-06 (`./aws/tf-backends.py` §2):
-  `awsds-dev-tfstate` is versioned, BPA 4/4, TLS-only, two lifecycle rules — and `OBJ LOCK` is `off`.**
-  That last field is the one worth having read: Object Lock on this bucket would have made the by-hand
-  emptying impossible and the step unexecutable, and it is on in exactly one bucket in this estate
-  (`INV-14`'s CloudTrail bucket), so the shape is not hypothetical. Only then remove the `development` rows from
-  `backend.py` and `layers.py`.
-- **4.8 done 2026-09-06, in the `git mv` commit.** `staging` is REQUIRED, `development` is OPTIONAL, and
-  the comment says what OPTIONAL now means: *"still present, and its absence is the expected end state"*,
-  inverting *"not vended yet"*.
-- **4.8 — [Claude] Swap the parity gate**, in the `git mv` commit: `scripts/check-bootstrap-parity.py`
-  makes `development` REQUIRED and `staging` OPTIONAL — the two swap.
+- **4.1** `CIDRS` in `scripts/tfhygiene/backend.py` is keyed by account folder. `CIDRS["staging"]` became
+  `10.50.0.0/16` in 4.3's `git mv` commit, because the tfvars are generated from the folder key and a
+  `staging/` folder reading the old `10.40` would have planned a VPC replacement. The `development` row
+  left in 4.5's commit: `production/foundation/peers.tf` read `var.peers["development"]` by literal (Recipe E
+  step 8, applied to the one table another account reads). The account keeps `10.50` because a VPC CIDR is
+  immutable and a replacement rebuilds every subnet, route table, endpoint and the peering;
+  `10.40.0.0/16` stays unallocated (6c step 0.2).
+- **4.2** `terraform-live/staging/bootstrap/` created `awsds-staging-tfstate` and
+  `alias/awsds-staging-tfstate` (`8 to add`, the user's apply, 2026-09-06), then phase 2 of the bootstrap
+  pattern: backend uncommented, `init -migrate-state` into the new bucket, re-plan `No changes`.
+  `./scripts/check-bootstrap-parity.py` compares a bootstrap slice with its comment markers stripped, so
+  prose added inside the commented backend block reads as divergence; it tolerates the commented and the
+  live form only.
+- **4.3** `foundation/` moved by Recipe E on 2026-09-06. Its baseline (`init` on the old backend, plan
+  `No changes`) was taken before the move, so a non-empty plan afterwards could only be the migration; then
+  came the `git mv` of `foundation/`, `egress/` and `probes/`, `init -migrate-state`, and the gate,
+  `No changes` with the same gateway-endpoint ids. Only `gen-backend-hcl.py` ran: the untracked
+  `terraform.auto.tfvars` moved with the folder still reading `env = "dev"`, and `./scripts/slices.py`
+  cannot run this step because its `prepare()` regenerates the tfvars, which is the token flip. The `[E]`
+  slices `egress/` and `probes/` hold no resources between sittings (D11) but were migrated too, with no
+  plan gate: an empty state still has a lineage, and their `.terraform/` pointed at the bucket 4.7
+  destroys.
+- **4.4** The token flip, `env = "staging"` and `environment_tag = "staging"`, planned
+  `8 to add, 16 to change, 8 to destroy` and was applied by the user 2026-09-06. The VPC, its six subnets,
+  both `[P]` gateway endpoints, the four route tables, the IGW and the peering requester changed tags in
+  place and kept their ids (INT-05's anchors). The eight replacements are one class, every resource whose
+  name is built from the env token plus whatever binds them: four security groups, the flow-log log group,
+  the flow-log IAM role (`awsds-dev-vpc-flow-logs`), its inline policy and the flow log. Re-plan
+  `No changes`, both gateway-endpoint outputs byte-identical to the baseline.
+- **4.5** `development` was a `for_each` key in `production/foundation/peers.tf`, so the rename was an
+  address change: without `moved {}` blocks the plan destroys and re-creates the accepter and its Route 53
+  authorizations (Recipe E step 5b). Five blocks moved eight addresses: the accepter's literal key, the two
+  authorization keys (`prod.development`, `pages.development`), and `aws_route53_zone_association.development`
+  and `aws_route.development_forward`, whose names carry the token while their keys do not.
+  `aws_route.return` is the deliberate exception: its keys embed `[P]` subnet ids
+  (`"<route-table>|development-private-<subnet-id>"`), which the file's header forbids pasting (Lesson 3),
+  so its routes were re-created with unchanged destinations. Applied 2026-09-06,
+  `4 added, 1 changed, 4 destroyed`, the change the accepter's tag; `describe-vpc-peering-connections` read
+  the same `pcx-` id, `active`. Provider aliases cannot be iterated, so the hand-written ones moved in one
+  commit with the `backend.py` lists (Lesson 14); `production/registry/`'s alias reaches the same account
+  and planned `No changes`.
+- **4.6** `identity/sso/moved.tf` holds three `moved {}` blocks: the assignment keys
+  `data-scientist@development` → `data-scientist-staging@staging` and `deployment-manager@development` →
+  `deployment-manager@staging`, and `aws_ssoadmin_account_assignment.infrastructure["development"]` →
+  `["staging"]`, moved by the `accounts` map key because that resource `for_each`es over `local.accounts`.
+  Without the third, the plan read `1 to add, 0 to change, 1 to destroy`, revoking and re-granting
+  `InfrastructureAccess`, the assignment the apply runs through. Applied 2026-09-06, re-plan `No changes`.
+- **4.7** `awsds-dev-tfstate` and `alias/awsds-dev-tfstate` were destroyed 2026-09-06, the user running the
+  destroy; `terraform-live/development/` was deleted and every `development` vocabulary row left in one
+  commit. Object Lock read off (`ObjectLockConfigurationNotFoundError`), the one property that would have
+  made the step unexecutable. Before deleting, `development/sagemaker`'s state read
+  `serial 11 | resources: 2`: both entries `mode: data`, `terraform_remote_state` reads, which an apply
+  re-reads rather than destroys, so nothing was orphaned and 1.7's record stands. The step departed from
+  Recipe E step 7 three ways:
+  - The state left the bucket by returning `development/bootstrap/` to local state, phase 1 of the bootstrap
+    pattern in reverse, since a slice being destroyed has no destination that outlives it.
+  - `force_destroy` emptied the versioned bucket as a reviewable line in the diff, in place of
+    `delete-objects` calls by hand.
+  - The two-commit shape failed `check-bootstrap-parity.py` both ways: a bootstrap slice with
+    `prevent_destroy` lifted is no longer a copy, and one dropped from the check's lists is an unknown
+    folder. The teardown committed its end state, as 1.7's did.
+- **4.8** `scripts/check-bootstrap-parity.py` requires `staging` since the `git mv` commit.
 
 ### 5. Close the stage: instruments, vocabularies and documents
 
-> **Read this pass before running passes 1-4, not after.** Three times an instrument listed here has gone
-> red — or gone unrunnable — at the pass that *caused* the change rather than at this one: `studio.py`'s
-> `US-4` at 1.1 (2026-09-06, measured), the probe token at 3.7, and `deploytargets.py`'s `DT-8`, which is
-> not runnable until step 4 makes the profile resolve. **A check that is red for four passes is a check
-> nobody reads on the fifth.** So each item below carries the pass that owns it, and what stays here is
-> only what the *finished* conversion changes.
+A role change is the trigger to re-read every instrument in the same sitting (Lesson 31); each was
+re-scoped at the pass that broke it rather than here, since a check red for four passes is one nobody reads
+on the fifth (Lesson 50).
 
-**Action:** re-scope every instrument and revise every document that names the account. **Why:** a role
-change is the trigger to re-read every instrument in the same sitting (Lesson 31) — a check written for an
-Interactive Development keeps reporting `pass` about an account that no longer exists in that role.
-**Explanation:** two of these are removals rather than retargets, and saying which is which is the step.
-
-- **5.0 — [user] The three profiles in `~/.aws/config`, because only one of them is Claude's to rename.**
-  Measured 2026-09-05: the account is reached by **`awsds-infra-dev`** (renamed to `awsds-infra-staging` at
-  step 4), **`awsds-ctadmin-orgfull-dev`** (the `AWSOrganizationsFullAccess` seat of 2026-08-15 — rename it
-  too, so no `dev` token outlives the account) and **`awsds-scientist-dev`**, which step 2.1 **kills**: its
-  permission set leaves the account, so the profile authenticates into nothing. **No instrument depends on
-  any of the three names** — `awslib/profiles.py` enumerates `awsds-*` at run time, and the only tracked
-  files naming the last two are log entries, which are never edited. So this is a `~/.aws/config` act with
-  no code half, which is why it needs a step of its own.
-- **5.1 done 2026-09-06, across two sittings; one of its instructions was refused.**
-  `studio.py`, `cicd.py`, `supplychain.py`, `dlp.py`, `networking.py`, `datalake.py`,
-  `deploytargets.py` and six usage-example comments are retargeted; `rename-check.py` keeps both
-  spellings on purpose. No live `awsds-infra-dev` reference survives under `aws/`.
-  - **The refusal is `dns-allowlist.py`: the step's reasoning was right about the design and wrong about
-    the code.** It said to **remove** the Development slice rather than retarget it,
-    because a DNS allow-list is a list of names a *person* chose to reach from an interactive session
-    and a deployment target resolves whatever its pipeline resolves. But
-    `terraform-live/staging/egress/main.tf` **still declares `dns_firewall = true` and still carries
-    `dns_firewall_allow_domains`**, so removing the row would have left an allow-list that exists in
-    the tree with nothing reading it: a check whose scope shrank while the thing it measures did not
-    (Lesson 31). The row is **retargeted**,
-    the design question is left to **6c** — which rewrites egress outright under D38 — and the comment
-    says what would make 5.1's sentence true.
-  - `networking.py`'s `NT-3`/`NT-5`/`NT-6` were the ones deliberately **flagged a sitting earlier
-    instead of half-fixed**, because until 4.1 landed there was no measured allocation to name.
-    `STAGING_CIDR` is now `UNALLOCATED_CIDR`; the assertion is unchanged and the sentence stopped
-    naming an account it had stopped describing. Run: **`0 check(s) FAILED`**.
-- **5.1 — [Claude] Re-scope the instruments**: drop `awsds-infra-dev` from `studio.py`'s
-  `INTERACTIVE_PROFILES`, and **remove** the Development slice from `dns-allowlist.py` rather than
-  retargeting it (Staging is headless — it resolves nothing a person chose). **The probe token is not
-  here** — it moved to step 3.7, which is the run that needs it. Rename the profile constants — **and, in
-  `deploytargets.py`, the prose that still waits for a vend that will not happen** — in
-  `cicd.py`, `deploytargets.py`,
-  `supplychain.py`, `datalake.py`, `networking.py`, `egress.py`, `vpn.py` and `sandboxlake.py`.
-- **5.2 done 2026-09-06: `./aws/rename-check.py` prints the AFTER verdict, `0 check(s) FAILED`.**
-  `RC-1 Staging Account` · `RC-2 Workloads` · `RC-3 datazone denied here` · `RC-4 no share` ·
-  `RC-5 the three persona sets` · `RC-6 no grant names the account`. **No MIXED verdict at any point
-  in the stage** — which is the instrument's own claim about the step order, not a claim about a
-  single reading.
-- **5.2 — [Claude] Run the conversion report**: `./aws/rename-check.py` must now print the **AFTER**
-  verdict — new name, `Workloads`, the three persona sets, zero DataZone objects, no share, no vending
-  policy. A **MIXED** verdict names the object that failed to cross.
-- **5.3 done 2026-09-06.** `docs/ORGANIZATION.md` (banner, lifecycle axis, account table, naming
-  table, the `Development Account` section retired, the persona prose, and the assignment table **down to
-  14 rows, renumbered** — which is exactly what `list-identities.py` reads: 2 Data Governance, 1 Identity,
-  4 Production, 4 Sandbox, 3 Staging); `docs/AWS_STATE.md` (roster, A.1, the VPC row, the SMUS, lake,
-  Access Grants and interactive-SCP rows, `EXC-06`, and the account row itself, whose forward-looking body
-  is replaced by what happened); `README.md`; `conventions.md` §6; `terraform-live/README.md`;
-  `docs/GOVERNANCE.md`; `docs/SMUS.md`; `docs/plan/integrations.md`; `docs/plan/cost-model.md`; the seven
-  decisions, each with a dated **APPLIED** line under its 2026-09-05 amendment; and one bullet in
-  `docs/plan/history.md`.
-  - **Three findings came out of the sweep rather than out of the work.** (i) The assignment table's
-    footnote said all three `Staging` rows were pending a vend; **there are two** — a deployment target
-    registers no container image, so `DevEnvStewardAccess` was never coming. (ii) `README.md`'s
-    adopt/depart table holds **the one reference recommendation this project took and later gave back**,
-    and the honest verdict is that the *boundary* survived while its *account* did not. (iii) The three
-    reference-architecture summaries in `README.md` were **deliberately not edited**: they say what AWS's
-    samples say, and those still name a development account.
-  - **`docs/GENERAL_PLAN.md` needed nothing** — the 2026-09-05 re-scope had already brought its account
-    map and stage index to the post-conversion shape.
-- **5.3 — [Claude] Revise the documents that state the account as a fact**: `docs/ORGANIZATION.md` (tree,
-  name table, assignment table), `docs/AWS_STATE.md` (`INV-02`, `INV-07`/A.1, `INV-09`, the §C rows, the
-  lake, SMUS and vending rows, the grant register), `docs/plan/conventions.md` §6 (the `development`
-  subtree retires; the `staging` subtree is rewritten to what exists), `terraform-live/README.md`,
-  `docs/GOVERNANCE.md` (the consumer list), `docs/SMUS.md` (one associated account, one project profile),
-  `README.md`, `docs/GENERAL_PLAN.md`'s account map, `docs/plan/integrations.md` (the INT rows in the
-  **Proves** row above), `docs/plan/cost-model.md`, and `docs/plan/decisions/` — D17, D18, D20, D21, D22,
-  D26, D35 amended in place with a dated line each, plus one bullet in `docs/plan/history.md`.
-- **5.4 — [user] Write the log**: the console acts of passes 1, 3 and 4 with their fields and read-backs.
-  **[Claude]** only on request, in that sitting.
+- **5.0** The user renamed `awsds-infra-dev` to `awsds-infra-staging` in `~/.aws/config`.
+  `deploytargets.py`, `cicd.py`, `catalog.py` and `devenv.py` name the new profile as a literal.
+- **5.1** Every instrument naming the account was re-scoped by 2026-09-06. `networking.py`'s
+  `NT-3`/`NT-5`/`NT-6` assert that nothing routes or peers into `10.40.0.0/16` (`UNALLOCATED_CIDR`).
+  - **The refused instruction.** The step said to remove the Staging slice from `dns-allowlist.py`, since a
+    headless target resolves whatever its pipeline resolves. `terraform-live/staging/egress/main.tf` still
+    declared `dns_firewall = true` with an allow-list, so dropping the row would have left a list nothing
+    reads (Lesson 31): the row was retargeted and the question went to 6c (its step 5.6a).
+  - **`DT-8`**, `deploytargets.py`: on 2026-09-06 its D20 half passed and its mirror half read
+    *"DIVERGES (missing 1, extra 0)"* against a mirror Stage 9 had not built, so nothing had drifted
+    (Lesson 13). Since Stage 9 decision 3 it checks that Staging reads the lake through its share and
+    writes none of it.
+- **5.2** `./aws/rename-check.py` printed the AFTER verdict on 2026-09-06, `0 check(s) FAILED`, with no
+  MIXED verdict at any point in the stage.
+- **5.3** The documents that stated the account as a fact were revised on 2026-09-06. `README.md`'s
+  reference-architecture summaries still name a development account on purpose: they say what AWS's
+  samples say.
+- **5.4** The log holds the console acts of passes 1, 3 and 4 with their read-backs, each act's hand
+  named.
 
 ---
 
-## Deliverables
-
-- An account named `Staging Account`, in the `Workloads` OU, carrying **six SSO assignments — three of
-  them this project's**: `InfrastructureAccess`, `DataScientistStagingAccess` and
-  `DeploymentManagerAccess`, beside the three the landing zone puts in every governed account
-  (`AWSOrganizationsFullAccess`, `AWSPowerUserAccess`, `AWSReadOnlyAccess`), which this stage does not
-  touch. And no SMUS association, no blueprint configuration, no project profile, no lake share, no
-  resource link, no vending policy.
-- `terraform-live/staging/{bootstrap,foundation,egress,probes}/` on `awsds-staging-tfstate`, with
-  `terraform-live/development/` gone and the old bucket destroyed.
-- `CIDRS` holding `staging = 10.50.0.0/16` and **`10.40.0.0/16` free** — and **staying** free: 6c
-  step 0.2 builds the hub from 10.30, 10.31 and 10.32, and reserves 10.60.
-- `DenyAthenaSparkStartSession` on the `Workloads` document, with its `POLICIES.md` row.
-- Every instrument re-scoped to one Interactive account — and **no new CloudShell script**: the two
-  switches of 0.5 are read by `org-trusted-access-services.py` and `management-landing-zone-drift.sh`,
-  each of which gained the interpretation it was missing on 2026-09-05.
-
-## Validation
-
-- `./aws/rename-check.py` reports **AFTER**: the new name, the `Workloads` OU, `RC-5` naming the three
-  persona sets (it ignores the landing zone's three by design), `RC-4`/`RC-4b` both clear, `RC-6` = 0, and
-  **zero** DataZone objects.
-- `./aws/studio.py` shows one associated account and one project profile; `US-6` passes from the renamed
-  account.
-- `./aws/datalake.py` `DL-5`/`DL-13` pass with no Development row, and `DL-7` reads two resource links.
-- `./aws/deploytargets.py` `DT-8` **runs at all** — it is skipped until `awsds-infra-staging` resolves —
-  and passes: no resource link from the deployment target to Data Governance (D20).
-  - **Ran 2026-09-06: the D20 half passed and the other half went red.** `DT-8` is a **pair**, and
-    this line named one of them. `staging isolation` = **pass**, *"no resource link reaches Data
-    Governance"*. `mirror curated` = **fail**, *"DIVERGES (missing 1, extra 0)"* — and **nothing had
-    drifted**: Stage 9 has not built the mirror, so Staging holds zero tables against the lake's one, and
-    the comparison cannot tell that from a mirror that fell behind. **A check reading the same on "not
-    built yet" and on "drifted" is not a check** (Lesson 13), and this one had been *skipped* rather than
-    green, so nobody had ever seen it. It now takes `built` — the discriminator `DT-9` in the same file
-    already uses — and **notes** until the first Stage 9 object stands in the account, failing from then
-    on with no further edit. Re-run: **`0 check(s) FAILED`**.
-- `./aws/probes/scp-battery.py --phase ou` reads the `Workloads` expectation set, with the Athena Spark
-  deny exercised.
-- `make check` and `make check-docs` green; every surviving slice re-plans `No changes`.
-
-## Cost
-
-Structurally negative and small: the account keeps its VPC (free at rest), loses one project CMK and one
-data CMK (**−USD 2/month** at PRICING §2's key rate), and loses nothing else that bills. The new state
-bucket is cents; the old bucket's storage disappears with it.
-
 ## Decisions due while executing
 
-1. **Whether the provisioned product's `AccountName` follows the out-of-band rename** (3.5). Not
-   documented. If it refuses, the divergence is recorded as permanent — the code reads Organizations, not
-   Service Catalog.
-2. **Whether `athena:UpdateSession` stays in the new Sid** (3.8). Recommended **yes**, matching AWS's own
-   example, even though the action appears in no API model this project could read.
+1. **Whether the provisioned product's `AccountName` follows the out-of-band rename** (3.5). It does not:
+   on 2026-09-06 *Update account* rendered `Display Name` and `Account Email` read-only, so the divergence
+   is recorded as permanent (`SUP-032`); the code reads Organizations, not Service Catalog.
+2. **Whether `athena:UpdateSession` stays in the new Sid** (3.8). Yes, applied 2026-09-06: AWS's own
+   example carries it and the deny costs nothing, though the action is in no Athena API model (`SUP-119`).
 
 ## Verifications to answer while executing
 
 1. Does a blueprint configuration with an attached grant destroy in one plan, or does it need Recipe F?
-   **Answered 2026-09-06 (1.2): one plan, one apply.** The provider orders each grant before its
-   configuration by itself; Recipe F was not needed and stays unexercised.
+   **Answered 2026-09-06 (1.2): one plan, one apply.** The provider destroys each grant before its
+   configuration, and Recipe F stays unexercised.
 2. Does `list-environment-blueprint-configurations` fail rather than return empty after disassociation?
-   **Answered 2026-09-06 (1.5): it fails — `UnauthorizedException: Unauthorized`.** Not an access-denied
-   naming a policy: the domain is simply no longer shared into the account. 6a step 1.3's proof in reverse,
-   and the distinction 1.3's own read-back turns on.
+   **Answered 2026-09-06 (1.5): it fails, `UnauthorizedException: Unauthorized`**, naming no policy
+   (`SUP-152`).
 3. Does the OU move through Control Tower re-baseline the account by itself, or does it depend on account
-   auto-enrollment? (0.5 + 3.4.) **Unanswerable, by measurement on 2026-09-06**: auto-enrollment is **on**
-   in this landing zone, so both paths re-baseline and the estate can no longer show what the other one
-   would have done (Lesson 22 — the failing case cannot be produced without an `update-landing-zone`,
-   which is a write nobody should take as a measurement). **What stays measurable at 3.4/3.5**: does the
-   account come out carrying **only** the `Workloads` baseline, and do the provisioned product's
-   parameters follow?
+   auto-enrollment? (0.5 + 3.4.) **Unanswerable, 2026-09-06**: auto-enrollment is on, so both paths
+   re-baseline, and producing the failing case would take an `update-landing-zone`, a write nobody takes as
+   a measurement (Lesson 22). What stayed measurable was answered: the account carries the `Workloads`
+   SCPs (3.7), and the provisioned product's parameters do not follow (3.5).
 4. Does the direct `AWSAdministratorAccess` assignment return after the account update? (3.6, D32.)
-   **The negative baseline is measured (2026-09-05): the account carries no such assignment today**, so a
-   return is detectable rather than arguable — which is what 1b verification (vi) has been waiting for.
-
-## Risks
-
-- **A stranded `datazone` object.** Mitigated by doing every delete inside `Interactive` and reading the
-  member back twice; the recovery, if one survives the move, is a temporary OU move back — expensive and
-  avoidable.
-- **A `prevent_destroy` met at the wrong moment.** Two objects carry it (the projects bucket, the vending
-  policy); both are handled by the two-commit rule, never by a `-target` improvisation.
-- **The state migration losing a slice.** Mitigated by Recipe E's empty-plan gate, one slice per session,
-  and the old bucket surviving (versioned) until every migration has produced `No changes`.
-- **A CIDR change smuggled in by the folder rename.** Closed by step 4.1, which edits the address table
-  *before* the token flip; the replacement list at 4.4 is the check that it worked.
+   **Answered 2026-09-06: yes.** Absent on 2026-09-05 and that morning, it was back after 3.5's *Update
+   account*, closing Stage 1b verification (vi) in the affirmative (`SUP-032`).
 
 ---
 
