@@ -244,8 +244,8 @@ statement, read with `describe-policy` from Identity, exempts four Control Tower
 `config:*`, `access-analyzer:*`, `iam:*`, `kms:*` and `organizations:*` entirely (`SUP-024`), so the Config
 aggregator and `awsds-org-external-access` in Audit are untouched in any Region. It does not exempt
 `guardduty`, `securityhub` or `macie2`: Security Hub, delegated to Audit since Stage 5a, and GuardDuty
-(Stage 15) and Macie (Stage 11), each to be delegated there, run in `us-west-2` or are denied. A reading binds to the `Sid`, never to a document
-id or name (`SUP-021`).
+(Stage 15) and Macie (Stage 11), each to be delegated there, run in `us-west-2` or are denied. A reading
+binds to the `Sid`, never to a document id or name (`SUP-021`).
 
 #### 12.2 — Measuring accounts the battery cannot reach
 

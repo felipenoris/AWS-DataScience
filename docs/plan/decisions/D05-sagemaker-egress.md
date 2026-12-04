@@ -33,11 +33,13 @@ Consequences, each correcting a reading some file had made:
    Both reach the *intranet* — the private zones, GitLab included — identically; internet is the only
    axis they differ on.
 3. **One egress, one proxy, two filters.** The whole cloud converges on a single internet egress point
-   with a single HTTP/HTTPS proxy; even a name on the compute's whitelist crosses it. So the compute's
-   effective filter is the intersection: the institutional proxy's list and SageMaker's stricter one.
-   The lab today runs per-account NATs as the interim shape; how they converge on the single
-   egress/proxy is open question 23 (`docs/plan/open-questions.md`), owned by Stage 11's egress-control
-   leg, and the L7 options priced in `docs/plan/architecture.md` §4.3a now answer a stated requirement.
+   with a single HTTP/HTTPS proxy; even a name on the compute's whitelist crosses it. The re-scope read the
+   compute's effective filter as the intersection of the institutional proxy's list and SageMaker's
+   stricter one, with per-account NATs as the lab's interim shape. [D38](D38-single-egress-hub.md) closed
+   open question 23, how they converge, on 2026-09-05: one Squid proxy in the hub, no NAT, and one
+   allow-list per source, the Sandbox range's being SageMaker's stricter list, so a name a person may reach
+   is not thereby reachable from a notebook (D38, "What the filters become"). The L7 options priced in
+   `docs/plan/architecture.md` §4.3a answer a stated requirement.
 
 ---
 
