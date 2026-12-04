@@ -7618,3 +7618,11 @@ deleted. No account id is written. Times UTC.*
   A first attempt at 21:40:08 read `InvalidInput`, *"Invalid ARN provided in the request"*: zsh took `:r` in
   `$acct:role` as a modifier (Lesson 84).
 - **[Claude] The records**: `docs/PRICING.md` §8's training row and 9.8's `ListModels`, in #476.
+
+## 2026-12-04 — `ML-10` reads what a failed `app-ml-endpoint` run leaves
+
+*Claude's hand, in the orchestrating session of the review of 2026-12-02 to 04, on the user's word in its chat ("Sim, pode implementar"), with no AWS call. The code is pull request #477's commit `cd534653`.*
+
+- **[Claude] The gap**: `ML-10` read `app-ml-score`'s leftover model alone, and `ML-5` notes every endpoint (decision 6). An endpoint a failed `app-ml-endpoint` run left in a Sandbox project billed 0.115 USD/h with no check failing, and `make status` does not see it. `invoke` deletes the three on its own failure; a failed `create` or `delete` leaves them. #476's review found it (its item 4).
+- **[Claude] The rule**: `endpoint_run_lines()` in `aws/sandbox-ml.py` reads the endpoint, the configuration and the model named `app-ml-endpoint-*`. An endpoint older than four hours fails, since `resolve`, `create`, `invoke` and `delete` each run for at most 3,600 s. A configuration or a model, which bill nothing, fails past a day, the score model's rule. Younger, a note. A listing that did not answer is a note, never "none".
+- **[Claude] The readings**: `aws/tests/test_sandbox_ml_endpoint.py`, seven cases, and `pytest` 251 passed. A day's grace for the endpoint, as a mutation, fails the four-hour case. `make check` OK; `./aws/sandbox-ml.py --help` exit 0. The first run against the estate is SB2's, after 9.8's endpoint run in `app-ml-dev`.

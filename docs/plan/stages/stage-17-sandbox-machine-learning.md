@@ -1536,7 +1536,8 @@ that trains it. And the developer's loop gains a `bundle` before each `deploy` (
   `sagemaker.runtime` back in both targets' endpoint sets and the lint's rule for the endpoint
   operator in place of 9.3's refusal. The service ignores `trigger_rule`, so a run that fails
   between the create and the delete leaves an endpoint that bills 0.115 USD per hour: the next run's
-  `clear` deletes it, `OR-10` fails on any endpoint, and the chain's sitting ends with a read of
+  `clear` deletes it, `OR-10` fails on any endpoint in a target and `ML-10` on one older than four hours
+  in a Sandbox project (since #477, 2026-12-04), and the chain's sitting ends with a read of
   `ListEndpoints` (verification xxxv). [Stage 9](stage-09-deployment-targets.md)'s verification xvii
   moved here on 2026-11-23: whether a target's job reaches `sagemaker.runtime` from a subnet in the AZ
   its single-AZ endpoint is not in.
@@ -1631,7 +1632,9 @@ that trains it. And the developer's loop gains a `bundle` before each `deploy` (
   **A feature group** is in no increment (decision 20 (a)): Feature Store is read in Sandbox (6.4)
   and nothing is built.
 - **9.9 — [Claude] The instruments.** `./aws/sandbox-ml.py` gains `ML-10`: `app-ml-dev`'s jobs against
-  the settings and the tag, no model named `app-ml-score-*` older than a day, the candidate under
+  the settings and the tag, no model named `app-ml-score-*` older than a day, no endpoint
+  `app-ml-endpoint-*` older than four hours nor a configuration or a model of that name older than a day
+  (since #477, 2026-12-04), the candidate under
   `app-ml/models/latest/` with its hash against `model.json`, the version `register` proposed and the
   MLflow run `track` logged. `./aws/orchestration.py` gains `OR-10` for the targets: the scoring jobs
   against the settings and the tag, no such model, no endpoint, no training job of the application, the
