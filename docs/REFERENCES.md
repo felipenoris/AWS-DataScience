@@ -3067,6 +3067,8 @@
   <https://aws.amazon.com/blogs/big-data/access-amazon-redshift-managed-storage-tables-through-apache-spark-on-aws-glue-and-amazon-emr-using-amazon-sagemaker-lakehouse/>
   and
   <https://aws.amazon.com/blogs/big-data/configure-cross-account-access-of-amazon-sagemaker-lakehouse-multi-catalog-tables-using-aws-glue-5-0-spark/>.
+  Read again 2026-12-04 for 8.6 and 8.12 (`SUP-516`, `SUP-517`): Redshift's overview, the federated catalog's
+  queries and both Iceberg REST endpoints' pages.
 - **Glue's data quality monitoring of a catalog or a database, SageMaker Unified Studio's *Data profile*** —
   read 2026-11-21 for [`upstream-releases.md`](plan/upstream-releases.md) and [`PRICING.md`](PRICING.md) §5,
   after the user found the *Data profile* menu on a database. The guide's page and the pages on getting
