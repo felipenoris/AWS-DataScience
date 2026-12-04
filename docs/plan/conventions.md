@@ -207,9 +207,10 @@ terraform-live/
 │   │                     #     above, in the private tier's two subnets in two AZs - not the
 │   │                     #     isolated tier, which carries no peering route and no client.
 │   │                     #     Per admitted project: the tag, the IAM policy and the access
-│   │                     #     role Stage 6h's connection needs. Behind switches, off by
-│   │                     #     default: the wide tag (6h decision 8 (a)) and Stage 21 4.5's
-│   │                     #     data transfer role, for one sitting. No Lake Formation object: the
+│   │                     #     role Stage 6h's connection needs. The wide tag, on by default and
+│   │                     #     standing since 2026-11-22 (6h decision 8 (a)). Behind switches, off
+│   │                     #     between sittings: Stage 21 4.5's data transfer role and 8.3's read
+│   │                     #     of the federated catalog. No Lake Formation object: the
 │   │                     #     sandbox class is outside it by design, like lake/ beside it
 │   ├── bedrock/          # [P] the Bedrock grant (6e step 3): one IAM policy for the scoped
 │   │                     #     Claude models and one attachment per SMUS project role. The
@@ -431,8 +432,9 @@ terraform-live/
     │                     #     readers only through Lake Formation, by Stage 9 decision 5's
     │                     #     shape: a Lake Formation-managed datashare Data Governance
     │                     #     registers (decision 14), read from Sandbox on 2026-10-25. No
-    │                     #     project tag, no connection (step 9.3), so 6h's three layers
-    │                     #     collapse to the GRANT alone
+    │                     #     project tag, no connection (step 9.3): of 6h's three layers the
+    │                     #     GRANT stands, and the loader's `GetCredentials` and its `5439`
+    │                     #     rule are named grants (studio/warehouse.tf, `projects_5439`)
     ├── sagemaker/        # [P] Model Registry (model package groups) + the execution role
     │                     #     pipeline-submitted jobs assume, its job log groups, and the
     │                     #     escape hatch awsds-prod-debug with its alarm (Stage 9 steps 3

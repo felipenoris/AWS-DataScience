@@ -42,8 +42,9 @@ bypasses the proxy for them, finds no endpoint and times out, or fails to resolv
 Version 10, `default-v0.9.1`, baked the 72 of 2026-10-18 (`6faf2e4761622508`), which lack
 `airflow-serverless.us-west-2.api.aws`; it was deleted with versions 7 to 9 on 2026-11-03, and Sandbox
 holds versions 11, 12 and 13 since 2026-12-03 ([`dev-env.md`](dev-env.md) §B, *A hand cleanup*).
-`no_proxy` names only the groups its last apply enabled — 51 entries under `GROUPS=mwaa` (2026-10-26) —
-so a copy of it drops a group's names, and the day that group is on, its `.amazonaws.com` calls leave
+`no_proxy` names only the groups its last apply enabled — 51 entries under `GROUPS=mwaa` on 2026-10-26, a
+count older than `vpc-egress-v0.20.0` and unread since — so a copy of it drops a group's names, and the
+day that group is on, its `.amazonaws.com` calls leave
 through the proxy as public calls and its `.api.aws` and `.app.aws` calls are refused. It was 28 until
 2026-09-09: the generator read the service's one canonical name and now reads every name the endpoint
 answers for. A copy with 28 entries lacks `datazone.us-west-2.api.aws` among twenty-three others, and

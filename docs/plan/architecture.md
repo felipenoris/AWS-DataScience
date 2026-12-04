@@ -480,8 +480,11 @@ A mental model, not a status. Every old habit contradicts some part of it.
   form only, never the Redshift Serverless variant: the warehouse [D40](decisions/D40-redshift-warehouse.md)
   admits is **one namespace per account, written by Terraform**, reached through a *connection to an
   existing compute resource*, and no blueprint provisions one. So the domain remains a registry that runs
-  no user compute, and no project can create a warehouse of its own. Staging and Production each hold a
-  deployment project ([Stage 19](stages/stage-19-smus-native-data-product.md) decision 6 (b)): no person
+  no user compute, and no project can create a warehouse of its own.
+  [Stage 21](stages/stage-21-redshift-s3-data-products.md) enabled the `RedshiftServerless` blueprint in
+  Sandbox for one sitting, 2026-11-22 and 23, locked at 4 RPU, to measure a product subscribed to a workgroup
+  of the consumer's own, and removed it. Staging and Production each hold a deployment project
+  ([Stage 19](stages/stage-19-smus-native-data-product.md) decision 6 (b)): no person
   works in it and no space runs in it, and the CI/CD CLI deploys each release into it. What crosses the gate
   is the application's bundle, made by the CI/CD CLI from the tag's files and the `dev` project's catalog
   ([D41](decisions/D41-sagemaker-application.md)): the image, the workflow YAML, the code its tasks read from

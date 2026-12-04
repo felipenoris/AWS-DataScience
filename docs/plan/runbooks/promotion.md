@@ -479,7 +479,7 @@ ENV=production` here carries `ONLY=`, or the build runner is destroyed.
    project with Sandbox's `warehouse-compute/` up. **Done 2026-10-25** (Stage 9's log), after four grants
    the plan had not named: the deploy role's Data API follow-up (`FollowItsOwnStatements`), the job
    group's 5439 egress, and for 9.7 the access role's catalog read and Lake Formation grant and `TEMP` on
-   `sandbox` (`redshift-connection.md` §G); 9.7 read 30 rows, and again with Production's workgroup gone.
+   `sandbox` (`redshift.md` §G); 9.7 read 30 rows, and again with Production's workgroup gone.
 9. **[user] Verification ix**: a tag `v0.4.3` from a branch whose `GOVERNED_COLUMNS` names a column
    `curated.trades` lacks (`book`), expected to pass `test` and fail `staging-test` at the governed read,
    Production untouched; the branch deleted after, `main` unchanged. The unit tests mock the governed
@@ -1056,7 +1056,7 @@ on 2026-10-26 `main` lacked the 6f pilot's applied seats and grants, and its pla
      `data-governance/data/` as `awsds-infra-data` (Recipe A, read-only);
    - **[user] the positive control**: 9.7's query from `eighth-experimentation`'s Query editor with the
      database **`sandbox`** selected, 30 rows. The project's connection opens the editor on `dev`, where the
-     read is refused for want of `TEMP` (`redshift-connection.md` §G). The refusal after step 2 means
+     read is refused for want of `TEMP` (`redshift.md` §G). The refusal after step 2 means
      something only beside this read.
 2. **[Claude⚡] The revoke**, one statement through the Data API as the admin in `governed`: `REVOKE USAGE
    ON DATASHARE trades_lf FROM ACCOUNT '<Data Governance>' VIA DATA CATALOG;`, then `SELECT * FROM
@@ -3013,7 +3013,7 @@ The days that ran:
   been taken out of the day on 2026-11-22; pass 5's calls and xxiv's `Retrieve` follow. 6d's remainder follows the day's last apply, and 6.1 (viii)'s
   reading and the day's records fill 7.7's thirty minutes.
 - **N.10's day 1** (N.10.3): pass 4's endpoint, minutes to create, starts before Stage 20's pass 5. The
-  usage limit's amount is the user's value ([`redshift-connection.md`](redshift-connection.md)): on a
+  usage limit's amount is the user's value ([`redshift.md`](redshift.md) §C): on a
   breach the warehouse's remaining steps wait for the user's word on a raise for the day, a write, or move
   to day 2, while Stage 17's and Stage 20's blocks run on.
 - **N.10's day 2** (N.10.4): Stage 21 pass 5's five-minute revocation wait holds the closing reads.

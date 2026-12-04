@@ -756,7 +756,7 @@ item 3) was applied from `main` on 2026-11-20 at 15:57 UTC; before it each plan 
 
      **[Claude]** watches it from `SYS_QUERY_HISTORY` as the admin. At 150 seconds with the query still
      running, the user cancels it in the editor, or **[Claude⚡]** ends it with `pg_terminate_backend` on
-     its `session_id` ([`redshift-connection.md`](../runbooks/redshift-connection.md) §J).
+     its `session_id` ([`redshift.md`](../runbooks/redshift.md) §C).
    - **[Claude⚡] The same query as the admin**, a superuser, through the Data API (the `q` helper of
      [Stage 21](stage-21-redshift-s3-data-products.md) pass 2's first block), ended at 150 seconds with `aws redshift-data cancel-statement --id <the
      statement> --profile awsds-infra-sandbox-1` if it is still running.

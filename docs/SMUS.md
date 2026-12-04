@@ -550,7 +550,9 @@ The project's kind sets what the gallery can hold:
   description, then the blueprint's parameters: *Amazon EMR release* and *Permission mode*, `compatibility`
   (full-table access) or `fineGrained`; `glueDbName`, optional; `mlflowAppName`; and *Bucket name*, which
   opens holding the portal's prefix `amazon-sagemaker-` instead of the profile's default
-  `changeme-project-bucket` (`SUP-393`). Whether the gallery honours a locked parameter is unread.
+  `changeme-project-bucket` (`SUP-393`). A locked parameter is honoured and not shown: the *Redshift
+  Serverless* form of 2026-11-22 carried no capacity field, and its workgroup read base and maximum 4, the
+  profile's locks ([Stage 21](plan/stages/stage-21-redshift-s3-data-products.md) 2.4).
 - **A project without a profile** is created only from the domain management portal, starts with one
   Tooling-category environment on `ToolingLite`, and deploys whatever its members' grants name, with every
   parameter editable: the profile's locks, the control Lesson 5 names, are absent. Two controls already in
@@ -953,24 +955,26 @@ project*, and no single mechanism expresses that:
    2026-09-20): AWS's instruction is to add *"1 of the following tags"*, and the two options are one
    project or every project in the account. There is no per-project list, so **this layer does not have
    the grain the requirement asks for**: layer 3 does, and admitting a second project is
-   [6h](plan/stages/stage-06h-redshift-connection.md) decision 8 rather than a second map entry. `sandbox/warehouse/`'s `projects` variable refuses one at plan time while the wide
-   tag's switch is off, because the alternative is a silent overwrite that breaks the first project's
-   connection with nothing to say which. The wide tag opens IAM alone: a project outside the map has no
-   access role and no `5439` rule, so it reaches the workgroup only through the Data API, where layer 3
-   is the only gate.
+   [6h](plan/stages/stage-06h-redshift-connection.md) decision 8: the wide tag, beside a second map entry
+   for that project's access role and `5439` rule. `sandbox/warehouse/`'s `projects` variable refuses a
+   second entry at plan time while the wide tag's switch is off, because the alternative is a silent
+   overwrite that breaks the first project's connection with nothing to say which. The wide tag opens IAM
+   alone: a project outside the map has no access role and no `5439` rule, so it reaches the workgroup only
+   through the Data API, where layer 3 is the only gate.
 2. **The IAM reach** — `redshift-serverless:GetCredentials`, `GetWorkgroup`, `ListTagsForResource` —
    mints the database session, and it sits on **two** roles: the project role, and the per-project
    **access role** the form demands (below). On the Data page `GetCredentials` is called by the access
    role; on a direct notebook session, by the project role (measured 2026-10-10). The project role must
    also fit inside the **D13 project boundary** (INT-15), which is a ceiling, so a grant the boundary does
-   not admit reaches nothing; it admits `GetCredentials`. Neither door needed `redshift-data:`, and
-   this repository grants it only to the access role, the four metadata reads a data source calls
-   (`SUP-460`), while AWS's `SageMakerStudioProjectUserRolePolicy` v75 grants
-   the project role the Data API and `GetCredentials` on a workgroup tagged with its project, every project
-   role the same on a workgroup carrying the wide tag and no `AmazonDataZoneEnvironment` tag, and
-   `GetCredentials` on any workgroup through `sqlworkbench` (simulated 2026-10-18,
-   [6h](plan/stages/stage-06h-redshift-connection.md) 2.2, 5.1 and decision 8). So layer 2 is per project
-   on the access role alone. The Query editor adds
+   not admit reaches nothing; it admits `GetCredentials`. Neither door needed `redshift-data:`, and this
+   repository grants it only to the access role, for a data source (`SUP-460`): the four metadata reads and
+   `ExecuteStatement` on the account's workgroups, and `DescribeStatement`, `GetStatementResult`,
+   `CancelStatement` and `ListStatements` on the statements its own session owns, while AWS's
+   `SageMakerStudioProjectUserRolePolicy` v75 grants the project role the Data API and `GetCredentials` on a
+   workgroup tagged with its project, every project role the same on a workgroup carrying the wide tag and
+   no `AmazonDataZoneEnvironment` tag, and `GetCredentials` on any workgroup through `sqlworkbench`
+   (simulated 2026-10-18, [6h](plan/stages/stage-06h-redshift-connection.md) 2.2, 5.1 and decision 8). So
+   layer 2 is per project on the access role alone. The Query editor adds
    `sqlworkbench:CreateConnection` and `DriverExecute` on the access role, which CloudTrail records as the
    events `GetResources` and `ExecuteQuery`: a refusal's `errorMessage` names the action, its `eventName`
    does not.
@@ -1009,7 +1013,7 @@ reaches it as the project role, whose session carries a `RedshiftDbUser` SMUS se
 assume, so Redshift auto-creates `IAMR:user-<Identity Center user id>@<project id>`, holding nothing. A
 session tag overrides the role's own tag, and none is transitive, so a notebook that assumes the access
 role first lands on the per-project user ([6h](plan/stages/stage-06h-redshift-connection.md) decision 8a;
-the recipe is [`runbooks/redshift-connection.md`](plan/runbooks/redshift-connection.md) §J).
+the recipe is [`runbooks/redshift.md`](plan/runbooks/redshift.md) §J).
 `RedshiftDbRoles = datazone_env_<environment id>` rides the portal's session and not the space's, so it
 maps nothing on the notebook door.
 
@@ -1019,7 +1023,7 @@ workgroup billing **1.44 USD/hour** at 4 RPUs. The portal's form offers no toggl
 (measured 2026-09-21), and the connection the form wrote has the sync enabled; every run to 2026-11-18
 failed (§The catalog surface). Sandbox's connection has it off since 2026-11-19, by one `UpdateConnection`
 from Sandbox's `InfrastructureAccess` as a contributor, with the workgroup down (6h decision 3,
-`redshift-connection.md` §P step 4a).
+`redshift.md` §P step 4a).
 
 **`enable_trusted_identity_propagation` exists per connection**, not only per project profile, so open
 question 13's choice, recorded as a profile-level switch whose cost is that remote access stops working,

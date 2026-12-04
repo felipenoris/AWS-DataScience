@@ -7,7 +7,7 @@ needs:    a live SSO session, the only prerequisite:
 
 run:      ./aws/warehouse.py                        # every profiled account
           ./aws/warehouse.py awsds-infra-sandbox-1  # one of them
-          ./aws/warehouse.py --sql                  # also WH-6 and WH-12..WH-14, through SQL
+          ./aws/warehouse.py --sql                  # also WH-6, WH-12 and WH-14, through SQL
 writes:   aws/output/warehouse.txt   (untracked - see .gitignore)
 reads:    redshift-serverless Get*/List*, redshift DescribeDataShares, logs:DescribeLogGroups, cloudwatch
           DescribeAlarms + GetMetricStatistics, iam Get*/List*, secretsmanager
@@ -30,7 +30,7 @@ exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 #     GetDataAccess and no list-permissions API. It is readable only from a database session,
 #     which is why this script has one.
 #
-# The one call that is not a describe. WH-6 and WH-12..WH-14 need SQL, so this script runs
+# The one call that is not a describe. WH-6, WH-12 and WH-14 need SQL, so this script runs
 # `redshift-data execute-statement` with the namespace's admin secret. Every statement it sends is
 # a SELECT against a catalog view; it creates nothing and changes nothing. Two things follow:
 #
@@ -39,8 +39,9 @@ exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 #     database checks report `note` rather than passing on no evidence.
 #   - The Data API needs no network path. Measured 2026-09-20 from a laptop outside every VPC: it
 #     reaches the database with an IAM identity and the secret alone. That is convenient here and
-#     it is also why identity/sso denies the whole redshift-data family to DataScientistAccess -
-#     a persona holding ExecuteStatement has a query path from anywhere.
+#     it is also why identity/sso denies ExecuteStatement, BatchExecuteStatement and
+#     GetStatementResult to both data scientists' permission sets (policies-shared.tf,
+#     redshift_denies) - a persona holding ExecuteStatement has a query path from anywhere.
 #
 # What it cannot see. Whether a SageMaker project can actually reach the warehouse: that is an
 # intersection of three layers in three systems (Lesson 28) and only a connection answers it.
@@ -71,6 +72,10 @@ LOG_TYPES = ("userlog", "connectionlog", "useractivitylog")
 # authorization information at all (Stage 5b 2.1). So WH-6 cannot classify by name: what it can
 # read is that each account holds its expected class container and not the other one.
 CLASS_DB = {"sandbox": "sandbox", "prod": "governed"}
+
+# The free trial's last day, per account: 90 days from the namespace's creation (SUP-145). No API
+# reports the balance; the Redshift Serverless console alone shows it.
+TRIAL_ENDS = {"sandbox": "2026-12-19", "prod": "2027-01-21"}
 
 # The namespace's own first database, which Redshift creates whether one is wanted or not, plus
 # `dev`, which it creates ANYWAY - naming db_name does not replace `dev`, it adds a database
@@ -569,7 +574,8 @@ def read_account(
     facts["alarms"] = [line.split("\t") for line in res.text.splitlines()] if res.ok else []
 
     # The burn. `ComputeSeconds` is "Accumulated compute-unit seconds used in the last 30
-    # minutes", so this is what the warehouse has actually charged for rather than what it might.
+    # minutes": the compute used, not the charge. The bill and the trial's balance draw on
+    # `ChargedSeconds`, which carries the 60-second minimum (SUP-143).
     res = cli.run(
         "cloudwatch",
         "get-metric-statistics",
@@ -596,8 +602,9 @@ def read_account(
     # The series, not the day's sum, because of a mistake this file's own stage made three
     # times: a `Sum` over a 24-hour window answers a question about the window, and reading it as
     # "what is happening now" is how a query that ran for 6 h 33 min went unnoticed while the same
-    # metric was being quoted. `ComputeSeconds` publishes per 30-minute interval, so the series shows
-    # both the day's total and whether the meter is still turning.
+    # metric was being quoted. Read at a 1,800-second period, where the namespace keeps one-minute
+    # sums (read 2026-12-03), the series shows both the day's total and whether the meter is still
+    # turning.
     series = []
     if res.ok and res.text.strip():
         for line in res.text.splitlines():
@@ -1048,9 +1055,10 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
         checks.note(
             "WH-11",
             f"{tag} layer 2 is attached, inside the D13 boundary",
-            f"{PROJECTS_VARS} is Sandbox's map and this is {env}. D26 keeps a deployment target "
-            "out of the domain, so no project is admitted to a warehouse outside Sandbox and "
-            "layer 2 has nothing to attach here",
+            f"{PROJECTS_VARS} is Sandbox's map and this is {env}. No project is wired to a "
+            "warehouse outside Sandbox, so layer 2 has nothing to attach here: Production's "
+            "deployment project mints its session under the named grant of "
+            "production/studio/warehouse.tf, which this check does not read",
         )
     elif not roles:
         checks.note(
@@ -1115,7 +1123,7 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
     # identity this repository did not write. 6h decision 3 keeps `lineageSync`, the connection's
     # scheduled query, off and names the class container as the database. The portal writes a
     # connection with the sync on and database `dev` (SUP-207, SUP-208), so a connection fails here
-    # until redshift-connection.md §P step 4a's update runs. A completed run is named in the failure:
+    # until redshift.md §P step 4a's update runs. A completed run is named in the failure:
     # it is a query on the warehouse's meter.
     conns = (facts.get("connections") or {}) if env == "sandbox" else {}
     what9 = f"{tag} the connection object as the portal wrote it"
@@ -1123,7 +1131,9 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
         checks.note(
             "WH-9",
             what9,
-            "no project is admitted to a warehouse outside Sandbox (D26), so no connection is expected",
+            "no project is wired to a warehouse outside Sandbox, so no connection is expected: "
+            "Production's deployment project reaches the governed warehouse by named grants "
+            "(production/studio/warehouse.tf)",
         )
     elif not conns:
         checks.note("WH-9", what9, "no project is admitted, so there is no connection to read")
@@ -1296,9 +1306,10 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
             )
 
         # WH-12 reports rather than judges: who may write which schema is the register's question,
-        # and the register is docs/AWS_STATE.md. What it CAN fail on is the shape - a schema whose
-        # owner is a project's own database user would make one project privileged over the others
-        # sharing it, which is the ownership-is-singular problem the _rw role exists to avoid.
+        # and the register is docs/AWS_STATE.md. It fails on nothing. A schema whose owner is a
+        # project's own database user makes that project privileged over the others sharing it,
+        # the ownership-is-singular problem the _rw role exists to avoid, and is read from the
+        # schema table this report prints.
         schemas = facts.get("schemas") or []
         themed = [s for s in schemas if s[0] != "public"]
         checks.ok(
@@ -1388,7 +1399,7 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
             "WH-16",
             what16,
             "this warehouse produces no datashare; its governed read is the consumer database "
-            "(redshift-connection.md §G)",
+            "(redshift.md §G)",
         )
     elif shares is None:
         checks.note("WH-16", what16, f"unread: {SHARES_TF} could not be read")
@@ -1553,13 +1564,22 @@ stale copy.""")
                 "a query was still running (Stage 5b, 5.3 and its three amendments)."
             )
             rep.line(
-                "The metric lands per 30-minute interval, so the newest few minutes are never in it."
+                "The series is read by 30-minute interval and a minute's compute lands about a "
+                "minute after its statement: the last interval is partial until its half hour closes."
             )
             rep.line(
-                "The free trial is active in Sandbox until 2026-12-19 (287.90 of 300 USD left on "
-                "2026-10-17, the Redshift console's Free trial section; 5b verification xiii): these "
-                "figures are absorbed by it, not billed, and the bill shows them only after it ends."
+                "These are RPU-seconds used (`ComputeSeconds`). The charge follows `ChargedSeconds`, "
+                "which carries the 60-second minimum (SUP-143)."
             )
+            trial_ends = TRIAL_ENDS.get(facts["env"])
+            if trial_ends:
+                rep.line(
+                    f"The free trial absorbs the charge to {trial_ends} while its credit lasts: the "
+                    "bill shows a Redshift line only after it ends, and the balance is read in the "
+                    "Redshift Serverless console alone (5b verification xiii)."
+                    if context.utc_stamp()[:10] <= trial_ends
+                    else f"The free trial's 90 days ended on {trial_ends}: the charge is on the bill."
+                )
 
             rep.h2("the audit groups")
             rep.tabulate(

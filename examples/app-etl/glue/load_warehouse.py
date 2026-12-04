@@ -10,10 +10,11 @@ PRODUCT_CATALOG the job's --conf declares over the account's Glue Data Catalog, 
 Serverless for temporary credentials on --DATABASE (GetCredentials, through VPC-Workloads'
 redshift-serverless endpoint), and connects to the workgroup --WORKGROUP on its endpoint's port from
 the project's security group, which the warehouse's group admits, with the Amazon Redshift JDBC
-driver Glue provides to its Spark jobs. The session is the project role's database user,
-`IAMR:<the role's name>`, which holds the role that writes the schema. In one transaction it deletes
-the rows of the trade dates it carries and inserts its own, so a second run of the same table leaves
-the same rows; then it counts those dates' rows, and a count other than its rows fails the run.
+driver Glue provides to its Spark jobs. The session is the database user the project role's
+RedshiftDbUser tag names, `IAMR:user-project@<project id>`, which holds the role that writes the
+schema. In one transaction it deletes the rows of the trade dates it carries and inserts its own, so
+a second run of the same table leaves the same rows; then it counts those dates' rows, and a count
+other than its rows fails the run.
 
 The warehouse table is the deployer's, created by the pipeline's DDL (warehouse/trades.sql); this
 role writes it through the default privileges the deployer's tables carry. A workgroup that does

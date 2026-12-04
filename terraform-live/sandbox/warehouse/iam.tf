@@ -1,8 +1,10 @@
 # ------------------------------------------------------- the namespace role (5b 1.5, decision 5)
 #
-# This is the principal COPY, UNLOAD and the auto-mounted `awsdatacatalog` database run as, which
-# makes it exactly the role D13 is about: a warehouse that could read a lake prefix directly would
-# be a second producer into the governed lake, outside Lake Formation.
+# This is the principal COPY and UNLOAD run as, which makes it exactly the role D13 is about: a
+# warehouse that could read a lake prefix directly would be a second producer into the governed
+# lake, outside Lake Formation. The auto-mounted `awsdatacatalog` database does not run as it:
+# Redshift calls Glue and Lake Formation as the session's IAM principal, in both measurements the
+# access role below (SUP-139, SUP-461).
 #
 # It reaches nothing, by 5b decision 5: no s3:* on any of the five lake buckets, no
 # lakeformation:GetDataAccess, no glue: anything. COPY from awsds-sandbox-lake is the plausible first

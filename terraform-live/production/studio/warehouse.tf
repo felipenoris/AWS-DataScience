@@ -2,8 +2,9 @@
 # workflow app-etl-warehouse runs in deploy-production, and its Glue job, glue/load_warehouse.py,
 # takes temporary credentials for the governed warehouse and writes over JDBC, as
 # awsds-prod-job-exec did under ConnectToTheGovernedWarehouse (production/sagemaker/). The session is
-# the role's own database user, IAMR:<role name>, which holds what the warehouse's SQL grants it
-# (Stage 9 step 9.3's shape, written by hand in a warehouse sitting).
+# the database user the role's RedshiftDbUser tag names, IAMR:user-project@<project id> (SUP-205,
+# measured 2026-11-16), which holds what the warehouse's SQL grants it (Stage 9 step 9.3's shape,
+# written by hand in a warehouse sitting).
 #
 # This file is the account's own, as project-roles.tf and fence.tf are: Staging has no warehouse.
 # The other two halves of the path are production/warehouse/'s ingress from the project's security
