@@ -706,6 +706,26 @@ def judge_registry_event(ev_name: str, ev: dict, approver: str) -> tuple:
     return "ok", ""
 
 
+def approvals_by_version(events: list) -> dict:
+    """Each registry version's newest status change in the lookup, out of OR-8's events: {version
+    ARN in lower case: (caller ARN, time, status)}. A refused call and an update that sets no status
+    are left out, so a later change to a version's metadata never stands in for its approval, as the
+    version's own LastModifiedBy and LastModifiedTime do."""
+    found: dict = {}
+    for ev_name, ev in events:
+        if ev_name != "UpdateModelPackage" or ev.get("errorCode"):
+            continue
+        params = ev.get("requestParameters") or {}
+        arn = str(params.get("modelPackageArn") or "").lower()
+        status = str(params.get("modelApprovalStatus") or "")
+        when = parse_time(ev.get("eventTime"))
+        if not arn or not status or when is None:
+            continue
+        if arn not in found or when > found[arn][1]:
+            found[arn] = (str((ev.get("userIdentity") or {}).get("arn") or ""), when, status)
+    return found
+
+
 def registry_verdicts(env: str, approver: str, events: list, unread: list) -> list:
     """OR-8's lines for one target's registry, as (verb, subject, detail), the verb ok, note or fail.
     events holds (event name, CloudTrail event) pairs; unread the event names not read to the last
@@ -1222,7 +1242,8 @@ def read_app_ml(cli: AwsCli, env: str, home: tuple) -> dict:
         out["bundle"] = read_prefix(cli, bucket, base)
         if out["bundle"] and "model.json" in out["bundle"]:
             text = read_text(cli, bucket, base + "model.json")
-            out["model"] = "unread" if text is None else parse_report(text) or "bad"
+            parsed = parse_report(text)
+            out["model"] = "unread" if text is None else ("bad" if parsed is None else parsed)
         if out["bundle"] and "model.tar.gz" in out["bundle"]:
             out["digest"] = read_copy(cli, bucket, base + "model.tar.gz", file_sha256)
     return out
@@ -1530,10 +1551,14 @@ def ml_job_line(env: str, kind: str, desc: dict, tags, got: dict, home: tuple, n
     return ("ok", what, f"{summary}; {held}{ceiling}, the project tag")
 
 
-def ml_version_line(env: str, pkg: dict, home: tuple, approver: str) -> tuple:
+def ml_version_line(
+    env: str, pkg: dict, home: tuple, approver: str, approval: tuple | None = None
+) -> tuple:
     """One registry version of app-ml read as Stage 17 decision 16 (b) shapes it: the archive's
     hash in its description and its metadata, register's copy as its model data, the deployment
-    project's role as its registrar, and the deploy role behind any status but Pending."""
+    project's role as its registrar, and the deploy role behind any status but Pending. approval is
+    the version's newest status change in the lookup (approvals_by_version); without one the
+    version's last modifier stands in, as a note, since any later write sets that field."""
     number = str(pkg.get("ModelPackageVersion") or str(pkg.get("ModelPackageArn")).split("/")[-1])
     what = f"{env}: awsds-{env}-model-{APP_ML}/{number}"
     if pkg.get("_unread"):
@@ -1543,7 +1568,7 @@ def ml_version_line(env: str, pkg: dict, home: tuple, approver: str) -> tuple:
     meta = pkg.get("CustomerMetadataProperties") or {}
     status = str(pkg.get("ModelApprovalStatus") or "-")
     creator = principal_name(((pkg.get("CreatedBy") or {}).get("IamIdentity") or {}).get("Arn"))
-    setter = principal_name(((pkg.get("LastModifiedBy") or {}).get("IamIdentity") or {}).get("Arn"))
+    last = principal_name(((pkg.get("LastModifiedBy") or {}).get("IamIdentity") or {}).get("Arn"))
     containers = (pkg.get("InferenceSpecification") or {}).get("Containers") or []
     urls = [str(c.get("ModelDataUrl") or "") for c in containers]
     shared = shared_prefix(home)
@@ -1566,14 +1591,25 @@ def ml_version_line(env: str, pkg: dict, home: tuple, approver: str) -> tuple:
         unread.append("who registered it, no CreatedBy identity")
     elif not creator.startswith(role):
         problems.append(f"registered by {creator}, not the deployment project's role")
+    setter = ""
     if status != PENDING:
-        if setter == "-":
-            unread.append(f"who set it {status}, no LastModifiedBy identity")
-        elif setter != approver:
-            problems.append(f"{status} by {setter}, not {approver}")
+        if approval and approval[2] == status:
+            by = principal_name(approval[0])
+            setter = f", set {status} by {by} at {utc_text(approval[1].isoformat())}"
+            if by != approver:
+                problems.append(f"{status} by {by}, not {approver}")
+        elif last == "-":
+            unread.append(f"who set it {status}, no event in the lookup and no LastModifiedBy")
+        else:
+            setter = f", last modified by {last}"
+            if last != approver:
+                unread.append(
+                    f"who set it {status}, no event in the lookup, and its last modifier is "
+                    f"{last}, not {approver}"
+                )
     detail = (
         f"{status}, sha256 {short_hash(digest)}, trained by {meta.get('training_job', '-')}, "
-        f"registered by {creator}" + (f", set {status} by {setter}" if status != PENDING else "")
+        f"registered by {creator}{setter}"
     )
     if problems:
         return ("fail", what, "; ".join(problems) + f" ({detail}; Stage 17 decision 16 (b)).")
@@ -1582,8 +1618,12 @@ def ml_version_line(env: str, pkg: dict, home: tuple, approver: str) -> tuple:
     return ("ok", what, detail)
 
 
-def or10_verdicts(env: str, got: dict, home: tuple, runs: dict, now: datetime) -> list:
-    """OR-10's lines for app-ml in one target, as (verb, subject, detail) (Stage 17 step 9.9)."""
+def or10_verdicts(
+    env: str, got: dict, home: tuple, runs: dict, now: datetime, approvals: dict | None = None
+) -> list:
+    """OR-10's lines for app-ml in one target, as (verb, subject, detail) (Stage 17 step 9.9).
+    approvals is approvals_by_version over the target's registry events."""
+    approvals = approvals or {}
     lines: list = []
     approver = REGISTRY_APPROVERS[env]
     record = got["variables"]
@@ -1718,7 +1758,8 @@ def or10_verdicts(env: str, got: dict, home: tuple, runs: dict, now: datetime) -
         )
     by_hash: dict = {}
     for pkg in got["versions"] or []:
-        lines.append(ml_version_line(env, pkg, home, approver))
+        arn = str(pkg.get("ModelPackageArn") or "").lower()
+        lines.append(ml_version_line(env, pkg, home, approver, approvals.get(arn)))
         m = ML_HASH.search(str(pkg.get("ModelPackageDescription") or ""))
         if m:
             by_hash.setdefault(m.group(1), []).append(str(pkg.get("ModelPackageVersion", "?")))
@@ -1843,10 +1884,16 @@ def or10_verdicts(env: str, got: dict, home: tuple, runs: dict, now: datetime) -
                 f"the release's version {pkg.get('ModelPackageVersion', '?')} is {status}, "
                 "which resolve refuses (9.2)."
             )
-        start, approved = parse_time(r["start"]), parse_time(pkg.get("LastModifiedTime"))
+        event = approvals.get(str(pkg.get("ModelPackageArn") or "").lower())
+        start = parse_time(r["start"])
+        if event and event[2] == "Approved":
+            approved, how = event[1], "approved at {when}"
+        else:
+            approved = parse_time(pkg.get("LastModifiedTime"))
+            how = "last modified at {when}, and the lookup holds no approval"
         if start and approved and start < approved:
-            when = utc_text(pkg.get("LastModifiedTime"))
-            return f"started before the release's version was approved at {when} (9.2)."
+            when = utc_text(approved.isoformat())
+            return f"started before the release's version was {how.format(when=when)} (9.2)."
         return ""
 
     return lines + chain_verdicts(env, APP_ML, runs, excuse)
@@ -1856,8 +1903,9 @@ def report_hash_reading(got: dict, home: tuple) -> dict | None:
     """The version the last triage report names, read against the released definition: None when
     no report was read, else ``id``, ``version``, ``reported`` (the report's hash), ``carried`` and
     ``source`` (the hash the version carries and where it was read), ``status`` (the version's,
-    "(absent)" when it is gone, None when unread), ``written`` (the report's LastModified) and
-    ``released`` (read_app_genai's ``archive``)."""
+    "(absent)" when it is gone, None when unread), ``own`` (the application's guardrail id when the
+    report names another, else empty), ``written`` (the report's LastModified) and ``released``
+    (read_app_genai's ``archive``)."""
     name = appgenai.TRIAGE_REPORT[0]
     report = parse_report(got["reports"].get(name))
     if report is None:
@@ -1873,6 +1921,7 @@ def report_hash_reading(got: dict, home: tuple) -> dict | None:
     tags = got["app_tags"] or {}
     status, description = got["report_version"] or (None, "")
     carried, source = "", ""
+    own = mine[0]["id"] if len(mine) == 1 and rid and mine[0]["id"] != rid else ""
     if (
         mine
         and mine[0]["id"] == rid
@@ -1880,7 +1929,7 @@ def report_hash_reading(got: dict, home: tuple) -> dict | None:
         and tags.get(appgenai.HASH_TAG)
     ):
         carried, source = tags[appgenai.HASH_TAG], "the guardrail's tags"
-    elif re.fullmatch(r"[0-9a-f]{64}", description or ""):
+    elif not own and re.fullmatch(r"[0-9a-f]{64}", description or ""):
         carried, source = description, "GetGuardrail's description"
     return {
         "id": rid,
@@ -1889,6 +1938,7 @@ def report_hash_reading(got: dict, home: tuple) -> dict | None:
         "carried": carried,
         "source": source,
         "status": status,
+        "own": own,
         "written": (got["outbox"] or {}).get(name, ("", "-"))[1],
         "released": got["archive"],
     }
@@ -2139,6 +2189,15 @@ def or11_verdicts(env: str, got: dict, home: tuple, runs: dict) -> list:
             lines.append(("note", what, "the report names no guardrail version."))
         elif reading["status"] == "(absent)":
             lines.append(("note", what, f"{ref} is gone - read again after the next run."))
+        elif reading["own"]:
+            lines.append(
+                (
+                    "fail",
+                    what,
+                    f"{ref} is not the application's guardrail, {reading['own']}: the triage "
+                    "ran under another one (decision 24 (b)).",
+                )
+            )
         elif not reading["carried"]:
             state = "unread (section 16)" if reading["status"] is None else "no hash"
             lines.append(
@@ -2266,6 +2325,10 @@ def or11_verdicts(env: str, got: dict, home: tuple, runs: dict) -> list:
                     "none.",
                 )
             )
+    else:
+        lines.append(
+            ("note", sub, "not compared: the profile is not read as one (its line above).")
+        )
 
     for region, mode in sorted(got["retention"].items()):
         sub = f"{env}: retention mode in {region}"
@@ -2863,6 +2926,7 @@ def main(argv: list) -> int:
     # OR-8: each target's registry writes read back as Stage 17 decision 16 (b) shapes them: a
     # version proposed PendingManualApproval by a deployment project's role, approved by the
     # target's deploy role.
+    approvals = {env: approvals_by_version(events) for env, events in reg_events.items()}
     for env, events in reg_events.items():
         for verb, subject, detail in registry_verdicts(
             env, REGISTRY_APPROVERS[env], events, reg_unread[env]
@@ -2956,7 +3020,9 @@ def main(argv: list) -> int:
     # targets on 2026-11-23 (R2), so a reading its release has not produced yet is a note.
     now = datetime.now(timezone.utc)
     for env, got in ml_got.items():
-        for verb, subject, detail in or10_verdicts(env, got, homes[env], chain_runs[env], now):
+        for verb, subject, detail in or10_verdicts(
+            env, got, homes[env], chain_runs[env], now, approvals.get(env)
+        ):
             getattr(checks, verb)("OR-10", subject, detail)
 
     # OR-11: app-genai in each target (Stage 17 step 10.9): its guardrail and the version the last
@@ -3327,7 +3393,13 @@ any account.""")
                 m = ML_HASH.search(str(pkg.get("ModelPackageDescription") or ""))
                 status = str(pkg.get("ModelApprovalStatus") or "(unread)")
                 creator = ((pkg.get("CreatedBy") or {}).get("IamIdentity") or {}).get("Arn")
-                setter = ((pkg.get("LastModifiedBy") or {}).get("IamIdentity") or {}).get("Arn")
+                event = approvals.get(env, {}).get(str(pkg.get("ModelPackageArn") or "").lower())
+                last = ((pkg.get("LastModifiedBy") or {}).get("IamIdentity") or {}).get("Arn")
+                setter = (
+                    principal_name(event[0])
+                    if event and event[2] == status
+                    else f"{principal_name(last)} (last modified)"
+                )
                 rows.append(
                     (
                         env,
@@ -3335,7 +3407,7 @@ any account.""")
                         status,
                         short_hash(m.group(1) if m else ""),
                         principal_name(creator),
-                        principal_name(setter) if status not in (PENDING, "(unread)") else "-",
+                        setter if status not in (PENDING, "(unread)") else "-",
                         utc_text(pkg.get("CreationTime")),
                     )
                 )

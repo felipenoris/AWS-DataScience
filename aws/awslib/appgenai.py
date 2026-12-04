@@ -253,10 +253,15 @@ def _may_match_bedrock(pattern: str) -> bool:
 
 
 def _covers_all_bedrock(pattern: str) -> bool:
-    """Whether a NotAction pattern leaves out every bedrock: action: *, bedrock:* or a prefix
-    of it."""
+    """Whether a NotAction pattern leaves out every bedrock: action: *, a prefix of bedrock:*
+    ending in *, or a service half matching bedrock with * as the action half (*:*, bedrock:*)."""
     p = pattern.lower()
-    return p == "*" or (p.endswith("*") and "bedrock:".startswith(p[:-1]))
+    if p == "*":
+        return True
+    if ":" in p:
+        service, action = p.split(":", 1)
+        return action == "*" and fnmatch.fnmatchcase("bedrock", service)
+    return p.endswith("*") and "bedrock:".startswith(p[:-1])
 
 
 def other_bedrock_allows(statements: list) -> list:
