@@ -7,11 +7,13 @@
 #             ./scripts/kb.py --find 'PendingCheckout' --body     entries whose text matches
 #             ./scripts/kb.py --cites TM-26                       every tracked line citing an id
 #             ./scripts/kb.py --list TM                           a family's ids and titles
+#             ./scripts/kb.py --list SUP --section 'lake formation'   one section's entries
+#             ./scripts/kb.py --find 'kms' --body --section glue  a search inside one section
 #             ./scripts/kb.py --check                             duplicates and dangling citations
 #   reads:    the defining files below and, for --cites, --check and a check id, the tracked tree.
 #             No AWS session, no side effect, nothing written.
-#   exit:     0 every id found, or --check clean | 1 an id with no definition, or a --check finding |
-#             2 an argument that names no family
+#   exit:     0 every id found, or --check clean | 1 an id with no definition, a search or a section
+#             that matches nothing, or a --check finding | 2 an argument that names no family
 #
 # An identifier is defined once, in the file that owns its family, and cited by id everywhere else.
 # The families and where each is defined:
@@ -104,6 +106,12 @@ class Entry:
     title: str
     text: str
     where: str = ""
+    section: str = ""
+
+    @property
+    def place(self) -> str:
+        """The headings above the entry: its section, and its subsection where it has one."""
+        return f"{self.section}: {self.where}" if self.section else self.where
 
     @property
     def ident(self) -> str:
@@ -168,10 +176,31 @@ def parse_supplement() -> list[Entry]:
     def stop(line: str) -> bool:
         return line.startswith("#") or line.startswith("- ")
 
+    lines = read_lines(SUPPLEMENT)
+    # A service's section is a `## ` heading, and the larger ones divide into `### ` subsections.
+    section_at = []
+    section = ""
+    for line in lines:
+        if line.startswith("## "):
+            section = line[3:].strip()
+        section_at.append(section)
+
     entries = []
-    for n, m, block, where in blocks(read_lines(SUPPLEMENT), SUP_RE, stop):
+    for n, m, block, where in blocks(lines, SUP_RE, stop):
         text = "\n".join(block)
-        entries.append(Entry("SUP", int(m.group(1)), SUPPLEMENT, n, bold_title(text), text, where))
+        above = section_at[n - 1]
+        entries.append(
+            Entry(
+                "SUP",
+                int(m.group(1)),
+                SUPPLEMENT,
+                n,
+                bold_title(text),
+                text,
+                where,
+                above if above != where else "",
+            )
+        )
     return entries
 
 
@@ -342,37 +371,52 @@ def resolve(family: str, key: str, short: bool) -> bool:
         print(f"{key}: not defined where its family is ({family})")
         return False
     for e in found:
-        where = f"  [{e.where}]" if e.where else ""
+        where = f"  [{e.place}]" if e.place else ""
         print(f"== {e.ident}  {e.path}:{e.line}{where}")
         print(clip(e.title, 400) if short else e.text)
     return True
 
 
-def find(pattern: str, body: bool) -> int:
+def find(pattern: str, body: bool, section: str | None) -> int:
     rx = re.compile(pattern, re.I)
+    under = re.compile(section, re.I) if section else None
     count = 0
     for family in FAMILIES:
         for e in entries_of(family):
+            if under and not under.search(e.place):
+                continue
             haystack = plain(e.text) if body else e.title
             if rx.search(haystack):
                 count += 1
-                where = f" [{e.where}]" if e.where and family == "SUP" else ""
+                where = f" [{e.place}]" if e.place and family == "SUP" else ""
                 print(f"{e.ident:8} {e.path}:{e.line}{where}  {clip(e.title)}")
     print(f"{count} entries")
     return 0 if count else 1
 
 
-def list_family(family: str) -> int:
+def list_family(family: str, section: str | None) -> int:
     family = family.upper().rstrip("-")
     if family not in FAMILIES:
         print(f"no family {family!r}; the families are {', '.join(FAMILIES)}", file=sys.stderr)
         return 2
-    where = None
+    under = re.compile(section, re.I) if section else None
+    top = sub = None
+    count = 0
     for e in sorted(entries_of(family), key=lambda e: e.line):
-        if e.where != where and family == "SUP":
-            where = e.where
-            print(f"## {where}")
+        if under and not under.search(e.place):
+            continue
+        count += 1
+        if family == "SUP":
+            if (e.section or e.where) != top:
+                top, sub = e.section or e.where, None
+                print(f"## {top}")
+            if e.section and e.where != sub:
+                sub = e.where
+                print(f"### {sub}")
         print(f"{e.ident:8} {e.line:5}  {clip(e.title)}")
+    if under and not count:
+        print(f"no {family} entry under a heading matching {section!r}", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -462,6 +506,11 @@ def main() -> int:
     parser.add_argument("--body", action="store_true", help="with --find, match the entry's text")
     parser.add_argument("--cites", metavar="ID", help="every tracked line that cites the id")
     parser.add_argument("--list", metavar="FAMILY", help=f"one of {', '.join(FAMILIES)}")
+    parser.add_argument(
+        "--section",
+        metavar="REGEX",
+        help="with --list or --find, only the entries under a heading that matches",
+    )
     parser.add_argument("--short", action="store_true", help="print the title, not the entry")
     parser.add_argument("--check", action="store_true", help="duplicate ids, dangling citations")
     args = parser.parse_args()
@@ -471,9 +520,9 @@ def main() -> int:
     if args.check:
         return check()
     if args.find:
-        return find(args.find, args.body)
+        return find(args.find, args.body, args.section)
     if args.list:
-        return list_family(args.list)
+        return list_family(args.list, args.section)
     if args.cites:
         tokens = list(TOKEN_RE.finditer(args.cites))
         if not tokens:

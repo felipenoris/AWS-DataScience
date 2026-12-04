@@ -43,7 +43,8 @@ refuses to converge. Add an entry in the sitting that measures a new behaviour.
   tracked line that cites it.
 - **By words in a title**: `./scripts/kb.py --find 'access grant' --short` lists the entries whose title
   matches, in every family the script reads, with their line and section; `--body` matches the whole entry.
-- **By service**: the sections below.
+- **By service**: the sections below. `./scripts/kb.py --list SUP --section 'lake formation'` lists the
+  titles of one section, and `--section` narrows `--find` the same way.
 - **By API, resource type or error text**: entries keep them verbatim, so
   `./scripts/kb.py --find 'PendingCheckout' --body` finds the entry, as does
   `grep -n -i 'PendingCheckout' docs/AWS_SUPPLEMENT.md`.
@@ -51,7 +52,9 @@ refuses to converge. Add an entry in the sitting that measures a new behaviour.
 
 `./scripts/check-aws-supplement.py` holds the mechanical half: the ids are unique, every `SUP-nnn`
 another file cites exists here, and the sections of this file are the ones `CLAUDE.md` indexes. Whether an
-entry is still true is the reading.
+entry is still true is the reading. [`AGENTS.md`](../AGENTS.md) links each section beside the runbooks,
+the code and the instruments of its service, and `./scripts/check-agents-index.py` fails when one is
+missing there.
 
 ## Sections
 

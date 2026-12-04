@@ -31,6 +31,7 @@ content goes. Everything else lives in [`docs/plan/`](plan/) and is read on dema
 | A behaviour of AWS, Terraform or a tool that its documentation does not state | a `SUP-nnn` entry in [`docs/AWS_SUPPLEMENT.md`](AWS_SUPPLEMENT.md), in the sitting that measures it |
 | A reading a snapshot is expected to show, or a known exception to one | an `INV-nn` or `EXC-nn` row in [`docs/AWS_STATE.md`](AWS_STATE.md) |
 | A procedure followed in full and in order | a file in [`docs/plan/runbooks/`](plan/runbooks/) |
+| A new Markdown file outside `docs/plan/stages/`, `docs/plan/decisions/` and `docs/log/`, or a new section of the supplement | a link in [`AGENTS.md`](../AGENTS.md), on the row of its service, in the same sitting; `./scripts/check-agents-index.py` is the mechanical half |
 | A step that was run, a reading, a measurement | the stage's log, `docs/log/log-stage-NN-*.md`, in the sitting that ran it; the rules are [`docs/log/INDEX.md`](log/INDEX.md) |
 | What a stage has done and what it owes | the `Status` row in the stage file's header, and the stage's row in `CLAUDE.md`'s Current position |
 | A decision or an act that only the user can take | a row in [`docs/plan/waiting-on-the-user.md`](plan/waiting-on-the-user.md) |

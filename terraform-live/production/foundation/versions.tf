@@ -11,8 +11,9 @@
 # not compared, which is why the copies are not byte-compared.
 #
 # The constraint admits a range; the exact build is pinned in the committed .terraform.lock.hcl,
-# which carries darwin_arm64, linux_amd64 and linux_arm64 (step 6.3) so the Stage 7-8 runners do
-# not fail init with a checksum error that reads like an attack.
+# which carries darwin_arm64, linux_amd64 and linux_arm64 (step 6.3). The offline gates
+# (.github/workflows/offline-gates.yml) init every folder on linux_amd64 and fail on a lock that
+# lacks that platform's checksum.
 
 terraform {
   required_version = "~> 1.15"

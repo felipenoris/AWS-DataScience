@@ -291,6 +291,16 @@ repos:
         pass_filenames: false
         files: (\.(md|tf|tftpl|py|sh)|^Makefile)$
 
+      # AGENTS.md is the index an agent outside the project reads first, and it links files by path
+      # and by heading. The hook fires on any Markdown file: a renamed heading, a new runbook or a
+      # new section of the supplement arrives through the file that changed, never through AGENTS.md.
+      - id: check-agents-index
+        name: AGENTS.md's links resolve and its index reaches the knowledge base
+        entry: ./scripts/check-agents-index.py
+        language: system
+        pass_filenames: false
+        files: (\.md|^scripts/check-agents-index\.py|^scripts/repohygiene/identifiers\.py)$
+
       - id: checkov
         name: checkov (terraform)
         entry: checkov
