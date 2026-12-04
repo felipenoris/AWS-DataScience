@@ -68,7 +68,9 @@ select = ["E4", "E7", "E9", "F", "W", "I", "UP"]
 quote-style = "double"
 # The battery-as-data file keeps its own compact one-probe-per-block layout: exploding each
 # argv onto fifteen lines is tidier for code and worse for a file people edit as a table.
-exclude = ["aws/probes/probes.py"]
+# Ruff 0.16 also formats the Python blocks a Markdown file quotes; a runbook's or a stage file's block
+# is a command as the reader types it, and the commit hook reads Python files alone.
+exclude = ["aws/probes/probes.py", "*.md"]
 
 # The examples/ applications carry their own projects and tests; this one tests aws/.
 [tool.pytest.ini_options]

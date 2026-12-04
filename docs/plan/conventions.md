@@ -151,7 +151,7 @@ terraform-live/
 │   │                     # (see the D35 note above)
 │   ├── bootstrap/        # [P] state bucket for this account
 │   ├── foundation/       # [P] VPC, subnets, route tables, IGW, security groups, the
-│   │                     #     sandbox.awsds.internal zone, KMS keys, IAM roles, the peering
+│   │                     #     sandbox.awsds.internal zone, IAM roles, the peering
 │   │                     #     requester + routes to VPC-Networking and VPC-SharedServices
 │   │                     #     (INT-22), and the persona's vending policy - a customer-managed
 │   │                     #     policy the entitlement plane references by name, so it lives
@@ -329,7 +329,7 @@ terraform-live/
 │   │                     # target sits in VPC-SharedServices, which this VPC does not
 │   │                     # peer with
 │   ├── bootstrap/        # [P] awsds-staging-tfstate, under aws/s3 (6b 4.2)
-│   ├── foundation/       # [P] VPC, subnets, KMS, IAM roles, and the [P] gateway endpoints
+│   ├── foundation/       # [P] VPC, subnets, IAM roles, and the [P] gateway endpoints
 │   │                     #     whose ids are the INT-05 anchors. Peering requester to
 │   │                     #     VPC-Networking only (D20 amended): the proxy is this
 │   │                     #     account's whole internet, and there is no default route.
