@@ -7229,3 +7229,19 @@ feito nesta sessão."* in this session's chat. Reads only, as the infrastructure
   several minutes in some cases; S3 Vectors' encryption page names no delay after the indexing principal's
   grant.
 - **[Claude] Recorded**: `SUP-502`; readings appended to `SUP-410` and `SUP-501`; the references.
+
+## 2026-12-04 — `eighth-experimentation` read `ACTIVE` after the flow app's deletion
+
+*Claude's hand, in the orchestrating session's review of its sessions' records, on the user's *"revise a base
+de conhecimento do projeto considerando o avanço das sessões"*. Reads only, as the infrastructure user
+(`InfrastructureAccess`) through `awsds-infra-data` and `awsds-infra-sandbox-1`. Times UTC.*
+
+- **[Claude] The project**: `datazone get-project` on `eighth-experimentation` at 15:35:55, through both
+  profiles: `ACTIVE`, `overallDeploymentStatus` `SUCCESSFUL`, no `failureReasons`, `lastUpdatedAt` 01:05:51.
+- **[Claude] The trail**: Data Governance's `cloudtrail lookup-events` for `UpdateProject` from 00:40 to
+  01:10, read by each event's `eventTime`: two calls on the project from the portal, neither refused. The one
+  at 00:42:11 is the *Update project* that the entry on the flow app's deletion records failing at 00:45:57;
+  the one at 00:57:37 came after the deletion of 00:52:58.
+- **[Claude] Recorded**: a reading appended to `SUP-500`; `bedrock-generative-ai.md` §X. The waiting list's
+  row on the project's `UPDATE_FAILED` lies in lines that pull request #450 edits, and is left to the session
+  that holds it.

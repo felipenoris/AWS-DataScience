@@ -484,6 +484,31 @@ the producer's account with `DESCRIBE` on the link in Sandbox; the SQL is `USAGE
 and the same `TEMP`. The first product's sitting is [Stage 19](../stages/stage-19-smus-native-data-product.md)'s
 pass 5 block.
 
+**A Redshift product subscribed to a workgroup of the project's own** delivers nothing in this estate
+([Stage 21](../stages/stage-21-redshift-s3-data-products.md) 2.4 to 2.7, 2026-11-22). The `RedshiftServerless`
+blueprint, enabled for one sitting, gave `test-experimentation` a workgroup at base and maximum 4 RPU, outside
+the warehouse's usage limit, `make down` and `make status`, and a subscription target; its deploy granted the
+environment's database role `sys:superuser` (`SUP-471`). The fulfilment failed, *"Secret ARN can not be null or
+empty"*, since the producer's assets came through `redshift-serverless.redshift`, authenticated by IAM, and
+neither namespace was written (`SUP-469`; [`catalog.md`](catalog.md) §S). The retry on a producer connection
+authenticated by a secret was not run, the user's choice of 2026-11-23, and the blueprint stays disabled (D40).
+
+**The warehouse's own tables through a federated catalog**, measured in Sandbox on 2026-12-04 (Stage 21 pass 8,
+its decision 5 (b)) and removed in the sitting. The namespace registered to the Glue Data Catalog
+(`register-namespace`), its `INTERNAL` datashare associated with the catalog and registered to Lake Formation,
+and `glue create-catalog` with an `aws:redshift` federation give the catalog `stage21_warehouse`, one child
+catalog per database. Each engine then needs its own pieces:
+
+| Engine | What it needs | What it read |
+|---|---|---|
+| Redshift, the Query editor on the producer's workgroup | `AWSServiceRoleForRedshift` among Lake Formation's read-only administrators, written by `put-data-lake-settings` with the whole structure as read (Lesson 60) and left alone by `sandbox/data/`'s plan (`SUP-520`); the access role's Glue reads on the catalog, `sandbox/warehouse/`'s `ReadTheFederatedCatalog` behind `federated_catalog_read_enabled`; Lake Formation's `DESCRIBE` on the catalog, its child catalog and the database, and `DESCRIBE` and `SELECT` on the table, to the access role and the project role | `"sandbox@stage21_warehouse"."lab"."stage21_fed"` in the IAM session, 28 minutes after the grants on its first try, Glue's `BatchGetTable` as the access role (`SUP-139`); `svv_redshift_databases` never lists the name, and the admin, a password user, is refused *"Current user is not authenticated with IAM credentials."* (`SUP-475`). Without the seat, pass 4's session answered *"sandbox@stage21_warehouse" does not exist* |
+| Athena, the portal's query editor | data lake access on the catalog with the data transfer role, and the data key's statement for that role (decision 4 (b)): Glue creates a managed workgroup at 128 RPU under an AWS-owned key (`SUP-474`) | the three rows, each read an `UNLOAD` on the managed workgroup billing one minute at 128 RPU, 7,680 RPU-seconds; the `INSERT` refused by KMS to the transfer role, which writes under the workgroup's project key (`SUP-518`) |
+| Spark, Glue 5.0 on `project.spark.fineGrained` | the Glue Iceberg REST catalog, through its extension endpoint or its standard one | neither. The extension endpoint's catalog reads through the Redshift Data API from inside the session, and the spoke has no `redshift-data` endpoint and no default route (`SUP-516`); the standard endpoint is refused as cross-account under fine-grained access (`SUP-517`). The notebook's sessions started only with their log paths under the project's prefix (`SUP-519`) |
+
+A Spark read would need a `redshift-data` interface endpoint in Sandbox's spoke, a choice for the workload that
+wants it (D40). Nothing of the catalog stands, and the governed class keeps the datashare above (Stage 9
+decision 5).
+
 ---
 
 ## §V The instruments

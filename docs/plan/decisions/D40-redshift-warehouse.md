@@ -18,7 +18,9 @@ grants are written down here.
 
 **Referenced by stages:** [Stage 5b](../stages/stage-05b-redshift-serverless.md),
 [Stage 6h](../stages/stage-06h-redshift-connection.md), [Stage 9](../stages/stage-09-deployment-targets.md),
-[Stage 11](../stages/stage-11-dlp.md) (the audit-log feed), [Stage 12](../stages/stage-12-observability-finops.md)
+[Stage 11](../stages/stage-11-dlp.md) (the audit-log feed), [Stage 12](../stages/stage-12-observability-finops.md),
+[Stage 21](../stages/stage-21-redshift-s3-data-products.md) (the blueprint's workgroup and the federated catalog,
+measured)
 
 ---
 
@@ -204,6 +206,31 @@ against the WireGuard host's 0.0052 and the whole `egress/` estate's 0.410. Ten 
 month was 14.40 USD at the 40 RPU-hours first applied, roughly a third of the ceiling; it is **3.60 USD** at the 10 in force since 2026-09-20, lowered by the user after one forgotten query reached 26.3 RPU-hours in a single sitting (`log-stage-05b`, the third amendment). The guard is therefore a **hard** one: a usage limit
 whose breach action is `deactivate`, not a budget notification (D12's own open defect, which
 [Stage 6e](../stages/stage-06e-claude-code-bedrock.md) 8.3 re-opened). Hard for the compute only: a breach refuses every query that needs it, while the 2026-09-20 runaway, a catalog query that runs on the leader node alone, kept running through 5.1's two minutes of breach (`log-stage-05b`, 2026-10-18).
+
+## The blueprint's workgroup and the federated catalog, measured in Sandbox
+
+[Stage 21](../stages/stage-21-redshift-s3-data-products.md) ran both paths this decision keeps closed, each for
+one sitting and removed in it. Neither changes this decision.
+
+- **The `RedshiftServerless` blueprint** (Stage 21 decision 1 (b), 2026-11-22 and 23): enabled for
+  `test-experimentation` with its base and maximum locked at 4 RPU, the form offering no capacity field. One
+  click made a workgroup outside the usage limit, `make down` and `make status`, its deploy granted the portal
+  session's database role `sys:superuser` (`SUP-471`), and its subscription target received no grant
+  (`SUP-469`). It charged 960 RPU-seconds, 0.10 USD, inside the free trial, and was removed with the blueprint's
+  configuration at 2.9, `US-3` green.
+- **The federated catalog** (passes 4 and 8, 2026-11-23 and 2026-12-04): the namespace registered to the Glue
+  Data Catalog. Redshift reads its tables by `"<database>@<catalog>"` in an IAM session once
+  `AWSServiceRoleForRedshift` holds Lake Formation's read-only seat (`SUP-475`). Athena reads through data lake
+  access, which makes Glue create a managed workgroup at **128 RPU**, the service default this decision
+  refused, under an AWS-owned key and outside every guard above: each Athena statement that reached it billed a
+  minute at 128 RPU, 7,680 RPU-seconds or 0.77 USD, 32 times the floor's rate (`SUP-474`,
+  [`PRICING.md`](../../PRICING.md) §5). Spark reads through neither endpoint while the spoke has no
+  `redshift-data` endpoint (`SUP-516`, `SUP-517`).
+
+The governed class keeps the Lake Formation-managed datashare (Stage 9 decision 5). An Iceberg engine over the
+warehouse stays a choice per workload, and its decision rests on these readings: 128 RPU per minute of reading,
+an AWS-owned key against `GOVERNANCE.md` §Encryption, a service role among Lake Formation's read-only
+administrators, and an interface endpoint for Spark.
 
 ## Revision trigger
 

@@ -36,12 +36,6 @@ data "aws_caller_identity" "deploy_sandbox" {
   provider = aws.deploy_sandbox
 }
 
-# The account's state key, which delegates to IAM: the runner role's read of the registry's state
-# decrypts with it (decision 14).
-data "aws_kms_alias" "tfstate" {
-  name = "alias/awsds-${var.env}-tfstate"
-}
-
 locals {
   deploy_runner_name = "awsds-${var.env}-runner-deploy"
   registry_state_key = "${var.account_folder}/registry/terraform.tfstate"
@@ -137,7 +131,8 @@ module "deploy_runner_role" {
 
     # Decision 14: a deploy job reads production/registry/'s state (the repository URLs and ARNs a
     # dev-env/ slice names) through the runner's own profile, since no other account's deploy role can
-    # read this account's state bucket. One object, read only.
+    # read this account's state bucket. One object, read only, under the AWS managed key aws/s3, whose
+    # policy admits the account's principals through S3 (Stage 12 decision due 6).
     "registry-state" = jsonencode({
       Version = "2012-10-17"
       Statement = [
@@ -155,12 +150,6 @@ module "deploy_runner_role" {
           Effect   = "Allow"
           Action   = "s3:GetObject"
           Resource = "arn:${data.aws_partition.current.partition}:s3:::awsds-${var.env}-tfstate/${local.registry_state_key}"
-        },
-        {
-          Sid      = "DecryptTheRegistryState"
-          Effect   = "Allow"
-          Action   = "kms:Decrypt"
-          Resource = data.aws_kms_alias.tfstate.target_key_arn
         },
       ]
     })
@@ -285,7 +274,7 @@ resource "aws_secretsmanager_secret_policy" "deploy_runner_token" {
 # (apply-application.tf) and the managed policy deploy-project.tf attaches.
 module "deploy_role" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/deploy-role?ref=deploy-role-v0.5.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/deploy-role?ref=deploy-role-v0.6.0"
 
   name            = var.deploy_role_name
   description     = "Stage 8's promotion into Production (INT-08, step 3.6) - assumed only by the deploy runner's role; deploys into deploy-production through the CI/CD CLI, reads production/workloads-egress/"

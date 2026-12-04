@@ -327,7 +327,7 @@ terraform-live/
 │   │                     # and the peering. No probes/ slice (Stage 8 step 3.1): its
 │   │                     # target sits in VPC-SharedServices, which this VPC does not
 │   │                     # peer with
-│   ├── bootstrap/        # [P] awsds-staging-tfstate + its key (6b 4.2)
+│   ├── bootstrap/        # [P] awsds-staging-tfstate, under aws/s3 (6b 4.2)
 │   ├── foundation/       # [P] VPC, subnets, KMS, IAM roles, and the [P] gateway endpoints
 │   │                     #     whose ids are the INT-05 anchors. Peering requester to
 │   │                     #     VPC-Networking only (D20 amended): the proxy is this
