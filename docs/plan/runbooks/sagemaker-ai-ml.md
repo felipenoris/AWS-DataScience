@@ -1222,8 +1222,8 @@ Production's answers on 2026-11-23 named the account's guardrail beside the appl
 call naming none stayed refused in Staging in R2 and R3.
 
 **The knowledge base, one release after the first** (decision 25 (b), 10.7), designed; its Terraform
-applied in the three accounts on 2026-12-04. Retrieval over documents the bundle carries, in the three
-environments. As with the guardrail, the application creates
+applied in Sandbox, Staging and Production on 2026-12-04. Retrieval over documents the bundle carries,
+in the three environments. As with the guardrail, the application creates
 the knowledge base and its data source when it runs, and Terraform keeps what a task must not write.
 
 | Piece | Whose | What it is |
