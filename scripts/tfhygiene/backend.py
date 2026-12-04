@@ -377,8 +377,7 @@ REGISTRY_HOME = ["production"]
 # data-governance/governance/'s state.
 #
 # Merging the other two would make it impossible to tell "we have not associated this account
-# yet" from "this account was never meant to be a member" (D28: Staging and Production never
-# are).
+# yet" from "this account was never meant to be a member".
 #
 #   SMUS_MEMBERS     the accounts people work in that are meant to be associated - D26/D35's
 #                    answer. With SMUS_DEPLOYMENT_MEMBERS it makes the map the project profiles'
@@ -424,9 +423,10 @@ SMUS_MEMBERS = ["sandbox"]
 # cannot succeed at all before the association. The apply order is what is staged, not this list
 # (Stage 6 step 1.4 before 1.5).
 #
-# Rows leave in one edit (Stage 6b step 1.2): `profiles_enabled` is
-# `set(SMUS_MEMBERS) <= set(SMUS_ASSOCIATED)`, so shrinking either list alone flips it false and
-# the next governance/ apply destroys the `experimentation` project profile as well.
+# `profiles_enabled` holds while every account of SMUS_MEMBERS and SMUS_DEPLOYMENT_MEMBERS is in
+# SMUS_ASSOCIATED, so an account's rows leave in one edit (Stage 6b step 1.2): its SMUS_ASSOCIATED
+# row removed alone flips the flag false, and the next governance/ apply destroys the project
+# profiles as well.
 #
 # This list means "should carry blueprint configurations", which is not "is associated": an
 # account leaving is disassociated in the console after its configurations are destroyed (Stage 6b
@@ -481,7 +481,7 @@ PERSONA_VENDING_POLICY_NAME = "awsds-org-project-storage-vending"
 # DataScientistAccess is provisioned into", which is authored in identity/sso/locals.tf's
 # `assignments` map and cannot be read from here. Derived from SMUS_MEMBERS rather than authored
 # a third time: only a SMUS member account can hold an S3 Access Grants instance to vend from,
-# and the set's two assignment rows name exactly these accounts today. If the two ever diverge,
+# and the set's assignment rows name exactly these accounts today. If the two ever diverge,
 # this list follows the assignments, not the members - the symptom of getting it wrong is a
 # provisioning error in the account that was left out, not a plan failure here.
 #
@@ -810,12 +810,8 @@ def tfvars_values(account: str, slice_name: str, pipeline: bool = False) -> dict
             # .tf file may re-derive from the env token: the reverse map would be a
             # second copy of ENV_TOKENS (Lesson 14). So the folder name rides along.
             values["account_folder"] = account
-            # The private address space, to the two hub [D] slices that enforce it (6c 4.7/4.8).
-            # Scoped to Production explicitly rather than to the slice name alone, because
-            # `sandbox/vpn/` is a `vpn` slice too and declares no such variable - an emission it
-            # cannot consume is a warning on every plan of a slice that is about to be destroyed.
-            # When a second business unit terminates its own tunnel (D35), this becomes the set
-            # VPN_HOST_SLICE becomes a list.
+            # The private address space, to the two hub [D] slices that enforce it (6c 4.7/4.8),
+            # scoped to Production, the account that terminates the tunnel (VPN_HOST_SLICE).
             if account == "production" and slice_name in ("vpn", "proxy"):
                 values["rfc1918_cidrs"] = RFC1918_CIDRS
             if slice_name == "vpn":

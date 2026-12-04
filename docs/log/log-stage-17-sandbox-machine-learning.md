@@ -7111,3 +7111,121 @@ relayed. No AWS call. Times UTC.*
   as keeping `EnableNetworkIsolation: true`; `TM-38`, where `app-ml` leaves isolation to the task from
   `5ea7964`; the stage's Status row and 9.8; `CLAUDE.md`'s Stage 17 row; the waiting list's row for #32's
   merge, removed. `app-etl`, `app-genai` and `app-dbt` keep `4401f91`.
+
+## 2026-12-04 — 10.7 and 9.8 applied in part: `sandbox/bedrock`'s vector bucket name refused as reserved
+
+*Claude's hand, on the user's message in this session's chat, *"Merged #436. Aceito a emenda do TM-36.
+Autorizo o apply do item 2."*, item 2 of the session's previous answer naming `sandbox/sagemaker` before
+`sandbox/bedrock`, then both `studio/` and both `chains/`. Times UTC.*
+
+- **[user] The acceptance and the authorization**, verbatim above: `TM-36`'s amendment, the knowledge base's
+  service role, is accepted.
+- **[Claude] Before the applies**: pull request #436 reads `MERGED` at 01:36:36 as `8ff2539`, `origin/main`'s
+  tip, whose tree is the merged branch's; the applies ran from it, on a branch
+  `claude/distracted-galileo-6861ec-applies` cut there. The `awsds` token's `expiresAt` read 02:37:21;
+  `awsds-infra-sandbox-1`, `awsds-infra-staging` and `awsds-infra-prod` answered as `InfrastructureAccess`.
+  Told before the first write: Stage 21 pass 8's session, which holds Sandbox's warehouse and named neither
+  Sandbox slice here, the documentation review's session and the orchestrating session.
+- **[Claude] Re-planned from `main`**, 01:39:44 to 01:41:00, each count the plans' of the night before:
+  `sandbox/sagemaker` 0 to add, 1 to change, 0 to destroy; `sandbox/bedrock` 6, 0, 0; `staging/studio` and
+  `production/studio` 8, 3, 2 each; `staging/chains` and `production/chains` 6, 1, 0 each, each new schedule
+  `DISABLED`.
+- **[Claude] Applied**:
+  - `sandbox/sagemaker`, 01:41:20 to 01:41:39: *"Apply complete! Resources: 0 added, 1 changed, 0
+    destroyed."*, the project key's statement `AllowS3VectorsIndexingOfTheApplicationsVectorBuckets` naming
+    `awsds-sandbox-app-genai-vectors`.
+  - `sandbox/bedrock`, 01:41:41 to 01:41:53, exit 1. Created: the role `awsds-sandbox-app-genai-kb`, the
+    policy `awsds-sandbox-app-genai-knowledge-base` and its attachment to `app-genai-dev`'s project role.
+    Then *"Error: creating S3 Vectors Vector Bucket (awsds-sandbox-app-genai-vectors)"*, *"operation error
+    S3Vectors: CreateVectorBucket, https response error StatusCode: 400, RequestID: , ValidationException: The
+    requested bucket name is reserved"*. The index and the role's inline policy, which read the bucket, were
+    not created.
+  - `staging/chains`, 01:43:59 to 01:44:13, and `production/chains`, 01:44:20 to 01:44:33: *"Apply complete!
+    Resources: 6 added, 1 changed, 0 destroyed."* each.
+  - Not applied: `staging/studio` and `production/studio`, whose plans create a vector bucket of the same
+    form, `awsds-<env>-app-genai-vectors`.
+- **[Claude] The refusal, read**: S3 Vectors' naming page lists no reserved prefix; S3 Tables' page reserves
+  `aws`, and Parameter Store refuses a name beginning with `aws` (`conventions.md`, "Naming"). Recorded as
+  `SUP-501`, the prefix inferred. Sandbox's one vector bucket, `list-vector-buckets` read after the refusal,
+  is the Bedrock IDE's `amazon-bedrock-ide-…`.
+- **[Claude] The rename**: `datascience-<env>-app-genai-vectors`, the project name spelled out as in
+  Parameter Store's paths, in `sandbox/sagemaker/main.tf`, `sandbox/bedrock/knowledge-base.tf` and both
+  `studio/genai.tf`; `conventions.md`'s naming paragraph, `examples/app-genai`'s test and README, `TM-36` and
+  the stage's 10.7 follow. `app-genai`'s suite: 155 passed. Planned from the branch, 01:46:07 to 01:47:05:
+  `sandbox/sagemaker` 0, 1, 0, the key statement's two ARNs moving to the new name; `sandbox/bedrock` 3, 0, 0,
+  the bucket, the index and the role's inline policy; `staging/studio` and `production/studio` 8, 3, 2 each.
+- **[Claude] What Sandbox holds until the re-apply**: the role `awsds-sandbox-app-genai-kb` under the project
+  boundary with no policy of its own; the project role's policy, attached; the key statement naming the
+  refused bucket. No store exists, so nothing is embedded or kept.
+- **[Claude] Owed**: the rename's merge; then, each named by the user and re-planned from `main`,
+  `sandbox/sagemaker`, `sandbox/bedrock`, `staging/studio` and `production/studio`.
+
+## 2026-12-04 — 10.7 and 9.8 applied: the renamed vector buckets in the three accounts
+
+*Claude's hand, on the user's *"Fiz o merge do #438. Pode prosseguir com os applies."* in this session's
+chat, answering whether to apply `sandbox/sagemaker`, `sandbox/bedrock` and both `studio/` after that merge.
+Times UTC.*
+
+- **[Claude] Before the applies**: pull request #438 reads `MERGED` at 01:54:28 as `11ce558`, `origin/main`'s
+  tip; the applies ran from it, on a branch `claude/distracted-galileo-6861ec-kb-applies` cut there. The
+  `awsds` token's `expiresAt` read 02:54:13. Told before the first write: Stage 21 pass 8's session, which had
+  answered that it plans and measures neither Sandbox slice, and the documentation review's session.
+- **[Claude] Re-planned from `main`**, 01:55:32 to 01:56:25, each count the branch's: `sandbox/sagemaker` 0 to
+  add, 1 to change, 0 to destroy; `sandbox/bedrock` 3, 0, 0; `staging/studio` and `production/studio` 8, 3, 2
+  each; every vector bucket named `datascience-<env>-app-genai-vectors`.
+- **[Claude] Applied**:
+  - `sandbox/sagemaker`, 01:56:47 to 01:57:05: *"Apply complete! Resources: 0 added, 1 changed, 0
+    destroyed."*, the key statement's two ARNs moved to the new name.
+  - `sandbox/bedrock`, 01:57:10 to 01:57:23: *"Apply complete! Resources: 3 added, 0 changed, 0 destroyed."*
+  - `staging/studio`, 01:57:29 to 01:57:48, and `production/studio`, 01:58:01 to 01:58:22: *"Apply complete!
+    Resources: 8 added, 2 changed, 2 destroyed."* each. The plan's third change, `person_session`'s policy,
+    shown because its data source is read during apply, changed nothing: the apply lists the boundary and the
+    project key as modified, and the `workflows` policy and its attachment as replaced.
+- **[Claude] Read back** in each account: the bucket `datascience-<env>-app-genai-vectors`, created at 01:57:20
+  in Sandbox, 01:57:45 in Staging and 01:58:18 in Production, `aws:kms` under the key `alias/awsds-<env>-project`
+  resolves to; its index `app-genai-docs`, `float32`, 1,024 dimensions, `cosine`, `AMAZON_BEDROCK_METADATA` and
+  `AMAZON_BEDROCK_TEXT` non-filterable; the role `awsds-<env>-app-genai-kb` under
+  `awsds-<env>-project-boundary`, with its inline policy `awsds-<env>-app-genai-kb`. Planned again from
+  01:58:36 to 01:59:33, the four slices read *"No changes. Your infrastructure matches the configuration."*
+- **[Claude] `SUP-501`'s reading**: `CreateVectorBucket` accepted `datascience-sandbox-app-genai-vectors`, a
+  name differing from the refused `awsds-sandbox-app-genai-vectors` in its first token alone.
+- **[Claude] Recorded**: the stage's Status row, 10.7 and 9.8; `TM-36`; `SUP-501`; the waiting list's row,
+  removed; `CLAUDE.md`'s Stage 17 row; `promotion.md`'s R4 row, whose targets' egress groups gain
+  `sagemaker-runtime`, the door of 9.8's `InvokeEndpoint`, as the removed row named it.
+- **[Claude] Owed**: 10.7's and 9.8's runs, SB2's in `dev` and R4's in the targets (`promotion.md` §N.12.1).
+
+## 2026-12-04 — 10.7 in CloudTrail: the provider's key policy wait and the indexing principal's `Decrypt`
+
+*Claude's hand, on the user's *"Verifique se vale colocar algo no `AWS_SUPPLEMENT` considerando o trabalho
+feito nesta sessão."* in this session's chat. Reads only, as the infrastructure user (`InfrastructureAccess`):
+`cloudtrail lookup-events` in `us-west-2` with `TZ=UTC` (`SUP-435`). Times UTC.*
+
+- **[Claude] The project key's policy writes**, event source `kms.amazonaws.com`, each call the
+  infrastructure user's unless its caller is named; the windows' other callers, `fas.s3.amazonaws.com`,
+  Config and Access Analyzer, are left out:
+  - Sandbox, 01:56:50 to 01:57:30: `PutKeyPolicy` at 01:56:56 (`sandbox/sagemaker`,
+    `terraform-provider-aws/6.61.0`); `GetKeyPolicy` at 01:56:57, 01:56:58, 01:56:59, 01:57:00 and twice at
+    01:57:02, with `DescribeKey`, `GetKeyRotationStatus` and `ListResourceTags` at 01:57:02. Then
+    `sandbox/bedrock`'s apply: `GenerateDataKey` by `AWS Internal` at 01:57:20, the second of
+    `CreateVectorBucket`; `Decrypt` by `indexing.s3vectors.amazonaws.com` and by `AWS Internal` at 01:57:21,
+    the second of `CreateIndex`.
+  - Staging, 01:57:00 to 01:59:00: `PutKeyPolicy` at 01:57:38 (`6.69.1`); `GetKeyPolicy` once a second from
+    01:57:39 to 01:57:43 and again at 01:57:44, with `DescribeKey`, `GetKeyRotationStatus` and
+    `ListResourceTags`; `GenerateDataKey` by `AWS Internal` at 01:57:45; `Decrypt` by
+    `indexing.s3vectors.amazonaws.com` and by `AWS Internal` at 01:57:46.
+  - Production, 01:57:00 to 01:59:00: `PutKeyPolicy` at 01:58:11 (`6.69.1`); `GetKeyPolicy` at 01:58:11,
+    01:58:12, 01:58:13, 01:58:15 and twice at 01:58:16, the resource's read ending at 01:58:17; `Decrypt` by
+    `indexing.s3vectors.amazonaws.com`, `Decrypt` and `GenerateDataKey` by `AWS Internal` at 01:58:18.
+- **[Claude] The refused bucket**, `CreateVectorBucket` in Sandbox from 01:41:00 to 01:42:30: one event, at
+  01:41:50, `errorCode` `ValidationException`, `errorMessage` *"ValidationException: The requested bucket
+  name is reserved"*, `requestID` `190ac79e-37b0-881c-a781-0baf96364048`, `vectorBucketName`
+  `awsds-sandbox-app-genai-vectors`, user agent `terraform-provider-aws/6.64.0`. The provider's error had
+  printed `RequestID: ` empty.
+- **[Claude] The provider's source and pages**, read on `main` through a page-reading agent: `updateKeyPolicy`
+  in `internal/service/kms/key.go` calls `waitKeyPolicyPropagated` after `PutKeyPolicy`; the waiter compares
+  `GetKeyPolicy`'s document with the written policy by `awspolicy.PoliciesAreEquivalent` until five
+  consecutive reads match, `MinTimeout` 1 s, timeout 10 minutes. The pages for `aws_kms_key` and
+  `aws_kms_key_policy` name no wait. KMS's eventual-consistency section gives a few seconds typically and
+  several minutes in some cases; S3 Vectors' encryption page names no delay after the indexing principal's
+  grant.
+- **[Claude] Recorded**: `SUP-502`; readings appended to `SUP-410` and `SUP-501`; the references.

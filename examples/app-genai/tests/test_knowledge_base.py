@@ -18,7 +18,9 @@ KBID = "KB12345678"
 DSID = "DS12345678"
 KB_ARN = f"arn:aws:bedrock:us-west-2:{ACCOUNT}:knowledge-base/{KBID}"
 ROLE = f"arn:aws:iam::{ACCOUNT}:role/awsds-staging-app-genai-kb"
-VECTOR_BUCKET = f"arn:aws:s3vectors:us-west-2:{ACCOUNT}:bucket/awsds-staging-app-genai-vectors"
+VECTOR_BUCKET = (
+    f"arn:aws:s3vectors:us-west-2:{ACCOUNT}:bucket/datascience-staging-app-genai-vectors"
+)
 INDEX = f"{VECTOR_BUCKET}/index/app-genai-docs"
 MODEL = "arn:aws:bedrock:us-west-2::foundation-model/amazon.titan-embed-text-v2:0"
 DOCS = f"{SHARED}app-genai/docs/"

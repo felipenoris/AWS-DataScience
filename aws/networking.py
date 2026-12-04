@@ -509,8 +509,9 @@ def main(argv: list) -> int:
 
     # NT-1: VPCs nobody in this project created - the field Stage 3 never named (Lesson 16,
     # Lesson 17). Three shapes: a true default VPC (public subnets, an IGW); the Account
-    # Factory VPC every vend leaves behind (172.31.0.0/16, private-only); and a
-    # project-range VPC in an account where a decision says there must be none.
+    # Factory VPC a vend creates when its network configuration allows one (172.31.0.0/16,
+    # private-only; off since 2026-08-16); and a project-range VPC in an account where a
+    # decision says there must be none.
     for p, vpc, vpc_cidr, is_default, _s, _h in vpcs:
         extra = ""
         if p == DATA_PROFILE:
@@ -535,13 +536,12 @@ def main(argv: list) -> int:
             checks.note(
                 "NT-1",
                 f"Account Factory VPC in {p}",
-                f"{vpc} ({vpc_cidr}) - the vend artifact Control Tower leaves in "
-                "every account (Lesson 17: a service that sets itself up creates "
-                "resources nobody chose). Stage 3 step 0 (settled 2026-08-16) "
-                "removes it: delete its stack instance from the Account Factory "
-                "StackSet on Management (0.2), and turn creation off in Account "
-                "Factory (0.3) BEFORE the Staging vend, so the next account "
-                f"arrives without one.{extra}",
+                f"{vpc} ({vpc_cidr}) - the VPC Control Tower's Account Factory "
+                "creates at a vend (Lesson 17: a service that sets itself up "
+                "creates resources nobody chose). Stage 3 step 0 deleted every one "
+                "through the Account Factory StackSet on Management (0.2) and turned "
+                "creation off on 2026-08-16 (0.3), so this one is new: read Account "
+                f"Factory's network configuration before deleting it.{extra}",
             )
         elif p == DATA_PROFILE:
             checks.fail(
@@ -1000,11 +1000,11 @@ SECTIONS
   14. Calls that failed
 
 HOW TO READ THIS FILE
-  - "NO VPC" IS THE EXPECTED ANSWER UNTIL STAGE 3 PASS 1 HAS RUN - except the
-    ACCOUNT FACTORY vend artifact, which section 2 and check NT-1 expose and
-    which step 0 (settled 2026-08-16) removes via its StackSet on Management.
+  - Data Governance and Policy Canary hold no VPC (D22, D29). Sandbox, Staging and
+    Production hold their project VPCs, so "no VPC" there is a regression. Account
+    Factory creates none since 2026-08-16 (Stage 3 step 0.3).
   - A MISSING ACCOUNT IS NOT A PASSING ACCOUNT. Section 13 names the ones nothing
-    reached - Staging above all, which is UNVENDED and therefore silent.
+    reached.
   - THIS IS A CONTROL-PLANE READING. The behavioural proofs of the stage (dnf
     through the endpoint, NXDOMAIN, the probe reaching GitLab) need the throwaway
     probe instances the stage describes; no describe call substitutes for them.
@@ -1134,16 +1134,20 @@ make up cycle, that is the INT-05 failure mode arriving early - stop and look.
         if gweps:
             rep.tabulate(["PROFILE\tENDPOINT\tSERVICE\tVPC"] + sorted("\t".join(g) for g in gweps))
         else:
-            rep.line("(none in any measured account - expected before Stage 3 step 3)")
+            rep.line(
+                "(none in any measured account - a regression wherever section 2 "
+                "lists a project VPC)"
+            )
 
         # ==============================================================================
         rep.h1("6. VPC peerings, seen from both sides")
 
         rep.text("""The API answers from both sides, so one healthy peering between two measured
 accounts appears TWICE below - same pcx-* id, two PROFILE rows. A peering that
-appears under only one measured side is worth a second look. Expected once pass 2
-is done: exactly two distinct ids - Sandbox<->Production and Staging<->Production
-(INT-09) - and nothing touching 10.40.0.0/16 (NT-6, D20).
+appears under only one measured side is worth a second look; a peering between two
+VPCs of one account appears once. The expected set is `PEERINGS` in
+scripts/tfhygiene/backend.py (D38): every spoke to VPC-Networking, and Sandbox to
+VPC-SharedServices (INT-09). Nothing touches 10.40.0.0/16 (NT-6, D20).
 
 """)
 
@@ -1153,7 +1157,10 @@ is done: exactly two distinct ids - Sandbox<->Production and Staging<->Productio
                 + sorted("\t".join(pr) for pr in peers)
             )
         else:
-            rep.line("(no peering in any measured account - expected before Stage 3 pass 2)")
+            rep.line(
+                "(no peering in any measured account - a regression: every spoke "
+                "peers with the hub, D38)"
+            )
 
         # ==============================================================================
         rep.h1("7. Private hosted zones, associations, pending authorizations")
@@ -1182,7 +1189,8 @@ resolved against section 2 where possible:
             rep.tabulate(rows)
         else:
             rep.line(
-                "(no private hosted zone in any measured account - expected before Stage 3 step 4)"
+                "(no private hosted zone in any measured account - a regression: "
+                "INT-22's matrix names them, NT-12)"
             )
 
         rep.text("""
@@ -1449,9 +1457,9 @@ subnets are private; what is missing is any exit).
         rep.h1("12. CHECKS")
 
         if nondef == 0:
-            rep.text("""NO NON-DEFAULT VPC WAS MEASURED, so most checks below are vacuous rather than
-passing (Lesson 13). Before Stage 3 pass 1 that is the expected state, and the
-value of this run is section 2 (are there default VPCs?) and section 13.
+            rep.text("""No non-default VPC was measured, so most checks below are vacuous rather than
+passing (Lesson 13). Sandbox, Staging and Production hold project VPCs, so this is a
+regression or a run that reached none of them (sections 1 and 13).
 """)
 
         rep.checks_table(checks)
@@ -1474,23 +1482,22 @@ What the checks are, and where each comes from:
         172.31.0.0/16 vend artifacts counted once, not pairwise
   NT-6  no peering touching the unallocated 10.40/16 range (was D20's Staging range)
   NT-7  a flow log on every non-default VPC (step 5)
-  NT-8  the four cross-account zone associations of step 4.4
   NT-9  the endpoint-service catalog still offers NO private door for the
         SMUS portal's browser surfaces - family membership vs the 2026-08-24
         baseline (section 10)
   NT-10 no DEPLOYED interface endpoint seizes or shadows a name AWS's SMUS
         network-isolation page requires over the PUBLIC internet (section 11);
-        vacuous while egress/ is down""")
+        vacuous while egress/ is down
+  NT-11 every active peering routed on both sides, and no route into a
+        peering that is not active (6c step 3.7)
+  NT-12 INT-22's zone matrix, both directions: every association it names
+        and none it leaves out (6c step 2.6)""")
 
         # ==============================================================================
         rep.h1("13. The accounts nothing here is measuring")
 
         rep.text("""Read this BEFORE reading section 12 as a pass.
 
-  - `Staging` has no profile because the account is UNVENDED, held on the account
-    cap (Stage 1a). Two Stage 3 deliverables are therefore not runnable from here
-    until the vend: its VPC, and the proof that its peering list is EMPTY. NT-3 and
-    NT-6 cover the other half - that no measured account routes toward it.
   - Management, Log Archive and Audit hold NO CLI profile, by design (D33/D34).
     None of them gets a Stage 3 VPC; whether they hold a DEFAULT VPC is unmeasured
     here and readable only from CloudShell (`python3 aws/networking.py -`).

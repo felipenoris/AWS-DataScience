@@ -42,10 +42,9 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 # should read two rather than one. Section 4 is where that is either true or not.
 #
 # Bucket names are discovered, never assumed. The convention is awsds-<env>-tfstate
-# (docs/plan/conventions.md), but the <env> token for the Identity account is not settled in
-# any plan file, and a script that hardcodes a guess reports a correctly-named bucket as
-# missing. So it lists what is there and matches on `tfstate`, which also catches the failure
-# a hardcoded name cannot see: a state bucket somebody named something else.
+# (docs/plan/conventions.md; Identity's token is `org`). The script lists what is there and
+# matches on `tfstate`, which also catches what a hardcoded name cannot see: a state bucket
+# somebody named something else.
 
 from __future__ import annotations
 
@@ -57,6 +56,9 @@ from awslib.awscli import AwsCli, ErrorLog
 from awslib.report import Checks, Report, note
 
 OUT_NAME = "tf-backends.txt"
+
+# The one measured account that holds no state bucket, by design (D29).
+CANARY_PROFILE = "awsds-policy-canary"
 
 
 def state_readers(policy_text: str) -> str:
@@ -280,13 +282,16 @@ def main(argv: list) -> int:
     for c in live:
         p = c.profile
         mine = [row for row in buckets if row[0] == p]
+        if not mine and p == CANARY_PROFILE:
+            checks.ok("BK-0", f"{p} holds no state bucket", "none, by design (D29)")
+            continue
         if not mine:
             checks.note(
                 "BK-0",
                 f"{p} has a state bucket",
-                "none found. Expected BEFORE Stage 2 steps 2 and 3 have run in "
-                "this account; a REGRESSION after. Nothing below is checked for "
-                "this account.",
+                "none found. Every account but Policy Canary holds one since its "
+                "bootstrap slice applied, so in an infrastructure profile this is a "
+                "regression. Nothing below is checked for this profile.",
             )
             continue
         checks.ok("BK-0", f"{p} has a state bucket", f"{len(mine)} found")
@@ -394,11 +399,9 @@ def main(argv: list) -> int:
             checks.note(
                 "BK-7",
                 f"the pki STATE key exists in {c.profile}",
-                "no alias matching 'pki'. Expected until Stage 2 step 3 runs. "
-                "After it, this is the check that production/pki/ shares the "
-                "Production bucket under its OWN key (D36) rather than under the "
-                "account state key - one bucket, two keys, two answerable "
-                "questions.",
+                "no alias matching 'pki'. production/pki/ keeps its state in the "
+                "Production bucket under its own key (D36), not the account state "
+                "key, so this is a regression or a profile that cannot list aliases.",
             )
 
     # --------------------------------------------------------------------------- the report
@@ -420,9 +423,9 @@ SECTIONS
   6. Calls that failed
 
 HOW TO READ THIS FILE
-  - "NO STATE BUCKET" IS THE EXPECTED ANSWER UNTIL STAGE 2 STEPS 2 AND 3 HAVE RUN.
-    It is reported as a `note`, not as a failure, and it becomes a REGRESSION the
-    moment that account has been bootstrapped.
+  - Every measured account but Policy Canary holds a state bucket. A missing one is
+    a `note`, since a profile that cannot list buckets reads the same way; in an
+    infrastructure profile it is a regression.
   - A MISSING ACCOUNT IS NOT A PASSING ACCOUNT. Section 5 names the ones nothing
     reached; an account in neither section 2 nor section 5 is the hole this script
     exists to expose - the same rule account-bpa.py carries.
@@ -458,11 +461,8 @@ never a compliant one.
                 + sorted("\t".join(row) for row in buckets)
             )
         else:
-            rep.text("""NONE FOUND IN ANY MEASURED ACCOUNT.
-
-This is the expected state before Stage 2 steps 2 and 3. What the report is worth
-right now is section 5 and the `allb` note below: it proves the names the bootstrap
-slice is about to claim are free.""")
+            rep.text("""None found in any measured account. Every account but Policy Canary holds
+one, so this is a regression, or a listing that failed (section 6).""")
 
         rep.text("""
 Every bucket in each measured account, so a state bucket under an unexpected name is
@@ -503,9 +503,7 @@ once no current object is encrypted under it.
                 + sorted(f"{p}\t{aname}\t{akey}" for p, aname, akey in aliases)
             )
         else:
-            rep.line(
-                "(no awsds-* aliases in any measured account - expected before Stage 2 step 2)"
-            )
+            rep.line("(no awsds-* alias in any measured account)")
 
         # ==============================================================================
         rep.h1("5. The accounts nothing here is measuring")
@@ -518,12 +516,11 @@ once no current object is encrypted under it.
   - `Policy Canary` deliberately gets NO state bucket either (D29, docs/plan/architecture
     §3): an account whose point is to stay empty. Its profile authenticates, so it
     appears in section 1 with no bucket - and that is the correct reading, not a gap.
-  - `Staging` has no profile because the account is UNVENDED, held on the account cap
-    (Stage 1a). Stage 2 step 3.2 skips its bootstrap slice for exactly this reason.
   - Every Sandbox beyond the first has no profile until Stage 14 vends it (D35).
 
-So the expected shape once Stage 2 steps 2 and 3 are done is FIVE state buckets -
-sandbox-1, dev, data, prod, identity - and a sixth when Staging is vended.""")
+The expected shape is one state bucket per bootstrapped account: awsds-sandbox-tfstate,
+awsds-staging-tfstate, awsds-data-tfstate, awsds-prod-tfstate and awsds-org-tfstate
+(Identity's).""")
 
         # ==============================================================================
         rep.h1("6. Calls that failed")

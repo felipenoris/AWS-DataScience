@@ -241,9 +241,8 @@ if [ -n "${CAP_LINE:-}" ]; then
   printf 'includes the suspended account at the root that is not ours (docs/AWS_STATE.md EXC-01),\n'
   printf 'so it is one higher than the accounts this project owns.\n'
   printf '\n'
-  printf 'WHAT IS WAITING ON IT: the `Staging` vend (Stage 1a, deferred), and with it\n'
-  printf 'terraform-live/staging/bootstrap/ (Stage 2 step 3.2) and the Staging assignments of\n'
-  printf 'Stage 2 step 5. Stage 8 is the first stage that cannot proceed without the account.\n'
+  printf 'WHAT IS WAITING ON IT: Stage 14, the vend of a second Sandbox (one slot per business\n'
+  printf 'unit, D35). Staging needs no slot: Stage 6b made it by renaming Development.\n'
 else
   printf '(no quota whose name matches "number of accounts" - see section 4 for the full list,\n'
   printf 'and section 6 if the call failed. A rename is the likely cause, and it is why the\n'
@@ -295,8 +294,7 @@ printf '        --service-code organizations \\\n'
 printf '        --quota-code %s \\\n' "${CAP_CODE:-<resolve from section 2>}"
 printf '        --desired-value 15\n\n'
 printf 'Run it in CloudShell on Management as `AWS Control Tower Admin`, and record the\n'
-printf 'request id in docs/log/log-stage-01a-landing-zone.md. The deferral`s owed list lives in\n'
-printf 'docs/plan/stages/stage-01a-landing-zone.md, "What the deferral leaves owed".\n'
+printf 'request id in docs/log/log-stage-14-sandbox-vending.md, the stage the quota holds.\n'
 
 # ======================================================================================
 h1 "6. Calls that failed"

@@ -7,8 +7,8 @@
 #   exit:     0 clean | 1 at least one violation
 #
 # The wholesale `*.tfvars` ignore has deliberate exceptions (TRACKED_SHAPES). The WireGuard peers
-# roster is tracked (`git add -f`), because a map of who may enter the network benefits from
-# review and history. Its failure mode is one line, the host's private key landing in the
+# roster is tracked (a .gitignore negation), because a map of who may enter the network
+# benefits from review and history. Its failure mode is one line, the host's private key landing in the
 # tracked file, and no content scanner can catch it: a WireGuard private key and a public key
 # are indistinguishable by format (44 chars of base64 ending in '='), and pre-commit's
 # detect-private-key knows only PEM armor. So this gate checks structure:
@@ -41,14 +41,11 @@ import sys
 from pathlib import Path
 
 # A list, not one path: a constant naming one file goes on passing about it while a roster
-# elsewhere goes unchecked (Lesson 31). The Sandbox entries name the slice 6c retired, and no file
-# on disk matches them.
+# elsewhere goes unchecked (Lesson 31).
 ROSTERS = [
-    Path("terraform-live/sandbox/vpn/peers.auto.tfvars"),
     Path("terraform-live/production/vpn/peers.auto.tfvars"),
 ]
 SIZES = [
-    Path("terraform-live/sandbox/vpn/instance_type.auto.tfvars"),
     Path("terraform-live/production/vpn/instance_type.auto.tfvars"),
 ]
 
@@ -57,8 +54,7 @@ SIZES = [
 # `git add -f` and a reason", and the reason lands here, greppable.
 TRACKED_SHAPES: dict[str, set[str]] = {
     **{str(r): {"peers"} for r in ROSTERS},
-    # The VPN host's shape: the second exception, and the first one
-    # .gitignore names rather than leaving to `git add -f`. Both values are sizes, so the
+    # The VPN host's shape, the second exception .gitignore names. Both values are sizes, so the
     # failure mode the roster's row defends against (key material arriving in a tracked tfvars)
     # has no foothold here. What this row defends is scope creep: a file committed on the
     # strength of holding nothing sensitive stops deserving that the moment it holds something
@@ -139,7 +135,10 @@ def main() -> int:
                     f" {', '.join(sorted(allowed))}"
                 )
     if not tracked:
-        say("  none tracked - nothing to judge (the roster arrives with Stage 4 step 4.1)")
+        bad(
+            "no tfvars is tracked, where production/vpn/'s size file and roster have been"
+            " since 6c step 4.7 and .gitignore names both: their absence is a regression"
+        )
     elif fail == a_before:
         say("  ok")
 
