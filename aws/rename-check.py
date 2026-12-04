@@ -51,8 +51,7 @@ OUT_NAME = "rename-check.txt"
 
 # The account under conversion, by both of its names. Resolution is by exact vended name
 # (every Account Factory account carries an ` Account` suffix) and never by a prefix
-# match: a suspended `Sandbox` that predates this project sits in the same roster, and a
-# loose match finds it.
+# match: a closed account stays in the roster for its 90 days, and a loose match finds it.
 OLD_NAME = "Development Account"
 NEW_NAME = "Staging Account"
 
@@ -516,9 +515,8 @@ Do not copy one into a tracked file.""")
         )
         rep.text("""
 The name is resolved by EXACT match against the ACTIVE roster. Every Account
-Factory account carries an ' Account' suffix, and a SUSPENDED `Sandbox` that
-predates this project sits in the same list - which is why nothing here matches
-on a prefix.""")
+Factory account carries an ' Account' suffix, and a closed account stays in the
+list for its 90 days - which is why nothing here matches on a prefix.""")
 
         rep.h1("3. The SMUS and lake surfaces")
         rep.tabulate(

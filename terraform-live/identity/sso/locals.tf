@@ -23,11 +23,11 @@ locals {
   # Account`. Written out rather than composed from a token, so the trap is visible instead of
   # hidden in a format string.
   #
-  # The roster carries a live collision: a SUSPENDED account called plain `Sandbox` still
-  # appears in list-accounts. `Sandbox Account 1` is the vended one (D35, N=1); a map keyed on
-  # `Sandbox` would resolve to a closed account and the assignment would fail in a way that
-  # reads like a permissions problem. account_ids below filters on ACTIVE as a second line of
-  # defence; the primary one is that the name is written out in full.
+  # A closed account stays in list-accounts for its 90 days under its name. `Sandbox Account 1`
+  # is the vended Sandbox (D35, N=1); a map keyed on a name a closed account holds would resolve
+  # to it, and the assignment would fail in a way that reads like a permissions problem.
+  # account_ids below filters on ACTIVE as a second line of defence; the primary one is that
+  # the name is written out in full.
   #
   # The key is the account folder of terraform-live/, not a slug invented here. That vocabulary
   # already exists - scripts/tfhygiene/backend.py's ENV_TOKENS is keyed on it, and every path

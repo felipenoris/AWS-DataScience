@@ -749,6 +749,30 @@ $ aws accessanalyzer get-analyzer --region us-west-2 --analyzer-name awsds-org-e
 
 - Ended step 8.2. Stage 1b complete.
 
+## 2026-12-04 — `EXC-01`'s suspended `Sandbox` read gone from the organization
+
+*Provenance: **this entry is Claude's**, in a session another Claude session started for three readings the
+documentation review of pull request #465 left stale in `docs/AWS_STATE.md`. This stage recorded `EXC-01`,
+and its snapshot is `INV-02`'s. Reads only, as the infrastructure user (`InfrastructureAccess`) through
+`awsds-infra-identity`; nothing created, changed or deleted, and no account id written here. Times UTC.*
+
+- **[Claude] `./aws/list-identities.py`**, 19:02:07 to 19:05:34, exit 0, the snapshot generated at 19:02:08:
+  section 2.3's tree holds the management account alone at the root and every other account in an OU;
+  section 2.4 lists nine accounts, each `ACTIVE`, none named `Sandbox`.
+- **[Claude] `organizations list-accounts`**, 19:07:04, exit 0: the nine, each `Status` and `State` `ACTIVE`.
+- **[Claude] `organizations describe-account`** on the id the snapshot of 2026-09-06 lists for `Sandbox`,
+  19:07:03, exit 254: *"An error occurred (AccountNotFoundException) when calling the DescribeAccount
+  operation: You specified an account that doesn't exist."*
+- **[Claude] What it settles**: the account read `SUSPENDED` and `CLOSED` on 2026-10-20
+  ([`log-stage-14-sandbox-vending.md`](log-stage-14-sandbox-vending.md)) and is gone now. No reading between
+  the two dates lists the organization's accounts, so the departure date is unread. The organization holds
+  nine accounts against a quota last read 10 on 2026-08-15
+  ([`log-stage-01a-landing-zone.md`](log-stage-01a-landing-zone.md)).
+- **[Claude] Unread**: Security Hub's configuration policy associations, where this account's row and the
+  `ROOT` row never reached `SUCCESS` (`security-hub.md` §V, V1, from Audit), and the account quota's applied
+  value (`aws/cloudshell/management-quotas.sh`, in Management). No CLI profile reaches either account.
+- **[Claude] The records**: `EXC-01` closed and `INV-02` restated in `docs/AWS_STATE.md`.
+
 ---
 
 *Log index: [docs/log/INDEX.md](INDEX.md) · Stage index: [docs/plan/stages/INDEX.md](../plan/stages/INDEX.md)*

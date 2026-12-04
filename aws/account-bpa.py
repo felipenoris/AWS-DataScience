@@ -41,8 +41,6 @@ reads:    s3control:GetPublicAccessBlock and sts:GetCallerIdentity. This script 
 #     the three answers by hand - section 4 prints the exact command.
 #   - A Sandbox vended after the first has no profile until one is added. Absent, not
 #     reassuring.
-#   - EXC-01, the suspended `Sandbox` at the organization root, is not this project's and
-#     cannot be acted on. It has no profile and belongs in no list here.
 #   - This is the account setting only. A bucket may still be public-blocked or not on its
 #     own; that is a different call (s3api get-public-access-block --bucket).
 
@@ -212,11 +210,9 @@ bring the aws/ folder, whose awslib package sits beside this script). Record eac
 answer in docs/log/log-stage-01c-preventive-policies.md by hand - a CloudShell run
 cannot write into this snapshot.
 
-ALSO NOT HERE, and neither is a gap:
+ALSO NOT HERE, and not a gap:
   - A Sandbox vended after the first - no profile until one is added, and its BPA
-    is D34's post-vend baseline, item 3.
-  - EXC-01, the SUSPENDED `Sandbox` at the organization root - not this project
-    account, runs nothing, cannot be acted on. Do not add it to any list.""")
+    is D34's post-vend baseline, item 3.""")
 
         # ------------------------------------------------------------------------------
         rep.h1("5. How to SET it, and the ordering that must not be reversed")
