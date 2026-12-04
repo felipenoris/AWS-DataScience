@@ -2537,6 +2537,19 @@
   free, Athena's example rate: <https://aws.amazon.com/glue/pricing/>,
   <https://aws.amazon.com/lake-formation/pricing/>, <https://aws.amazon.com/athena/pricing/>.
 
+- Iceberg materialized views, Redshift's and Glue's (read 2026-12-04, Glue's and Lake Formation's pages by
+  a subagent, for [Stage 19](plan/stages/stage-19-smus-native-data-product.md) xiv's table). Redshift's
+  `USING ICEBERG` over `awsdatacatalog`, its sources Iceberg at format version 2 or lower in the view's own
+  account and Region with no Lake Formation filter, the caller's `CREATE TABLE` in the target database and
+  the definer's `SELECT` on the sources, the refresh by hand:
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-iceberg.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-create-sql-command.html>,
+  <https://aws.amazon.com/about-aws/whats-new/2026/10/redshift-iceberg-materialized-views>. Glue's own,
+  built by Spark on Glue 5.1 and later and refreshed on managed Spark compute, under the same account and
+  Region rule: <https://docs.aws.amazon.com/glue/latest/dg/materialized-views.html>,
+  <https://docs.aws.amazon.com/lake-formation/latest/dg/materialized-views.html>,
+  <https://aws.amazon.com/about-aws/whats-new/2025/11/aws-glue-apache-iceberg-based-materialized-views>.
+
 - **Redshift-managed VPC endpoints and their billing (read 2026-11-22 by a subagent, for `SUP-455`).** The
   page on Redshift-managed VPC endpoints, which PrivateLink powers, says under its considerations *"For
   information about pricing, see AWS PrivateLink pricing."*:

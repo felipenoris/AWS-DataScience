@@ -5154,3 +5154,36 @@ Account), from 00:44 to 00:54, the `awsds` token's `expiresAt` read first, 01:42
   trail holds a `StartMetadataGenerationRun` in November.
 - **[Claude] Records**: xvi answered and 6.4 done in the stage file, its `Status` row; `docs/PRICING.md` §5's
   Redshift Serverless and DataZone parts; `docs/plan/cost-model.md`'s table of what a sitting billed.
+
+## 2026-12-04 — xiv's table chosen: an Iceberg materialized view over Sandbox's `app_etl.trades_notional`
+
+*Claude's hand, in the orchestrating session, with the user's words quoted. Reads only, as the
+infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1` (Sandbox Account 1), at
+00:35; AWS's pages from 00:27. Times UTC.*
+
+- **[user] The request**, after a first recommendation: *"Sobre a segunda recomendação, peço considerar o
+  caminho natural do SMUS."*
+- **[Claude] The pages**: Redshift's page on Iceberg materialized views and its `CREATE MATERIALIZED VIEW`.
+  `USING ICEBERG` writes the view to S3 as an Iceberg table registered in the Glue Data Catalog, its
+  definition and refresh state kept in Glue, with `awsdatacatalog.<database>.<view>` among the accepted
+  names and `LOCATION` required there; the refresh is by hand, incremental on `COUNT` and `SUM` with
+  `GROUP BY`, on Redshift Serverless. The sources are Iceberg at format version 2 or lower, in the view's
+  account and Region, with no Lake Formation filter. Glue's own Iceberg materialized views, built by Spark
+  on Glue 5.1 and later and refreshed on managed Spark compute, carry the same account and Region rule and
+  put nothing in Redshift; the projects' Spark sessions read Glue 5.0 on 2026-11-14.
+- **[Claude] `SUP-459` read against them**: the statement of 2026-11-22 was a standard view in the local
+  schema `lab`, with no `USING ICEBERG`. The refusal is that form's; the Iceberg form over `awsdatacatalog`
+  is unmeasured.
+- **[Claude] The options, by the source rule**: (a) the product's Sandbox table, read in place by
+  `eighth-experimentation`'s connection, the view in the project's database; (b) the same through a
+  subscription, which lists `app-etl-dev`'s asset in Sandbox against decision 20 (b) and still needs named
+  grants, Redshift's session being the access role with no DataZone context (`SUP-461`); (c) 4.12's
+  subscription made again, whose link reaches Production's table in another account, a documented refusal;
+  (d) moot. The view over an external schema is a Redshift object outside the connection SMUS creates, and
+  left the options. Recommended: (a).
+- **[Claude] Read as `awsds-infra-sandbox-1`**: Sandbox's `app_etl.trades_notional`, `EXTERNAL_TABLE`,
+  `table_type` `ICEBERG`, under `app-etl-dev`'s `dev/data/catalogs/`, updated 2026-11-15 22:28 UTC; its
+  current metadata file reads `format-version` 2 and two snapshots.
+- **[user] Decided**: *"Sim, fico com a (a) no SB2."* xiv is the Iceberg materialized view over Sandbox's
+  `app_etl.trades_notional`, in `glue_db_blerpkhn9nj7o0`, in SB2's warehouse block; the stage file's
+  §Verification xiv in SB2 holds the order, the access role's Glue and Lake Formation pieces owed before it.
