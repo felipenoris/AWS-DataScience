@@ -408,13 +408,13 @@ def main(argv: list) -> int:
 
     # ------------------------------------------------------------------------------- checks
     if respol_state == "absent":
-        checks.note(
+        checks.fail(
             "DEL-1",
             "an organization resource policy exists",
-            "NO - ResourcePolicyNotFoundException. This is the EXPECTED answer "
-            "before Stage 2 step 5.1, and it is NOT a denial: the call was "
-            "authorized and returned 'there is none'. Every check below is vacuous "
-            "until it runs.",
+            "NO - ResourcePolicyNotFoundException, and NOT a denial: the call was "
+            "authorized and returned 'there is none'. Stage 2 step 5.1 wrote it on "
+            "2026-08-15 and identity/org-policies/ manages every document through "
+            "it, so this is a regression. Every check below is vacuous.",
         )
     elif respol_state == "denied":
         checks.fail(
@@ -516,18 +516,17 @@ def main(argv: list) -> int:
             checks.ok(
                 "DEL-6",
                 "the Resource list reaches the ROOT",
-                "yes - and this is the one that decides the size of Stage 2: six of "
-                "the ten documents are attached to the root",
+                "yes - identity/org-policies/ manages the root-attached documents "
+                "through it (INT-20)",
             )
         else:
             checks.fail(
                 "DEL-6",
                 "the Resource list reaches the ROOT",
                 f"NO. The root ARN (root/{org_id}/{root_id}) is not covered by: "
-                f"{jq('resources')}. Six of the ten attached documents are on the "
-                "root, so identity/org-policies/ can hold at most the four per-OU "
-                "ones. This is INT-20's predicted outcome, not a mistake to fix by "
-                "widening blindly.",
+                f"{jq('resources')}. identity/org-policies/ manages the root-attached "
+                "documents through this delegation since 2026-08-15 (INT-20), so every "
+                "root write is now refused: a regression.",
             )
 
         if dec["ou_wildcard"]:
@@ -616,9 +615,8 @@ def main(argv: list) -> int:
                 f"no aws:PrincipalArn condition on: {', '.join(dec['write_stmts_missing_principal_arn'])}. "
                 "Every principal in Identity holding organizations:* identity-side can "
                 "write organization policies - measured 2026-08-15, the CT admin "
-                "reaches them through AWSOrganizationsFullAccess. Expected until "
-                "step 5.1a's console paste lands; a fail AFTER it is a regression. "
-                "(Added 2026-08-15; Stage 2 step 5.1a.)",
+                "reaches them through AWSOrganizationsFullAccess. Stage 2 step 5.1a "
+                "narrowed them on 2026-08-15 (SUP-030), so this is a regression.",
             )
 
     # --------------------------------------------------------------------------- the report
@@ -645,9 +643,7 @@ HOW TO READ THIS FILE
     (Stage 1c verification (x)), so nothing that merely reads is evidence here.
     What this script decides is SCOPE, by reading the delegation document.
   - THREE STATES, NOT TWO, in section 2. "No delegation" and "the read was denied"
-    are different facts and only one of them is the expected pre-5.1 answer.
-  - A `note` IN SECTION 3 BEFORE STEP 5.1 IS NOT A FAILURE. Until the delegation
-    exists there is nothing to check, and the report says that rather than passing.""")
+    are different facts, and since Stage 2 step 5.1 (2026-08-15) both fail DEL-1.""")
 
         # ==============================================================================
         rep.h1("1. Where this ran - read it FIRST")
@@ -695,9 +691,8 @@ administrator. Re-run as ./aws/org-delegation.py to get the answer that matters.
         elif respol_state == "absent":
             rep.text(f"""STATE: ABSENT - ResourcePolicyNotFoundException.
 
-This is the EXPECTED answer before Stage 2 step 5.1, and it is an ANSWER rather
-than a failure: the call was authorized and reported that there is no such policy.
-Keeping this apart from a denial is the whole reason this section prints a state
+The call was authorized and reported that there is no such policy. Stage 2 step 5.1
+wrote it on 2026-08-15, so this is a regression (DEL-1). Keeping this apart from a denial is the whole reason this section prints a state
 rather than an empty block - a listing that returns nothing and a listing that was
 refused look identical otherwise (Lesson 13).
 
@@ -756,11 +751,11 @@ and the apply is refused on the one document nobody tested.
    to a human, for the same reason aws/probes/ is fenced off from the rest of aws/: a
    measurement that can change a policy is run deliberately, not to gather information.
 
-WHAT A FAILED DEL-6 MEANS, since it is the outcome INT-20 predicts. It does not mean
-the delegation is broken. It means terraform-live/identity/org-policies/ holds the four
-per-OU documents and the six on the root stay console-managed - Stage 2 step 5.0 records
-that as a scope decision rather than as a defect, and step 9.2 keeps all ten in scope by
-reading policies/*.json regardless of who manages them.
+WHAT A FAILED DEL-6 MEANS. INT-20 was answered on 2026-08-15 (Stage 2 step 5.0): the
+delegation reaches the root, and terraform-live/identity/org-policies/ manages every
+document, root-attached and OU-attached (Stage 2 step 5.5). A failed DEL-6 is a narrowed
+delegation that refuses every root write, and the slice's next plan that touches a
+root-attached document fails with it.
 
 AND ONE FALSE READING OF IT: a Resource list of TARGETS ALONE - no policy/ ARNs -
 denies every write on every document, which at the keyboard reads exactly like "all
@@ -813,9 +808,6 @@ If these are AccessDenied, retry from CloudShell on Management as
     if n_fail > 0:
         note(f"wrote {out_label} ({n_fail} CHECK(S) FAILED - see section 3)")
         return 2
-    if respol_state == "absent":
-        note(f"wrote {out_label} (NO DELEGATION YET - expected before Stage 2 step 5.1)")
-        return 0
     note(f"wrote {out_label} (all checks passed)")
     return 0
 

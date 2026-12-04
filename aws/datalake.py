@@ -963,15 +963,20 @@ def main(argv: list) -> int:
             admins = ", ".join(f"{p}:{n}" for p, n in sorted(lf_admin_counts.items()))
             checks.note(
                 "DL-7",
-                "shares arrived, no resource link yet",
+                "shares arrived, no resource link",
                 f"{len(shares)} share(s) out and every consumer HOLDS its share - the "
-                "share travelled. No resource link yet, which is step 8's, so this is the "
-                f"expected state between passes 3 and 4. Data lake admins per consumer: "
+                "share travelled. No resource link, which step 8 creates, so this is a "
+                f"regression since Stage 5a closed. Data lake admins per consumer: "
                 f"[{admins}] - at zero the consumer catalog is empty BY RULE, and step 8 "
                 "owes that account a DataLakeSettings of its own.",
             )
     elif data_live and lf_registered:
-        checks.note("DL-7", "cross-account shares", "none yet - expected before Stage 5a step 7.")
+        checks.note(
+            "DL-7",
+            "cross-account shares",
+            "none - every consumer reads the lake through one since Stage 5a step 7, so "
+            "this is a regression or a listing that failed (section 14).",
+        )
 
     # DL-8: the estate's own consumer workgroup is removed (2026-08-26, D19 revised - the
     # derived zone re-homed onto the SMUS project path), so the check measures its absence, the
@@ -985,7 +990,7 @@ def main(argv: list) -> int:
             f"workgroup {wg} ({p})",
             "an awsds-* workgroup exists in a consumer account - the enforced-workgroup "
             "design was removed 2026-08-26 (D19 revised); the query surface is the SMUS "
-            "project workgroup. FAIL is expected until the v0.6.0 destroy applies.",
+            "project workgroup.",
         )
     if wg_unread:
         checks.note(
@@ -1009,8 +1014,7 @@ def main(argv: list) -> int:
             "DL-9",
             f"derived bucket {b} ({p})",
             f"a *-derived bucket exists (lifecycle expiry: {expiry}) - the derived zone was "
-            "re-homed onto the SMUS project path 2026-08-26 (D19 revised). FAIL is expected "
-            "until the v0.6.0 destroy applies.",
+            "re-homed onto the SMUS project path 2026-08-26 (D19 revised).",
         )
     if not derived and any(p in live for p in CONSUMER_PROFILES):
         checks.ok(
@@ -1203,10 +1207,9 @@ Expected once the stage closes: the domain keys in Data Governance (step 1.1,
 decision 2), the drop-box key (decision 3), and one *-data key per Interactive
 account (step 9.2, D31) - kept SEPARATE from the account's tfstate key on
 purpose. Since 2026-08-26 (D19 revised) that key no longer serves a derived
-zone: in Sandbox its consumer is the sandbox lake (Stage 16). The account that
-held one empty "for its next data bucket" is now the headless Staging, whose
-own data/ slice was destroyed at Stage 6b step 2.4 - so there is no second
-consumer to expect, and the key list is one row shorter by decision.""")
+zone: in Sandbox its consumer is the sandbox lake (Stage 16). Staging's data key
+(alias/awsds-staging-data, Stage 9) and Production's are in accounts this file does
+not measure (section 13).""")
         else:
             rep.line("No awsds-* alias in any measured account.")
 
@@ -1435,10 +1438,10 @@ What the checks are, and where each comes from:
         rep.h1("13. The accounts nothing here is measuring")
         rep.text("""Read this BEFORE reading section 12 as a pass.
 
-  - `Staging` is unvended and holds no profile; it is deliberately NOT on the
-    share (D20) - its absence here is design, not silence.
-  - Production joins the consumer side at Stage 9 (the read+write share, the
-    drop-box pickup); until then its rows are expected to be empty.
+  - Staging and Production consume the lake too (Stage 9: Production's governed
+    write and the drop-box pickup, Staging's read-only share, decision 3). This
+    file does not read them, since CONSUMER_PROFILES names Sandbox alone;
+    ./aws/deploytargets.py does (DT-6, DT-8).
   - Security Hub's org configuration and the first-report triage live in Audit
     (no profile) - console/CloudShell readings, recorded in the stage log.
   - Every Sandbox beyond unit 1 has no profile until Stage 14 vends it (D35);

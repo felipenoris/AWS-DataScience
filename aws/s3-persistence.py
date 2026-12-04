@@ -1561,8 +1561,8 @@ durability property another file owns, or a surface that merely exists.
     INV-14's Object Lock on it is NOT measured by this file and must not be read out of
     section 5. Run this script with `-` inside CloudShell in each of them, as
     `AWS Control Tower Admin`, to reach them.
-  - `Staging` is UNVENDED, held on the account cap (Stage 1a), and every Sandbox beyond
-    the first has no profile until Stage 14 vends it (D35). Absent, not reassuring.
+  - Every Sandbox beyond the first has no profile until Stage 14 vends it (D35).
+    Absent, not reassuring.
   - EXC-01, the SUSPENDED `Sandbox` at the organization root, is not this project's and
     has no profile. It belongs in no list here.
   - THE FOUR PERSONA SESSIONS are deliberately outside the default profile list - they
