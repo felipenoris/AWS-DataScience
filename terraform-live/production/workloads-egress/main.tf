@@ -72,11 +72,12 @@ module "egress" {
   # The doors of the `bedrock-base` group, narrowed to what app-genai's tasks call (Stage 17 step 10.5),
   # binding only in an apply whose groups create the endpoints: Converse, authorized as
   # bedrock:InvokeModel, through `bedrock-runtime`, and the `guardrail` task's seven calls through
-  # `bedrock`, read in Sandbox on 2026-11-22 (10.4). bedrock:ApplyGuardrail stands beside the invoke for
-  # the account's enforced guardrail: whether the service asks it of the caller is verification l,
-  # unanswered, and the boundary and the role's statements grant it for the same reason (studio/'s
-  # genai.tf). A call absent from a list traverses no endpoint, whatever IAM allows, and nothing else in
-  # this VPC calls Bedrock. A change joins both slices.
+  # `bedrock`, read in Sandbox on 2026-11-22 (10.4). bedrock:ApplyGuardrail is the `triage` task's own
+  # call from app-genai v0.2.0 (Stage 17 step 10.7), granted too by the boundary and the role's
+  # statements (studio/'s genai.tf); whether a guarded invoke also asks it of the caller for the
+  # account's enforced guardrail is verification l, unanswered. A call absent from a list traverses no
+  # endpoint, whatever IAM allows, and nothing else in this VPC calls Bedrock. A change joins both
+  # slices.
   endpoint_action_scopes = {
     "bedrock-runtime" = [
       "bedrock:ApplyGuardrail",
