@@ -7193,3 +7193,39 @@ Times UTC.*
   removed; `CLAUDE.md`'s Stage 17 row; `promotion.md`'s R4 row, whose targets' egress groups gain
   `sagemaker-runtime`, the door of 9.8's `InvokeEndpoint`, as the removed row named it.
 - **[Claude] Owed**: 10.7's and 9.8's runs, SB2's in `dev` and R4's in the targets (`promotion.md` §N.12.1).
+
+## 2026-12-04 — 10.7 in CloudTrail: the provider's key policy wait and the indexing principal's `Decrypt`
+
+*Claude's hand, on the user's *"Verifique se vale colocar algo no `AWS_SUPPLEMENT` considerando o trabalho
+feito nesta sessão."* in this session's chat. Reads only, as the infrastructure user (`InfrastructureAccess`):
+`cloudtrail lookup-events` in `us-west-2` with `TZ=UTC` (`SUP-435`). Times UTC.*
+
+- **[Claude] The project key's policy writes**, event source `kms.amazonaws.com`, each call the
+  infrastructure user's unless its caller is named; the windows' other callers, `fas.s3.amazonaws.com`,
+  Config and Access Analyzer, are left out:
+  - Sandbox, 01:56:50 to 01:57:30: `PutKeyPolicy` at 01:56:56 (`sandbox/sagemaker`,
+    `terraform-provider-aws/6.61.0`); `GetKeyPolicy` at 01:56:57, 01:56:58, 01:56:59, 01:57:00 and twice at
+    01:57:02, with `DescribeKey`, `GetKeyRotationStatus` and `ListResourceTags` at 01:57:02. Then
+    `sandbox/bedrock`'s apply: `GenerateDataKey` by `AWS Internal` at 01:57:20, the second of
+    `CreateVectorBucket`; `Decrypt` by `indexing.s3vectors.amazonaws.com` and by `AWS Internal` at 01:57:21,
+    the second of `CreateIndex`.
+  - Staging, 01:57:00 to 01:59:00: `PutKeyPolicy` at 01:57:38 (`6.69.1`); `GetKeyPolicy` once a second from
+    01:57:39 to 01:57:43 and again at 01:57:44, with `DescribeKey`, `GetKeyRotationStatus` and
+    `ListResourceTags`; `GenerateDataKey` by `AWS Internal` at 01:57:45; `Decrypt` by
+    `indexing.s3vectors.amazonaws.com` and by `AWS Internal` at 01:57:46.
+  - Production, 01:57:00 to 01:59:00: `PutKeyPolicy` at 01:58:11 (`6.69.1`); `GetKeyPolicy` at 01:58:11,
+    01:58:12, 01:58:13, 01:58:15 and twice at 01:58:16, the resource's read ending at 01:58:17; `Decrypt` by
+    `indexing.s3vectors.amazonaws.com`, `Decrypt` and `GenerateDataKey` by `AWS Internal` at 01:58:18.
+- **[Claude] The refused bucket**, `CreateVectorBucket` in Sandbox from 01:41:00 to 01:42:30: one event, at
+  01:41:50, `errorCode` `ValidationException`, `errorMessage` *"ValidationException: The requested bucket
+  name is reserved"*, `requestID` `190ac79e-37b0-881c-a781-0baf96364048`, `vectorBucketName`
+  `awsds-sandbox-app-genai-vectors`, user agent `terraform-provider-aws/6.64.0`. The provider's error had
+  printed `RequestID: ` empty.
+- **[Claude] The provider's source and pages**, read on `main` through a page-reading agent: `updateKeyPolicy`
+  in `internal/service/kms/key.go` calls `waitKeyPolicyPropagated` after `PutKeyPolicy`; the waiter compares
+  `GetKeyPolicy`'s document with the written policy by `awspolicy.PoliciesAreEquivalent` until five
+  consecutive reads match, `MinTimeout` 1 s, timeout 10 minutes. The pages for `aws_kms_key` and
+  `aws_kms_key_policy` name no wait. KMS's eventual-consistency section gives a few seconds typically and
+  several minutes in some cases; S3 Vectors' encryption page names no delay after the indexing principal's
+  grant.
+- **[Claude] Recorded**: `SUP-502`; readings appended to `SUP-410` and `SUP-501`; the references.
