@@ -145,10 +145,12 @@ trail, the log group, the metric filter, the alarm or the subscriptions.
 
 ### 6.1 Attributing an alarm to an event
 
-**The notification's arrival time is not the event's time.** The metric filter stamps its datapoint with the
-CloudTrail `eventTime`, but the alarm can only evaluate once the record has travelled trail → S3 →
-CloudWatch Logs, which is minutes. So an alarm that lands *while you are doing something else* is usually
-reporting what you did **before** that. Consequences that decide what you are looking at:
+**The notification's arrival time is not the event's time.** Which time the metric filter gives its data
+point, the CloudTrail `eventTime` or a later one, is unmeasured: no stage log reads it, and CloudWatch's
+metric filter page does not say ([`docs/REFERENCES.md`](../../REFERENCES.md), read again 2026-12-04). The
+alarm can only evaluate once the record has travelled trail → S3 → CloudWatch Logs, which is minutes. So
+an alarm that lands *while you are doing something else* is usually reporting what you did **before** that.
+Consequences that decide what you are looking at:
 
 - **Since Stage 1a step 6, the ordinary cause of this alarm is a privileged root session, not a sign-in.**
   `sts:AssumeRoot` returns credentials that *are* the member account's root, so `DeleteLoginProfile`,
@@ -172,7 +174,8 @@ reporting what you did **before** that. Consequences that decide what you are lo
   creates the alarm among them.
 
 **Two commands settle it**, both from the Management account. Compare the datapoint timestamp in the alarm's
-history with the `eventTime` of what actually matched:
+history with the `eventTime` of what actually matched; the pair also measures which time the data point
+carries:
 
 ```bash
 aws cloudwatch describe-alarm-history --alarm-name 'AWS Break Glass Alert' --history-item-type StateUpdate --max-records 10 --region us-west-2
