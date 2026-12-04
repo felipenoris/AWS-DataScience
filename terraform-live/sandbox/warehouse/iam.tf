@@ -490,9 +490,8 @@ data "aws_iam_policy_document" "project_access_portal" {
   }
 
   # The product's data, and an Iceberg view's source and files, are in S3 under locations Lake
-  # Formation holds, so Redshift asks Lake Formation for credentials as this role; the organization
-  # denies the role a direct write there (simulated 2026-12-04). The governed share never needed it: its
-  # data is in a Redshift datashare.
+  # Formation holds, so Redshift asks Lake Formation for credentials as this role, which holds no S3
+  # grant there. The governed share never needed it: its data is in a Redshift datashare.
   dynamic "statement" {
     for_each = length(lookup(var.subscribed_products, each.key, [])) + length(lookup(var.iceberg_materialized_views, each.key, [])) > 0 ? [each.key] : []
 
