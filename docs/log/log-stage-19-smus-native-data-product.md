@@ -5187,3 +5187,66 @@ infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1` 
 - **[user] Decided**: *"Sim, fico com a (a) no SB2."* xiv is the Iceberg materialized view over Sandbox's
   `app_etl.trades_notional`, in `glue_db_blerpkhn9nj7o0`, in SB2's warehouse block; the stage file's
   §Verification xiv in SB2 holds the order, the access role's Glue and Lake Formation pieces owed before it.
+
+## 2026-12-04 — xiv's readings and the access role's Glue statements, planned with nothing up
+
+*Claude's hand, in a session the user opened with "Verifique tudo o que pode ser executado e toda a
+preparação para o que está pendente no plano, para todos os estágios exceto 11, 12, 13, 14, 15, e que não
+dependem de decisão minha, e que não conflita com as outras sessões em andamento, e execute aqui." Reads
+only, as the infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1` (Sandbox
+Account 1), with nothing up; one plan, no apply. §Verification xiv in SB2's "Before it" items 1 and 2.
+Times UTC.*
+
+- **[Claude] The locations**, at 15:13:11 and 15:13:20: `glue_db_blerpkhn9nj7o0`'s location is
+  `s3://awsds-sandbox-smus-projects/dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/dev/data/catalogs/` (created
+  2026-10-26 21:25:41), and `app_etl`'s is `app-etl-dev`'s `ceweti7jbiu1hs/dev/data/catalogs/`.
+  `app_etl.trades_notional` reads `EXTERNAL_TABLE`, `ICEBERG`, version 1, registered with Lake Formation.
+  Lake Formation holds six locations, each project's `dzd-d8yrvx1ko7im6o/<project>/dev` registered with
+  that project's user role, neither federated nor in hybrid mode; `avhvbqn37ty7m8/dev` and
+  `ceweti7jbiu1hs/dev` among them. The view's files and the source's are both under locations Lake
+  Formation holds.
+- **[Claude] The access role**, `awsds-sandbox-warehouse-access-avhvbqn37ty7m8`: two managed policies,
+  `awsds-sandbox-warehouse-project-avhvbqn37ty7m8` and `awsds-sandbox-warehouse-access-portal-avhvbqn37ty7m8`,
+  no inline policy, no boundary. Simulated with `aws:RequestedRegion` from 15:14:28 to 15:14:47:
+  `glue:GetDatabase`, `GetTable` and `GetTables` `implicitDeny` on `database/app_etl` and
+  `table/app_etl/trades_notional`, `GetTable` allowed on `catalog`; `glue:CreateTable`, `UpdateTable` and
+  `DeleteTable` `implicitDeny` on the catalog, `glue_db_blerpkhn9nj7o0` and
+  `table/glue_db_blerpkhn9nj7o0/trades_by_desk`, where `GetTable` is allowed;
+  `lakeformation:GetDataAccess` allowed by the portal policy's `LakeFormationVendsTheSubscribedProductsData`.
+- **[Claude] The direct S3 write, a simulator reading corrected**: `s3:PutObject` on a key under the view's
+  location first read `explicitDeny`, the organization's `DenyS3ObjectWriteOutsideOrganization`, whose
+  `StringNotEqualsIfExists` on `aws:ResourceOrgID` matches a simulation that does not supply the key. With
+  the organization's id supplied, at 15:20:57, `s3:PutObject` and `s3:GetObject` read `implicitDeny`: the
+  role holds no S3 grant there, and its files come from Lake Formation's vend.
+- **[Claude] Lake Formation's grants**, at 15:21:43: on `avhvbqn37ty7m8/dev`, one `DATA_LOCATION_ACCESS`,
+  to `IAMPrincipals` under *"context.datazone.projectId==\"avhvbqn37ty7m8\""*; on `glue_db_blerpkhn9nj7o0`,
+  `CREATE_TABLE`, `DESCRIBE` and `DROP` to `IAMPrincipals` under the same condition, `ALL` to
+  `awsds-sandbox-smus-provisioning` and `CREATE_TABLE` and `DESCRIBE` to `awsds-sandbox-smus-manage-access`;
+  on `app_etl.trades_notional`, `ALL` and `SELECT` to `app-etl-dev`'s `dz_role_ceweti7jbiu1hs_6kvndq6t2757rk`.
+  None names the access role, and Redshift's calls carry no DataZone context (`SUP-461`), so the sitting's
+  step 1 names it on the location as well. Lake Formation's page on granting data location permissions
+  says they *"enable principals to create and alter Data Catalog resources that point to designated
+  registered Amazon S3 locations"*; its page on implicit permissions gives a table's creator *"all
+  permissions on tables that they create"*, which covers the refresh's commit and the drop. Its page on
+  data location permissions served no text to the fetch, so whether `CREATE_TABLE` on a database whose
+  location covers the path stands in for the location grant is unread.
+- **[Claude] `eighth-experimentation`**, at 15:14:52: `ACTIVE`, its environments' deployment `SUCCESSFUL`
+  with no failure, `lastUpdatedAt` 01:05:51, its nine environments `ACTIVE`. The flow app's environment
+  `5er1gtql9ewbgw` reads `ResourceNotFoundException`; the trail holds DataZone's deployer's `DeleteStack` on
+  `DataZone-Env-5er1gtql9ewbgw` at 00:53:15 and `DeleteFlow` at 00:53:18 (Stage 17's log, the deletion at
+  00:52:58). The `UPDATE_FAILED` that xiv's item 1 waited on is gone. The waiting list's row on it was
+  edited by pull requests #447 and #450; the session that holds #450 was told at 15:33 and removed the row
+  there, after its own reading at 15:34:36.
+- **[Claude] The statements**, in `sandbox/warehouse/`: the variable `iceberg_materialized_views`, holding
+  `eighth-experimentation`'s view `glue_db_blerpkhn9nj7o0.trades_by_desk` over `app_etl.trades_notional`,
+  and from it two statements in the access role's portal policy, `ReadTheMaterializedViewsSources`
+  (`glue:GetDatabase`, `GetDatabases`, `GetTable`, `GetTables` on the catalog, `app_etl` and the source) and
+  `WriteTheMaterializedViewsTable` (`glue:CreateTable`, `UpdateTable`, `DeleteTable` on the catalog,
+  `glue_db_blerpkhn9nj7o0` and the view); `LakeFormationVendsTheSubscribedProductsData` exists for a project
+  in either map. Planned from `claude/verificacao-execucao-plano-c0c80f` at `60052ccd`, every switch at its
+  default as the slice stands between sittings, at 15:16:47: *"Plan: 0 to add, 1 to change, 0 to
+  destroy."*, `aws_iam_policy.project_access_portal["avhvbqn37ty7m8"]` alone, the two statements added.
+  `d002a74a` corrected the vend statement's comment after the simulation above; comments plan nothing.
+- **[Claude] Left**: [pull request #453](https://github.com/felipenoris/AWS-DataScience/pull/453)'s merge, then the apply from `main` on the user's word naming it,
+  before SB2 (Lesson 79); Stage 21's pass 9 plans the slice with these statements applied. In the sitting,
+  step 1's grants with the location's.
