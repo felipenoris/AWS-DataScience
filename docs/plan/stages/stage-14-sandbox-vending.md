@@ -15,7 +15,7 @@ plus [Stage 16](stage-16-sandbox-lake.md)'s per-group prefixes.
 |---|---|
 | The vendor's Account Factory and account-closure readings of 2026-10-20, behind steps 2 and 6 | [`docs/REFERENCES.md`](../../REFERENCES.md), "The Account Factory and account-closure readings"; D34's ladder and its item 4 summarise them |
 | Account-level S3 Block Public Access on a new account, step 3b | D34's post-vend baseline, item 3 |
-| What a unit costs | [`docs/PRICING.md`](../../PRICING.md) §3, *A Sandbox unit*: 3.50 USD/month at rest |
+| What a unit costs | [`docs/PRICING.md`](../../PRICING.md) §3, *A Sandbox unit* |
 | Where the VPN terminates, the stage's central question | [D38](../decisions/D38-single-egress-hub.md): the designated hub, `VPC-Networking` in Production |
 | What a domain unit scopes, Stage 6f step 9.1 | [Stage 6f's log](../../log/log-stage-06f-data-governance.md), 2026-09-18 |
 | The plan as it stood | `git show 2c036514:docs/plan/stages/stage-14-sandbox-vending.md` |
