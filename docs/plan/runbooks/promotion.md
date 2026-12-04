@@ -3555,7 +3555,8 @@ replanejamento e atualize o schedule, considerando o que está pendente no plano
 21's pass 8 sitting and 10.7's and 9.8's applies, at the user's request: *"revise o schedule planejando a
 execução de tudo o que estiver pendente no plano, considerando as subidas do ambiente"*, Stages 11 to 15
 left out again. N.12.1 gives every item Stages 5b, 6d, 6e, 6f, 6h, 17, 19, 20 and 21 owe a date or the act
-it waits on; Stages 11 to 15 have none here, and their rows in the waiting list stand. In N.12.1, N.12.2
+it waits on, and each sitting to come its estimated hours; Stages 11 to 15 have none here, and their rows in
+the waiting list stand. In N.12.1, N.12.2
 and N.12.4 the sittings to come are first and the sittings that ran follow them. N.12.3, N.12.5 and N.12.6
 hold what was read and built with nothing up on 2026-11-20, 2026-11-22 and 2026-12-04, and N.12.7 the
 warehouse's raise after the trial.
@@ -3614,6 +3615,40 @@ leftovers, the two `_train` log groups, the 18 objects under the outputs buckets
 the workflow `app_etl_app_etl_dev_app_etl_train`; Stage 17 l's `ApplyGuardrail` half, which every layer
 grants, so only a negative control in a release sitting answers it, or it stays unanswered. N.5's items wait on their triggers, and each release
 sitting reads the newest Amazon Linux release against the runners' image first (Stage 8 xxvii's plan half).
+
+The hours each sitting to come takes were estimated with nothing up on 2026-12-04, at the user's request
+(*"Adicione ao schedule uma estimativa de tempo necessário para cada bloco planejado."*). An estimate is the
+sum of a sitting's steps, each at the length a sitting that ran measured or at its runbook's figure, N.12.2's
+overlaps counted once. A range runs from routine steps finishing early, as N.9's day 1 did, 4 hours 46 minutes
+against 6.5 planned, to steps met for the first time running over, as N.9's day 2 did, about 9.5 hours against
+8. "Up" runs from the raise's first `make` to `make status` at zero.
+
+| Date | Sitting | Hours | What the estimate rests on |
+|---|---|---|---|
+| 2026-12-05 | With nothing up, before SB2 | about 0.75 | the two tars and 8.15's Cost Explorer reading, Claude's; the trial's balance, the user's |
+| 2026-12-05 | SB2 | about 5.5 up, 5 to 8 | the raise about 0.3, the lowering with §R about 0.5; N.12.2's warehouse block about 4.5: the space beside xiv's steps 1 to 3, about 0.75; Stage 20's Run A with Stage 21's 9.2 to 9.5 in its wait, about 0.75; the grant, then Runs B and C and the restore, about 2; xiv's steps 4 to 6 with Stage 21's 9.6 to 9.8, about 0.75; §U about 0.25. Each run about 15 minutes, as `app-etl`'s chains ran in R3, 17 minutes in Staging and 15 in Production, read after the trail's lag. Stage 17's loops beside the block, 10.7's about 2 and 9.8's endpoint about 1.5 |
+| 2026-12-06 | R4 | about 1 with nothing up, then about 4.5 up, 4 to 6 | N.11.4's steps: the raise and the mirror about 0.5; the image's release about 0.7 beside the applications, R3's from its tag at 22:23 to `retire` at 22:56:49, the build 1,124 s; `app-genai` about 1 and `app-ml` about 1.75, their jobs queued on the deploy runner: R2's `app-ml` register and score took 21 minutes 41 seconds in Staging and its Production score 19 minutes, and the endpoint chain's `create` waits up to 3,600 s; the readings about 0.5; the backup and the runners' image about 0.25, R3's backup 42 seconds; the lowering about 0.3. N.11.4's cost takes six to eight hours, an upper bound |
+| 2026-12-07 | SB1 | about 5.5 up, 4.5 to 7 | pass 4 about 2 (N.10.3); 6e 6.4's hour beside it; 6d 2.8's steps 2 and 3 about 1.5, a space's app taking about nine minutes to its first line (`SUP-456`); 6d's remainder about 1.25, last; the raise and the lowering about 0.5. Then the owner's deletion of `test-experimentation`, about 0.5 |
+| 2026-12-07 to 10 | With nothing up | Claude's about 8, 6 to 10; the user's about 2 | 10.7 and 9.8's endpoint went from their first commit at 00:56 UTC to their last apply at 02:54 on 2026-12-04 (#436, #438), on a design made before; 10.11 and the ML pipeline are larger. The user's: the threat-model amendment, each apply by name, the merge in `awsds-workflows`, the image's version and each *Update project* |
+| 2026-12-11 | SB3 | about 5 up, 4.5 to 8 | 10.11's loop with 10.8's harness about 4 and 9.8's ML pipeline about 2 beside it, both met for the first time in a project; the raise and the lowering about 0.75 |
+| 2026-12-12 | R5 | about 1 with nothing up, then about 4.5 up, 4 to 6 | R4's two applications with no image release, each target meeting its first runtime and its first pipeline |
+| 2026-12-13 | With nothing up | about 3 | pass 8's Cost Explorer readings and each stage's close |
+| 2026-12-15 | With nothing up | about 1 | PyPI in minutes, then `upstream-releases.md`'s reading |
+| 2026-12-16 and 17 | If the wheel exists | about 6, 4 of them up | the move about 2 with nothing up; the loop in `app-dbt-dev` about 1.5 up; one application's release through both targets about 2.5 up |
+| 2026-12-21 | The warehouse | about 2 up | N.12.7's hour with no query; the query and its readings, the raise and the lowering, about 1 together |
+| 2026-12-23 | With nothing up | about 0.5 | one Cost Explorer query and the records |
+
+The estimates add up to about 27 hours up in six sittings and about 17 with nothing up; the move to dbt 1.12,
+if the wheel exists, adds about 6. SB2's reading of the endpoint's time to `InService` (xxxv's `dev` half)
+refines R4's and R5's `app-ml` hours. The sittings that ran, raise to lowering, in UTC: R1, 2026-11-22 02:00
+to 06:14, release G and GitLab's chores, 1 hour 20 minutes of it with the build runner terminated (N.11.1); R2,
+2026-11-23, the raise between 16:16 and 16:41 to the hub down at 19:53:59, four releases (Stage 8's log); R3,
+the hub up by 21:59 on 2026-12-03 to the last reading at 00:31, two releases, the house image and Stage 12's
+acts, the releases' legs from the tags at 22:35 to 23:36 (Stage 12's and Stage 17's logs); N.9's day 1,
+2026-11-21 03:10 to 07:56 (6d's log); N.9's day 2, from about 19:45 on 2026-11-21 to 05:15 (Stage 17's log);
+N.9's day 3, N.10's day 1 and N.10's day 2 to its closing reads on one raise, from about 18:00 on 2026-11-22
+to 02:28 (Stage 17's and Stage 21's logs); N.10's day 2's rest, 2026-11-23, from the raise shared with R2 to
+18:23; Stage 21's pass 8, 2026-12-04 00:35 to 02:36 (Stage 21's log).
 
 The sittings that ran from 2026-11-24 to 2026-12-04:
 
