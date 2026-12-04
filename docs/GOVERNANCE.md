@@ -148,8 +148,8 @@ Where it stands against the removed zone's design differences:
   scope, and over the databases and tables a project creates, to every IAM principal and Identity
   Center user of the account under a condition naming the project (`docs/SMUS.md` §S3 item 1b). Athena
   reads a table under `dev/` with credentials Lake Formation vends. A direct S3 call is decided by IAM,
-  the managed policies' path shape (`*/dzd*/<project>/…`), the project CMK and S3 Access Grants over
-  the project prefix.
+  the managed policies' principal-tag scope (`<bucket>/<domain-id>/<project-id>/*`, `docs/SMUS.md` §S3
+  item 1), the project CMK and S3 Access Grants over the project prefix.
 
 Stage 11 inherits the bucket by name (Macie scan scope, data-event trail map — `./aws/dlp.py` `DP-4`
 reads it): Stage 11 cannot discover a destination nothing points at, and an orphaned prefix is invisible
@@ -661,8 +661,8 @@ argument forbids. The user kept the service's.
 The six practices, as they stand on the new home (the re-reading is D19's revision):
 
 - **the output location is not the user's choice** — per project: the project workgroup enforces its
-  configuration, and the write scoping is the managed provisioning policy's path shape plus S3 Access
-  Grants, both project-grained;
+  configuration, and the write scoping is the managed user role policy's principal-tag scope
+  (`DomainS3BucketPermissions`) plus S3 Access Grants, both project-grained;
 - **per-principal prefixes — withdrawn**: the path has no person grain; the containment grain is the
   project, and per-write attribution is Stage 11's CloudTrail data events;
 - **lifecycle expiry — absent, open question 25**: no rule reaps a current object and a deleted project
