@@ -7583,3 +7583,12 @@ no apply.*
   `awsds-deploy-staging` at 2026-11-23T17:29:29 and `awsds-prod-model-app-ml/1` by `awsds-deploy-prod` at
   2026-11-23T18:33:05, the events `OR-8` lists. No verdict moved: the fifteen failures are `OR-2`'s log groups
   (`EXC-25`), and the three chains no sitting has started are notes.
+- **The zones, read again** at 20:27 UTC as `awsds-infra-sandbox-1`, `awsds-infra-staging` and
+  `awsds-infra-prod` (`ec2 describe-availability-zones`, `describe-vpc-endpoint-services`): in each account
+  `us-west-2b` is `usw2-az1`; `bedrock-agentcore` is offered in `us-west-2a` to `2c` (`usw2-az2`, `usw2-az1`,
+  `usw2-az3`), and `bedrock-agentcore-control`, `ecr.api` and `ecr.dkr` in `2a` to `2d`. The endpoints' zone,
+  `usw2-az1`, is among them in the three accounts, as 10.11's reading of 2026-11-24 gives.
+- **The supplement**, read against the day's readings: `SUP-523` written, the account-enforced guardrail's
+  assessment billed under the same usage types as the request's guardrail, with no `ApplyGuardrail` in the
+  trail (verification l's entry above); `SUP-365` read again on 6f 10.2's revocation; the timestamps' reading
+  is `SUP-435`'s.
