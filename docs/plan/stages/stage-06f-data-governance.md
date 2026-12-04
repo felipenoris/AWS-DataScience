@@ -741,7 +741,9 @@ Staging (its 3.3 and 7.2); the lake account's own readings are 11.4 and 11.9.
   [D44](../decisions/D44-direct-share.md); the other files already held the rest, and no deny landed.
 - **10.2 [user]** Keep or delete the consumer project, its `DataLake` environment and the test listings.
   **Decided 2026-12-04 by the user: delete.** The project leaves the two slices that name it before its
-  deletion, and the test listings are `eighth-experimentation`'s (the log).
+  deletion, and the test listings are `eighth-experimentation`'s (the log). [Stage
+  21](stage-21-redshift-s3-data-products.md)'s pass 9, in SB2, names the project as its consumer (9.1, 9.5,
+  9.6), its `DataLake` environment the target of the subscription's link.
   None has an hourly meter. Deleting the environment keeps `glue_db_4zojr4rr6bmnww` (`DeletionPolicy:
   Retain`), and `mydatabase` stands outside any environment, so a clean-up deletes each database by name
   as a Lake Formation administrator holding `DROP` on it, granted to itself first (Stage 18 8.1,
