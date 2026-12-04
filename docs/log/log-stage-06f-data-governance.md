@@ -1954,3 +1954,45 @@ for Stage 21's pass 9 or that pass takes another consumer. As Sandbox's `Infrast
   served.
 - **[Claude] Left**: the catalog deletions, on the user's word naming them; after pass 9, the owner's
   deletion in the portal and the leftovers; then the close.
+
+## 2026-12-04 — 10.2: the test listings deleted and the consumer's subscription revoked
+
+*Claude's hand, on the user's "Autorizo o passo 3", answering whether to revoke `bgma38ycnwdvkg` and delete
+`my-data-product`, `house-price`, the source over `mydatabase` and
+`houseprice_etl_test_experimentation_houseprice_etl`. As Sandbox's `InfrastructureAccess`; the times to the
+second are the domain's trail, read in Sandbox and in Data Governance. Step 10.2.*
+
+- **[Claude] Before the writes**: the other sessions told at 17:49 UTC, *Worktrees para apagar* and
+  *Claude Sonnet 4.5 deprecation migration*, both idle. `bgma38ycnwdvkg` `APPROVED` on the listing
+  `czt1j8ttwsl8r4`, its grant `4bd6l8194vby1c` `COMPLETED` with the link
+  `glue_db_4zojr4rr6bmnww.house-price` to `mydatabase.house-price`; `my-data-product` `CREATED` at revision
+  1, its one item the asset; `house-price` at revision 4, its listing `cetyru4cvy1bio` `ACTIVE`; the source
+  `READY`, never run.
+- **[Claude⚡] The revocation**: `RevokeSubscription` with `retainPermissions` `false` at 17:49:38. At
+  17:49:44 the grant read `IN_PROGRESS`, its asset `REVOKE_IN_PROGRESS`; at 17:50:12 the subscription's
+  grants were none and the consumer's database held no table; `GetSubscriptionGrant` answered
+  *"subscriptionGrant entity not found"* at 17:50:26. Lake Formation's permissions on
+  `mydatabase.house-price` name the owner's project role alone.
+- **[Claude⚡] The product**: its `UNPUBLISH` change set at 17:50:50, the listing `INACTIVE`;
+  `DeleteDataProduct` at 17:51:08, then `get-data-product` *"Requested dataProduct cannot be found in
+  domain"*.
+- **[Claude⚡] The asset**: its `UNPUBLISH` at 17:51:28, the listing `INACTIVE` at revision 4; `DeleteAsset`
+  at 17:51:41, then `get-asset` `ResourceNotFoundException`.
+- **[Claude⚡] The source**: `DeleteDataSource` at 17:51:58 answered `DELETING`, and `get-data-source`
+  `ResourceNotFoundException` at 17:52:09. `eighth-experimentation` keeps three sources `READY`, two Glue and
+  one SageMaker.
+- **[Claude⚡] The workflow**: `mwaa-serverless delete-workflow` at 17:52:47 UTC, three runs on it. At
+  17:52:56 the account's one `houseprice` workflow is `eighth-experimentation`'s, `READY`.
+- **[Claude⚡] The listings**: after both deletes `get-listing` read `czt1j8ttwsl8r4` and `cetyru4cvy1bio`
+  `INACTIVE`, and `search-listings` returned neither name. `DeleteListing` of the product's listing at
+  17:53:27 exited 0, and `datazone.amazonaws.com` made a second `DeleteListing` at 17:53:28, as at Stage 21's
+  rollback; the asset listing's own, at 17:53:28, answered *"The given deleting listing doesn't exist"*.
+  At 17:53:33 both listings and the subscription `bgma38ycnwdvkg` answered not found. The portal's product
+  delete calls `DeleteListing` itself (Stage 21's log, 2026-11-23); the CLI's `DeleteDataProduct` leaves the
+  listing `INACTIVE` (`SUP-482`).
+- **[Claude] The lineage**: `datazone.amazonaws.com` wrote `UpdateLineageNode` and
+  `CreateLineageNodeVersion` at 17:50:20, 17:51:42 and 17:51:57, after the grant's removal, the asset's
+  delete and the source's.
+- **[Claude] What stays**: `mydatabase.house-price` and its upload; `test-experimentation`, with the assets
+  its own sources imported; `eighth-experimentation`'s `houseprice_etl`. Left: after Stage 21's pass 9, the
+  owner's deletion in the portal and the leftovers; then the close.

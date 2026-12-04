@@ -4416,6 +4416,14 @@ entry is still true is the reading.
   the product deleted at the rollback, and read `CT-17` and `CT-18` as at 18:27. Whether `get-listing`
   answers an `INACTIVE` listing to `InfrastructureAccess` in Data Governance is not measured; a refused read
   leaves both checks a note. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-11-23.
+  **Read again by the CLI, 2026-12-04** (the domain `awsds-studio`, from Sandbox; 6f 10.2): the product's
+  `UNPUBLISH` change set and `DeleteDataProduct` left its listing `INACTIVE`, readable by `get-listing`; the
+  asset's `UNPUBLISH` and `DeleteAsset` left its own listing `INACTIVE`; `search-listings` returned neither.
+  `DeleteListing` of the product's listing removed both listings and the revoked subscription to it, with a
+  second `DeleteListing` by `datazone.amazonaws.com` the next second; the asset listing's own, then,
+  answered *"The given deleting listing doesn't exist"*. The portal's product delete makes that
+  `DeleteListing` itself. Where:
+  `log-stage-06f-data-governance.md`, 2026-12-04.
 
 - `SUP-483` **A Glue table asset's lineage node takes as upstream the node of the table its current revision names,
   and each revision re-points it, so after a catalog import it hangs from the source account's table node until
