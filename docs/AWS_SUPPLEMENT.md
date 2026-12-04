@@ -335,7 +335,8 @@ missing there.
 
 - `SUP-014` **A cached SSO token is keyed by the `sso-session` name, never by the user**, so signing in as a
   second identity silently reuses the first one's token. The remedy is `aws sso logout` plus a portal
-  sign-out; the failure mode is a command that succeeds as the wrong person (`aws/INDEX.md`).
+  sign-out; the failure mode is a command that succeeds as the wrong person (`aws/INDEX.md`). Where:
+  `log-stage-05a-data-foundation.md`, 2026-08-20.
 
 - `SUP-015` **`aws sso logout` invalidates every cached session's token, and a browser sign-out of the
   access portal invalidates none** (measured 2026-09-07/08). The infrastructure token died at
@@ -401,7 +402,8 @@ missing there.
 - `SUP-019` **`describe-effective-policy` answers `{}` rather than raising when the policy type is `ENABLED`
   and nothing is attached** (measured at Stage 1c). A reader expects `EffectivePolicyNotFoundException`, and
   it does not arrive, so *"no policy in force"* and *"an empty policy in force"* are one reading. Any check
-  written against this call needs a second signal.
+  written against this call needs a second signal. Where: `log-stage-01c-preventive-policies.md` 7.8,
+  2026-08-14.
 
 - `SUP-020` **An SCP denial's error names one of the SCPs that deny the call, and none when no identity-based
   policy allows it, so a document can be attached and never exercised** (measured 2026-08-13, Stage 1c steps
@@ -550,12 +552,13 @@ missing there.
 - `SUP-031` **An out-of-band account rename propagates with no observable delay** (measured at Stage 6b step
   3.2, which had flagged the timing as undocumented): the console act and the `organizations list-accounts`
   read agreed in the same sitting. Recorded as a measured absence, so that nobody builds a wait into a
-  procedure that does not need one.
+  procedure that does not need one. Where: `log-stage-06b-development-becomes-staging.md`, 2026-09-06 (3.2).
 
 - `SUP-032` **A Control Tower *Update account* renders `Display Name` and `Account Email` read-only**, so an
   account renamed out of band can never be made to match its provisioned product: permanent divergence, not
   drift (measured in Stage 6b). The same update re-asserts D32's direct `AWSAdministratorAccess` assignment,
-  so its absence on other accounts is not a control.
+  so its absence on other accounts is not a control. Where: `log-stage-06b-development-becomes-staging.md`,
+  2026-09-06 (3.5).
 
 - `SUP-033` **A Control Tower control is written from `Management` and read from anywhere** (measured
   2026-09-12). `controltower:` answers only in the management account — a member account is told to create a
@@ -960,21 +963,26 @@ missing there.
 
 - `SUP-061` **Changing `instance_type` is a stop/modify/start, and user data does not re-run on it**, so a
   size change made because the build ran out of memory leaves the bigger host unbuilt. Only a replacement
-  re-runs a first boot.
+  re-runs a first boot. Where: `log-stage-06c-networking-hub.md`, 2026-09-06 (4.8).
 
 - `SUP-062` **The allocation id does not survive a transfer** (measured 2026-09-06, 6c step 4.5):
   `eipalloc-04397bfae0295333d` in the source became `eipalloc-07edec7a52dc0820a` in the destination. AWS
   documents it neither way. The address is preserved and the id is not, so an allocation id is a per-account
   fact about an address, and anything that pinned the old id points at nothing. This is why `[P]` ids are
   read through remote state instead of pasted, and why an `import` block's id is read after the accept.
-  Reading: `log-stage-06c-networking-hub.md`, the 4.3-4.6 entry.
+  Where: `log-stage-06c-networking-hub.md`, 2026-09-06 (4.3 to 4.6).
 
-- `SUP-063` **Two of the four documented refusals fire at accept time, in the destination account.**
-  `enable-address-transfer` succeeds on an address that is still associated, and on a destination at its
-  Elastic IP quota; the failure arrives at `accept-address-transfer` as `InvalidTransfer.AddressAssociated`
-  / `AddressLimitExceeded`, with the transfer already pending and a seven-day clock running that AWS
-  notifies nobody about. The eligibility reading is therefore taken across both accounts before the first
-  write, which is what `./aws/eip-transfer.py` does.
+- `SUP-063` **An ineligible Elastic IP transfer is refused at accept time, in the recipient account, after
+  `enable-address-transfer` has succeeded, as AWS's page says.** The page names the refusals
+  `InvalidTransfer.AddressAssociated`, `InvalidTransfer.AddressCustomPtrSet` and `AddressLimitExceeded`; a
+  transfer not accepted in seven days returns to the source, and AWS notifies no transfer account of a
+  pending one (read 2026-09-05 and 2026-12-04, not measured). This entry first took that timing for an
+  undocumented behaviour, and counted two refusals of four. None was provoked here: 4.2's preflight read
+  the address's pool, its PTR record, its border group and the destination's free slots, and 4.4 removed
+  the association before 4.5's transfer was accepted. `./aws/eip-transfer.py` reads both accounts before
+  the first write because a refusal lands after it. The entry stays for its id, which Stage 6c cites.
+  Where: `log-stage-06c-networking-hub.md`, 2026-09-06 (4.2, and the cut-over's 4.4 and 4.5);
+  `docs/REFERENCES.md`, the Elastic IP transfer row.
 
 - `SUP-064` **An EC2 security group description refuses an apostrophe, and a rule description refuses `>`**
   (measured 2026-09-20 and 2026-09-21). One character set governs both: `a-zA-Z0-9. _-:/()#,@[]+=&;{}!$*` —
@@ -1049,22 +1057,31 @@ missing there.
   `PutParameter` answers `AccessDeniedException: No access to reserved parameter name`, a message that reads
   like a policy problem and is a naming one. Measured at Stage 2's Validation, 2026-08-16; the rule and this
   project's `/datascience/<env>/…` names live in `conventions.md`. The undocumented half is the error text.
+  Where: `log-stage-02-terraform-foundation.md`, 2026-08-16 (the Validation).
   Read again 2026-11-16 (Stage 19 release F, pipeline #126's `staging-deploy`): `PutParameter` on
   `/awsds/staging/applications/app-etl/stage-variables` as `awsds-deploy-staging` answered the same text, the
   name quoted without its leading slash; release F's parameter moved to `/datascience/<env>/applications/`.
+  Where: `log-stage-19-smus-native-data-product.md`, 2026-11-15, release F's promotion sitting.
 
 - `SUP-068` **`ApplyOnlyAtCronInterval` is rejected on `rate()` schedules**: `InvalidSchedule:
   ApplyOnlyAtCronInterval is not supported for Rate Schedule associations` (measured 2026-09-06, 6c step
   4.8). The flag is the only thing that stops a State Manager association firing at creation time, so an
-  association that must not race a first boot has to be `cron(...)`.
+  association that must not race a first boot has to be `cron(...)`. Where:
+  `log-stage-06c-networking-hub.md`, 2026-09-06 (4.8).
 
 - `SUP-069` **A State Manager association fires seconds after `RunInstances`** when
   `ApplyOnlyAtCronInterval` is absent, while the user data is still in `dnf install`. On a fresh host the
-  immediate run is a guaranteed `exit 127`, and it leaves a `Failed` association on a working host.
+  immediate run is a guaranteed `exit 127`, and it leaves a `Failed` association on a working host. Where:
+  `log-stage-06c-networking-hub.md`, 2026-09-06 (4.8).
 
 - `SUP-070` **The SSM agent reports `Online` before the user data has finished**: the agent ships in the AMI
   and registers early. Agent registration is not a readiness signal; a check that treats it as one reads a
-  half-built host as built (measured twice on 2026-09-06, on both hub hosts).
+  half-built host as built. Measured on the Stage 6a build host on 2026-08-21: `docker --version`, run the
+  moment the agent registered, came back empty, with `systemctl is-active docker` `inactive` and the boot
+  log mid-install. Measured on the proxy host on 2026-09-06: a State Manager association ran seconds after
+  `RunInstances`, while the user data was about 50 seconds into `dnf install`, and exited 127 (`SUP-069`).
+  Where: `log-stage-06a-unified-studio.md`, 2026-08-21 (the build host); `log-stage-06c-networking-hub.md`,
+  2026-09-06 (4.8 (iv)).
 
 - `SUP-071` **A schedule-only State Manager association does not fire when an instance starts** (measured
   2026-09-19 on the proxy host). The association is `cron(0/30 * * * ? *)` and its `LastExecutionDate` was
@@ -1087,7 +1104,7 @@ missing there.
   included. A pin by parameter version is therefore unavailable, and which image the parameter named at a
   past moment is read from `describe-images` (owner `amazon`, name and `CreationDate`), never from Parameter
   Store. Neither the EC2 page that recommends the parameter nor Parameter Store's page on public parameters
-  says so (both read the same day).
+  says so (both read the same day). Where: `log-stage-08-cicd-pipelines.md`, 2026-10-16.
 
 - `SUP-073` **The SSM Agent on a host started before its `ssm` interface endpoint exists hibernates, and the
   instance stays unregistered for twenty minutes** (measured 2026-10-26, Stage 7 8.1). In a private subnet
@@ -1115,15 +1132,30 @@ missing there.
 
 ## VPC and Route 53 Resolver
 
-- `SUP-074` **A NAT never carried S3 or DynamoDB traffic here, even under design A**: a prefix-list route is
-  more specific than `0.0.0.0/0`, so the gateway endpoint always won (`docs/NETWORK.md`, measured in Stage
-  3). Removing the NAT therefore did not make that traffic cheaper; it was never paying. Design B saves on
-  the traffic that did use the NAT, internet downloads at 0.045/GB of processing, which now cross an EC2
-  proxy with no per-GB charge.
+- `SUP-074` **A gateway endpoint's prefix-list route takes in-region S3 and DynamoDB traffic past any
+  `0.0.0.0/0` route, a NAT's included, as AWS documents.** AWS's gateway-endpoint page says the endpoint's
+  route takes precedence over a `0.0.0.0/0` route to an internet gateway because the service's range is
+  more specific, and its route-priority page says the most specific route wins, a prefix-list route
+  included (both read 2026-12-04, not measured). This entry first took it for an undocumented behaviour
+  measured in Stage 3: Stage 3's log states it with no AWS call, and its route tables carried both routes
+  with no reading of the path a flow took. The cost reading that rests on it is this project's design:
+  removing the NAT did not make S3 or DynamoDB cheaper, and design B's saving is on internet downloads,
+  0.045 USD/GB of NAT processing, which now cross an EC2 proxy with no per-GB charge (`docs/PRICING.md`).
+  The entry stays for its id, which Stage 3 cites. Where: `log-stage-03-networking.md`, 2026-08-16;
+  `log-stage-06c-networking-hub.md`, 2026-09-06 (5.5); `docs/REFERENCES.md`, the gateway endpoint row.
 
-- `SUP-075` **DNS Firewall needs both `example.com` and `*.example.com` to cover a domain and its
-  subdomains**: neither form implies the other. Harmless there, and fatal when the same list is transcribed
-  into a system whose wildcard already covers the apex (Lesson 53).
+- `SUP-075` **DNS Firewall's pages say an entry may start with `*` and never what it matches: whether
+  `*.example.com` covers `example.com` is unstated, and unmeasured here.** This estate lists both forms,
+  which covers the apex either way. The rule recorded on 2026-08-22, a `*` replacing the whole leftmost
+  label, reaching every depth and never the apex, is Route 53's for wildcard records in a hosted zone
+  (`DomainNameFormat.html`), a page that never mentions DNS Firewall; the domain-list page and
+  `UpdateFirewallDomains` state only the leading `*` (re-read 2026-12-04). Measured on DNS Firewall:
+  `sts.<region>.amazonaws.com` resolved from inside the VPC under the pair `amazonaws.com` and
+  `*.amazonaws.com`, with `google.com` blocked as the control (2026-08-23); which entry matched was not
+  isolated. Transcribed into Squid the pair is fatal: `.example.com` there already covers the apex, and an
+  apex beside its own `.x` form stops the proxy with `FATAL: Bungled` (measured 2026-09-06; Lesson 53).
+  Where: `log-stage-06a-unified-studio.md`, 2026-08-22 (the wildcard rule) and 2026-08-23 (step 4.3);
+  `log-stage-06c-networking-hub.md`, 2026-09-06 (4.8 (i)); `docs/REFERENCES.md`, the DNS Firewall row.
 
 - `SUP-076` **The Route 53 Resolver query log writes no `firewall_rule_action` for an allowed query, so an
   ALLOW is the absence of the field** (measured 2026-08-23 and re-read 2026-09-09, Stage 6 4.3 and 6d 8.2).
@@ -1164,7 +1196,8 @@ missing there.
 - `SUP-079` **The VPC resolver at `.2` answers only requests sourced from within the VPC's own address
   range**, so a forwarded packet carrying a tunnel address is not answered. This is why 6c step 4.7 exempts
   the hub's public subnets from the masquerade and never the VPC CIDR: the tidier rule takes the tunnel's
-  DNS down, with a symptom pointing anywhere but at a masquerade rule.
+  DNS down, with a symptom pointing anywhere but at a masquerade rule. Where: `log-stage-04-vpn.md`,
+  2026-08-17; `log-stage-06c-networking-hub.md`, 2026-09-06 (4.7 to 4.11 authored).
 
 - `SUP-080` **An interface endpoint answers for more DNS names than its service's `PrivateDnsName`, and
   neither set follows from the service token** (measured 2026-09-06 in `us-west-2` and 2026-09-09 in
@@ -1214,7 +1247,8 @@ missing there.
   10.30.4.117:443: i/o timeout"* at 21:20:53, registering 7 min 21 s after the start, where the run of 03:15
   the same day, in the same order and 39 s after the last endpoint, read `Online` in 1 min 20 s. The
   runners, started 20 to 30 s after the host, were `Online` by 21:21:31. An endpoint's existence is not its
-  readiness, and the first caller meets the gap.
+  readiness, and the first caller meets the gap. Where: `log-stage-07-gitlab-runners-ecr.md`, 2026-10-26,
+  §N.7.1 step 2; the run of 03:15 is the same day's first `make gitlab-up` in the new order.
 
 ## ECR
 
@@ -1223,7 +1257,8 @@ missing there.
   means the `[P]` gateway endpoint: no hourly charge and no per-GB charge. The two interface endpoints are
   billed for almost no traffic. This is also why AWS requires an S3 gateway endpoint beside the two ECR
   ones: without it the auth succeeds and the download hangs. Written down 2026-09-06 after a user question
-  found it recorded nowhere in this repository.
+  found it recorded nowhere in this repository. Where: `log-stage-06c-networking-hub.md`, 2026-09-06 (5.5);
+  `log-stage-03-networking.md`, 2026-08-16, the layer bucket.
 
 - `SUP-085` **`public.ecr.aws` redirects blob downloads to a CloudFront distribution, so a hostname
   allow-list must name a second host that the client's error never mentions** (measured 2026-09-06, Stage 6c
@@ -1708,7 +1743,9 @@ missing there.
 
 - `SUP-101` **`CROSS_ACCOUNT_VERSION: 4` and `SET_CONTEXT: TRUE` are already set in accounts nobody
   configured**, consumers included, and `aws_lakeformation_data_lake_settings` replaces the whole
-  `Parameters` structure in any account that gains the resource.
+  `Parameters` structure in any account that gains the resource. Where:
+  `log-stage-01d-org-wide-enablement.md`, 2026-08-14 (11.2); `log-stage-05a-data-foundation.md`,
+  2026-08-18 (pass 1) and 2026-08-19 (pass 4a/4b).
 
 - `SUP-102` **A consumer account with no Lake Formation data lake administrator sees an empty catalog while
   RAM holds the share `ACTIVE`** (measured 2026-08-19 in Sandbox and Development, Stage 5a pass 3). After
@@ -2043,7 +2080,7 @@ missing there.
   `RecursiveDeleteOption`. The Terraform corollary: that door is a configuration argument (`force_destroy`)
   and a destroy runs from the attributes in state, so the flag has to be set in the configuration before the
   resource is removed from it. Deleting the block and the flag in one version leaves the destroy unarmed,
-  which surfaces only at destroy time.
+  which surfaces only at destroy time. Where: `log-stage-06a-unified-studio.md`, 2026-08-26 (evening).
 
 - `SUP-400` **Athena renames an Iceberg table in the Glue Data Catalog by a create and a delete, after the
   Glue Iceberg REST endpoint refuses `renameTable`** (measured 2026-11-21 in Sandbox, Stage 20 2.5).
@@ -2699,7 +2736,8 @@ missing there.
 
 - `SUP-151` **An associated DataZone domain lists from every member account, with an ARN naming the owning
   account.** A check that counts domains per account therefore reports the association working as a finding.
-  Measured when `./aws/studio.py` failed because the step succeeded (Lesson 31).
+  Measured when `./aws/studio.py` failed because the step succeeded (Lesson 31). Where:
+  `log-stage-06a-unified-studio.md`, 2026-08-21 (step 1.3).
 
 - `SUP-152` **`list-environment-blueprint-configurations` cannot succeed from a member account until the
   association exists**; after it, the same call returns `{"items": []}`. The empty list is the success
@@ -3070,9 +3108,16 @@ missing there.
 
 ### Environments and projects
 
-- `SUP-163` **The `Workflows` blueprint has three states and the bill starts at the third.** Enabling it
-  provides the CloudFormation template; the fee-bearing MWAA environment is born when a project first uses
-  the blueprint. Neither *"enabled"* nor *"a project exists"* means billing.
+- `SUP-163` **The `Workflows` blueprint's page does not say when its MWAA environment is created, so the
+  moment its bill starts is an inference here, never measured.** AWS's *Supported blueprints* page says the
+  blueprint provides a CloudFormation template that creates the MWAA environment, and nothing on when the
+  template runs (read 2026-08-19 with no AWS call, re-read 2026-12-04). This entry first recorded three
+  states as a behaviour, the bill starting when a project first uses the blueprint; that was the reading of
+  one table row. No reading can be taken in this organization: the blueprint is category 3 and was never
+  enabled (D7's amendment), and `DenyProvisionedMwaa` refuses `airflow:CreateEnvironment` at the root
+  (Stage 10 step 4.3). A provisioned environment bills hourly while it exists (`docs/SMUS.md`, the
+  blueprint roster). Where: `log-stage-06a-unified-studio.md`, 2026-08-19 (decisions 4 and 5);
+  `docs/REFERENCES.md`, the *Supported blueprints* row.
 
 - `SUP-164` **A SMUS project's deploy errors for a key-policy or service-role trust defect name neither
   cause, and leave no DataZone event in either account's trail** (measured 2026-08-22, Stage 6 pass 3,
@@ -7134,7 +7179,7 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   Elastic IP attached, the refresh reports the attribute from the instance's current public address, so the
   next plan wants to destroy and recreate the instance on a ForceNew diff that nothing changed. Measured on
   the first VPN apply, 2026-08-17; the fix is `ignore_changes` on the read-back, while the argument stays
-  load-bearing at launch.
+  load-bearing at launch. Where: `log-stage-04-vpn.md`, 2026-08-17 (steps 4.3 and 1.4).
 
 - `SUP-310` **`hashicorp/aws` 6.60.0 stores an `aws_instance`'s rendered `user_data` in the state in full,
   in plaintext, not as a SHA-1** (measured 2026-08-17, Stage 4 step 1.4). `terraform state pull` after the
@@ -7521,7 +7566,8 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   primary** (measured 2026-09-07, macOS, App Store client). `netstat -rn` shows two defaults; the physical
   one carries the `I` flag, and traffic already associated with that interface keeps using it. A socket
   established before the tunnel came up survives it, so "the tunnel is up" does not mean everything goes
-  through the tunnel: a new connection to the same host fails while the old one works.
+  through the tunnel: a new connection to the same host fails while the old one works. Where:
+  `log-stage-06c-networking-hub.md`, 2026-09-07, the tunnel's IPv6 ULA; `runbooks/vpn.md` §C6.
 
 - `SUP-334` **macOS does not consult the system proxy while a NetworkExtension tunnel is primary** (measured
   2026-09-07). `networksetup -getsecurewebproxy "Wi-Fi"` reports the proxy configured and enabled; `scutil
@@ -7561,6 +7607,7 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   is primary. A step written as *"no default via the tunnel"* was one flag short; the host's `REJECT`
   counter, flat across a burst, proved the route inert. Observed the same night by the user: the app's
   tunnel is a Network Extension that `wg show` does not list, so the app's window is check 1's reading.
+  Where: `log-stage-06c-networking-hub.md`, 2026-09-08 (8.3 and 8.4).
 
 - `SUP-338` **A host with no IPv6 route answers a tunnelled IPv6 packet with ICMPv6 *no route* before the
   `FORWARD` chain sees it** (measured 2026-09-08, 6c step 8.3). The `ip6tables` `REJECT` written on
