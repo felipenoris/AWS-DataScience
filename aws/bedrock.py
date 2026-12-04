@@ -461,8 +461,9 @@ Region some of the time (Stage 6e step 7.3).""")
         any_billing = False
         for c in live:
             cli = cli_for(c.profile)
+            # JSON: under text the CLI prints a length() once per page (SUP-327).
             for verb, path in BILLING:
-                res = cli.call("bedrock", verb, "--query", f"length({path})", "--output", "text")
+                res = cli.call("bedrock", verb, "--query", f"length({path})", "--output", "json")
                 if not res.ok:
                     billing_rows.append(f"{c.profile}\t{verb}\tCALL FAILED")
                     errors.add(("bedrock", verb), res.merged, c.profile)
@@ -472,7 +473,7 @@ Region some of the time (Stage 6e step 7.3).""")
                 if count not in ("0", "None", ""):
                     any_billing = True
             res = cli.call(
-                "bedrock", "list-guardrails", "--query", "length(guardrails)", "--output", "text"
+                "bedrock", "list-guardrails", "--query", "length(guardrails)", "--output", "json"
             )
             billing_rows.append(
                 f"{c.profile}\tlist-guardrails\t{res.stdout.strip() or '0'}"

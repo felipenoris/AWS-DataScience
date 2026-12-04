@@ -1743,6 +1743,7 @@ def main(argv: list) -> int:
     # ---------------------------------------------------------------- CT-2 the listings
     listings: list = []
     listed_assets: set = set()  # the ids of the assets and data products that carry a listing
+    listings_read = False  # SearchListings answered, so an empty list is an empty catalog
     if domain_id:
         res = dat.run(
             "datazone",
@@ -1752,6 +1753,7 @@ def main(argv: list) -> int:
             "--output",
             "json",
         )
+        listings_read = res.ok
         for item in (json_or_none(res.stdout) or {}).get("items", []):
             body = item.get("assetListing") or item.get("dataProductListing") or {}
             listed_assets.add(body.get("entityId", "-"))
@@ -2605,6 +2607,14 @@ def main(argv: list) -> int:
             "CT-12",
             "the lake publishes the declared list, public or internal throughout",
             f"not read: {', '.join(t for t in road_tables if t not in classifications)}",
+        )
+    elif not listings_read or failed_reads:
+        # A listing never read may be a lake table missing from the declared list.
+        checks.note(
+            "CT-12",
+            "the lake publishes the declared list, public or internal throughout",
+            "not read: "
+            + ", ".join(([] if listings_read else ["SearchListings"]) + list(failed_reads)),
         )
     elif not road_tables:
         checks.ok(

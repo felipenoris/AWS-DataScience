@@ -235,8 +235,10 @@ def main(argv: list) -> int:
                         did,
                         "--query",
                         "length(items)",
+                        # JSON: under text the CLI prints the count once per page (SUP-327), and
+                        # RC-3's parse of `<domain>=<count>` fails on the second line.
                         "--output",
-                        "text",
+                        "json",
                         log=False,
                         tolerate="AccessDenied",
                     )
