@@ -355,7 +355,7 @@ SLICES = [
     # endpoints + their policies, flow log - plus zones where the account owns one.
     # data-governance has no row here by decision (D22: no VPC at all).
     Slice("sandbox", "foundation", PERSISTENT, "VPC 3x2, gw endpoints, sandbox.awsds.internal"),
-    Slice("staging", "foundation", PERSISTENT, "VPC 3x2, gateway endpoints, no zone (4.2)"),
+    Slice("staging", "foundation", PERSISTENT, "VPC 3x2, gw endpoints, staging.awsds.internal"),
     Slice("production", "foundation", PERSISTENT, "VPC 3x2, gw endpoints, the apex + Pages zones"),
     # Stage 6c step 1.2 - D38's hub, the only VPC whose internet gateway serves a host: every other
     # public tier but VPC-Workloads' routes to a gateway with no host behind it (docs/NETWORK.md

@@ -19,9 +19,11 @@ Blueprint for using AWS as a Data Science infrastructure provider.
     `Status` row is where the stage's status is written. `INDEX.md` lists the stages in dependency order,
     with one word of state each.
   - `docs/plan/decisions/` — one file per decision, `D1` onwards, plus a one-line-per-decision `INDEX.md`. All
-    are settled; `D30` was settled as a *revert* and keeps its file, so the record shows what was tried.
+    are settled; `D30` was settled as a *revert* and `D42` reverted after its pilot, each keeping its file,
+    so the record shows what was tried.
   - `docs/plan/runbooks/` — a procedure followed in full and in order, rather than remembered, one runbook
-    per recurring subject; `CLAUDE.md`'s read map routes each. `buildbox.md` records a retired host.
+    per recurring subject; `CLAUDE.md`'s read map routes each. `buildbox.md` records a retired host, and
+    `redshift-connection.md` points at `redshift.md`, which replaced it.
   - `docs/plan/architecture.md`, `docs/plan/conventions.md`, `docs/plan/integrations.md` (the `INT-nn` rows),
     `docs/plan/cost-model.md`, `docs/plan/open-questions.md`, `docs/plan/lessons.md`,
     `docs/plan/institutional-delta.md`, `docs/plan/threat-model.md` (the data-leakage channels and the
@@ -137,9 +139,8 @@ Blueprint for using AWS as a Data Science infrastructure provider.
     major.minor with the server's.
   - `deploy-application.py` and `model-chain.py` are the promotion's tools: the first runs the CI/CD CLI's
     deploy into a deployment target's project from the release's bundle (Stage 19 step 4.9), the second
-    registers, approves and serves `app-etl`'s model (Stage 10 steps 5.2 and 5.4) and approves another
-    application's version by the release's model hash (Stage 17 pass 9); each has an offline self-check in
-    `make check`.
+    approves an application's model version by the release's model hash (Stage 17 pass 9); each has an
+    offline self-check in `make check`.
 - `schedule/` — the schedule of what is left in the plan, an A4 report in Portuguese for the user. Its
   content is data inside `build.py`; `make schedule` renders `schedule/out/schedule.pdf`.
 - `Makefile` — how those checks are run: `make check` offline, `make check-ou` with an SSO session. The same
@@ -212,8 +213,8 @@ than steps, belong here:
 
 **Enrolment** is a reviewable diff, and revocation is a one-line deletion. D4 declined Identity Center
 integration and accepted exactly this price: a device enters by having its **public** half written into
-[`terraform-live/production/vpn/peers.auto.tfvars`](terraform-live/production/vpn/peers.auto.tfvars), the one
-*tracked* tfvars in the repository. The private half is generated on the device and never leaves it. A
+[`terraform-live/production/vpn/peers.auto.tfvars`](terraform-live/production/vpn/peers.auto.tfvars), a
+tfvars the repository *tracks* on purpose. The private half is generated on the device and never leaves it. A
 WireGuard private key is bare base64 that no secret scanner can distinguish from a public one, so the
 file is held to **structure** by `./scripts/check-tfvars-shape.py` rather than to content.
 
@@ -316,7 +317,7 @@ Two refinements:
   Service Control Policy on the `Workloads` OU. Where the domain is registered and where code runs are two
   different questions, and only the second is an account-boundary question. SageMaker's *runtime* APIs —
   training and processing jobs, Model Registry, endpoints — do exist in Staging and Production, because
-  that is where models are tested, retrained and served; the difference is that only a pipeline submits
+  that is where models are registered, tested and served; the difference is that only a pipeline submits
   to them. Each target is associated with the domain and holds one deployment project, where no person
   works and no space runs: the `Workloads` SCP still denies the
   interactive surface and denies `datazone:*` to every person, and `<env>/studio/`'s person-session deny
@@ -634,10 +635,9 @@ how the OUs were chosen (D23) — is recorded one file per decision in `docs/pla
 
 ## How OUs and accounts are created
 
-`docs/ORGANIZATION.md` says *which* accounts exist. This section says *how one comes into existence* — a
-process that is deliberately not uniform: most accounts are created by hand from the console, and exactly
-one class of account is destined for a Terraform-driven flow. The reasoning behind the asymmetry is recorded
-in D32, D33, D34 and D35.
+`docs/ORGANIZATION.md` says *which* accounts exist. This section says *how one comes into existence*:
+every account is created by hand from the console, the Sandbox class included (§7). The reasoning is
+recorded in D32, D33, D34 and D35.
 
 ### 1. The Organization is deliberately outside Terraform
 

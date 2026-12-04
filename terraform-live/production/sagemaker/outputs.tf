@@ -1,8 +1,8 @@
 # Read by production/data/ (the key and bucket policies name the job and debug roles, step 1.1), by
-# Stage 10's application slices (iam:PassRole to the job role) and by ./aws/deploytargets.py by name.
+# production/warehouse/ (the job security group) and by ./aws/deploytargets.py by name.
 
 output "job_role_arn" {
-  description = "awsds-<env>-job-exec, the role every pipeline-submitted Glue and SageMaker job in this account runs as (step 3.1)."
+  description = "awsds-<env>-job-exec, the role release T's Glue and SageMaker jobs in this account ran as and the producer proof runs as (step 3.1)."
   value       = module.job_role.role_arn
 }
 
@@ -27,12 +27,12 @@ output "debug_role_arn" {
 }
 
 output "job_security_group_id" {
-  description = "awsds-<env>-jobs, the group a Glue job's connection and a processing job's VpcConfig name (decision 12); the warehouse's 5439 rule names it (step 9.1)."
+  description = "awsds-<env>-jobs, the group a Glue job's connection names (decision 12); the warehouse's 5439 rule names it (step 9.1)."
   value       = aws_security_group.jobs.id
 }
 
 output "glue_connection_name" {
-  description = "awsds-<env>-jobs, the Glue network connection the application slice declares its Glue job on (decision 12)."
+  description = "awsds-<env>-jobs, the Glue network connection the producer proof's job runs on (decision 12)."
   value       = aws_glue_connection.jobs.name
 }
 

@@ -12,7 +12,7 @@ warehouse is [`D40`](../../../docs/plan/decisions/D40-redshift-warehouse.md); th
 |---|---|
 | `aws_redshiftserverless_namespace.this` | the namespace `awsds-sandbox-warehouse`, under the account data CMK, with a Redshift-managed admin secret and the three audit log exports on from birth. Its name is a **contract**: the three log-group paths below are derived from it by the service, so a rename moves them |
 | `aws_cloudwatch_log_group.audit["userlog"\|"connectionlog"\|"useractivitylog"]` | `/aws/redshift/awsds-sandbox-warehouse/<type>`, retention **30 days**. Created **before** the namespace (`depends_on`): a group the service creates itself arrives `Never Expire`, and this estate keeps exactly one such group as a dated exception (`AWS_STATE.md` `EXC-10`) |
-| `aws_iam_role.namespace_exec` | `awsds-sandbox-warehouse-exec`, trusted by `redshift.amazonaws.com` and `redshift-serverless.amazonaws.com` with the confused-deputy pair. **It holds no policy** (5b decision 5): `COPY`, `UNLOAD` and `awsdatacatalog` run as it, which is exactly the principal D13 is about |
+| `aws_iam_role.namespace_exec` | `awsds-sandbox-warehouse-exec`, trusted by `redshift.amazonaws.com` and `redshift-serverless.amazonaws.com` with the confused-deputy pair. **It holds no policy** (5b decision 5): `COPY` and `UNLOAD` run as it, which is exactly the principal D13 is about; `awsdatacatalog` reads as the session's IAM principal (`SUP-139`, `SUP-461`) |
 | `aws_security_group.warehouse` | the workgroup's group. Ingress `5439/tcp` from an admitted project's own security group only; **no egress rule at all**. A project outside `projects` has no rule, so its notebook reaches no workgroup even under the wide tag |
 | `aws_vpc_security_group_ingress_rule.project_5439[<projectId>]` | one per entry in `projects`. Group-to-group, never a CIDR: a CIDR would admit every ENI in two /18s |
 | `aws_iam_policy.project_warehouse[<projectId>]` + its attachment | layer 2 of the Redshift connection — `GetCredentials`, `GetWorkgroup`, `ListTagsForResource` scoped to this account's workgroups, plus the two listings that take no resource, and `sts:AssumeRole` on this project's access role. The attachment's precondition refuses a role that does not carry the D13 boundary |
@@ -88,5 +88,5 @@ The `[E]` compute means *no workgroup* is the normal state between sessions, and
 rotation did not fail in one. It ran on 2026-10-20 from 01:17:32 to 01:22:07Z, with no workgroup since
 2026-10-16: Redshift's service-linked role wrote the new version and moved `AWSCURRENT` to it, Secrets
 Manager logged `RotationSucceeded`, and the next rotation is due by 2026-11-19 01:59:59Z
-(`AWS_STATE.md` `EXC-13`). Whether the database took the new password is read with the compute up: the
-next `./aws/warehouse.py --sql` sends its statements through the Data API with this secret.
+(`AWS_STATE.md` `EXC-13`). The database took the new password, read with the compute up on 2026-10-25;
+an authentication failure on a later `./aws/warehouse.py --sql` is the secret and the database diverging.

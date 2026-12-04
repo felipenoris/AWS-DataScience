@@ -96,10 +96,9 @@ the queue drains; the environment fee does not.
 
 Consequence for the promotion chain (D20, D21): giving Development, Staging and Production each its own
 Airflow means three environments, 3 × USD 357.70 = **USD 1 073/month** in `us-west-2`, or USD 1 845 in
-`sa-east-1`. This plan does not do that — D17 keeps interactive and orchestration compute out of the
-deployment targets, and `docs/plan/conventions.md` §6 places `orchestration/` only under `production/`. The
-cheap answer to "let's test the DAG in Staging first" is an `[E]` environment for an hour, not a second
-standing one. MWAA Serverless has no environment fee, so nothing multiplies (§1.3).
+`sa-east-1`. This plan does not do that: D7 removed the provisioned environment on 2026-09-05, and
+`awsds-org-scp-baseline`'s `DenyProvisionedMwaa` refuses one in every account (Stage 10 step 4.3). MWAA
+Serverless has no environment fee, so nothing multiplies (§1.3).
 
 ### 1.2 MWAA add-ons
 
@@ -201,7 +200,7 @@ Paid every month even with the lab shut down. Same rows as `docs/plan/cost-model
 | Organization, accounts, Identity Center, VPC, subnets, IGW, security groups, IAM roles | — | — | **0** | **0** |
 | GitLab EBS volume (20 GB gp3 since 2026-11-10, 50 before) | 0.152 USD/GB-mo | 0.08 USD/GB-mo | 3.04 | 1.60 |
 | Elastic IP for WireGuard (idle or in use) | 0.005 USD/h | 0.005 USD/h | 3.65 | 3.65 |
-| KMS customer-managed keys (one tfstate key per Terraform-managed account, plus one data CMK per account that holds data — the lake's `alias/awsds-data-data` and each Interactive account's (D31) — plus D36's second state key `alias/awsds-prod-tfstate-pki`, created by `production/bootstrap/` on 2026-08-15 and encrypting `production/pki/`'s state since that slice's apply on 2026-10-12 (Stage 7 pass 1) — plus the supply-chain key `alias/awsds-prod-registry` (`production/registry/`) and one project key per Interactive account, `alias/awsds-<env>-project` (`terraform-modules/sagemaker-prereqs/`), all three applied 2026-08-21; the encryption rule is `docs/GOVERNANCE.md` §Encryption) — plus, from Stage 6c step 4.11, the proxy access log's key `alias/awsds-prod-proxy-log` in `production/networking/`, the first key in this estate created for a log. Every other log group declined a CMK on the same arithmetic (USD 1/key-month against a debugging log); this one takes it because it records what left the estate. The proxy's key was applied at 6c pass 4 (14 keys); **Stage 7 step 1.1 adds `alias/awsds-prod-gitlab`** (`production/foundation/`, 2026-10-12), the key under GitLab's two buckets and its data volume, its own for D14's option-preservation reason; **Stage 9 passes 3 and 5 add `alias/awsds-prod-data` and `alias/awsds-staging-data`** (`production/data/`, `staging/data/`, 2026-10-22), the deployment targets' data keys; **Stage 6f step 11.2 adds `alias/awsds-data-project`** (`data-governance/publishing/`, 2026-10-26), the lake-publishing pilot's project key, destroyed with the pilot's rollback; **Stage 19 step 4.4 adds `alias/awsds-staging-project` and `alias/awsds-prod-project`** (`staging/studio/`, `production/studio/`, 2026-11-11), the deployment projects' keys: 17 keys, counted on 2026-11-30 (Development's three left at Stage 6b). **Stage 12 decision due 6 removed eight** (step 11, 2026-12-02 to 2026-12-04): the proxy log's key, `awsds-prod-gitlab` folded into `awsds-prod-registry`, `awsds-data-project` with Stage 6f's 11.12, and the five `awsds-<env>-tfstate` keys, their buckets' default becoming the AWS managed key `aws/s3`, which bills no monthly fee; `-tfstate-pki` stays (D36). 9 keys since 2026-12-04 15:48 UTC | 1.00 USD/key-mo | 1.00 USD/key-mo | 9.00 since 2026-12-04 | 9.00 since 2026-12-04 |
+| KMS customer-managed keys (one tfstate key per Terraform-managed account, plus one data CMK per account that holds data — the lake's `alias/awsds-data-data` and each Interactive account's (D31) — plus D36's second state key `alias/awsds-prod-tfstate-pki`, created by `production/bootstrap/` on 2026-08-15 and encrypting `production/pki/`'s state since that slice's apply on 2026-10-12 (Stage 7 pass 1) — plus the supply-chain key `alias/awsds-prod-registry` (`production/registry/`) and one project key per Interactive account, `alias/awsds-<env>-project` (`terraform-modules/sagemaker-prereqs/`), all three applied 2026-08-21; the encryption rule is `docs/GOVERNANCE.md` §Encryption) — plus, from Stage 6c step 4.11, the proxy access log's key `alias/awsds-prod-proxy-log` in `production/networking/`, the first key in this estate created for a log. Every other log group declined a CMK on the same arithmetic (USD 1/key-month against a debugging log); this one takes it because it records what left the estate. The proxy's key was applied at 6c pass 4 (14 keys); **Stage 7 step 1.1 adds `alias/awsds-prod-gitlab`** (`production/foundation/`, 2026-10-12), the key under GitLab's two buckets and its data volume, its own for D14's option-preservation reason; **Stage 9 passes 3 and 5 add `alias/awsds-prod-data` and `alias/awsds-staging-data`** (`production/data/`, `staging/data/`, 2026-10-22), the deployment targets' data keys; **Stage 6f step 11.2 adds `alias/awsds-data-project`** (`data-governance/publishing/`, 2026-10-26), the lake-publishing pilot's project key, destroyed on 2026-12-02 with the pilot's rollback, which deleted the slice; **Stage 19 step 4.4 adds `alias/awsds-staging-project` and `alias/awsds-prod-project`** (`staging/studio/`, `production/studio/`, 2026-11-11), the deployment projects' keys: 17 keys, counted on 2026-11-30 (Development's three left at Stage 6b). **Stage 12 decision due 6 removed eight** (step 11, 2026-12-02 to 2026-12-04): the proxy log's key, `awsds-prod-gitlab` folded into `awsds-prod-registry`, `awsds-data-project` with Stage 6f's 11.12, and the five `awsds-<env>-tfstate` keys, their buckets' default becoming the AWS managed key `aws/s3`, which bills no monthly fee; `-tfstate-pki` stays (D36). 9 keys since 2026-12-04 15:48 UTC | 1.00 USD/key-mo | 1.00 USD/key-mo | 9.00 since 2026-12-04 | 9.00 since 2026-12-04 |
 | S3 data + state + backups (~25 GB Standard) | 0.0405 USD/GB-mo | 0.023 USD/GB-mo | ~1.50 | ~1.00 |
 
 The KMS row's unit is a key **version**, not a key — read from AWS's KMS pricing and key-rotation pages
@@ -223,7 +222,7 @@ each `aws_kms_key` block, and, while the FSBP standard is on (paused since 2026-
 13.3). Fewer keys was decision due 6's lever, eight of them by 2026-12-04; D12's ceiling revised is the other.
 | ECR images (~10 GB) | 0.10 USD/GB-mo | 0.10 USD/GB-mo | 1.00 | 1.00 |
 | AWS Config, every governed account (**Management is the one not recorded — confirmed 2026-08-14**, verification (xiii)) | 0.003 USD/item | 0.003 USD/item | 2.50-5.00 | 2.50-5.00 → billed ~0.5 (2026-08) → **billed 10.88 (2026-09)**, nearly all of it `[E]` cycles, priced per cycle in §3 |
-| Route 53 **private** hosted zones (**5 at N=1 since 6c** — the `awsds.internal` apex, its `sandbox.`/`staging.`/`prod.` children and `awsds-pages.internal`; **6 today**, `sandbox.internal` standing until 6c step 6.5; `prod.internal`/`pages.internal` destroyed 2026-09-07. Before 6c: 3) | 0.50 USD/zone-mo (global) | 0.50 USD/zone-mo | **3.00 today, 2.50 steady** | idem |
+| Route 53 **private** hosted zones (**5 at N=1 since 6c** — the `awsds.internal` apex, its `sandbox.`/`staging.`/`prod.` children and `awsds-pages.internal`; `sandbox.internal` destroyed 2026-09-08 at 6c step 6.5, `prod.internal`/`pages.internal` 2026-09-07. Before 6c: 3) | 0.50 USD/zone-mo (global) | 0.50 USD/zone-mo | **2.50** | idem |
 | Route 53 **public** hosted zone (D15 phase 2 — **Stage 13 only**) | 0.50 USD/zone-mo (global) | 0.50 USD/zone-mo | 0 → 0.50 | 0 → 0.50 |
 | Public domain registration (D15 phase 2 — **Stage 13 only**) | registrar, region-independent | idem | 0 → ~1.00 | 0 → ~1.00 |
 | ACM **imported** certificates (D15 phase 1 — the internal CA's leaves) | free | free | 0 | 0 |
@@ -400,12 +399,12 @@ billed on 2026-10-11, ~30 GB at 0.10, ~3.00/month).
 Readings of the table:
 
 - The build runner and its 64 GiB root are 50% of a `BUILD=1` session; the default leaves both out at
-  0.2203, and `RUNNERS=0` takes the hour to 0.1761.
+  0.2189, and `RUNNERS=0` takes the hour to 0.1747.
 - Without the runners the endpoints are 57% of the hour. `athena` and `lakeformation` (0.020/h) left on
   2026-12-03, when the slice overrode the module's core: neither carried a connection in the 27 sessions
   from 2026-09-07 to 2026-11-24 (`AWS/PrivateLinkEndpoints`, read 2026-12-01). `glue` stays, carrying
   connections in three of the five sessions from 2026-10-30 to 2026-11-30.
-- Always on, the session would bill 320.47/month with `BUILD=1`, 160.82 by default and 128.55 without
+- Always on, the session would bill 319.45/month with `BUILD=1`, 159.80 by default and 127.53 without
   runners, all above D12's 50.
 
 ### A Sandbox unit
@@ -1128,8 +1127,8 @@ the WireGuard host's move off Graviton onto amd64 — the one place in this proj
 *paid* rather than saved. The premium is **+23.8% in `us-west-2`** and **+25.4% in `sa-east-1`**, flat
 across the three sizes: `0.0052 / 0.0042`, `0.0104 / 0.0084`, `0.0416 / 0.0336`. For a `[D]` host billed
 only while a lab session runs, the baseline `t3.nano` costs **+0.0010 USD/h** over the `t4g.nano` it
-replaced, and the `t3.medium` currently selected costs **+0.0080 USD/h** over `t4g.medium`. D8's GitLab
-sizing is unaffected: that argument is about an 8 GiB always-on host, where the same ~20% is
+replaced, and the `t3.medium`, the slice's larger option, costs **+0.0080 USD/h** over `t4g.medium`. D8's
+GitLab sizing is unaffected: that argument is about an 8 GiB always-on host, where the same ~20% is
 ~13 USD/month.
 
 The three SageMaker serving rows were **measured 2026-08-16** for Stage 10 step 5, and the shape matters

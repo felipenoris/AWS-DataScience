@@ -19,7 +19,7 @@ deleted inside one run does.
 | `code/app_ml_tasks/` | the worker's tasks, a project with a lock of its own (`code/pyproject.toml`, `code/uv.lock`): `evaluate`, `publish`, `register`, `resolve`, `check`, `clear`, `invoke`, `delete` and `check_endpoint`, each a workflow's Python task, and `track`, the module app-ml-train's Bash task runs with the MLflow client |
 | `code/app-ml-*.zip` | built before a bundle and never committed, each workflow's `code` (class 2b): `app-ml-train.zip` is `awsds-workflows package-task` over `code/`, the package and the MLflow client's closure; the other three are the package alone |
 | `workflows/` | the four workflow definitions, in the CI/CD CLI's notation |
-| `manifest.yaml` | the application: four folders of this tree, the item `model` that reads the `dev` project's candidate into a bundle, the three workflows, and three stages, one account each |
+| `manifest.yaml` | the application: four folders of this tree, the item `model` that reads the `dev` project's candidate into a bundle, the four workflows, and three stages, one account each |
 | `samples/` | the synthetic churn table (`churn.csv`, 400 rows) and the labelled holdout (`holdout.csv`, 200 other customers), deployed to each project's `app-ml/inbox/` |
 | `scripts/make-samples.py` | the generator of `samples/`, seed `20261117` |
 | `scripts/training-source.py` | `TRAINING_SOURCE`: the SHA-256 of git's listing of `src/`, `samples/` and `workflows/app-ml-train.yaml` at HEAD, or `dirty` |
@@ -209,7 +209,7 @@ groups it raises among them, is the infrastructure repository's
 |---|---|---|
 | any branch | `test` (`uv sync --locked`, `uv lock --check` of `code/`, ruff, pytest, the workflow lint), `secret_detection` and its gate, `pip-audit` of `code/`'s lock | the test runner, no AWS identity |
 | `main` | the same, and `pages` | the test runner |
-| a tag `v<semver>` | `test`, `pip-audit`, `build-image` (smoke, then the push as `v<semver>-<short sha>`), `scan-gate`; `build-task-code` (the workers' archives, each imported on CPython 3.12); `bundle` (the tag's files and the `dev` project's candidate, then the guard); `store-bundle`; `release`; the promotion: `staging-gate` (manual), `staging-check`, `staging-deploy`, `staging-test` (register, approve, score, the report), `production-check`, `production-gate` (manual), `production-deploy` (whose bootstrap runs app-ml-register), then the manual `production-approve` | the test runner, the build runner, and the deploy runner for `bundle` and the promotion |
+| a tag `v<semver>` | `test`, `pip-audit`, `build-image` (smoke, then the push as `v<semver>-<short sha>`), `scan-gate`; `build-task-code` (the workers' archives, each imported on CPython 3.12); `bundle` (the tag's files and the `dev` project's candidate, then the guard); `store-bundle`; `release`; the promotion: `staging-gate` (manual), `staging-check`, `staging-deploy`, `staging-test` (register, approve, score, endpoint, the reports), `production-check`, `production-gate` (manual), `production-deploy` (whose bootstrap runs app-ml-register), then the manual `production-approve` | the test runner, the build runner, and the deploy runner for `bundle` and the promotion |
 
 The gate `pip-audit` reads `code/`'s lock alone (`GATES_UV_PROJECTS`): the application's own runtime set
 is empty, and the gate stops on an export that pins nothing. A release is a tag on `main`, which only a
@@ -219,7 +219,7 @@ lists the connection's whole location first and goes on when that listing is ref
 on *"Error syncing"*, the line the CLI prints when it cannot read the item. The legs clone `awsds/infrastructure` with the job token and run its
 `scripts/deploy-application.py` and `scripts/model-chain.py`, as app-etl's do; Staging's
 `staging/egress` is the user's to raise before the tag, and Production's `production/workloads-egress`
-for its leg. The model jobs app-etl's pipeline holds (`production-register`, `production-transform`) have
+for its leg. The model jobs app-etl's pipeline held before `v0.7.0` (`production-register`, `production-transform`) have
 no counterpart here: a task registers, and the chains serve.
 
 ## The job contract

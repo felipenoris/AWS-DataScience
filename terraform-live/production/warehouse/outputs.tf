@@ -13,7 +13,7 @@ output "namespace_arn" {
 }
 
 output "security_group_id" {
-  description = "The workgroup's security group (step 9.1): ingress 5439/tcp from the job security group alone."
+  description = "The workgroup's security group (step 9.1): ingress 5439/tcp from the job security group and from each deployment project's."
   value       = aws_security_group.warehouse.id
 }
 

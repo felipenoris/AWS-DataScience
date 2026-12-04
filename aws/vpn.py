@@ -34,10 +34,11 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 # The GuardDuty reading is ./aws/guardduty.py (GD-1..GD-3). VP-8 is retired here, not
 # renumbered: the Stage 4 log cites it by that name.
 #
-# It is two-profile, which aws/INDEX.md admits only for a reason: the WireGuard host and its
-# anchors live in the VPN home, while VP-7 reads the permission sets in the Identity account.
-# The default run selects exactly those two; naming profiles on the command line still measures
-# any set. Section 1 pays the rule back with the caller ARN of every profile.
+# It is multi-profile, which aws/INDEX.md admits only for a reason: the WireGuard host and its
+# anchors live in the VPN home, VP-7 reads the permission sets in the Identity account, and VP-3
+# reads every account's security groups. The default run selects every awsds-infra-* profile,
+# those two among them; naming profiles on the command line still measures any set. Section 1
+# pays the rule back with the caller ARN of every profile.
 #
 # The contracts this file reads, each named in the stage file so a rename fails loudly:
 #   - the instance Name tag matches awsds-*-vpn (Stage 4 step 1.1)

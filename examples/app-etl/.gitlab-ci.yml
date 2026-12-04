@@ -153,7 +153,7 @@ build-task-code:
 # it. Nothing is deployed and nothing runs in Sandbox: the release's first run is Staging's leg. The
 # job runs on the deploy runner, which holds the CLI, as awsds-deploy-sandbox-test, the profile the
 # runner's AWS config carries: `bundle` resolves the project its stage names, and the role is a
-# member of that project and of no other. A project the role cannot read does not stop the CLI, which
+# member of each application's `dev` project. A project the role cannot read does not stop the CLI, which
 # logs "Failed to get project connections" and zips the files (read 2026-11-11 on a project the
 # caller was no member of), so the job fails on that line.
 #

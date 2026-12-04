@@ -1,10 +1,9 @@
 """Which profiles to measure, and which of them authenticate right now.
 
-The multi-profile scripts (AZs, account-bpa, declarative-ec2, tf-backends, networking,
-egress) share one preflight: enumerate the ``awsds-*`` profiles (or take the ones named on
-the command line), ask ``sts get-caller-identity`` through each, and split them into the
-live set the report measures and the ``(failed)`` rows section 1 shows. A failed profile is
-excluded from every check and never counted as compliant.
+The multi-profile scripts share one preflight: enumerate the ``awsds-*`` profiles (or take
+the ones named on the command line), ask ``sts get-caller-identity`` through each, and split
+them into the live set the report measures and the ``(failed)`` rows section 1 shows. A
+failed profile is excluded from every check and never counted as compliant.
 """
 
 from __future__ import annotations

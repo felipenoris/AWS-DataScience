@@ -18,8 +18,8 @@ reads:    ec2:DescribeAvailabilityZones and sts:GetCallerIdentity. This script n
 
 # AWS maps AZ *names* (`us-west-2a`) to physical datacenters independently per account, so the
 # same name can be a different datacenter in two accounts. The AZ *ID* (`usw2-az1`) is the
-# stable identifier. The distinction has a bill attached: the two peerings into Production
-# (D14, D21) are free within an AZ and USD 0.01/GB each way across AZs, and the divergence
+# stable identifier. The distinction has a bill attached: the peerings into Production
+# (D14, D38) are free within an AZ and USD 0.01/GB each way across AZs, and the divergence
 # produces no error - only a line on the invoice. Measured first in Stage 1b step 6; the
 # outcome is in docs/plan/architecture.md §4.1 and docs/plan/open-questions.md item 3.
 #

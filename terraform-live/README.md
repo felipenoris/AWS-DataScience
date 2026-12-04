@@ -36,9 +36,9 @@ second copy of §6's listing that drifts silently.
 
 **Every account folder has a `bootstrap/` slice, one slice copied per account**: the same `main.tf`,
 `variables.tf`, `outputs.tf`, `providers.tf`, `versions.tf` and `.terraform.lock.hcl` — **the state
-bucket and the KMS key that encrypts it, and nothing else**. Two files may differ, and each is a file of
-its own so the rule can be blunt: `backend.tf`, commented out until a slice has migrated, and
-`production/bootstrap/pki-key.tf`, D36's second state key (Stage 2 step 3.4).
+bucket, its encryption under the AWS managed key `aws/s3` and its policy, and nothing else**. Two files
+may differ, and each is a file of its own so the rule can be blunt: `backend.tf`, commented out until a
+slice has migrated, and `production/bootstrap/pki-key.tf`, the `pki/` state's own key (D36, Stage 2 step 3.4).
 **`./scripts/check-bootstrap-parity.py` enforces the rest** — byte-identical, `backend.tf` compared with
 the comment markers stripped, and any other unshared file a failure. Bootstrap is the slice every other
 slice depends on, so it consumes no module (Stage 2 step 2.3).
@@ -66,7 +66,7 @@ with two writers, so the region the backend records and the region the provider 
 
 ```bash
 ./scripts/gen-tfvars.py      sandbox bootstrap   # terraform.auto.tfvars: region, env, environment_tag
-./scripts/gen-backend-hcl.py sandbox bootstrap   # backend.hcl: bucket, key, region, kms alias
+./scripts/gen-backend-hcl.py sandbox bootstrap   # backend.hcl: bucket, key, region, encryption
 ```
 
 **`versions.tf` carries the same constraints in every slice**, because Terraform has no repository-wide
@@ -234,7 +234,7 @@ Three of the checks exist because nothing else can enforce their rule: **no `.tf
 slice applies as, so the apply would *succeed*); **no policy document in `identity/` may carry a
 wildcard-account ARN** except the one statement whitelisted by `Sid`; and **no tracked `*.tfvars` may carry
 a private key**, which `./scripts/check-tfvars-shape.py` enforces by **structure** because content is
-unenforceable here: the WireGuard peers roster is the one deliberately tracked tfvars, and a WireGuard
+unenforceable here: the WireGuard peers roster is a deliberately tracked tfvars, and a WireGuard
 private key is 44 characters of bare base64 that no scanner can tell from the public halves that roster
 commits on purpose (`pre-commit`'s `detect-private-key` reads PEM armor). So the gate allowlists which
 tfvars may be tracked and which top-level keys each may assign, and fails a `host-key.auto.tfvars` by name:

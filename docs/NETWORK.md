@@ -231,7 +231,7 @@ the endpoint. `DE-5` read version 13 at 60 names on 2026-12-03, and `DE-3` and `
 
 That second row is the fail-open **S3 and DynamoDB are hand-named against**: a *gateway* endpoint has
 no private DNS at all, so no reading can produce them, and omitting them sends every S3 call to Squid.
-**Eight of the twenty-nine service names are also not derivable from their token** — `ecr.dkr` answers
+**Eight of the twenty-nine service names of 2026-09-07 were also not derivable from their token** — `ecr.dkr` answers
 on `*.dkr.ecr.<region>.amazonaws.com`, `emr-dashboard` on `*.emrappui-prod.…` — which is why none of
 this is written by hand. A **wildcard** name is emitted in **both** spellings, bare and dot-prefixed,
 because the clients disagree about which one covers a subtree.
@@ -275,7 +275,7 @@ tunnel — and it was measured from both ends on 2026-09-08 (6c steps 8.3 and 8.
 | **the internet** | only through the proxy, by name, on the `tunnel` plane | the laptop's own uplink — any protocol, both families, **unmonitored, by decision**: `https://1.1.1.1` answers in 10 ms, `checkip` prints the laptop's address |
 | **the masquerade** | everything except traffic bound for the **public tier** — so Squid's log carries `10.90.0.2`, the **device**, not the host | the same — the proxy is still there for whoever asks, and `checkip` through it prints the proxy's current address, never the laptop's |
 | **DNS** | the hub's `.2`, every query | the same, **every query**: the App Store client applies a `DNS` line to all of them whatever `AllowedIPs` says (`scutil --dns`: the tunnel's resolver first, no domain restriction) |
-| **an AWS call, any permission set** | through the proxy, because everything is | **direct**: no permission set tests the caller's network (read back 2026-09-17 on the nine provisioned persona roles, Stage 6g step 1.3; D39). Measured off the tunnel 2026-09-18 (6g step 1.4): `describe-log-groups` answers, and `list-buckets` is now the set's own *implicit* deny — on 2026-09-08 the same call was an **explicit** deny, `DenyControlPlaneOffVpn`'s, the statement 6g deleted. The monitored half is owed |
+| **an AWS call, any permission set** | through the proxy, because everything is | **direct**: no permission set tests the caller's network (read back 2026-09-17 on the nine provisioned persona roles, Stage 6g step 1.3; D39). Measured off the tunnel 2026-09-18 (6g step 1.4): `describe-log-groups` answers, and `list-buckets` is now the set's own *implicit* deny — on 2026-09-08 the same call was an **explicit** deny, `DenyControlPlaneOffVpn`'s, the statement 6g deleted. The monitored half, measured the same day, answers the same through the proxy (6g step 1.4) |
 | **the laptop's routes** | the tunnel's default is primary in both families | the `utun`'s default carries the **`I`** flag in both families — interface-scoped, inert; `en0` keeps the primary |
 
 The refusal is real and the sender usually cannot see it. `curl https://1.1.1.1` from a client

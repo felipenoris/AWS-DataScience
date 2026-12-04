@@ -19,10 +19,10 @@ Each key's alias is `alias/awsds-<env>-<component>`, where `<env>` is `backend.p
 | `awsds-sandbox-data` | Sandbox, `data/` (`consumer-data`) | the sandbox lake, the warehouse namespace | no |
 | `awsds-staging-data`, `awsds-prod-data` | the targets' `data/` (`consumer-data`) | the data buckets, Athena's results, the job and chain log groups; Production's warehouse namespace | no |
 | `awsds-<env>-project`, Sandbox, Staging, Production | `sandbox/sagemaker/`, the targets' `studio/` (`sagemaker-prereqs`) | what the blueprints create (`KmsKeyArn`), the projects bucket, the `datazone-*`, `airflow-*` and `/aws/mwaa-serverless*` log groups | yes |
-| `awsds-data-project` | Data Governance, `publishing/` (6f's pilot) | nothing since 6f's 11.12 (Stage 12 step 11.4): `PendingDeletion` since 2026-12-02 22:00:50 UTC, deleted 2027-01-01 22:00:50 UTC | no |
+| `awsds-data-project` | Data Governance, `publishing/` (6f's pilot) until 6f's 11.12 | nothing since 6f's 11.12 (Stage 12 step 11.4): `PendingDeletion` since 2026-12-02 22:00:50 UTC, deleted 2027-01-01 22:00:50 UTC | no |
 | `awsds-prod-registry` | Production, `registry/` | the ECR repositories, the CodeArtifact domain, the releases bucket; GitLab's two buckets from Stage 12 step 11.2.1 (applied 2026-12-02), and its data volume from 11.2.2 | yes |
 | `awsds-prod-gitlab` | Production, `foundation/` until Stage 12 step 11.2.3 | the six GitLab backups of 2026-11-10 to 2026-11-23, which expire by 2026-12-23, and noncurrent versions in its two buckets, given up: `PendingDeletion` since that apply on 2026-12-04 00:21:26 UTC, deleted 2027-01-03 00:21:26 UTC | no |
-| `awsds-prod-proxy-log` | Production, `networking/` | the events of `/awsds/prod/proxy` written before Stage 12 step 11.1: `PendingDeletion` since that apply on 2026-12-02, deleted 2027-01-01 23:31:28 UTC | no |
+| `awsds-prod-proxy-log` | Production, `networking/` until Stage 12 step 11.1 | the events of `/awsds/prod/proxy` written before Stage 12 step 11.1: `PendingDeletion` since that apply on 2026-12-02, deleted 2027-01-01 23:31:28 UTC | no |
 
 "§R today" is the key policy's answer. Every key but three delegates `kms:*` to its account, where
 `InfrastructureAccess` carries `AdministratorAccess`. The three keys `consumer-data` makes (D31) list their
@@ -89,8 +89,8 @@ rules out.
 
 The order holds for every class; §M1 to §M6 add what each class's consumers need. Each step is a
 Terraform change in the key's slice and the slices that consume it, planned and read before its apply
-(Recipe A or B). No class has been replaced here, so the first replacement of each is a sitting of its
-own (§U).
+(Recipe A or B). Stage 12 step 11 replaced the state keys (§M1) and the GitLab key (§M5) and removed the
+proxy log key (§M6); the first replacement of each other class is a sitting of its own (§U).
 
 1. **The new key beside the old one**, under a temporary alias, `awsds-<env>-<component>-next`, with the old
    key's policy document. Apply.
@@ -219,6 +219,6 @@ done
   2027-01-01, `awsds-prod-gitlab` and the five state keys until 2027-01-03. §M1's rewrite ran in the five
   accounts (Stage 12 step 11.3.2). The
   Terraform shape of §M's alias switch, the warehouse
-  namespaces' path (§M2), the blueprint resources' path (§M3) and GitLab's volume swap (§M5) are read from
-  the documentation and the code only.
+  namespaces' path (§M2) and the blueprint resources' path (§M3) are read from the documentation and the
+  code only; GitLab's volume swap (§M5) ran on 2026-12-04.
 - That a rotation enabled again is dated from the new enable date is AWS's page, not a reading.

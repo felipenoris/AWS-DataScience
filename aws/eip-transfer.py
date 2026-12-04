@@ -63,9 +63,9 @@ from awslib.report import Checks, Report, failed_calls_epilogue, note
 OUT_NAME = "eip-transfer.txt"
 
 # The address is resolved by its Name tag and never by a literal id: an id in this file would
-# copy state that `sandbox/foundation/` owns, and the tag is the same seam scripts/slices.py
-# already uses. The transfer resets tags, so the address arrives untagged and Terraform
-# re-applies them at 4.6.
+# copy state that `sandbox/foundation/` owned until the transfer, and the tag is the same seam
+# scripts/slices.py already uses. The transfer resets tags, so the address arrives untagged and
+# Terraform re-applies them at 4.6.
 SOURCE_PROFILE = "awsds-infra-sandbox-1"
 SOURCE_NAME_TAG = "awsds-sandbox-vpn"
 

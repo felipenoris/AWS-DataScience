@@ -26,10 +26,12 @@ repos:
       - id: check-json
         files: ^gitlab/.*\.json$
       - id: check-added-large-files
-        # The one file over 500 KB that belongs in git: the house environment's uv.lock, ~900 KB of
-        # resolved hashes for 453 packages, in the copy of awsds/dev-env. It is the reproducibility of
-        # the image's Python environment - the thing `uv sync --frozen` refuses to build without - so
-        # it is admitted by name rather than by raising the limit for everything.
+        # The house environment's uv.lock, in the copy of awsds/dev-env, is admitted by name rather than
+        # by raising the limit for everything: it is the reproducibility of the image's Python
+        # environment - the thing `uv sync --frozen` refuses to build without - and it grows with every
+        # package. It read 400,582 bytes for 455 packages on 2026-12-04, under the hook's 500 KB. The
+        # hook reads files staged for addition only, so AWS_SUPPLEMENT.md, REFERENCES.md and Stage 17's
+        # log, each past 500 KB that day, grew past it while tracked.
         exclude: ^gitlab/awsds/dev-env/dev-env/python/uv\.lock$
       # D36 puts the internal CA's root private key inside a Terraform state file. State is
       # gitignored (6.2), but this is the cheap second net for a key that arrives some other

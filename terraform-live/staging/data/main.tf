@@ -1,6 +1,6 @@
 # Stage 9 step 4.1 - Staging's data platform, step 1's shape without the governed write: the
 # consumer-data call (the account data CMK, the LF settings, the resource links to the read share and
-# the persona's re-grants), and beside it what consumer-data-v0.6.0 does not supply (buckets.tf,
+# the persona's re-grants), and beside it what consumer-data-v0.7.0 does not supply (buckets.tf,
 # athena.tf, lakeformation.tf). Staging reads the governed lake read-only through the LF-Tag share
 # Sandbox holds, writes only to its own catalog, buckets and key, and copies nothing (decision 3).
 #

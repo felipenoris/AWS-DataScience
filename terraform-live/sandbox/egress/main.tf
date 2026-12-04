@@ -40,7 +40,7 @@ module "egress" {
   # invocation for every consumer this account has or will have, so naming the two invoke actions
   # is a statement about the service rather than about one caller: any future runtime API - an
   # async invoke, a bidirectional stream - does not silently acquire this door. `bedrock` is a
-  # growing control plane that the six SMUS AmazonBedrock* blueprints call for things a coding
+  # growing control plane that the seven SMUS AmazonBedrock* blueprints call for things a coding
   # assistant never does (CreateGuardrail, CreateEvaluationJob), and the two endpoints arrive
   # together as the `bedrock-base` group, shared by both consumers. A list written for one of
   # them would silently refuse the other, with no denial that names this policy, so the control

@@ -12,7 +12,7 @@ definition (Airflow 3.0.6 through dag-factory), run by workers the service start
 project role, inside the project's network. Since [D41](../decisions/D41-sagemaker-application.md)
 (2026-10-15) an application's workflow is created instead from its repository by the CI/CD CLI, which
 deploys it to the `dev` project (Stage 10 step 2.1; the deploy measured in the lab that day) and, since
-release F (Stage 19 decision 6 (b); release G's `v0.6.0` in Production since 2026-11-22), to each target's
+release F (Stage 19 decision 6 (b); `app-etl` `v0.7.1` in Production since 2026-12-03), to each target's
 deployment project from the pipeline ([`sagemaker-application.md`](sagemaker-application.md) §T). This
 runbook covers the three task kinds Stage 6i exercised: a SageMaker processing job in the house image, a
 `PythonOperator` and a `BashOperator`.
@@ -95,7 +95,7 @@ reference for every option and every message; this section says how this lab use
 | `job-constraints` | prints the image environment's versions as requirements (§J1) | `package-uv-job.py --constraints` |
 | `package-task` | builds a Python or Bash task's archive for the worker (§C2) | `operators/package-uv.sh` |
 | `prepare-offline <project> <archive>` | writes the `.tar.gz` of a project folder prepared with its own interpreter, a processing job's code input that the job extracts on its volume; in the package since 2026-10-13 (`6bdbcad`) | — |
-| `lint <path>` | checks an application folder, or one definition, against the rules of MWAA Serverless and of the pipeline, offline: each refusal is a line `file: rule: reason` with exit 1, otherwise `ok`; `--image-repository` and `--algorithm-repository` hold a job's literal `ImageUri` or `TrainingImage` to the application's repository or a built-in algorithm's, and `--instance-type` its `InstanceType`. Since `ff25eae` (2026-10-24) the manifest rule refuses an `include` holding `*`, `?` or `[`, a glob the CLI 1.0.9's `bundle` does not expand, and since `196acee` (2026-11-12, PR #25) it admits `content.catalog` with `skipPublish` true and no `assets.access`. The promoted mode, `--promoted --prefix`, read release T's rendered copy and, from `ff25eae`, refused a Glue task that kept `create_job_kwargs`, `script_location`, `iam_role_arn`, `update_config` or `job_desc` (Stage 10 2.3's rule (6)); it has no caller since Stage 19 item 31 (decision 16 (b)). The rules are [Stage 8](../stages/stage-08-cicd-pipelines.md) 5.6's, and `app-etl`'s template (`examples/app-etl/.gitlab-ci.yml`) runs `lint .` in its `test` job with the three, the application's repository, `sagemaker-xgboost` and the ceiling's instance types | — |
+| `lint <path>` | checks an application folder, or one definition, against the rules of MWAA Serverless and of the pipeline, offline: each refusal is a line `file: rule: reason` with exit 1, otherwise `ok`; `--image-repository` and `--algorithm-repository` hold a job's literal `ImageUri` or `TrainingImage` to the application's repository or a built-in algorithm's, and `--instance-type` its `InstanceType`. Since `ff25eae` (2026-10-24) the manifest rule refuses an `include` holding `*`, `?` or `[`, a glob the CLI 1.0.9's `bundle` does not expand, and since `196acee` (2026-11-12, PR #25) it admits `content.catalog` with `skipPublish` true and no `assets.access`. The promoted mode, `--promoted --prefix`, read release T's rendered copy and, from `ff25eae`, refused a Glue task that kept `create_job_kwargs`, `script_location`, `iam_role_arn`, `update_config` or `job_desc` (Stage 10 2.3's rule (6)); it has no caller since Stage 19 item 31 (decision 16 (b)). The rules are [Stage 8](../stages/stage-08-cicd-pipelines.md) 5.6's, and `app-etl`'s template (`examples/app-etl/.gitlab-ci.yml`) runs `lint .` in its `test` job with two of them, the application's repository and the ceiling's instance types, and `app-ml`'s (`examples/app-ml/.gitlab-ci.yml`) with the three, `sagemaker-xgboost` its algorithm | — |
 | `lint-plan <plan.json> --prefix <s3-prefix>` | checks the Glue jobs of a saved Terraform plan, the JSON of `terraform show -json`, before the apply: in each `aws_glue_job` the apply leaves, the script and every file or module its arguments name lie under a `--prefix` (repeatable), and no module is named by its PyPI name; `ok: N job(s) do Glue: …` with exit 0, otherwise one `file: glue: address: reason` line per refusal with exit 1. Stage 10 2.3's rule (2c), since `ff25eae`. No leg runs it since Stage 19 item 31 retired the application slices and `scripts/lint-plan.py` | — |
 
 **Install it by URL, from its `main`**, never by name: the name is free on PyPI, and a package someone
@@ -121,8 +121,8 @@ package needs Python 3.12 or newer, which uv installs. It calls `uv` as a progra
 
 - **the laptop**: the readings below ran there on 2026-10-12. uv reaches PyPI, and `--profile` reads the
   account;
-- **a space**: the tool not run there yet, its installation included; its `scripts/space_values.py` runs
-  from a clone with no installation (below). The script `package-job` replaced built a
+- **a space**: the lint ran in `app-ml-dev`'s space on 2026-11-22, `awsds-workflows` 0.1.0 at `37cb5a6`
+  (Stage 17's log); its `scripts/space_values.py` runs from a clone with no installation (below). The script `package-job` replaced built a
   job folder in a space (Stage 6i step 3.6). uv in a house-image space finds the distribution's
   interpreter only ([`gitlab/awsds/dev-env/README.md`](../../../gitlab/awsds/dev-env/README.md)), so a project is packaged for the
   house environment with `UV_PYTHON="$AWSDS_PYTHON_ENV/bin/python"` set: 3.13 up to `default-v0.6.0`,
