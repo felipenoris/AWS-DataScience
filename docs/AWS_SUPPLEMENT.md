@@ -54,7 +54,7 @@ entry is still true is the reading.
 |---|---|
 | [IAM and STS](#iam-and-sts) | The policy simulator's blind spots; validation before authorization, action by action; `sts:AssumeRole` refusals under an SCP; condition keys that do not populate; Access Analyzer's findings; revisions of AWS-managed policies |
 | [IAM Identity Center](#iam-identity-center) | SSO tokens and the CLI's cache; `GetRoleCredentials` *No access*; the reserved roles' trust policy under an RCP; calls the delegated administrator answers |
-| [Organizations and Control Tower](#organizations-and-control-tower) | Which SCP an error names; Control Tower's guardrail documents and its Region-deny control; delegation policies; declarative policies; reads from a member account; account updates and renames |
+| [Organizations and Control Tower](#organizations-and-control-tower) | Which SCP an error names; Control Tower's guardrail documents and its Region-deny control; delegation policies; declarative policies; reads from a member account; account updates and renames; the names of Control Tower's trail log group and bucket |
 | [Security Hub and Config](#security-hub-and-config) | Central configuration and its pause; the delegated administrator's side effects; the CSPM meter; the configuration items an endpoint cycle records |
 | [CloudTrail](#cloudtrail) | What an event names and omits; `lookup-events`' blind spots; the door a call took; cross-account and global-endpoint records; network activity events; CloudTrail Lake |
 | [CloudWatch and Service Quotas](#cloudwatch-and-service-quotas) | Aggregates and their windows; `AWS/Usage`; log groups under a customer key; log groups the services create; quotas applied, raised and refused |
@@ -63,18 +63,18 @@ entry is still true is the reading.
 | [Systems Manager](#systems-manager) | State Manager associations; the agent's registration; Parameter Store's reserved and public names |
 | [VPC and Route 53 Resolver](#vpc-and-route-53-resolver) | Interface endpoints' DNS names, private zones and readiness; gateway endpoints and S3's names; DNS Firewall's CNAME chains; the Resolver query log |
 | [ECR](#ecr) | A pull through endpoints; the pull-through cache; ECR Public's redirect |
-| [S3](#s3) | S3 Access Grants: the request charge, the lag of a delete, the instance and the plugin SageMaker Unified Studio brings; the wording of a refused read |
+| [S3](#s3) | S3 Access Grants: the request charge, the lag of a delete, the instance and the plugin SageMaker Unified Studio brings, a vended session's source identity; the wording of a refused read or delete; a put that KMS refuses before S3 decides it |
 | [Glue](#glue) | Resource policies; crawlers under a security configuration; a job's sessions; lineage without an endpoint; federated databases |
-| [Lake Formation](#lake-formation) | Data lake settings and who writes them; listings that omit grants; cross-account shares, vends and their flags; the creator's permissions; Athena writes through vended sessions; RAM |
+| [Lake Formation](#lake-formation) | Data lake settings and who writes them; listings that omit grants; cross-account shares, vends and their flags; the creator's permissions; Athena writes through vended sessions; RAM; the sessions a DataZone project condition admits; grants to a deleted role |
 | [Athena](#athena) | Workgroup deletion; SCP refusals that name no policy; Athena Spark's network; an Iceberg table's rename |
 | [Redshift Serverless](#redshift-serverless) | Namespace, workgroup and usage limits; SQL, users and privileges; the Data API; datashares through Lake Formation; billing, metrics, the free trial and the audit export |
 | [DataZone and SageMaker Unified Studio](#datazone-and-sagemaker-unified-studio) | The domain and its account association; blueprints, profiles and policy grants; environments, and what a project creates and leaves; the project role's managed policies; the portal; catalog, data sources and subscriptions; connections; the native notebook's network and image; the Bedrock IDE's knowledge bases, guardrails, evaluations, chat agents and flows |
 | [SageMaker AI spaces and images](#sagemaker-ai-spaces-and-images) | Custom images and their versions; spaces, apps and their network identity; the Code Editor, the remote IDE, its clients and Amazon Q |
 | [SageMaker AI jobs and models](#sagemaker-ai-jobs-and-models) | Processing jobs: status, mounts, keys and image pulls; condition keys on the job creates; models and model packages |
-| [MWAA](#mwaa) | MWAA Serverless workflows, their API and KMS use; workers, templates, tasks and the Airflow operators; provisioned MWAA |
-| [The SMUS CI/CD CLI](#the-smus-cicd-cli) | `aws-smus-cicd-cli` 1.0.9: manifests and their variables, bundles, workflow names, the pre-deployment validation, what `deploy` reads and creates |
+| [MWAA](#mwaa) | MWAA Serverless workflows, the portal's save, their API and KMS use; workers, templates, tasks, the Airflow operators and lineage; provisioned MWAA |
+| [The SMUS CI/CD CLI](#the-smus-cicd-cli) | `aws-smus-cicd-cli` 1.0.9: manifests and their variables, bundles, workflow names, the pre-deployment validation, what `deploy` reads and creates, what `destroy` deletes |
 | [Bedrock](#bedrock) | Inference profiles and their authorization; retention modes; agreements and the use-case form; CloudTrail and CloudWatch for invocations |
-| [Terraform](#terraform) | `validate`, `init`, locks and credentials; the `aws` provider's read-backs, drift and replacements; `awscc` and Cloud Control; checkov |
+| [Terraform](#terraform) | `validate`, `init`, locks and credentials; the `aws` provider's read-backs, drift, replacements and retries; `awscc` and Cloud Control; checkov |
 | [The AWS CLI](#the-aws-cli) | `--query` under pagination; a global flag that shadows a parameter; a `file://` document in a list parameter |
 | [Clients and the egress proxy](#clients-and-the-egress-proxy) | WireGuard on macOS and Linux; Chrome's Local Network Access; Squid's matching and refusals; VS Code and Open VSX behind a proxy |
 
@@ -99,7 +99,7 @@ entry is still true is the reading.
   `log-stage-03-networking.md`, 2026-08-16; `log-stage-05a-data-foundation.md`, 2026-08-19;
   `log-stage-09-deployment-targets.md`, 2026-10-23 and 2026-10-26;
   `log-stage-10-orchestration-promotion.md`, 2026-10-23; `aws/probes/probes.py`; `POLICIES.md`. Readings of
-  single actions: `SUP-279`, `SUP-243` and `SUP-298`.
+  single actions: `SUP-279`, `SUP-243`, `SUP-298` and `SUP-508`.
 
 - `SUP-002` **AWS's machine-readable service reference maps `aws:RequestTag` to none of EC2's 793 actions,
   though EC2 declares the key and `ec2:RunInstances` honours it on `instance/*`** (read 2026-08-13 in the
@@ -558,6 +558,18 @@ entry is still true is the reading.
   amendment can read the previous document, so the battery's rows for a changed statement are read a
   minute or more after the apply. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-11.
 
+- `SUP-502` **Control Tower's organization trail delivers to a log group and a bucket whose names end in a
+  suffix AWS's pages do not show, `-gcs-gsx` in this landing zone** (read by the user in Stage 1a step 5.1,
+  and on 2026-08-14 in Stage 1d and 2026-10-18 in Stage 12). The Management account's CloudWatch Logs holds
+  `aws-controltower/CloudTrailLogs-gcs-gsx`, and `describe-trails` names the bucket of
+  `aws-controltower-BaselineCloudTrail` `aws-controltower-cloudtrail-logs-<Log Archive account id>-gcs-gsx`.
+  The page on the resources a decommissioning leaves names the log group `aws-controltower/CloudTrailLogs`;
+  the logging, landing-zone API and version 4.0 pages, read 2026-12-03, name neither object and no suffix.
+  Consequence: a metric filter, a script or a runbook takes both names from `describe-trails` and
+  `describe-log-groups`, never from AWS's pattern. Where: `log-stage-01a-landing-zone.md`, the break-glass
+  entries; `log-stage-01d-org-wide-enablement.md`, 2026-08-14; `log-stage-12-observability-finops.md`,
+  2026-10-18; `runbooks/break-glass.md`.
+
 ## Security Hub and Config
 
 - `SUP-035` **AWS Config's continuous recorder records 120 to 290 configuration items for an
@@ -788,6 +800,13 @@ entry is still true is the reading.
   in IAM's canonical wording on `logs:DescribeFieldIndexes`, which the page does not list. The managed
   policy `CloudWatchLogsReadOnlyAccess` (version 12) replaced the hand-written list. Where:
   `log-stage-04-vpn.md`, 2026-08-17; `terraform-live/identity/sso/permission-sets.tf`.
+  **Read 2026-08-22** (Stage 6 step 1.7) on the console's Log groups page in Sandbox, as the Data Scientist
+  User through `DataScientistAccess` off the VPN: the page printed a line of its own, *"This IAM user does not
+  have permission to view Log Groups in this account."*, calling an Identity Center role session an IAM user,
+  above IAM's sentence kept whole, *"…is not authorized to perform: logs:DescribeLogGroups on resource:
+  arn:aws:logs:us-west-2:<account>:log-group::log-stream: with an explicit deny in an identity-based
+  policy"*. A probe attributed by its wording can use `logs:DescribeLogGroups` from that page. Where:
+  `log-stage-06a-unified-studio.md`, 2026-08-22, "Step 1.7's missing leg".
 
 - `SUP-053` **A log group's `storedBytes` reads 0 while the group is receiving events, two days after its
   creation** (measured 2026-09-08 in Production and Sandbox, Stages 6c and 6d). The proxy access log's group
@@ -1372,17 +1391,23 @@ entry is still true is the reading.
   exists is read with `list-aliases` or `list-keys`, never with `describe-key` on its alias. Where:
   `log-stage-12-observability-finops.md`, 2026-12-03; `runbooks/kms-rotation.md` §V.
 
-- `SUP-497` **When an identity-based and a resource-based policy both explicitly deny an S3 `GetObject`, the
-  error named the resource-based policy** (measured 2026-12-03 in Staging, Stage 12 step 11.3.2). The
-  `DeploymentManagerAccess` persona carries `DenyTerraformStateAccess`, `s3:*` on `awsds-*-tfstate` and its
-  objects, in its permission set's inline policy, and the state bucket's policy denies `s3:GetObject*` to
-  every principal outside three role patterns. A `get-object` of an existing state object as the persona
-  was refused *"with an explicit deny in a resource-based policy"*. IAM's troubleshooting page says that
-  when several policy types deny a request the message names one of them, and does not say which. One
-  pairing was measured, in one account: an inline identity deny and a bucket-policy deny on the same
-  object. A refusal naming the resource-based policy attributes a bucket deny through a principal that
-  carries an identity deny of its own; one naming the identity-based policy decides nothing about the
-  bucket's (Lesson 20, `SUP-020`). Where: `log-stage-12-observability-finops.md`, 2026-12-03.
+- `SUP-497` **When an identity-based and a resource-based policy both explicitly deny an S3 `GetObject` or
+  `DeleteObject`, the error named the resource-based policy** (measured 2026-12-03 in Staging, Stage 12 step
+  11.3.2). The `DeploymentManagerAccess` persona carries `DenyTerraformStateAccess`, `s3:*` on
+  `awsds-*-tfstate` and its objects, in its permission set's inline policy, and the state bucket's policy
+  denies `s3:GetObject*` to every principal outside three role patterns. A `get-object` of an existing state
+  object as the persona was refused *"with an explicit deny in a resource-based policy"*. IAM's
+  troubleshooting page says that when several policy types deny a request the message names one of them, and
+  does not say which. One pairing was measured, in one account: an inline identity deny and a bucket-policy
+  deny on the same object. A refusal naming the resource-based policy attributes a bucket deny through a
+  principal that carries an identity deny of its own; one naming the identity-based policy decides nothing
+  about the bucket's (Lesson 20, `SUP-020`). Where: `log-stage-12-observability-finops.md`, 2026-12-03.
+  **Measured 2026-10-23 in Staging** (Stage 9 8.4): a `delete-object` of `probe.txt` in
+  `awsds-staging-outputs` by the Data Scientist User through `DataScientistStagingAccess`, whose permission
+  set denies `s3:Delete*` in `DenyEveryWrite`, was refused *"with an explicit deny in a resource-based
+  policy"*, the bucket's `DenyThePersonaAnyWrite`: a second pairing, a permission set's deny and a
+  bucket-policy deny on one delete. Where: `log-stage-09-deployment-targets.md`, 2026-10-23.
+
 - `SUP-501` **S3 Vectors refuses a vector bucket named `awsds-…` as reserved, a rule its naming page does not
   list** (measured 2026-12-04 in Sandbox, Stage 17 step 10.7). `sandbox/bedrock/`'s apply, as the
   infrastructure user, sent `CreateVectorBucket` for `awsds-sandbox-app-genai-vectors` and was answered
@@ -1394,6 +1419,44 @@ entry is still true is the reading.
   (`plan/conventions.md`, "Naming"). Inferred, not isolated: the prefix `aws`. A vector bucket of this
   project takes `datascience-<env>-…`, and its create is the reading still owed. Where:
   `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
+
+- `SUP-503` **S3 asks KMS for a put's data key before it decides the put, so a key that refuses
+  `GenerateDataKey` answers ahead of the bucket's and the caller's explicit denies** (measured 2026-10-22 and
+  2026-10-23 in Production and Staging, Stage 9 6.3, 8.4 and 2.4). Three puts into buckets whose default
+  encryption is a customer managed key were refused in KMS's words:
+  - `awsds-prod-debug` into `awsds-prod-outputs` (6.3), *"not authorized to perform: kms:GenerateDataKey …
+    because no resource-based policy allows the kms:GenerateDataKey action"*: the key grants the role
+    `Decrypt` alone, and the bucket's `DenyThePersonaAndTheDebugRoleAnyWrite` denies it every action but the
+    reads, by `aws:PrincipalArn`.
+  - The Data Scientist User through `DataScientistStagingAccess` into `awsds-staging-outputs` (8.4), in the
+    same words: the set's `DenyEveryWrite` denies `s3:Put*` and the bucket's `DenyThePersonaAnyWrite` denies
+    the role every action but the reads, two explicit denies on the put.
+  - `awsds-prod-job-exec`, which holds no `s3:PutObject`, across accounts into Data Governance's
+    `awsds-data-curated` (2.4): *"not authorized to perform: kms:GenerateDataKey on this resource because the
+    resource does not exist in this Region, no resource-based policies allow access, or a resource-based
+    policy explicitly denies access"*.
+
+  The persona's delete in the Staging bucket, which takes no key, named the bucket's deny (`SUP-497`). A put
+  by Sandbox's Data Scientist User into the same `awsds-data-curated`, a principal with no `s3:PutObject`,
+  read S3 first: *"because no identity-based policy allows the s3:PutObject action"* (8.1). Whether the key
+  would have refused that principal is not read, so what decides the order is unmeasured. Consequence: a
+  refusal at `GenerateDataKey` leaves every S3 statement on the put attached and unexercised (Lesson 20), and
+  a bucket's write deny is probed by a principal the key admits or by a call that takes no key. `SUP-470` and
+  `SUP-481` name the same order as unread from their own refusals. Where:
+  `log-stage-09-deployment-targets.md`, 2026-10-22 (6.3) and 2026-10-23 (2.4, 8.1, 8.4).
+
+- `SUP-504` **S3 Access Grants' assume of a location role carries the requester's source identity, and a
+  portal S3 connection's direct assume of the same role carries none** (measured 2026-08-26 in Sandbox,
+  Stage 16 4.3 and 4.4, verification iv). Through the connection `sandbox-lake`, each answered
+  `GetDataAccess` by the project role was followed by an `AssumeRole` of `awsds-sandbox-lake-access` invoked
+  by `access-grants.s3.amazonaws.com`, session `access-grants-*`, its `sourceIdentity` the caller's DataZone
+  user id; the one refused vend was followed by none. The connection's two direct `sts:AssumeRole` of the
+  same role by the project role, at creation and mount, sessions `<DataZone user id>@…` and `SYSTEM@…`,
+  carried `externalId`, session tags and a scoping session policy and no `sourceIdentity`, so the trust's
+  `SmusProjectSourceIdentity` statement stayed attached and unexercised. Consequence: a data event names the
+  person in `sourceIdentity` only for a vended session; on the direct path the user id is in the session
+  name alone. The two paths are `SUP-199`. Where: `stage-16-sandbox-lake.md`, verification iv;
+  `log-stage-16-sandbox-lake.md`, 2026-08-26, which holds the paths and not the field.
 
 ## Glue
 
@@ -1603,6 +1666,11 @@ entry is still true is the reading.
   `AmazonDataZoneGlueManageAccessRolePolicy` v18 was attached (2026-10-20). Where:
   `log-stage-18-staging-deployment-project.md`, 2026-10-20 and 2026-10-21; `docs/plan/open-questions.md`,
   question 24; `terraform-modules/consumer-data/README.md`.
+  **Read 2026-08-21** (Stage 6 step 1.4), before any project: `get-data-lake-settings` was byte-identical
+  before and after the apply that enabled the blueprints in Sandbox and in Development
+  (`sagemaker-prereqs-v0.2.2`), one administrator, `CROSS_ACCOUNT_VERSION` 4 and `SET_CONTEXT` `TRUE`, so
+  `PutEnvironmentBlueprintConfiguration` appoints no seat; the first project does. Where:
+  `log-stage-06a-unified-studio.md`, 2026-08-21.
 
 - `SUP-107` **`lakeformation list-permissions` is not paginated by the CLI, returns empty pages that still
   carry a `NextToken`, and refuses a principal filter without a resource** (measured 2026-09-05, Stage 6b
@@ -1775,6 +1843,37 @@ entry is still true is the reading.
   grant. Consequence: a refused `GetTable` on a link's target in the second after a grant on the link does not
   mean the grant failed; `list-permissions` reads it. Where: `log-stage-19-smus-native-data-product.md`,
   2026-11-22.
+
+- `SUP-505` **A Lake Formation grant conditioned on `context.datazone.projectId` admits the project role's
+  sessions that carry no source identity and no session tag** (measured 2026-10-22 in Staging, Stage 18 7.2).
+  The provisioning role grants `CREATE_TABLE`, `DESCRIBE` and `DROP` on the project's Glue database, and six
+  permissions on its tables, to `<account>:IAMPrincipals` and `arn:aws:identitystore:::user/*` under
+  `context.datazone.projectId=="<project id>"` (`SUP-166`); no grant of the environment names the project
+  role. At 00:20:47Z the role's `GlueJobRunnerSession`, with no source identity, called `glue:CreateTable`
+  for `trades` in `glue_db_d6ogysnx78dguo`, and the trail holds no error; the 40 sessions Glue opened of the
+  role from 2026-10-19 to 2026-10-21 carried no session tag. On 2026-10-21 at 02:09:41Z DataZone's
+  `SYSTEM@<environment id>` session, source identity `SYSTEM` and no tag, called `GetDatabase` and
+  `GetTables` on the database, unrefused; that it passed on the conditioned entries is inferred from the
+  grant list. Lake Formation's ABAC page does not describe `context.datazone`, and where the service reads
+  the project id from is not measured. Consequence: the condition admits every session of the project's
+  role, a job's as well as a person's. Where: `log-stage-18-staging-deployment-project.md`, the entries of
+  2026-10-20 and 2026-10-21, 7.2 step 1 under "the sitting begins: B1".
+
+- `SUP-506` **A consumer account's Lake Formation grants to a deleted Identity Center role were gone before
+  the resources they sat on, and Terraform's refresh dropped them from state** (measured 2026-09-05 and
+  2026-09-06 in Development, now Staging, Stage 6b 0.2b to 2.4). Pass 0 read six grants in the account,
+  four to `AWSReservedSSO_DataScientistAccess_<id>`: `DESCRIBE` on the two resource links and `DESCRIBE` on
+  two `LFTagPolicy` resources over Data Governance's tags. Step 2.1 replaced the persona's assignment, and
+  its role went with it; step 2.3 revoked the lake's two TBAC grants to the account (`list-permissions` in
+  Data Governance, 2 → 0). Step 2.4's plan, its configuration stripped, held five deletes against eleven
+  state entries: the two links, the account's `aws_lakeformation_data_lake_settings`, and the account data
+  CMK with its alias. None of the four `aws_lakeformation_permissions` was among them, and the state came
+  back empty, so the refresh had found them absent. After the apply, `list-permissions` in the account read
+  0. Which act removed the four is not separated, nor whether Lake Formation deleted them or stops listing
+  grants to a deleted principal. Consequence: such a teardown plans fewer deletes than its state holds, and
+  `list-permissions` shows no grant to the deleted role afterwards. Where:
+  `log-stage-06b-development-becomes-staging.md`, 2026-09-05 (0.2b) and 2026-09-06 (2.1 to 2.4), whose 2.4
+  entry reads the four as gone with the links.
 
 ## Athena
 
@@ -2439,6 +2538,13 @@ entry is still true is the reading.
   `aws-samples/sample-automate-sagemaker-unified-studio-using-iac` uses the same form. Where:
   `log-stage-06a-unified-studio.md`, 2026-08-22; `terraform-modules/sagemaker-prereqs/grants.tf`;
   `docs/SMUS.md`.
+  **Read 2026-09-06** (Stage 6b 1.3), after the member's blueprint configurations and their grants were
+  destroyed with the association still in place: `list-environment-blueprint-configurations` returned 0
+  items, and `list-policy-grants` on the member's own entity raised *"ValidationException: Environment
+  Blueprint Configuration with id: 4k186sfh08eqxc does not exist in account: <account>"*, the answer the
+  domain account's id gets, never an empty list. A grant's absence on a deleted configuration is read from
+  the configurations' listing. Where: `log-stage-06b-development-becomes-staging.md`, 2026-09-06, the entry
+  headed step 1.2.
 
 - `SUP-155` **`CreateProjectProfile` validates no parameter against the blueprint templates, and
   `UpdateProjectProfile` validates what it skipped** (measured 2026-08-22, Stage 6 pass 3, attempt 4). A
@@ -5439,6 +5545,33 @@ entry is still true is the reading.
   `--max-results` returns the newest runs in no order. Where: `log-stage-19-smus-native-data-product.md`,
   2026-11-22.
 
+- `SUP-507` **The portal's save writes the workflow's definition to `dev/workflows/<name>.yaml`, deletes it a
+  second after a refused `CreateWorkflow`, and sends seven environment variables that `get-workflow` did not
+  return** (measured 2026-10-10 and 2026-10-11 in Sandbox, Stage 6i pass 2 and 5.0). Two saves of 2026-10-10
+  were `CreateWorkflow` calls by the project role in the portal's session, at 00:50:47Z and 00:51:27Z,
+  refused `ValidationException`, *"Code not found in specified S3 location"* (`SUP-252`). At each, the
+  portal wrote `dev/workflows/demo-devenv-job.yaml` (374 bytes), and a delete marker followed the refusal by
+  one second. Every request, refused or accepted, carried the `environmentVariables` `DataZoneDomainRegion`,
+  `DataZoneEnvironmentId`, `ProjectS3Path`, `DataZoneProjectId`, `DataZoneDomainId`, `DataZoneStage`
+  (`prod`) and `DataZoneEndpoint`, beside the tag `AmazonDataZoneProject`, `triggerMode` `manual_only`, the
+  project key and the project's two private subnets and security group; a save of 2026-09-10 carried the
+  same seven. On 2026-10-11 a task of `demo-bash-operator-Q7BcYzndcz` printed the seven names in its
+  environment, while `get-workflow` returned no `EnvironmentVariables`. The workflow `Environment` field of
+  the API of 2026-11-04 (`SUP-250`) is unread against a portal save. Consequence: a refused save leaves a
+  delete marker in the projects bucket's versions, and a workflow's injected environment is read from
+  `CreateWorkflow` in the trail or from inside a task. Where: `log-stage-06i-sandbox-orchestration.md`,
+  2026-10-10 (pass 2) and 2026-10-11 (5.0).
+
+- `SUP-508` **`airflow-serverless:StartWorkflowRun` authorizes the caller on a workflow ARN before it resolves
+  it** (measured 2026-10-23 in Production, Stage 10 6.2). The Data Scientist User through
+  `DataScientistProdAccess`, whose set names no `airflow-serverless:` action, started a run of
+  `workflow/awsds-prod-wf-app-etl-0000000000`, an ARN no workflow carries, and was refused *"is not authorized
+  to perform: airflow-serverless:StartWorkflowRun on resource:
+  arn:aws:airflow-serverless:us-west-2:<account>:workflow/awsds-prod-wf-app-etl-0000000000 because no
+  identity-based policy allows the airflow-serverless:StartWorkflowRun action"*, with no answer about the
+  missing workflow. Consequence: a negative probe of the start needs no workflow to exist. Where:
+  `log-stage-10-orchestration-promotion.md`, 2026-10-23.
+
 ### MWAA Serverless: workers, tasks and operators
 
 - `SUP-265` **The portal workflow's notebook task runs as a SageMaker training job, and
@@ -5718,6 +5851,23 @@ entry is still true is the reading.
   log held the prompt and the response in full: *"Bedrock <profile ARN> prompt: {…}"* and *"Bedrock model
   response: {…}"*. With `SUP-463`'s deny applied, both later runs failed on that call's `AccessDeniedException`.
   Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-22.
+
+- `SUP-509` **The Amazon provider's SageMaker training and processing operators never stop the job they
+  created, so a task that fails while it waits leaves the job running** (read 2026-10-20 in the provider's
+  code at `providers-amazon/9.32.0`, Stage 10 1.3; not measured on a worker). No code in
+  `SageMakerTrainingOperator`, `SageMakerProcessingOperator` or `SageMakerHook` (`operators/sagemaker.py`,
+  `hooks/sagemaker.py`) calls `StopTrainingJob` or `StopProcessingJob`. Consequence: a task that fails while
+  it polls, or meets the service's 3600 s task cap, leaves its job running, and a failed run is read against
+  `list-training-jobs` and `list-processing-jobs`. What the operators call before the create is `SUP-268`.
+  Where: `log-stage-10-orchestration-promotion.md`, 2026-10-20; `stage-10-orchestration-promotion.md`, step
+  1.3.
+
+- `SUP-510` **MWAA Serverless posts no lineage event of its own for a workflow run** (read 2026-10-25 in the
+  domain, Stage 10 verification xix). `list-lineage-events` at 19:32:58 and 19:35:29 UTC returned the same 44
+  events, every one from Stage 18's Staging Glue job `app_etl_<project>` of 2026-10-19 and 2026-10-21, which
+  carried the OpenLineage settings, and none from the `test` project's nine workflow runs of 2026-10-24 and
+  2026-10-25. Consequence: a workflow's lineage is what its tasks post. Where:
+  `log-stage-10-orchestration-promotion.md`, 2026-10-25.
 
 ### Provisioned MWAA
 
@@ -6101,6 +6251,37 @@ entry is still true is the reading.
   `log-stage-18-staging-deployment-project.md`, 2026-10-18 and 2026-10-19;
   `log-stage-19-smus-native-data-product.md`, 2026-11-10; `log-stage-20-dbt-lineage.md`, 2026-11-21;
   `log-stage-17-sandbox-machine-learning.md`, 2026-11-22.
+
+- `SUP-511` **`aws-smus-cicd-cli` 1.0.9's `bundle` copies a storage item that names no connection from the
+  manifest's folder byte for byte, its CLI variables unresolved, and needs no AWS credential for it**
+  (measured 2026-10-18 on the laptop, Stage 10 verification xxvii). Over a copy of `examples/app-etl/` with no
+  credential (`AWS_CONFIG_FILE` and `AWS_SHARED_CREDENTIALS_FILE` on missing paths, the proxy variables on a
+  closed port), `bundle --manifest manifest.yaml --targets test` logged three `ERROR` lines on the domain
+  lookup, *"Unable to locate credentials"*, bundled each of the five storage items *"from local files"* and
+  printed *"Bundle created: ./artifacts/app-etl.zip (6988 bytes)"*: seven files, each equal to its source.
+  `workflows/app-etl.yaml` was byte-identical to the checkout's, its 25 CLI variables standing:
+  `{proj.connection.default.s3_shared.s3Uri}` 9 times, `{proj.id}` 6, `{proj.iam_role_arn}` 2,
+  `{env.SUBNET_AZ1}` 2, `{env.SUBNET_AZ2}` 2, and `{env.PROJECT_SG}`, `{env.PROJECT_KEY_ARN}`,
+  `{env.JOB_IMAGE_URI}` and `{domain.region}` once each. None became a `{{ params.* }}`, which
+  `workflow.create` writes at the deploy. The branch is `commands/bundle.py` line 201: an item naming a
+  `connectionName` is read from the stage's project (`SUP-374`), one naming none is copied from the
+  manifest's folder (lines 232-261). The failed lookup stopped nothing, as `SUP-352` found for a refused
+  project read. Consequence: the release carries the template, never a target's value, and the deploy's
+  `workflow.create` resolves the variables in each target. Where: `log-stage-10-orchestration-promotion.md`,
+  2026-10-18.
+
+- `SUP-512` **`aws-smus-cicd-cli` 1.0.9's `destroy` deletes every catalog object the stage's project owns,
+  manual ones included, unless the stage declares its catalog `disable: true`** (read 2026-10-18 in the
+  CLI's code, Stage 18 0.1; the skip measured 2026-10-19 in Staging, 5.3). `helpers/destroy_validator.py`
+  adds the project's catalog objects to the plan when the stage declares `deployment_configuration.catalog`
+  without `disable: true` (lines 540-543, the warning at 650-656). The objects are those the project owns,
+  not those the manifest exported. `orchestration-demo`'s `destroy --force` in `deploy-staging`, whose stage
+  declares the catalog `disable: true`, printed *"Catalog deletion is disabled (disable: true) — skipping"*
+  and *"staging: deleted=3 not_found=0 skipped=2 error=0"*; the project owned no catalog object, and a
+  deletion has not been run. The same flag turns the deploy's catalog import off (`SUP-286`). Consequence: a
+  stage that imports a catalog cannot run `destroy` without deleting every catalog object its project owns,
+  another application's included. Where: `log-stage-18-staging-deployment-project.md`, 2026-10-18 (0.1) and
+  2026-10-19 (pass 5).
 
 ## Bedrock
 
@@ -6802,6 +6983,20 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   **2026-12-02**, Stage 12 step 11.3.2 in Staging: after the apply, `get-bucket-encryption` returned
   `KMSMasterKeyID` `alias/aws/s3` as sent, and `bootstrap/` re-planned `No changes`. S3 stores the alias,
   and the provider compares it equal. Where: `log-stage-12-observability-finops.md`, 2026-12-02.
+
+- `SUP-513` **`hashicorp/aws` 6.60.0 retries an instance's `RunInstances` through
+  `Server.InsufficientInstanceCapacity` refusals for longer than `aws_instance`'s 10-minute create timeout,
+  and the apply waits** (measured 2026-08-16 and 2026-08-17 in Sandbox, Stage 3's probes and Stage 4 1.4). On
+  `sandbox/vpn/` the instance took 11m13s: the trail held 13 `RunInstances` for `t4g.nano` refused
+  `Server.InsufficientInstanceCapacity` in `usw2-az1` between 04:30:37Z and 04:37:13Z, at growing intervals,
+  and the 14th succeeded at 04:41:35Z. The refusal named `us-west-2a/c/d` as having capacity. The day before,
+  a probe host's apply retried the same refusal for 25 minutes until it was ended with SIGINT, which let
+  Terraform release its state lock. Neither module set a `timeouts` block. The provider's page says
+  `max_retries`, 25 by default, retries throttling and transient failures with exponentially growing delays,
+  and names no capacity error; the `aws_instance` page gives `create` a 10-minute default (both read
+  2026-12-03). Consequence: an apply that sits on an instance's creation is read in the trail's
+  `RunInstances` errors, and a slice whose host may move carries an Availability Zone variable, `zone_index`
+  here. Where: `log-stage-03-networking.md`, 2026-08-16; `log-stage-04-vpn.md`, 2026-08-17, step 1.4.
 
 ### The `awscc` provider and Cloud Control
 

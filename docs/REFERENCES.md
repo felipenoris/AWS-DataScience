@@ -71,6 +71,11 @@
 
 - Regional differences for AWS Control Tower functionality: <https://docs.aws.amazon.com/controltower/latest/userguide/regional-differences.html>.
 
+- AWS Control Tower drift (read 2026-12-03, for Stage 1d verification iv): the daily scan covers the
+  managed SCPs, RCPs and declarative policies, a managed SCP's identifier beginning with `aws-guardrails`,
+  and the page names no scan of a customer's own SCP:
+  <https://docs.aws.amazon.com/controltower/latest/userguide/drift.html>.
+
 - AWS Organizations - Service Control Policies: <https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html>.
 
 - AWS Organizations - Resource Control Policies (RCPs): <https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html>.
@@ -127,6 +132,15 @@
 
 - AWS IAM Identity Center: <https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html>.
 
+- IAM Identity Center's delegated administrator and the ARN of a provisioned role (read 2026-12-03, for
+  Stage 1b step 5.1 and the SCP battery's `aws:PrincipalArn` form): a permission set used for access to
+  the management account is modified only from the management account, and the page says nothing of
+  that set's assignments in other accounts; a provisioned role's ARN is
+  `arn:aws:iam::<account>:role/aws-reserved/sso.amazonaws.com/<region>/AWSReservedSSO_<set>_<suffix>`,
+  without the Region segment when the identity source is in `us-east-1`:
+  <https://docs.aws.amazon.com/singlesignon/latest/userguide/delegated-admin.html>,
+  <https://docs.aws.amazon.com/singlesignon/latest/userguide/referencingpermissionsets.html>.
+
 - Working with IAM Identity Center and AWS Control Tower (the default directory, its groups and permission sets, and the delegated-administration caveat): <https://docs.aws.amazon.com/controltower/latest/userguide/sso.html>.
 
 - Disabling an IAM Identity Center user (the mechanism D33 cited; D34 withdrew the retirement of `AWS Control Tower Admin`, so no user in this design is scheduled for disabling): <https://docs.aws.amazon.com/singlesignon/latest/userguide/disableuser.html>.
@@ -135,7 +149,7 @@
 
 - IAM OIDC identity providers (the issuer's discovery/JWKS URL must be publicly reachable — relevant to Stage 8 with a private GitLab): <https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html>.
 
-- AWS global condition context keys (`aws:ViaAWSService`, `aws:PrincipalIsAWSService`, `aws:SourceIp` caveats): <https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html>.
+- AWS global condition context keys (`aws:ViaAWSService`, `aws:PrincipalIsAWSService`, `aws:SourceIp` caveats; read again 2026-12-03 for the SCP battery: for a role, `aws:PrincipalArn` holds the role's ARN, never an assumed-role session's): <https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html>.
 
 - Data perimeter policy examples (aws-samples — reference implementations of the §4.2 SCPs/RCPs/endpoint policies with the service carve-outs): <https://github.com/aws-samples/data-perimeter-policy-examples>.
 
@@ -147,6 +161,13 @@
   the cross-account share is denied by SCP in 7.5. It does not cover EBS-backed AMIs, which need block
   public access for AMIs separately:
   <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/block-public-access-snapshots.html>.
+
+- Block public access for AMIs and the EC2 serial console's account setting (read 2026-12-03, for
+  Stage 1c step 7.8's readings before the declarative policy): AMI block public access is on by default
+  for a new account and for an existing account that had no public AMI from 2023-07-15, and serial
+  console access is off at the account level until it is enabled:
+  <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/block-public-access-to-amis.html>,
+  <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configure-access-to-serial-console.html>.
 
 - IAM Access Analyzer — the six capabilities, and the three facts D6 and `docs/plan/architecture.md`
   §4.2 depend on: the resource-type list for external access (it includes EBS and RDS snapshots, EFS,
@@ -424,11 +445,26 @@
   described with no size limit, while the provider refuses more than 16,384 bytes at plan (`SUP-407`):
   <https://github.com/hashicorp/terraform-provider-aws/blob/v6.60.0/website/docs/r/instance.html.markdown>.
 
+- `hashicorp/aws`'s provider page and its `aws_instance` page at `main` (read 2026-12-03, for
+  `SUP-513`): `max_retries`, 25 by default, retries throttled requests and transient failures with
+  exponentially growing delays, and neither page names a capacity error; `aws_instance`'s `create`
+  timeout defaults to 10 minutes:
+  <https://github.com/hashicorp/terraform-provider-aws/blob/main/website/docs/index.html.markdown>,
+  <https://github.com/hashicorp/terraform-provider-aws/blob/main/website/docs/r/instance.html.markdown>.
+
 - Terraform's `show` page, the JSON output format and the S3 backend page (read 2026-11-22, for `make
   status`'s state reads; the last two to about 40,000 of their 50,000 characters, the rest through a
   summary): none states what `show -json` prints for an empty or absent state, or what a key holding no
   object does (`SUP-457`): <https://developer.hashicorp.com/terraform/cli/commands/show>,
   <https://developer.hashicorp.com/terraform/internals/json-format>,
+  <https://developer.hashicorp.com/terraform/language/backend/s3>.
+
+- Terraform's `destroy` and state pages, and the S3 backend page's IAM note (read 2026-12-03, for the
+  Stage 2 and Stage 6b readings of a destroyed slice's state): neither of the first two says what a
+  destroy leaves in the backend or whether `data` entries stay in a state; the S3 backend page says
+  `s3:DeleteObject` is not needed on the state file because Terraform does not delete it:
+  <https://developer.hashicorp.com/terraform/cli/commands/destroy>,
+  <https://developer.hashicorp.com/terraform/language/state>,
   <https://developer.hashicorp.com/terraform/language/backend/s3>.
 
 - The S3 backend's client in Terraform v1.17.2's source (read 2026-12-02, Stage 12 decision due 6):
@@ -441,6 +477,10 @@
 - WireGuard: <https://www.wireguard.com/>.
 
 - AWS Systems Manager Session Manager (SSH-less access to EC2): <https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html>.
+
+- Configuring SSM Agent to use a proxy on Linux nodes (read 2026-12-03, for Stage 6c step 5.5): the
+  page says HTTPS proxy servers are not supported for Session Manager:
+  <https://docs.aws.amazon.com/systems-manager/latest/userguide/configure-proxy-ssm-agent.html>.
 
 - Systems Manager's interface endpoints, `ssm`, `ssmmessages` and `ec2messages`:
   <https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html>; and the agent's
@@ -2839,6 +2879,14 @@
   <https://docs.aws.amazon.com/lake-formation/latest/dg/cross-account-TBAC.html>,
   <https://docs.aws.amazon.com/lake-formation/latest/dg/regranting-shared-resources.html>.
 
+- Lake Formation resource links and the permissions on them (read 2026-12-03, for Stage 9 step 2 and
+  Stage 6b step 2.4): only a link's creator sees it until `DESCRIBE` is granted on it; a grant on a link
+  grants nothing on its target; deleting a link drops no shared resource, and dropping a shared resource
+  deletes no link; neither page says what becomes of a grant on a link when the link or the share goes,
+  or of a grant to a deleted principal:
+  <https://docs.aws.amazon.com/lake-formation/latest/dg/resource-links-about.html>,
+  <https://docs.aws.amazon.com/lake-formation/latest/dg/granting-link-permissions.html>.
+
 - What the consumer side of a share requires (read 2026-08-19, the Prerequisites and LF-TBAC pages):
   *"at least one user in the consumer account must be a data lake administrator to view shared
   resources"*, and *"other principals can't access shared resources until the data lake administrator
@@ -3317,6 +3365,11 @@
   cases, because *"certain programs expect `HTTP_PROXY` and others `http_proxy`"*. `NO_PROXY`
   wildcards work only as suffixes — not as prefixes, and not as CIDR notation — so an RFC1918 block
   written there is silently ignored (6c step 5.6): <https://docs.gitlab.com/runner/configuration/proxy/>.
+
+- Docker's client proxy configuration (read 2026-12-03, for Stage 8 step 1.2): the `proxies` block of
+  `~/.docker/config.json` sets a new container's proxy variables and a build's arguments, `noProxy`
+  setting `NO_PROXY` and `no_proxy`, and changes no existing container; the page does not say which value
+  wins over an image's own `ENV`: <https://docs.docker.com/engine/cli/proxy/>.
 
 - GitLab Pages administration (read 2026-09-05; two Stage 7 questions). For a wildcard Pages domain
   served through the Omnibus nginx proxy no secondary IP address is required (a second address is
@@ -4385,15 +4438,29 @@
 
 - Logging and monitoring in AWS Control Tower (what the landing zone logs and where): <https://docs.aws.amazon.com/controltower/latest/userguide/logging-and-monitoring.html>, and about logging: <https://docs.aws.amazon.com/controltower/latest/userguide/about-logging.html>.
 
-- Resources not removed when a landing zone is decommissioned — names the CloudWatch log group `aws-controltower/CloudTrailLogs` and its blueprint `AWSControlTowerBP-BASELINE-CLOUDTRAIL-MASTER`; from landing zone 3.0 it is created only in the management account, which is the log group the break-glass metric filter attaches to: <https://docs.aws.amazon.com/controltower/latest/userguide/resources-not-removed.html>.
+- Resources not removed when a landing zone is decommissioned — names the CloudWatch log group `aws-controltower/CloudTrailLogs`, whose name in this landing zone carries a suffix (`SUP-502`), and its blueprint `AWSControlTowerBP-BASELINE-CLOUDTRAIL-MASTER`; from landing zone 3.0 it is created only in the management account, which is the log group the break-glass metric filter attaches to: <https://docs.aws.amazon.com/controltower/latest/userguide/resources-not-removed.html>.
 
-- CloudTrail AWS Management Console sign-in events — root user sign-ins are recorded in `us-east-1` because console sign-in is a global service; the break-glass alarm only sees them because the Control Tower trail is multi-region with global service events included (Stage 1a step 5): <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html>.
+- Control Tower's landing-zone API, its 2025 and 2026 release notes, the 4.0 migration guide and its key
+  changes (read 2026-12-03, for `SUP-502`): none names the organization trail's bucket or log group or
+  shows a suffix, and the 4.0 entry of 2025-11-17 announces separate S3 buckets for CloudTrail and Config
+  without names: <https://docs.aws.amazon.com/controltower/latest/userguide/lz-api-launch.html>,
+  <https://docs.aws.amazon.com/controltower/latest/userguide/2025-all.html>,
+  <https://docs.aws.amazon.com/controltower/latest/userguide/2026-all.html>,
+  <https://docs.aws.amazon.com/controltower/latest/userguide/landing-zone-v4-migration-guide.html>,
+  <https://docs.aws.amazon.com/controltower/latest/userguide/key-changes-lz-v4.html>.
+
+- CloudTrail AWS Management Console sign-in events — the Region a `ConsoleLogin` event records varies with the user type and the sign-in endpoint, and a root user's sign-in is recorded in one of `us-east-1`, `us-east-2` or `us-west-2`, with no rule given for which (read 2026-12-03); the break-glass alarm only sees them because the Control Tower trail is multi-region with global service events included (Stage 1a step 5): <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html>.
+
+- CloudTrail concepts, global service events (read 2026-12-03, for Stage 1a step 5.1, through the
+  fetch's summary of a truncated page): a trail created in the console includes global service events by
+  default, and only the CLI, the SDKs or the API include or exclude them:
+  <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-concepts.html>.
 
 - Sending CloudTrail events to CloudWatch Logs (the delivery leg the metric filter reads): <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/send-cloudtrail-events-to-cloudwatch-logs.html>.
 
 - Preparing an organization trail (why member-account events reach the management account's log group, which is what makes one metric filter cover every account): <https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-an-organizational-trail-prepare.html>.
 
-- CloudWatch Logs metric filters, and the JSON filter-pattern syntax used by the root-activity filter: <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html> and <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html>.
+- CloudWatch Logs metric filters, and the JSON filter-pattern syntax used by the root-activity filter (read again 2026-12-03: a filter publishes data points only for events that happen after its creation, and the page does not say whether an event's timestamp or its arrival counts): <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html> and <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html>.
 
 - Centralize root access for member accounts — the prerequisites, the two capabilities, the console and CLI paths, and the statement that accounts created afterwards have no root credentials at all (Stage 1a step 6): <https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html>.
 
@@ -4850,6 +4917,12 @@
   Store is the one service where the convention of `docs/plan/conventions.md` cannot be used verbatim
   (the rule is in that file's naming section):
   <https://docs.aws.amazon.com/systems-manager/latest/userguide/sysman-parameter-name-constraints.html>.
+
+- Parameter Store's versions page and `DeleteParameter` (read 2026-12-03, for Stage 2's reading of a
+  parameter deleted and created again): a parameter is version 1 when first created, and a name can be
+  created again 30 seconds after its deletion; neither page speaks of a deleted name's history:
+  <https://docs.aws.amazon.com/systems-manager/latest/userguide/sysman-paramstore-versions.html>,
+  <https://docs.aws.amazon.com/systems-manager/latest/APIReference/API_DeleteParameter.html>.
 
 - `aws_organizations_organizational_unit_descendant_organizational_units` (Terraform AWS provider) —
   the data source Stage 2 verification (iv) is about: given a parent, it returns organizational units
