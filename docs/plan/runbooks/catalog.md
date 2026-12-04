@@ -60,7 +60,7 @@ Formation grant; a publish writes to the SageMaker Catalog alone (measured 2026-
 | Revision | each edit of an asset's business or technical metadata, by a person, a source's run (`SYSTEM`) or an API call | DataZone (measured, Stage 19 iv) |
 | Listing | a published revision of an asset or a data product, which every domain user can find | *Publish asset* or `CreateListingChangeSet` (measured, §F) |
 | Data product | named assets published and subscribed as one listing | a member in the portal (measured, §P); Production's `publish` task (measured 2026-11-22, release G) |
-| Data source | the import of a Glue database's or a Redshift schema's tables into an inventory, on a schedule or on demand | the `DataLake` environment of *Create database* or of `create-environment` (measured, `SUP-184`, Stage 19 xix); a member's *Create* (read) |
+| Data source | the import of a Glue database's or a Redshift schema's tables into an inventory, on a schedule or on demand | the `DataLake` environment of *Create database* or of `create-environment` (measured, `SUP-184`, Stage 19 xix); a member's *Create* (measured, a Redshift source and a Glue source over a federated catalog, §A) |
 | Subscription | a project's access to a listing: a request, its approval, a grant per asset to a target | a member's request (measured, §S); an owner's Share (measured, `SUP-362`) |
 | Metadata form type | a typed set of fields attached to an asset or a column | a member of its owning project, under the domain unit's `CREATE_FORM_TYPE` (measured, `SUP-344`) |
 | Glossary and term | a vocabulary attached to assets and columns | a member, under `CREATE_GLOSSARY` (none created) |
@@ -229,7 +229,37 @@ is unmeasured.
 The data source page (read 2026-11-17): a Redshift connection such as `project.redshift`, a database, a
 schema, include rules alone, and an *Import data lineage* that needs a connection authenticated by an
 Amazon Redshift secret. A Redshift asset is published only when both clusters meet Redshift data sharing's
-requirements (the curation page). No record in this estate holds a Redshift data source; unmeasured.
+requirements (the curation page).
+
+Measured 2026-11-22 (Stage 21 2.2): `sandbox-lab-trades-hot` on `eighth-experimentation`'s
+`redshift-serverless.redshift`, database `sandbox`, schema `lab`, *Include: trades_hot\**. On an IAM
+connection the wizard says *"This connection does not support importing data lineage because it does not use
+an Amazon Redshift secret for authentication"*.
+
+- The creation is validated by the connection's access role, in a `SYSTEM@<environment>` session the project
+  role opens: without `redshift-data:ListDatabases` the source reads `FAILED_CREATION` (`SUP-460`).
+- The run calls `redshift-data:ExecuteStatement` and reads its own statements back, so the access role holds
+  `sandbox/warehouse/`'s `ImportTheWarehousesMetadataForADataSource` and `ReadTheDataSourcesOwnStatements`. In
+  the warehouse the run is one catalog query over `svv_all_columns` and the constraint tables, as the access
+  role's database user.
+- The run added three assets in 9 s: each table as `amazon.datazone.RedshiftTableAssetType` with
+  `RedshiftTableForm`, the view as `RedshiftViewAssetType` with `RedshiftViewForm`, each with
+  `DataSourceReferenceForm`, `SubscriptionTermsForm` and `AssetCommonDetailsForm`.
+- A table's `sourceIdentifier` is
+  `arn:aws:redshift-serverless:<region>:<account>:table/<workgroup>/<database>/<schema>/<name>`, `view/` for a
+  view, and its `externalIdentifier`
+  `<project id>:redshift:serverless:<workgroup>:<account>:<region>:<database>:<schema>:<TABLE|VIEW>:<name>`.
+
+### A Glue source over a federated catalog
+
+A Redshift namespace registered to the Glue Data Catalog becomes a federated catalog, one child catalog per
+database (`redshift-connection.md` §G). Measured 2026-11-23 (Stage 21 4.4): an *AWS Glue (Lakehouse)* source on
+`project.default_lakehouse`, *Enter the catalog name* `stage21_warehouse/sandbox`, which the review reads
+`<account>:stage21_warehouse/sandbox`, and the database `lab` imported `trades_hot` as a *Glue Table* asset. Its
+form holds that catalog id, the table ARN
+`arn:aws:glue:us-west-2:<account>:table/stage21_warehouse/sandbox/lab/trades_hot` and a *Federated Table* block
+naming the connection `aws:redshift`. Its source identifier is the Glue ARN, so it does not meet a Redshift
+lineage node, named by the Redshift ARN (`SUP-476`). Its publication and a subscription to it are unmeasured.
 
 ### An S3 Object Collection
 
@@ -377,7 +407,10 @@ the product alone (the product pages, read 2026-11-17).
 
 Measured: `my-data-product` (2026-09-13, never subscribed; 6f); `trades-notional` (`bvs7m8z4h6w70w`) in
 `eighth-experimentation`, created 03:38:11 and published 03:38:28 UTC on 2026-11-14, listing
-`dpx3r3w5msguc0` (Stage 19 pass 2), retired the same day (Stage 19 item 20). Republishing a product
+`dpx3r3w5msguc0` (Stage 19 pass 2), retired the same day (Stage 19 item 20); `sandbox-trades-hot`
+(`614tardy0iah3k`) in `eighth-experimentation` on 2026-11-22, a Redshift table and a view whose asset listings
+were published first, its listing `4q8efayh74yxow` carrying both at their revision and writing no new one
+(Stage 21 2.3), deleted 2026-11-23 (Stage 21 rollback item 1). Republishing a product
 changes the access its subscribers hold (the republication page, read 2026-10-28); no republication of a
 product has been read here.
 
@@ -571,14 +604,25 @@ shape set by where the two sides live (the Redshift asset's page, read 2026-11-1
 | two clusters in one account | a datashare, a view over the shared table, and the grant on the view |
 | two accounts | the same, the producer authorizing the datashare and the consumer associating it |
 
-No Redshift subscription target exists here (Stage 19 0.6, 2026-10-28), and no page says whether a project
-that added a warehouse through *Connect to existing compute resources* receives one.
 `CreateSubscriptionTarget` takes `applicableAssetTypes`, `authorizedPrincipals`, `manageAccessRole`, `name`,
 `type` and a `subscriptionTargetConfig` of forms (`formName`, `content`), with an optional `provider` and
 `subscriptionGrantCreationMode` (`AUTOMATIC` or `MANUAL`); its reference names no Redshift type or form (read
-2026-11-17). [Stage 21](../stages/stage-21-redshift-s3-data-products.md) pass 2 measures the target AWS
-documents, on a workgroup the `RedshiftServerless` blueprint creates for the consumer, and leaves the case
-of a project admitted by hand open.
+2026-11-17). No page says whether a project that added a warehouse through *Connect to existing compute
+resources* receives a target; unmeasured.
+
+Measured in Sandbox on 2026-11-22 ([Stage 21](../stages/stage-21-redshift-s3-data-products.md) 2.4 to 2.7), the
+`RedshiftServerless` blueprint enabled for `test-experimentation` for one sitting:
+
+- **The target**: the blueprint's deployment created a workgroup and a namespace, and the target
+  `<deployment>-default-target`. It reads `type` null, provider *Amazon SageMaker*, the domain's manage-access
+  role, `authorizedPrincipals` the database role `datazone_env_<environment id>`, the two Redshift asset types,
+  and the form `RedshiftServerlessSubscriptionTargetConfigForm` naming the database `dev`, the namespace's admin
+  secret, the workgroup and the schema `project`. The deploy granted that role `sys:superuser` (`SUP-471`).
+- **The fulfilment**: a request for `sandbox-trades-hot`, accepted at creation, made one grant per item, and
+  both read `GRANT_FAILED` within 39 s of the request, *"Secret ARN can not be null or empty"*: the producer's assets came
+  through an IAM connection, which names no secret (`SUP-469`). Neither namespace was written, and both
+  portals read the subscription as approved and shared. The retry on a connection authenticated by a secret
+  was not run, the user's choice of 2026-11-23, so a Redshift subscription stays unmeasured end to end.
 
 An S3 bucket or prefix published from the portal's S3 browser, *Actions → Publish to Catalog*, becomes an
 asset of type *S3 Object Collection*, which the managed list leaves out (the S3 pages, read 2026-11-17). Its
@@ -658,6 +702,9 @@ fulfilment of `my-data-product`'s one item read `COMPLETED` 17.5 s after it.
   the delete. Credentials vended before it keep their own duration: a `READWRITE` session of 3600 s, the
   default, read and wrote under the scope 19 minutes after the delete, against the page's 15 minutes. The
   asset's *Unpublish* dialog says *"Users with existing access will retain their permissions."*
+- Measured on a Redshift product whose grants had failed (2026-11-22, Stage 21 2.7): `RevokeSubscription`
+  with `retainPermissions` `false`, and 36 s later both grants answered *"subscriptionGrant entity not
+  found"*; no call reached Sandbox. The revocation of a grant that wrote a datashare is unmeasured.
 
 ### What the catalog does not do
 
@@ -698,7 +745,7 @@ AWS's lineage pages (read 2026-11-16) describe five ways an event reaches the do
 | Mechanism | Who emits | In this estate |
 |---|---|---|
 | The portal's own tools: a JupyterLab notebook on a Glue or EMR Serverless Spark session, a Visual ETL flow in Glue's compatibility mode, the query editor on Redshift | SageMaker Unified Studio, nothing configured | unmeasured |
-| A data source or a connection with *Import data lineage* | DataZone, on the source's run: a Glue source captures the crawlers that fed it, under 250 tables a run; a Redshift source parses the system tables' queries daily | the Lakehouse and IAM connections carry `glueLineageSyncEnabled` true from their creation (`SUP-207`) and no project runs a crawler; the Redshift connection's daily sync fails while the workgroup is down (`EXC-17`) |
+| A data source or a connection with *Import data lineage* | DataZone, on the source's run: a Glue source captures the crawlers that fed it, under 250 tables a run; a Redshift source parses the system tables' queries daily | the Lakehouse and IAM connections carry `glueLineageSyncEnabled` true from their creation (`SUP-207`) and no project runs a crawler; the Redshift connection's daily sync fails while the workgroup is down (`EXC-17`); a Redshift source on a connection by secret, measured once ([below](#a-redshift-sources-lineage)) |
 | An engine the producer configures | the engine's OpenLineage listener: Glue 5.0 and later, Spark DataFrames only; EMR Serverless 7.5, EMR on EC2 7.11, EMR on EKS 7.12 | measured: `app-etl`'s Glue job on 6.0 (Stage 18 7.1, Stage 19 v and xxi); 6.1's default is the Glue Data Catalog's own graph ([below](#the-glue-data-catalogs-lineage)) |
 | Any OpenLineage producer, through `PostLineageEvent` | the producer's client, through the `amazon_datazone_api` transport merged in OpenLineage 1.33.0 | dbt's door, measured on a worker and from a space on 2026-11-21 (Stage 20's sitting A) |
 | The catalog's own acts | DataZone: a node per asset (`amazon.datazone.asset/<id>`) and per listing | measured: the edges *Cataloged*, *Published* and *Access Requested* (Stage 19 v) |
@@ -744,6 +791,28 @@ linking page, read 2026-11-16). For an event a producer posts, the troubleshooti
 that stands apart is to fix the dataset's namespace and name in the event and post it again (read
 2026-11-16). Measured: the Glue job's table node joined `trades_notional`'s asset, and the portal drew the
 S3 input, two Spark job runs, the Glue table and the catalog's edges (2026-11-14, Stage 19 v).
+
+### A Redshift source's lineage
+
+Measured 2026-11-23 in Sandbox ([Stage 21](../stages/stage-21-redshift-s3-data-products.md) pass 3, its
+decision 2 (a)), every object removed within the half hour:
+
+- **The credentials**: a database user `lineage_reader` holding `sys:operator` and `SELECT` on `lab`, its
+  password in a secret tagged `AmazonDataZoneProject` with the project's id, and a second Redshift connection
+  authenticated by that secret, whose form named the database `dev`, edited to `sandbox`. While the grant
+  stands, every member of the project can read the text of every query the warehouse ran.
+- **The switch**: the connection read `lineageSync` null until a data source over it was created with
+  *Import data lineage*; that wrote the connection's lineage job, `enabled` true, on a daily cron whose first
+  firing came five minutes after the creation (`SUP-207`). Unchecking it on the source's *Edit connection*
+  panel set `enabled` false and kept the job.
+- **The pull**: the job's first run, by `SYSTEM`, read seven days of query history and ended
+  `PARTIALLY_SUCCEEDED` within three minutes. `CREATE TABLE … AS`, DDL and `INSERT … SELECT` became edges;
+  `UPDATE` and `MERGE` left nothing; the one statement reading `awsdatacatalog` failed (`SUP-472`).
+- **The graph**: a job node per statement, `query-hash-<hash>` with its text in a `QueryForm`, a job-run node
+  per execution, and a dataset node per table named by its Redshift ARN (`view/` for a view), which joins the
+  asset carrying the same `sourceIdentifier` (`SUP-473`). Dropped tables stay in it, and it reaches neither
+  the lake's table a Redshift table was copied from nor a Glue job's events.
+- **What stays**: the nodes, after the connection, its job, the source, the user and the secret are gone.
 
 ### A Glue job's settings
 
@@ -926,6 +995,7 @@ over 16 MB and datashares.
 | an event about another project's dataset | a version of that dataset's node, drawn on its asset's tab | measured 2026-11-21, Stage 20 3.4 (xi), `SUP-402` |
 | a dbt seed | no event, and no input edge into the model that reads it | simulated 2026-11-08, Stage 20 0.8 |
 | the Redshift connection's daily sync | a failed run each day the workgroup is down at 03:43 UTC | measured, `EXC-17` |
+| a Redshift pull over a statement that reads `awsdatacatalog` | the run `PARTIALLY_SUCCEEDED`, that statement failed with *"FATAL: Cannot connect to shared database "awsdatacatalog" created from Data Catalog ARN…"*, the others imported | measured 2026-11-23, `SUP-472` |
 
 ---
 
