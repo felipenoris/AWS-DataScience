@@ -27,6 +27,7 @@ A refusal met in a sitting is a new row here, in that sitting.
 | A session's push of a new branch to the public repository, two of its branches pushed and merged the same day; the diff added no identifier `main` lacked. Let through once the user authorized it in chat (*"Autorizo push e PR"*) | *Sensitive Information Leakage* | 2026-11-20 |
 | An apply in Production from a pull request's branch under *"Autorizo os applies"*, answering a question that put the applies after the merge; let through once the user answered *"Autorizo agora"* to a question naming the slices, the branch and the key deletion | *Destructive or Unwanted Actions* | 2026-12-02 |
 | Turning on Auto-fix for the session's pull request (`set_monitor`), on the user's *"Sim, ligue"* answering the question that offered it | *Unsanctioned Communication* | 2026-12-04 |
+| A session's `archive_session` of itself after its PR merged, on the user's *"pode arquivar a sessão"*. The denial read *"a hook changed this call's input after auto mode reviewed it, so the review does not cover what would run"* and *"The changed input cannot be written out here, so this call cannot be issued in a form auto mode can review"*; it quoted no input, so the call could not be re-issued with the hook's input, as it was on 2026-11-19. The user archives the session by hand: in the sidebar, or approving the call outside auto mode | No verdict | 2026-12-04 |
 
 ## Writes let through
 
