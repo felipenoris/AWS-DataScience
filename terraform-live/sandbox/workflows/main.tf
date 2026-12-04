@@ -246,6 +246,15 @@ data "aws_iam_policy_document" "workflows" {
       values   = ["true"]
     }
   }
+
+  # Glue 6.1 posts each table write's lineage to the Glue Data Catalog as the job's role, which needs
+  # glue:PostLineageEvent (AWS's lineage guide); the action names no resource type (Stage 20 pass 9).
+  statement {
+    sid       = "PostTheGlueJobsLineageToTheCatalog"
+    effect    = "Allow"
+    actions   = ["glue:PostLineageEvent"]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "project" {
