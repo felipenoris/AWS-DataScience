@@ -1437,6 +1437,11 @@ entry is still true is the reading.
   `datascience-sandbox-app-genai-vectors` at 01:57:20 UTC, a name differing from the refused one in its first
   token alone, and Staging's and Production's at 01:57:45 and 01:58:18. Where:
   `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
+  **2026-12-04**, from CloudTrail: the service recorded the refusal, `CreateVectorBucket` at 01:41:50 UTC
+  with `errorCode` `ValidationException`, `errorMessage` *"ValidationException: The requested bucket name is
+  reserved"* and `requestID` `190ac79e-37b0-881c-a781-0baf96364048`, under `terraform-provider-aws/6.64.0`.
+  The provider's error had printed `RequestID: ` empty, so the trail is searched by event name and time.
+  Where: `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
 - `SUP-504` **S3 asks KMS for a put's data key before it decides the put, so a key that refuses
   `GenerateDataKey` answers ahead of the bucket's and the caller's explicit denies** (measured 2026-10-22 and
@@ -4560,6 +4565,17 @@ entry is still true is the reading.
   the second create's `CreateIndex` was admitted. The failed component's row in *My components* carried an
   error icon and no menu; once its blueprint deployment was deleted from *Resource blueprints*, the row
   offered *Delete*. The first vector bucket survived both deletes, empty.
+  A later reading (2026-12-04, Stage 17 10.7): the statement
+  `AllowS3VectorsIndexingOfTheApplicationsVectorBuckets` (`sagemaker-prereqs-v0.18.0`), its `aws:SourceArn`
+  naming the bucket's ARN and `bucket/<name>/*`, admitted the `CreateIndex` of Terraform's
+  `aws_s3vectors_index` under the project key in Sandbox, Staging and Production. CloudTrail holds the indexing principal's call in
+  the second of each `CreateIndex`: a `Decrypt` by `indexing.s3vectors.amazonaws.com` at 01:57:21 UTC in
+  Sandbox, 01:57:46 in Staging and 01:58:18 in Production. The index came 25 s after the `PutKeyPolicy` that
+  wrote the statement in Sandbox, where `sandbox/sagemaker` writes the statement and `sandbox/bedrock` creates
+  the index, and 8 s and 7 s after it in the targets, where one `studio/` apply does both and the bucket
+  references the key's ARN. No slice declares a wait; the provider's read-back of the policy (`SUP-502`) was
+  the only delay. S3 Vectors' encryption page, read again that day, names no delay after the grant. Where:
+  `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
 - `SUP-411` **The Bedrock IDE's S3 Vectors index declares `AMAZON_BEDROCK_TEXT` alone non-filterable, where
   Bedrock's pages add `AMAZON_BEDROCK_METADATA`, and ingestion then fails on S3 Vectors' 2 KB cap on a
@@ -7001,6 +7017,27 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   **2026-12-02**, Stage 12 step 11.3.2 in Staging: after the apply, `get-bucket-encryption` returned
   `KMSMasterKeyID` `alias/aws/s3` as sent, and `bootstrap/` re-planned `No changes`. S3 stores the alias,
   and the provider compares it equal. Where: `log-stage-12-observability-finops.md`, 2026-12-02.
+
+- `SUP-502` **The `aws` provider waits after each `PutKeyPolicy` until `GetKeyPolicy` returns the written
+  policy on consecutive reads, a wait its pages do not state** (read 2026-12-04 in the trails of Sandbox,
+  Staging and Production, Stage 17 step 10.7). In each account the apply that changed the project key's
+  inline policy, as the infrastructure user, left `PutKeyPolicy`, five `GetKeyPolicy` about a second apart,
+  then the resource's read (`DescribeKey`, `GetKeyPolicy`, `GetKeyRotationStatus`, `ListResourceTags`).
+  Staging's `PutKeyPolicy` was at 01:57:38 UTC, its reads from 01:57:39 to 01:57:43 and the resource's read at
+  01:57:44, under `terraform-provider-aws/6.69.1`; Production's ran from 01:58:11 to 01:58:17 under the same
+  version, and Sandbox's from 01:56:56 to 01:57:02 under `6.61.0`. The provider's source on `main`, read the
+  same day, holds the wait: `updateKeyPolicy` in `internal/service/kms/key.go` calls
+  `waitKeyPolicyPropagated`, which compares `GetKeyPolicy`'s document with the written one by
+  `awspolicy.PoliciesAreEquivalent` until five consecutive reads match, `MinTimeout` one second, timeout ten
+  minutes. `aws_kms_key`'s create and `aws_kms_key_policy` call it too, read and not measured. The pages for
+  `aws_kms_key` and `aws_kms_key_policy` name no wait, and KMS's developer guide calls its API eventually
+  consistent, a change typically visible within seconds and in some cases after several minutes. A resource
+  that references the key's ARN in the same apply starts after the wait and the read: Staging's
+  `CreateVectorBucket` at 01:57:45, 7 s after `PutKeyPolicy`. The wait proves that `GetKeyPolicy` returns the
+  new document, not that every service authorizing against the key has it; `SUP-410`'s index was admitted
+  after it in all three accounts. In a trail, at least five `GetKeyPolicy` by the applying identity after a
+  `PutKeyPolicy`, and one more for the resource's read, are this wait, not another caller. Where:
+  `log-stage-17-sandbox-machine-learning.md`, 2026-12-04; `terraform-modules/kms-key/main.tf`.
 
 - `SUP-514` **`hashicorp/aws` 6.60.0 retries an instance's `RunInstances` through
   `Server.InsufficientInstanceCapacity` refusals for longer than `aws_instance`'s 10-minute create timeout,

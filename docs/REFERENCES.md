@@ -472,6 +472,18 @@
   `AES256`, and `encrypt = false` sends no header, leaving the bucket's default (`SUP-491`):
   <https://github.com/hashicorp/terraform/blob/v1.17.2/internal/backend/remote-state/s3/client.go>.
 
+- The `aws` provider's key policy write in its source on `main`, and the pages of `aws_kms_key` and
+  `aws_kms_key_policy` (read 2026-12-04 through a page-reading agent, Stage 17 10.7): `updateKeyPolicy` waits
+  in `waitKeyPolicyPropagated` for five consecutive `GetKeyPolicy` reads equivalent to the written policy,
+  and neither page names the wait (`SUP-502`):
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/internal/service/kms/key.go>,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/internal/service/kms/key_policy.go>,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/internal/service/kms/wait.go>,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/kms_key.html.markdown>,
+  <https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/kms_key_policy.html.markdown>.
+  KMS's eventual-consistency section, a change typically propagating within seconds and in some cases in
+  several minutes: <https://docs.aws.amazon.com/kms/latest/developerguide/accessing-kms.html#programming-eventual-consistency>.
+
 ## Networking and access
 
 - WireGuard: <https://www.wireguard.com/>.
