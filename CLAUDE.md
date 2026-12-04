@@ -447,7 +447,7 @@ The `§` numbers inside `docs/plan/` files are historical anchors, not addresses
 The chain is Sandbox → Staging → Production: no Development account, ever, and interactive compute is
 Sandbox only. D1-D44 are closed; D41 item 2 was re-decided by Stage 19 decision 6 (b) and run 2026-11-16. Gates:
 `make check`, `make check-ou`. Whether anything is up is read with `make status`, never from this file:
-every sitting ends at zero burn, read 0.0000 USD/h on 2026-12-01 at 01:40 UTC.
+every sitting ends at zero burn, read 0.0000 USD/h on 2026-12-04 at 02:36 UTC.
 
 Before asking the user anything, read
 [`docs/plan/waiting-on-the-user.md`](docs/plan/waiting-on-the-user.md), and remove a row in the sitting
