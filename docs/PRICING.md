@@ -210,9 +210,9 @@ documentation's. A rotation-enabled CMK bills **1 version in its first year, 2 a
 3 after its second, and is capped there**, a rotation on demand (`RotateKeyOnDemand`) counting as an
 automatic one does. Every CMK in this design was created with `enable_key_rotation = true` and no
 `rotation_period_in_days`, the 365-day default, measured live 2026-08-21, `True 365` on every key. Stage 12
-decision due 5 turns automatic rotation off: 14 keys read `False` since 2026-12-02, before any rotation;
-`awsds-staging-data` and `awsds-prod-data` follow at their slices' next applies, their first rotation due
-2027-10-22, and `awsds-data-project` is pending deletion since 2026-12-02 (Stage 6f's 11.12), billing nothing. With rotation
+decision due 5 turns automatic rotation off: 14 keys read `False` since 2026-12-02 and `awsds-staging-data`
+and `awsds-prod-data` since 2026-12-03, before any rotation; `awsds-data-project` is pending deletion since
+2026-12-02 (Stage 6f's 11.12) and `awsds-prod-gitlab` since 2026-12-04 (Stage 12 step 11.2.3), billing nothing. With rotation
 off, the count cell above is the monthly fee for as long as the keys exist, and only a rotation by hand
 adds a version (`docs/plan/runbooks/kms-rotation.md` §R). Rotation off costs an inline `CKV_AWS_7` skip on
 each `aws_kms_key` block, and, while the FSBP standard is on (paused since 2026-10-09, `EXC-14`), a failed
@@ -352,7 +352,8 @@ cell is rounded from the exact rate, so a subtotal can differ from the sum of it
 As built there is no ALB and no NAT, so the full-stack hour above does not describe it. GitLab's data volume
 is 20 GiB since 2026-11-10 (Stage 12 step 5.3); its 50 GiB before cost every column 0.0033 more. Its
 endpoints are 10 since 2026-12-03, when `athena` and `lakeformation` left; the 12 before cost every column but
-*Stopped* 0.0200 more.
+*Stopped* 0.0200 more. The key `alias/awsds-prod-gitlab` left on 2026-12-04 (Stage 12 step 11.2.3); its 1.00
+USD a month cost every column 0.0014 more.
 
 | Category | Item | Layer | `us-west-2` USD/h |
 |---|---|---|---|
@@ -365,7 +366,6 @@ endpoints are 10 since 2026-12-03, when `athena` and `lakeformation` left; the 1
 | | the runners' root volumes, 64 + 30 + 30 GiB gp3 | `[E]` | 0.0136 |
 | | the DLM snapshots (~1 GB, from 0.025 GB-mo billed on 2026-10-13) and GitLab's two buckets (1.4 MB) | `[D]`, `[P]` | 0.0001 |
 | Other services | Secrets Manager: `gitlab-secrets`, the three runner tokens, the two TLS leaf keys | `[P]` | 0.0033 |
-| | KMS `alias/awsds-prod-gitlab` | `[P]` | 0.0014 |
 | | the private zone `awsds-pages.internal` | `[P]` | 0.0007 |
 | | the CloudWatch alarm (inside the free ten), DLM, Session Manager, same-AZ peering (`DataTransfer-AZ-*` 9.20 GB each way on 2026-10-12, billed 0) | | 0 |
 
@@ -374,8 +374,8 @@ endpoints are 10 since 2026-12-03, when `athena` and `lakeformation` left; the 1
 | VPC endpoints | 0.1000 | 0.1000 | 0.1000 | 0 |
 | Compute | 0.3165 | 0.1048 | 0.0672 | 0 |
 | Storage | 0.0172 | 0.0102 | 0.0036 | 0.0036 |
-| Other services | 0.0053 | 0.0053 | 0.0053 | 0.0053 |
-| **Total** | **0.4390** | **0.2203** | **0.1761** | **0.0089** (6.51/month) |
+| Other services | 0.0040 | 0.0040 | 0.0040 | 0.0040 |
+| **Total** | **0.4376** | **0.2189** | **0.1747** | **0.0075** (5.51/month) |
 
 Billed beside the hour:
 

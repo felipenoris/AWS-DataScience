@@ -6950,3 +6950,20 @@ stage's log.*
     unplayed: the warehouse is down and no word named it.
 - **[Claude] Left by the releases**: 9.11's leftovers, the user's (`waiting-on-the-user.md`), `work/train/` among
   them now that `v0.7.1` runs in both targets without `--TRAIN_PATH`; both `data/` slices' applies.
+- **[Claude] 9.11's leftovers: both `data/` slices**, on the user's *"Autorizo … applies de staging/data e
+  production/data"*, from this branch, whose Terraform equals `main`'s but for the house image's pin. Both
+  planned at 23:43, *"Plan: 0 to add, 2 to change, 0 to destroy."*: `module.outputs_bucket.aws_s3_bucket_policy.this`
+  loses `models/*` from its `NotResource` and its `s3:prefix`, and the data key's `enable_key_rotation` goes
+  from true to false (Stage 12 decision due 5). `staging/data/` applied 23:44:04 to 23:44:21 and
+  `production/data/` 23:44:21 to 23:44:37, *"Resources: 0 added, 2 changed, 0 destroyed."* each; both
+  re-planned `No changes`, and `get-key-rotation-status` reads `False` on `alias/awsds-staging-data` and
+  `alias/awsds-prod-data`.
+- **[Claude] 9.11's leftovers: `shared/app-etl/work/train/`**, on the user's *"D2 apagar train nos dois
+  alvos"*. The projects buckets held 3 objects under the prefix in each target, project `5ido8bej1zoeq8` in
+  Staging and `d7qcazihvr3s7k` in Production: `batch/batch.csv` 90 B, `train/train.csv` 126 B,
+  `validation/validation.csv` 33 B, written on 2026-11-23 (Staging 18:42:28, Production 19:11:10) and none by
+  `v0.7.1`'s runs. Both buckets are versioned. `delete-object` without a version id from 23:46:01 to
+  23:46:08, each answered `DeleteMarker: true`. After: no current object under either prefix, 3 delete markers
+  in each, and the 12 versions in Staging and 15 in Production recoverable.
+  Left of 9.11's leftovers, the user's: the two `_train` log groups, the 18 objects under the outputs buckets'
+  `models/app-etl/`, and the workflow `app_etl_app_etl_dev_app_etl_train`.

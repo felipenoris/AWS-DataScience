@@ -4607,6 +4607,20 @@ entry is still true is the reading.
   AWS's pages were not read for this behaviour. Where: `log-stage-19-smus-native-data-product.md`,
   2026-11-22.
 
+- `SUP-500` **DataZone accepts `UpdateProject` while the project is `UPDATING`, and the second deployment
+  refused a re-deploy of an `AmazonBedrockFlow` environment that the first had not refused.** Measured
+  2026-12-04 in Sandbox on `eighth-experimentation`. The owner's *Update project* at about 00:07, through the
+  portal's role, put the project in `UPDATING`; the `UpdateStack` calls of that round ran from 00:07:29 to
+  00:15:49, none refused but *"No updates are to be performed."*, and the project still read `UPDATING` at
+  00:27. The portal's *Update project* button stayed enabled, and a second press at 00:27:06 from the same
+  session was accepted, `lastUpdatedAt` moving. Its `UpdateStack` on `DataZone-Env-5er1gtql9ewbgw`, a flow
+  app's environment created 2026-11-22, was refused at 00:30:42, *"Parameters: [flowDefinitionS3KeyName,
+  flowDefinitionS3BucketName] must have values"*. The environment read `UPDATE_FAILED` and the project
+  `UPDATE_FAILED`, `FAILED_DEPLOYMENT`, at 00:31:19; the stack stayed `UPDATE_COMPLETE` from 2026-11-22. The
+  same project's single update of 2026-11-24 ended `SUCCESSFUL` with that environment present. Whether a
+  single update succeeds now, and which round the refusal belongs to, are unread. AWS's pages were not read
+  for this behaviour. Where: `log-stage-12-observability-finops.md`, 2026-12-04.
+
 ## SageMaker AI spaces and images
 
 ### Custom images and their versions
