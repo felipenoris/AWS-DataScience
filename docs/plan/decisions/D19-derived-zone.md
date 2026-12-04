@@ -107,7 +107,8 @@ needed the data key, because its results never land under it.
 
 - **(i) enforced output location** — **holds**, per project now: the project workgroup carries
   `EnforceWorkGroupConfiguration = true` (measured 2026-08-26), and the write scoping is the managed
-  provisioning policy's path shape plus S3 Access Grants, both project-grained.
+  user role policy's principal-tag scope (`DomainS3BucketPermissions`) plus S3 Access Grants, both
+  project-grained.
 - **(ii) per-principal prefixes** — **withdrawn**. The project path has **no person grain** (measured:
   `shared/` is project-wide); the containment grain moves from the person to the **project**, which is
   Stage 5a decision 6's grain applied one level up. Attribution of who wrote a copy moves to Stage 11's
