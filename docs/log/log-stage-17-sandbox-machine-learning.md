@@ -7245,3 +7245,37 @@ de conhecimento do projeto considerando o avanço das sessões"*. Reads only, as
 - **[Claude] Recorded**: a reading appended to `SUP-500`; `bedrock-generative-ai.md` §X. The waiting list's
   row on the project's `UPDATE_FAILED` lies in lines that pull request #450 edits, and is left to the session
   that holds it.
+
+## 2026-12-04 — The chain schedules read in both targets, 10.5's and 9.8's among them
+
+*Provenance: **this entry is Claude's**, in a session another Claude session started for three readings the
+documentation review of pull request #465 left stale in `docs/AWS_STATE.md`, one of them the row on
+Production's chain schedules, which omitted the schedules 10.5 and 9.8 created. Reads only, as the
+infrastructure user (`InfrastructureAccess`) through `awsds-infra-prod` and `awsds-infra-staging`, in
+`us-west-2`; nothing created, changed or deleted. Times UTC.*
+
+- **[Claude] The listing**: `scheduler list-schedules` on `awsds-prod-chains` and `awsds-staging-chains` at
+  19:07:10, then `get-schedule` on each from 19:07:23, exit 0 every call. Production holds seven schedules and
+  Staging eight, every one `DISABLED`, `ScheduleExpressionTimezone` `UTC`, `LastModificationDate` equal to
+  `CreationDate`, and `Target.Input` `{"chain":"<chain>","scheduledTime":"<aws.scheduler.scheduled-time>"}`.
+  No `-app-etl-train` in either group.
+
+  | Chain | Cron | Created in Production | Created in Staging |
+  |---|---|---|---|
+  | `app-etl` | `cron(30 6 * * ? *)` | 2026-11-16 03:18:16 | 2026-11-15 23:11:40 |
+  | `app-etl-warehouse` | `cron(30 7 * * ? *)` | 2026-11-16 03:18:16 | — |
+  | `app-ml-register` | `cron(0 8 * * ? *)` | 2026-11-17 16:12:28 | 2026-11-17 16:11:59 |
+  | `app-ml-score` | `cron(30 8 * * ? *)` | 2026-11-17 16:12:28 | 2026-11-17 16:11:59 |
+  | `app-dbt` | `cron(0 9 * * ? *)` | 2026-11-18 10:44:40 | 2026-11-18 10:44:13 |
+  | `app-dbt-probe` | `cron(30 9 * * ? *)` | — | 2026-11-18 10:44:13 |
+  | `app-genai-triage` | `cron(0 10 * * ? *)` | 2026-11-23 14:25:34 | 2026-11-23 14:24:59 |
+  | `app-genai-probe` | `cron(30 10 * * ? *)` | — | 2026-11-23 14:24:59 |
+  | `app-ml-endpoint` | `cron(0 11 * * ? *)` | 2026-12-04 01:44:30 | 2026-12-04 01:44:10 |
+
+- **[Claude] Against the code and this log**: `production/chains/main.tf` declares the seven and
+  `staging/chains/main.tf` the eight, each with the cron read and `schedule_enabled = false`. The `app-genai`
+  schedules fall inside 10.5's `chains/` applies of 2026-11-23, Staging 14:24:47 to 14:25:22 and Production
+  14:25:23 to 14:25:37, and `app-ml-endpoint`'s inside 9.8's of 2026-12-04, Staging 01:43:59 to 01:44:13 and
+  Production 01:44:20 to 01:44:33. Staging's `app-etl` is Stage 19's apply of 2026-11-15, whose log reads
+  23:11:39.
+- **[Claude] The records**: `docs/AWS_STATE.md`'s row on Production's chain schedules.
