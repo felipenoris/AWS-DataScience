@@ -44,9 +44,9 @@ beside the proxy.
 | Its **name** `vpn.awsds.internal` | `production/vpn/` · `[D]` | an A record at the host's private address, in the `[P]` apex zone |
 | The **handshake log + alarm** | `production/vpn/` · `[D]` | log group `/awsds/prod/vpn` (30 days) with per-peer named lines, and the health alarm `awsds-prod-vpn-health` |
 | The **roster** `peers.auto.tfvars` | the repository (tracked) | every enrolled device's public key and `host` number. Public halves only; the shape gate `./scripts/check-tfvars-shape.py` refuses the regressions it can see (§K5). Each entry costs the host's user data about 160 bytes, and the plan refuses a user data over EC2's 16,384: 1,928 bytes were free on 2026-11-22, and `module.wireguard.user_data_bytes` in `terraform console` reads the count |
-| **The proxy** — not part of the VPN | `production/proxy/` · `[D]` + `production/networking/` · `[P]` | a second `[D]` host in the same subnet: Squid, at `proxy.awsds.internal:3128`, on the public address its instance is given at start. It is the estate's only way to the internet, and therefore the client's, with its own instrument (`./aws/proxy.py`, `PX-1`..`PX-5`). It is listed here because a VPN session that cannot reach it has no internet, and because `make hub-up` starts both (§S5) |
+| **The proxy** — not part of the VPN | `production/proxy/` · `[D]` + `production/networking/` · `[P]` | a second `[D]` host in the same subnet: Squid, at `proxy.awsds.internal:3128`, on the public address its instance is given at start. It is the estate's only way to the internet, and therefore the client's, with its own instrument (`./aws/proxy.py`, `PX-1`..`PX-4`). It is listed here because a VPN session that cannot reach it has no internet, and because `make hub-up` starts both (§S5) |
 
-`./aws/vpn.py` reads all of it, `VP-1` through `VP-9`, with Production as its VPN home
+`./aws/vpn.py` reads all of it, `VP-1` through `VP-9` (`VP-8` retired), with Production as its VPN home
 (`VPN_HOME_PROFILE`), and is the first thing to run when a question about this system comes up.
 
 ### S2. The topology — how a packet travels
@@ -703,7 +703,8 @@ replacement (§K4) and a second address per device; and `DNS = 10.31.0.2` in bot
 ## Part K — the server: the shell, the keys, the procedures
 
 *Stage 4 decision 4 names where the keys live. The operator is the infrastructure user,
-**`awsds-infra-prod`**. Bare step numbers in this part are Stage 4's.*
+**`awsds-infra-prod`**. Bare step numbers in this part are Stage 4's, except inside a procedure (K1 to K4),
+where they number that procedure's own steps.*
 
 The rule held through the host's move to Production on 2026-09-06: the key's *value* was copied by hand
 into the new `[P]` secret — §K1's recovery path, on a migration — and not one client config moved and

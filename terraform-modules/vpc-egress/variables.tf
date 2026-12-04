@@ -58,9 +58,11 @@ variable "extra_services" {
 
 # ------------------------------------------------- the optional groups (6c step 5.3, user decision)
 #
-# With no default route, a project that uses a blueprint whose endpoints are missing has no path
-# at all - the feature exists in the portal and fails on first use. The estate keeps the optional
-# blueprint families enabled (the user's decision, 2026-09-06) and controls their endpoints here.
+# With no default route in a private tier, a call to a blueprint's service whose endpoint is missing
+# reaches the proxy: an `.amazonaws.com` name leaves as a public call carrying neither aws:SourceVpc
+# nor aws:SourceVpce, and an `.api.aws` name is refused (endpoints.tf, docs/NETWORK.md). The estate
+# keeps the optional blueprint families enabled (the user's decision, 2026-09-06) and controls their
+# endpoints here.
 #
 # Empty is the default and it is the decision: `make up` with no groups creates no optional
 # endpoint, so the cost of a family nobody is using that day is zero. `make up ENV=<x>
@@ -112,7 +114,7 @@ variable "endpoint_action_scopes" {
 }
 
 variable "dns_firewall" {
-  description = "Attach the Route 53 Resolver DNS Firewall to this VPC. This flag is the only gate, and a caller gets exactly what it asks for. The firewall closes the recursive resolver as an exfiltration channel (6c step 5.7), a job that exists with or without a default route; filtering the internet is the proxy's allow-list. false where there is no interactive user to constrain, and false in a VPC that hosts the proxy, which must resolve everything it is asked to fetch."
+  description = "Attach the Route 53 Resolver DNS Firewall to this VPC. This flag is the only gate, and a caller gets exactly what it asks for. The firewall closes the recursive resolver as an exfiltration channel (6c step 5.7), a job that exists with or without a default route; filtering the internet is the proxy's allow-list. False in a VPC that hosts the proxy, which must resolve everything it is asked to fetch."
   type        = bool
   default     = false
 }

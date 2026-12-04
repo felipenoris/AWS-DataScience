@@ -51,8 +51,6 @@ table, and 6c re-cut the peering.
 
 ### 0. Measure what the account holds before anything is removed
 
-The readings are in the log's 2026-09-05 entry.
-
 - **0.1** `./aws/studio.py`, 2026-09-05: no project and no SageMaker AI domain in the member, so pass 1
   needed no project delete.
 - **0.2** `./aws/datalake.py`, 2026-09-05: the member had no service-appointed Lake Formation admin, unlike
@@ -314,8 +312,10 @@ A role change is the trigger to re-read every instrument in the same sitting (Le
 re-scoped at the pass that broke it rather than here, since a check red for four passes is one nobody reads
 on the fifth (Lesson 50).
 
-- **5.0** The user renamed `awsds-infra-dev` to `awsds-infra-staging` in `~/.aws/config`.
-  `deploytargets.py`, `cicd.py`, `catalog.py` and `devenv.py` name the new profile as a literal.
+- **5.0** The user renamed `awsds-infra-dev` to `awsds-infra-staging` in `~/.aws/config`, the name the
+  scripts carry as a literal (`git grep -n awsds-infra-staging -- aws scripts`). The file's section
+  headers, read 2026-12-03, hold `awsds-ctadmin-orgfull-staging` and neither `awsds-ctadmin-orgfull-dev`
+  nor `awsds-scientist-dev`, whose `DataScientistAccess` left the account at 2.1.
 - **5.1** Every instrument naming the account was re-scoped by 2026-09-06. `networking.py`'s
   `NT-3`/`NT-5`/`NT-6` assert that nothing routes or peers into `10.40.0.0/16` (`UNALLOCATED_CIDR`).
   - **The refused instruction.** The step said to remove the Staging slice from `dns-allowlist.py`, since a

@@ -112,7 +112,7 @@ SANDBOX_SUPERNET = "10.16.0.0/13"  # room for 8 business units; avoids 10.30/10.
 # belongs to nobody. `./aws/networking.py`'s NT-3/NT-5/NT-6 measure that AWS agrees.
 # 10.60.0.0/16 is D38's reservation for the day an account slot frees.
 #
-# `networking` is D38's hub (the estate's only IGW); `workloads` is the production runtime.
+# `networking` is D38's hub (the only IGW that serves a host); `workloads` is the production runtime.
 VPC_CIDRS = {
     ("sandbox", "foundation"): "10.20.0.0/16",  # unit 1 - the literal Stage 4 and the views use
     ("production", "foundation"): "10.30.0.0/16",  # VPC-SharedServices after 6c step 1.1
@@ -384,15 +384,16 @@ REGISTRY_HOME = ["production"]
 #                    environment configurations are built from, which is also what the aliased
 #                    providers in data-governance/governance/ resolve account ids through, so it
 #                    must be populated from the first apply.
-#   SMUS_ASSOCIATED  the accounts whose association has actually been accepted. The account
-#                    association is console-only - there is no public associate-account API
-#                    (Stage 6 step 1.3) - so a row is added after the invitation is accepted in
-#                    the member account, and the second apply of that account's sagemaker/
-#                    slice is what creates its blueprint configurations. Adding a row before
-#                    the association exists produces an apply that fails inside
-#                    PutEnvironmentBlueprintConfiguration - the honest failure; adding one
-#                    after an association was revoked produces a slice that keeps re-creating
-#                    a configuration nobody can use, which is not.
+#   SMUS_ASSOCIATED  the accounts whose association has actually been accepted.
+#                    The account association was console-only at Stage 6 step 1.3 and is
+#                    `ram associate-resource-share` on the domain's share since 2026-11-11
+#                    (SUP-349); either way a row is added after the invitation is accepted in
+#                    the member account, and the second apply of that account's sagemaker/ slice
+#                    is what creates its blueprint configurations. Adding a row before the
+#                    association exists produces an apply that fails inside
+#                    PutEnvironmentBlueprintConfiguration - the honest failure; adding one after
+#                    an association was revoked produces a slice that keeps re-creating a
+#                    configuration nobody can use, which is not.
 #
 # The measurement gates both sides of the same ordering. A project profile's environment
 # configurations name (blueprint, account, region), and the blueprint has to be configured in
@@ -412,9 +413,9 @@ REGISTRY_HOME = ["production"]
 # file's to carry: the stage that performs it is Stage 14 step 4, for a vended unit.
 
 SMUS_DOMAIN = ["data-governance"]
-# A row is what generates `blueprints_enabled` for its account's sagemaker/ slice, so removing one
-# is the edit that destroys that account's blueprint configurations, taken in the same commit as its
-# SMUS_ASSOCIATED row (Stage 6b step 1.2).
+# The sagemaker/ and studio/ slices take `blueprints_enabled` from SMUS_ASSOCIATED, so removing an
+# account's SMUS_ASSOCIATED row is the edit that destroys its blueprint configurations; its row here
+# leaves in the same commit (Stage 6b step 1.2).
 SMUS_MEMBERS = ["sandbox"]
 # Measured 2026-08-21, not assumed: the association raised no invitation (organization-scoped
 # share, Stage 1d's org-wide RAM enablement), so the console's "Associated" label is not the

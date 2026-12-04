@@ -7,8 +7,9 @@ pipelines, visual workflows, Visual ETL scheduling and MWAA Serverless operators
 editor's integration page, the MLflow pages of the developer guide and the user guide, and the user
 guide's release notes; from MLflow's pages on tracking and tracing; and from the SageMaker and DataZone
 service models the AWS CLI 2.37.12 carries. The pages are in [`REFERENCES.md`](REFERENCES.md). Little
-here is measured, and each section says what is. The linked files hold the current state; this file is a
-dated synthesis and does not follow them.
+here is measured, and each section says what is. The linked files hold the current state; this file adds
+the readings of 2026-11-22 and 2026-11-24 where a section dates them, and otherwise does not follow the
+linked files.
 
 ## The graphs
 

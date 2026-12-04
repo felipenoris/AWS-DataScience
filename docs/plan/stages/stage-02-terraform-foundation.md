@@ -208,6 +208,10 @@ documents sit on the organization root (`awsds-org-scp-baseline`, `awsds-org-scp
    so both readings are evidence (`SUP-027`, Lesson 26). The `account/o-<org>/*` entry stays unexercised:
    nothing is attached to an account, so it is an over-grant nothing needs.
 
+Had root reach been refused with OU reach allowed, the slice would hold the four per-OU documents and the six
+on the root would stay console-managed: a scope decision, not a defect, and what a failed `DEL-6` means
+(`./aws/org-delegation.py`). 9.2 keeps all ten in scope by reading `policies/*.json`.
+
 **5.1 — The Organizations policy delegation.** Permission sets reach Identity through the Identity Center
 delegated administrator; SCPs, RCPs, tag and declarative policies are Organizations objects that by
 default only Management can touch. The delegation is a resource-based policy on the organization
@@ -269,7 +273,9 @@ and a wrong condition stops every write, with the Management console as the repa
 - **The sets carry no permissions boundary** (decision 4). The two carve-outs of 1c's ceiling,
   `DenyAccountBpaChangeExceptInfrastructure` (an ARN pattern on the `InfrastructureAccess` role) and
   `DenyCatalogMaintenanceRunsExceptMaintenanceRole` (one role, D27), would pass to whoever mints a role
-  under that pattern or rewrites the exempted role's trust policy. Every set denies both through the
+  under that pattern or rewrites the exempted role's trust policy. Whether IAM admits a role created under
+  `/aws-reserved/` at all is unmeasured: one `create-role` in `Policy Canary` answers it, and the answer says
+  only whether the first deny is load-bearing. Every set denies both through the
   shared fragment [`policies-shared.tf`](../../../terraform-live/identity/sso/policies-shared.tf), written
   once and composed into all six (Lesson 14); its `DenyIamPrincipalMutation` is on `*` rather than the
   `/aws-reserved/` path, because a path-scoped ARN would need the wildcard account 9.2 refuses.
@@ -359,9 +365,10 @@ tfvars, and was in place before 2.2's phase 1. `.terraform.lock.hcl` is committe
 **6.3 — Every committed lock file carries three platforms**: `darwin_arm64` for the laptop,
 `linux_amd64` and `linux_arm64` for the Linux runners (D8's GitLab runs on Graviton). A lock from one
 platform fails `init` on another with a checksum error that reads like a supply-chain attack.
-`terraform providers lock -platform=darwin_arm64 -platform=linux_amd64 -platform=linux_arm64` runs once
-and the result is copied, since the lock depends only on the constraints and the platform list;
-`scripts/check-provider-locks.py` enforces it. `TF_PLUGIN_CACHE_DIR` is exported first, or
+`terraform providers lock -platform=darwin_arm64 -platform=linux_amd64 -platform=linux_arm64` runs in each
+slice whose providers change; a slice with the same constraints can take a copy, since the lock depends only
+on the constraints and the platform list. `scripts/check-provider-locks.py` enforces the three platforms and
+accepts a locked version that differs between slices. `TF_PLUGIN_CACHE_DIR` is exported first, or
 `terraform_validate` downloads the provider once per slice.
 
 **6.4 — `pre-commit`** runs `terraform fmt`, `terraform validate` and `tflint` (`.pre-commit-config.yaml`,

@@ -47,8 +47,9 @@ just been attached or amended.
 
 `scp-battery.py` never creates, updates, attaches or detaches a policy. A document changes by an apply of
 [`identity/org-policies/`](../../terraform-live/identity/org-policies/README.md), and a candidate is
-attached to `Policy Test` by hand on Management, as `AWS Control Tower Admin` (the runbook, "The
-identities the battery runs as"); the script only measures what the attached ceiling does. A tool that
+attached to `Policy Test` by hand, as `AWS Control Tower Admin` on Management or as `awsds-infra-identity`
+through `DelegatePolicyLifecycleToIdentity` (the runbook, "The identities the battery runs as"); the script
+only measures what the attached ceiling does. A tool that
 could both change the ceiling and report on it could report on a ceiling it had just changed, and the
 preventive layer rests on the report being independent of the change.
 

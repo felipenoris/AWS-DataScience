@@ -286,22 +286,24 @@ locals {
     # it, leaves a governed environment; `objectives.md` names data-leakage protection as a
     # requirement of its own. That argument stands, and a reviewer re-reads it before widening this
     # list. The entries buy `git clone`, `fetch` and `push` from a Sandbox space (measured from a
-    # JupyterLab space on 2026-09-08, 6d 3.1), and the IDE's own startup traffic on the other two
-    # (measured 2026-09-09, firing in bursts where the gallery is not touched at all).
+    # JupyterLab space on 2026-09-08, 6d 3.1), and the IDE's own startup traffic on `api.github.com`
+    # and `raw.githubusercontent.com` (measured 2026-09-09, firing in bursts where the gallery is
+    # not touched at all).
     #
     # Names and not a namespace, because `dstdomain` matches a bare entry exactly: `github.com`
     # covers neither of the others, and `.github.com` would authorise every host anyone puts under
-    # it. An HTTP redirect is therefore a new request with a new name. In a session from a space on
-    # 2026-09-19, `github.com` carried 54 requests and 9.68 MB and the clone, fetch and push needed
-    # no other name; the GitHub names below are the ones that session was refused.
+    # it. An HTTP redirect to another name is a new request, refused unless that name is listed too.
+    # In a session from a space on 2026-09-19, `github.com` carried 54 requests and 9.68 MB and the
+    # clone, fetch and push needed no other name; the GitHub names below are the ones that session
+    # was refused.
     #
     # The build plane, `production-foundation`, is `open`, so nothing here changes what a build
     # reaches.
     "github.com",
     "api.github.com",
     "raw.githubusercontent.com",
-    # The names that session was refused, added 2026-09-19 (the user), in descending order of that
-    # reading:
+    # Nine of the ten names that session was refused, added 2026-09-19 (the user), in descending order
+    # of that reading; the tenth, `ssh.github.com`, stays off (below):
     #
     #   release-assets.githubusercontent.com  403 x 18 - release and asset downloads, a redirect
     #                                         target

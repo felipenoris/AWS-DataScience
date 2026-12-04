@@ -43,7 +43,17 @@ exercised both (Lesson 20's mirror).
   existed for that set. The data-plane calls were `lakeformation:GetDataAccess`, `s3:GetDataAccess` and
   `s3:ListCallerAccessGrants` on Sandbox's Access Grants instance, `ecr:GetAuthorizationToken`, Production's
   Athena discovery and the drop-box write with its KMS pair; every other set's writes stayed refused by its
-  own deny, `GovernanceManagerAccess`'s excepted.
+  own deny, `GovernanceManagerAccess`'s excepted. The table is that day's reading, before 1.3:
+
+  | Set | Accounts | Reads | Writes | Credential vending |
+  |---|---|---|---|---|
+  | `DataScientistAccess` | Sandbox | SageMaker `Search`/`List*`/`Describe*`, Glue metadata, LF-Tag reads, CloudWatch Logs | the drop-box `s3:PutObject` with the lake key through S3, still confined by the bucket until step 2 | `lakeformation:GetDataAccess`; `s3:GetDataAccess` and `s3:ListCallerAccessGrants` on Sandbox's Access Grants instance; `ecr:GetAuthorizationToken` |
+  | `DataScientistStagingAccess` | Staging | SageMaker, Glue metadata, CloudWatch Logs | none (`DenyEveryWrite`) | none |
+  | `DataScientistProdAccess` | Production | SageMaker, Glue metadata, ECR metadata, Athena discovery, CloudWatch Logs | none (`DenyProductionControlPlane`) | `ecr:GetAuthorizationToken` |
+  | `DeploymentManagerAccess` | Sandbox, Staging, Production | SageMaker job and registry status, Glue metadata, ECR scan findings, Step Functions and Scheduler, CloudWatch Logs | none (`DenyControlPlaneInFull`, `DenyDataReadPaths`, `DenyDecryptOutsideTheWorkflowService`) | none |
+  | `DevEnvStewardAccess` | Production, Sandbox | ECR, SageMaker image registration, build logs | none (`DenyShippingTheArtifactItApproves`, `DenyReadingData`) | none |
+  | `GovernanceManagerAccess` | Data Governance | Glue metadata, Lake Formation, DataZone, Macie findings | **Lake Formation grants, revocations and LF-Tag administration; DataZone subscription decisions and project membership** | none (`DenyReadingTheRows`) |
+
   - **Two reaches no decision named were accepted without an alarm**, by the user the same day (D39), the
     organization trail being the record: the Governance Manager's entitlement writes (Lake Formation grants,
     revocations and LF-Tag administration; DataZone subscription decisions and project membership), and the
@@ -55,12 +65,14 @@ exercised both (Lesson 20's mirror).
     tag value; as the vendor documents those settings, no Lake Formation credential for a governed table
     goes to a caller outside an integrated engine (unexercised). Sandbox reads
     `AllowFullTableExternalDataAccess: true`, set by SMUS (Stage 16), which reaches the projects' own tables.
-- **0.2** The before, read 2026-09-17: `./aws/vpn.py` `VP-7`, `./aws/proxy.py` `PX-5` and `./aws/datalake.py`
-  `DL-2` passed on the deny and the lake's address branches. CloudTrail from 2026-09-10T04:41Z in
-  `us-west-2` and `us-east-1`, in Sandbox, Staging, Production and Data Governance, held about 146,000
-  management events and none by a persona set, while the same filter on `sessionIssuer.userName` returned
-  the `InfrastructureAccess` sessions, so the absence is evidence: no refusal of the deny was on record, and
-  1.4's before half was provoked rather than read.
+- **0.2** The before, read 2026-09-17: `./aws/vpn.py` `VP-7` passed with the deny on all six sets, each
+  testing `aws:SourceVpc` as well as the address, and not on `InfrastructureAccess`; `./aws/proxy.py` `PX-5`
+  read `184.33.8.126` in the deny on six sets; `./aws/datalake.py` `DL-2` passed on the five lake buckets,
+  each reading `ip+prin+sigage+via+vpce`. CloudTrail from 2026-09-10T04:41Z in `us-west-2` and `us-east-1`,
+  in Sandbox, Staging, Production and Data Governance, held about 146,000 management events and none by a
+  persona set, while the same filter on `sessionIssuer.userName` returned the `InfrastructureAccess`
+  sessions, all from a laptop's own uplink or a service and none through a hub address, so the absence is
+  evidence: no refusal of the deny was on record, and 1.4's before half was provoked rather than read.
 - **0.3** The consumers of the hub's addresses, read 2026-09-17 with `git grep` (Lesson 48): a policy value in
   `identity/sso/` and `data-governance/data/` only, both fed by `backend.py`'s `VPN_HOMES` from
   `production/networking/`'s outputs; no instrument read them, and the repository recorded no third party
@@ -77,7 +89,8 @@ exercised both (Lesson 20's mirror).
 - **1.2** The plan read `0 to add, 6 to change, 0 to destroy`, each inline policy losing
   `DenyControlPlaneOffVpn` alone (273 bytes), every other statement identical.
 - **1.3** Applied 2026-09-17, re-plan `No changes`. Read back on the nine provisioned persona roles in Sandbox,
-  Staging, Production and Data Governance: no `DenyControlPlaneOffVpn` and no network-origin key on any.
+  Staging, Production and Data Governance: no `DenyControlPlaneOffVpn` and no network-origin key on any
+  (`DataScientistAccess` 19 → 18 statements).
 - **1.4** The pair on one principal, measured 2026-09-18 as `awsds-scientist-sandbox` (`DataScientistAccess`):
   - **Off the tunnel, with no proxy configured**, `aws logs describe-log-groups` answers, where the deny
     refused it explicitly before 1.3 (i). `aws s3 ls` is refused implicitly, *"not authorized to perform:
@@ -197,8 +210,11 @@ The descriptions followed the applies on 2026-09-17.
    - A comment in `user-data.sh.tftpl` corrected after that apply left the next apply of `production/proxy/`
      owing a replacement, and `make hub-up` is not that apply: the hook starts and stops a `[D]` slice, which
      is applied only by hand (2026-09-18's `hub-up` brought the host back unchanged). Stage 12 2.2's hub
-     sitting applied it on 2026-11-21: the new host, `i-071bcc561f75b51d7`, carries the corrected comment
-     (Stage 12's log).
+     sitting applied it on 2026-11-21: the new host, `i-071bcc561f75b51d7`, carries the corrected comment.
+     It runs `65254241`'s template, and `main`'s has since gained #356's step (0), so the next apply of
+     `production/proxy/` replaces the host, the estate's single internet exit, again. That apply is owed
+     since 2026-11-22, outside any sitting that uses the proxy, and `i-071bcc561f75b51d7` still served on
+     2026-12-03 (Stage 12's log).
 2. **The spoke precondition of `make up`** (6c step 7.2), which refused while either hub host was stopped.
    **Taken 2026-09-17: the proxy alone**, against the recommendation to keep both. Since D39 nothing a spoke
    applies, and no session it opens, needs the private network, so a stopped tunnel is no reason to refuse

@@ -45,10 +45,11 @@ locals {
 # The remaining statements are the wired projects, in the shape of AWS's connection documentation
 # read on 2026-08-26: an assume gated on the project id as sts:ExternalId, a source identity matched
 # to the caller's own datazone:userId principal tag, and session tags for the two DataZone request
-# tags. The connection exercised them on 2026-08-26 (Stage 16 log): the project role's assume
-# carried the project id as its external id and both DataZone session tags. They are separate
-# statements because they are different actions - a trust that admits sts:AssumeRole alone rejects
-# an assume that also sets tags or a source identity.
+# tags. The connection exercised the assume and the session tags on 2026-08-26 (Stage 16
+# verification iv): the project role's assume carried the project id as its external id and both
+# DataZone session tags. The source-identity statement is attached and unexercised. They are
+# separate statements because they are different actions - a trust that admits sts:AssumeRole alone
+# rejects an assume that also sets tags or a source identity.
 #
 # The TagSession statement pins AmazonDataZoneProject to this entry's project id and leaves
 # AmazonDataZoneDomain unconstrained. The principal is already one project's role and the project id
@@ -152,8 +153,9 @@ data "aws_iam_policy_document" "lake_access_trust" {
 # free forever.
 #
 # The KMS block is not a grant. It is the identity half of an intersection whose other half is the
-# key policy in sandbox/data/ (pass 2.2); without that half, every call here fails with an
-# AccessDenied naming KMS rather than S3 (step 2.3's reading).
+# key policy in sandbox/data/ (pass 2.2). Without that half a call here would fail with an
+# AccessDenied naming KMS rather than S3; that is unmeasured, since Stage 16 step 2.3 ran with
+# both halves standing.
 
 data "aws_iam_policy_document" "lake_access" {
   statement {

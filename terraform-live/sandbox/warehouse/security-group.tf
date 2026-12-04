@@ -27,7 +27,8 @@ resource "aws_security_group" "warehouse" {
 # as the tag (Lesson 29 - a selector written over an attribute inherits everything wearing it).
 #
 # With `projects` empty, this creates nothing, and a workgroup with no ingress rule is a warehouse
-# nothing in the VPC can open a connection to: 6h verification (vi)'s "before".
+# nothing in the VPC can open a connection to. A project outside the map has no rule either: 6h
+# verification (vi) read its notebook stopping at this group on 2026-11-22.
 resource "aws_vpc_security_group_ingress_rule" "project_5439" {
   for_each = var.projects
 

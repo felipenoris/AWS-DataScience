@@ -102,8 +102,8 @@ The deferral had owed 1b steps 3, 5 and 6, 1c steps 7.4 and 7.7, and Stage 2 ste
    which SMS requires as its sender prefix. Encryption stays off: under the AWS-managed `aws/sns` key the
    CloudWatch service principal has no `kms:GenerateDataKey`, and the alarm fails to publish, silently;
    encryption needs a customer-managed key with an explicit key policy. Its subscriptions are a confirmed
-   e-mail and an SMS number verified out of the SNS SMS sandbox ([`PRICING.md`](../../PRICING.md) carries
-   Brazil's short-code terms). The Control Tower topics are not reused (runbook §0).
+   e-mail and an SMS number verified as a sandbox destination: the account is in the SNS SMS sandbox, which
+   sends only to verified numbers ([`PRICING.md`](../../PRICING.md) carries Brazil's short-code terms). The Control Tower topics are not reused (runbook §0).
 
    **5.3 — The metric filter**, on the log group: the CIS root-usage pattern, which catches any root API
    call, not only `ConsoleLogin`:
@@ -138,8 +138,9 @@ The deferral had owed 1b steps 3, 5 and 6, 1c steps 7.4 and 7.7, and Stage 2 ste
    **6.2 — The feature**, enabled from the IAM console in Management (**Root access management**): both
    capabilities, `Root credentials management` (the deletion) and `Privileged root actions in member
    accounts` (the way back, without which `Allow password recovery` does not exist). `Delegated
-   administrator` stays empty: the delegation grants root sessions into every account, and no user holds it
-   (log). A page reading `Root access management is disabled` means trusted access for `iam.amazonaws.com`
+   administrator` stays empty and no user holds it (log). Its candidate is the `Identity` account, by D10's
+   analogy; it was left empty because the delegation grants root sessions into every account, and
+   delegating later is one reversible API call. A page reading `Root access management is disabled` means trusted access for `iam.amazonaws.com`
    is off in Organizations.
 
    **6.3 — The verification**, from CloudShell in Management: `aws iam list-organizations-features` listed

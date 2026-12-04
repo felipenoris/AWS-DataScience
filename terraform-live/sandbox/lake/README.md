@@ -86,8 +86,9 @@ principal to name in the key policy, one session identity in every CloudTrail ro
 The project statements are separate because they are separate actions: a trust admitting `sts:AssumeRole`
 alone **rejects** an assume that also sets tags or a source identity.
 
-They are **documentation-derived and unmeasured** until step 4.2 answers verification (ii) — AWS's
-connection documentation, read 2026-08-26. The first entry was written 2026-08-26 (step 4.1, the Stage 6
+They follow AWS's connection documentation, read 2026-08-26. The connection exercised the assume and
+session-tag statements that day (Stage 16 verification iv); the source-identity statement is attached
+and unexercised. The first entry was written 2026-08-26 (step 4.1, the Stage 6
 test project); wiring and unwiring are §W's and §R's. **Never a wildcard principal**: `SL-2` fails on
 one, and the enumeration *is* the register that makes §R's second half auditable.
 

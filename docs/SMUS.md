@@ -35,10 +35,10 @@ Properties this design leans on:
   `DataZone-EXTENDED_ACCESS-<domain id>-ORG-ONLY`. The DataZone API carries no call for it and AWS
   documents it as a console act; the console's act is `ram:AssociateResourceShare`, after which RAM
   writes the domain's sharing policy in the caller's session (`SUP-349`). Sandbox is associated since
-  2026-08-21, Staging and Production since 2026-11-11 (Stage 19 step 4.2). Under Stage 1d's org-wide
-  RAM enablement the share is organization-scoped and **auto-accepts**, zero invitations either side
-  (measured 2026-08-21 and 2026-11-11, `SUP-147`), so *"invitations expiring in 7 days"* names a clock
-  that never starts.
+  2026-08-21, Staging and Production since 2026-11-11 (Stage 19 step 4.2). Under Stage 1d's org-wide RAM
+  enablement the share is organization-scoped and **auto-accepts**, zero invitations either side (measured
+  2026-08-21 and 2026-11-11, `SUP-147`, `SUP-349`), so *"invitations expiring in 7 days"* names a clock that
+  never starts.
 - **The domain and IdC must share a Region** (Stage 6 step 1.1): `us-west-2` for both, and neither can
   move afterwards.
 
@@ -214,15 +214,15 @@ on 2026-10-22 (Stage 18 step 8.2), `lake-publishing` on 2026-12-02 (Stage 6f 11.
 | `Generative AI model governance` | nothing: no environment configuration; the console creates one custom environment per enabled model, in the model's account | the project `GenerativeAIModelGovernanceProject`, which owns the Amazon Bedrock model listings the console publishes | Terraform's identity, the root domain unit's owner; Sandbox's InfrastructureAccess is a `PROJECT_CONTRIBUTOR` through its session group |
 | `deployment-staging`, `deployment-production` | **Staging**, **Production** | a release the CI/CD CLI deploys, which no person works in: `Tooling` with spaces off and `DataLake` on demand (Stage 19 4.5); the projects `deploy-staging` and `deploy-production` (4.6) | each account's `InfrastructureAccess` (a null group in `governance/`'s `project_profiles`), never a persona group |
 
-`experimentation` bundles one environment configuration per category-1 blueprint, `Tooling` the only
-base. `Tooling` and `SageMakerAIDomain` are `ON_CREATE` (6d decision 16 (a)), every other blueprint
-`ON_DEMAND`; a second base cannot ride along on demand, which is what re-cut `ToolingLite` to category 3
-(its row in the blueprint table below). The deployment profiles bundle `Tooling` and `DataLake`. Every
-profile carries the same Tooling parameters, read back after the apply. `experimentation` also declares
-`S3Bucket.bucketName` and `S3TableCatalog.catalogName`, required with no default and consumed by
-literal `Ref`, as **editable placeholders** (`changeme-project-bucket`, `changemecatalog`) that the
-member replaces per project at capability-enable time: `UpdateProjectProfile` demands them declared
-even though `CreateProjectProfile` does not (`SUP-155`).
+`experimentation` bundles one environment configuration per category-1 blueprint, `Tooling` the only base.
+`Tooling` and `SageMakerAIDomain` are `ON_CREATE` (6d decision 16 (a)), every other blueprint `ON_DEMAND`; a
+second base cannot ride along on demand, which is what re-cut `ToolingLite` to category 3 (its row in the
+blueprint table below). The deployment profiles bundle `Tooling` and `DataLake`. Every profile that bundles
+`Tooling` carries the same Tooling parameters, read back after the apply. `experimentation` also declares
+`S3Bucket.bucketName` and `S3TableCatalog.catalogName`, required with no default and consumed by literal
+`Ref`, as **editable placeholders** (`changeme-project-bucket`, `changemecatalog`) that the member replaces
+per project at capability-enable time: `UpdateProjectProfile` demands them declared even though
+`CreateProjectProfile` does not (`SUP-155`).
 
 | Parameter | Value | Editable |
 |---|---|---|
@@ -759,10 +759,10 @@ its version until it is moved: 14 since 2026-11-21, the default that day (`SUP-3
 
 ### A deployment project in a `Workloads` account
 
-Each deployment target holds one, `deploy-staging` and `deploy-production`
+Each deployment target holds one since 2026-11-11, `deploy-staging` and `deploy-production`
 ([Stage 19](plan/stages/stage-19-smus-native-data-product.md) decision 6 (b), steps 4.5 and 4.6);
-[Stage 18](plan/stages/stage-18-staging-deployment-project.md) measured the first, in `Staging` from
-2026-10-19 to 2026-10-22.
+[Stage 18](plan/stages/stage-18-staging-deployment-project.md) measured an earlier one, also named
+`deploy-staging`, in `Staging` from 2026-10-19 to 2026-10-22 and removed it.
 
 - **What the blueprint creates.** A `Tooling` environment whose profile locks `enableSpaces` to `"false"`
   creates no SageMaker AI domain, so only `DenyDataZoneEntirely` needs a carve-out. Its stack holds
@@ -1056,7 +1056,8 @@ This path **is** the estate's derived zone ([D19](plan/decisions/D19-derived-zon
 documentation does not say:
 
 - **Deleting a project does not delete its path** (`SUP-165`): on 2026-08-26 five project prefixes stood
-  under the domain id against one live project, an orphan carrying a whole `.git` tree and a notebook.
+  under the domain id against one live project: four orphans of deleted projects, one carrying a whole
+  `.git` tree and a notebook.
   The house `s3-bucket` module gives the bucket versioning, a 90-day **noncurrent** expiry and MPU abort;
   **no rule expires a current version**, so nothing reaps an orphan, and a data scientist's work
   outlives the project that governed it.
@@ -1122,12 +1123,13 @@ creates (measured 2026-09-12: CloudTrail since 2026-08-20, and the objects read 
   *Create database* deploys a `DataLake` environment, `create-datalake-database-env-<name>-<epoch ms>`
   (`SUP-184`, `SUP-390`), and the refusal failed it: `AmazonDataZoneSageMakerManageAccessRolePolicy` v4
   carries no `lakeformation:` action, and `AmazonDataZoneGlueManageAccessRolePolicy` v18 carries the
-  opt-in (read 2026-10-20). `sagemaker-prereqs` attaches both (6f step 2.0), with which Staging's
-  environment reached `ACTIVE` (Stage 18 7.2). The failed environment's stack was deleted and the database stayed, the template's `GlueDatabase` being
-  `DeletionPolicy: Retain`, so `mydatabase` exists outside any environment. The environment's daily
-  source names no environment: `app_etl`'s, read 2026-11-14, hangs from the project's
-  `project.default_lakehouse` connection with the database in its filter, and what the environment's
-  delete does to it is unread (`SUP-184`).
+  opt-in (read 2026-10-20). With both on the role, Staging's environment reached `ACTIVE` (Stage 18 7.2,
+  the Glue policy attached by `staging/studio/` for the window); `sagemaker-prereqs` attaches both since
+  `v0.8.0` (6f step 2.0, applied in Sandbox 2026-10-20). The failed environment's stack was deleted
+  and the database stayed, the template's `GlueDatabase` being `DeletionPolicy: Retain`, so `mydatabase`
+  exists outside any environment. The environment's daily source names no environment: `app_etl`'s,
+  read 2026-11-14, hangs from the project's `project.default_lakehouse` connection with the database in
+  its filter, and what the environment's delete does to it is unread (`SUP-184`).
 - **A table created by uploading a file points at a folder the upload flow chose, not at the database
   location** (`SUP-183`). The Parquet landed at `…/dev/local-uploads/<epoch-ms>/<name>.parquet`. `glue:CreateTable`,
   called by the project role from the browser, set that folder as the table's location: `EXTERNAL_TABLE`,
@@ -1282,9 +1284,8 @@ reached *from*, not where it runs — open question 12, Stage 6 step 1.6).
   written for one endpoint id silently failed to match traffic that took the other (Lesson 33). From a
   project subnet an S3 call presents the account's S3 gateway endpoint, measured on every
   `GetDataAccess` from a space (6d step 6.1, 2026-09-18, verification xix). Every `aws:SourceVpce` list
-  the SMUS projects must satisfy (the lake's `trusted_vpce_ids`, the projects bucket's condition) is
-  written against that answer; a guessed one fails as 4d did, with an `AccessDenied` on a path
-  everybody believes is allowed.
+  the SMUS projects must satisfy (the lake's `trusted_vpce_ids`) is written against that answer; a
+  guessed one fails as 4d did, with an `AccessDenied` on a path everybody believes is allowed.
 
 **How it is enforced:** `VpcOnly` is already the blueprint **default** (read 2026-08-16). Stage 6
 step 1.5 sets `sagemakerDomainNetworkType = VpcOnly` in every project profile and marks the parameter
@@ -1345,8 +1346,9 @@ project's SageMaker AI domain in the member account: an image, an image version 
 config, then the domain's `CustomImages` (Stage 6 step 5.1). That domain is the `SageMakerAIDomain`
 blueprint's, which writes the attachment from the profile (below; 6d decision 16 (a)); the three
 projects of `AWS_STATE.md` `EXC-26` keep their `Tooling` domain beside it, attached by hand. INT-01 closed on 2026-09-10 (6d
-step 2.5); INT-17 stays open for a reconciliation that rewrites the domain, the one seen having issued no
-`UpdateDomain` (verification (vi), 6d step 2.4).
+step 2.5); INT-17 stays open for a reconciliation that rewrites a `Tooling` domain: those seen, 6d step
+2.4's of 2026-10-11 and the *Update project* redeploys of 2026-11-18 and 2026-11-22, issued no
+`UpdateDomain` on one (verification (vi), `SUP-380`).
 
 **Three of the four objects are Terraform's, and the fourth is the blueprint's** (measured 2026-09-10,
 Stage 6d step 2). `sandbox/dev-env/` holds the image, the version and one app image configuration per
@@ -1427,8 +1429,10 @@ So the repository already answers *what the image is*. Putting that word back in
 **`<flavour>-v<major>.<minor>.<patch>`, and the same number in both repositories.** That is the
 release, the protected tag on the GitLab project `awsds/dev-env`; the images its pipeline pushes carry
 `-<short sha>` after it, the commit built, so two builds of one release never meet in a tag-immutable
-repository (Stage 8 step 1.1). The hand builds, `default-v0.1.0` to `default-v0.6.0`, carry none. The
-first release the pipeline registered is `default-v0.7.1-c268de48`, Sandbox's version 7 (2026-10-15).
+repository (Stage 8 step 1.1). The tags built before it carry none: the buildbox's hand builds,
+`default-v0.1.0` to `default-v0.5.0`, and `default-v0.6.0`, which the build runner's pipeline built at
+Stage 7 step 2.6 (2026-10-12). The first release the pipeline registered is `default-v0.7.1-c268de48`,
+Sandbox's version 7 (2026-10-15).
 
 The **flavour** is the axis this estate branches on, decided by the user on 2026-08-22 while choosing
 the first tag: a project wanting **GPUs**, one wanting **Spark** libraries, and one wanting neither
@@ -1481,8 +1485,8 @@ asked either: `dev-env`'s own `/opt/awsds-runtimes.txt` records the **build-time
 
 | Who builds | Tag | Why the difference |
 |---|---|---|
-| the **hand** builds, `default-v0.1.0` to `default-v0.6.0` | `<flavour>-v<semver>` | there is no pipeline provenance to record; the tag is exactly the release |
-| the **pipeline**, Stage 8 step 1.1 | `<flavour>-v<semver>-<short-sha>` | two runs of one release tag must not collide where a tag is spent on first landing, and the suffix's absence is what identifies the hand-built images |
+| the buildbox's **hand** builds, `default-v0.1.0` to `default-v0.5.0`, and `default-v0.6.0`, the build runner's first (Stage 7 step 2.6) | `<flavour>-v<semver>` | built before Stage 8 step 1.1 put the commit in the tag; the tag is exactly the release |
+| the **pipeline**, Stage 8 step 1.1 | `<flavour>-v<semver>-<short-sha>` | two runs of one release tag must not collide where a tag is spent on first landing, and the suffix's absence is what identifies the images built before it |
 | **application** images (`app-etl` and successors), Stage 8 step 2 | `v<semver>-<short-sha>`, **no flavour** | the flavour axis is about *runtimes* branching (GPU, Spark, plain); an application does not branch that way, and a mandatory `default-` would be a word that never varies |
 
 **The protected-tag pattern follows the tag shape.** A Community Edition release gate *is* the protected

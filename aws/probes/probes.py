@@ -360,8 +360,10 @@ probe("ou", "prod", "deny", "ValidationException|does not exist", "blocked",
 # The second Workloads account asks a different question from the rows above: those ask whether
 # the Workloads document is in force, this one whether the account Stage 6b moved actually
 # acquired it - a membership question rather than a policy one, kept permanently because this
-# account will hold deploy credentials. `datazone:ListDomains` is the decisive row: it is `ro`
-# and it costs nothing.
+# account will hold deploy credentials. `datazone:ListDomains` answers the infrastructure user in
+# Interactive and Workloads alike since `DenyDataZoneEntirely` excepts InfrastructureAccess (Stage 19
+# step 4.1); the CreateSubscriptionRequest row decides, `DenyDataZoneSubscriptionRequests` being in
+# the Workloads document alone.
 probe("ou", "staging", "allow", None, "ro",
       "workloads: datazone:ListDomains answers the infrastructure user in the account Stage 6b moved",
       ["datazone", "list-domains", "--region", "us-west-2"])

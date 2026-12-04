@@ -69,16 +69,17 @@ OUT_NAME = "datalake.txt"
 
 DATA_PROFILE = "awsds-infra-data"
 IDENTITY_PROFILE = "awsds-infra-identity"
-# The consumer side is per business unit (D35): unit 1's Sandbox. Add each vended unit's profile
-# here as Stage 14 vends it. `awsds-infra-dev` left this tuple at Stage 6b step 2.4 (2026-09-06)
+# The consumer side read here is per business unit (D35): unit 1's Sandbox. Add each vended unit's
+# profile here as Stage 14 vends it. Staging's and Production's consumer slices (Stage 9) are read by
+# ./aws/deploytargets.py `DT-5`. `awsds-infra-dev` left this tuple at Stage 6b step 2.4 (2026-09-06)
 # together with the share itself, when that account became `Staging`.
 #
-# Keeping it listed would not have been neutral. Destroying the consumer slice destroys
+# Keeping it listed then would not have been neutral. Destroying the consumer slice destroys
 # `aws_lakeformation_data_lake_settings`, and that resource's "destroy" is a reset to AWS
 # defaults, not a deletion: the account came back with `CROSS_ACCOUNT_VERSION=1` and an empty
-# administrator list. Read as a consumer, those are DL-5 and DL-13 failing; read as what the
-# account now is - no share, no resource link, no catalog object, nothing to administer - they
-# are the resting state. A check inherits the scope of the account it was written for
+# administrator list. Read as a consumer, those were DL-5 and DL-13 failing; read as what the
+# account then was - no share, no resource link, no catalog object, nothing to administer - they
+# were the resting state. A check inherits the scope of the account it was written for
 # (Lesson 31).
 CONSUMER_PROFILES = ("awsds-infra-sandbox-1",)
 
