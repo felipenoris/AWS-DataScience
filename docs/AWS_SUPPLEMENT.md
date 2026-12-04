@@ -1566,7 +1566,11 @@ entry is still true is the reading.
   (3248.638 DPU-s). Neither the formula's 3.1998 DPU-h (1.41 USD) nor the 3.3497 that 1205.9 s from
   `CreatedOn` to `CompletedOn` give at 10 DPU (1.47 USD) is billed. `list-sessions` at 22:37 UTC on
   2026-11-15 listed this session alone in Sandbox, so the line is its own. Where: the same log,
-  2026-11-17.
+  2026-11-17. Read again 2026-12-04 in Sandbox, Stage 21's 8.12, five sessions on
+  `project.spark.fineGrained` in `eighth-experimentation`, `MaxCapacity` 10: three that ended `FAILED` at start
+  (`SUP-519`) read `DPUSeconds` 60.0 within minutes, `ExecutionTime` 43.85 to 55.51 s; two stopped sessions
+  read 2509.255 and 2758.43 at 02:40 UTC, 44 and 27 minutes after their stops, 2.75 and 2.67 DPU on average over
+  911.9 and 1032.0 s. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-12-04.
 
 - `SUP-453` **A resource link a subscription's fulfilment writes reads back from `glue get-tables` and
   `get-table` with `TableType` present and empty, `CreatedBy` empty and no `StorageDescriptor`,
@@ -1610,7 +1614,52 @@ entry is still true is the reading.
   workgroup's own workgroup and namespace, each a UUID. Its `AWS/Redshift-Serverless` metrics publish under that
   workgroup UUID, not the `ManagedWorkgroupName`: 23,040 `ChargedSeconds` and 4 `ComputeSeconds` in the 01:30
   interval, after three `GetCredentials` on it by `redshift-data.amazonaws.com` for the project role, one per
-  Athena preview. The free trial absorbed them, 2.30 USD.
+  Athena preview. The free trial absorbed them, 2.30 USD. Read again 2026-12-04 in Sandbox, Stage 21's 8.10 and
+  8.14 (`log-stage-21-redshift-s3-data-products.md`, 2026-12-04). `UpdateCatalog` without `CustomProperties`
+  succeeded again, and `CreateManagedWorkgroup` came in the same second, 01:09:57 UTC, in the infrastructure
+  user's session, `invokedBy` `glue.amazonaws.com`, its `iamRoles` the data transfer role; the workgroup read
+  `AVAILABLE` at 01:10:40. With `DataLakeAccess` false at 02:14:35, `DeleteManagedWorkgroup` came in the same
+  second; `GetCatalog` right after read `DataLakeAccessProperties` `null`, and `ListManagedWorkgroups` at
+  02:14:38, the first poll, listed nothing.
+
+- `SUP-516` **Glue 5.0 Spark under Lake Formation's fine-grained access reads a Redshift federated catalog's
+  table through the Redshift Data API from inside the session, so a session with no route to `redshift-data`
+  fails with an empty internal error after two minutes** (measured 2026-12-04 in Sandbox, Stage 21's 8.12).
+  The catalog `stage21_warehouse`, data lake access on, was set in the `%%configure` cell of
+  `project.spark.fineGrained` as `fedext`, the `glue` type that Glue's pages give for the extension endpoint:
+  `glue.id` `<account>:stage21_warehouse/sandbox`, `client.region`, and `glue.account-id` and
+  `glue.catalog-arn` as AWS's blog writes them for fine-grained access. The project role held `DESCRIBE` and
+  `SELECT` on the table. The session's `--conf`, which the notebook's library composes, sets
+  `spark.datasource.redshift.community.data_api_endpoint` to `redshift-data.us-west-2.amazonaws.com`. At 01:43:00
+  UTC Glue called, `invokedBy` `glue.amazonaws.com`, Redshift Serverless's `GetManagedWorkgroup` on
+  `<account>:stage21_warehouse` as the session's role, and the Data API's `GetStagingBucketLocation`, its request
+  naming that workgroup and `writeOnly` `true`, as the catalog's data transfer role under the session name
+  Athena's write used (`SUP-518`), both succeeding. At 01:43:03 the session's log holds the analyzed relation
+  `RedshiftRelation("sandbox@stage21_warehouse"."lab"."stage21_fed")`. The spoke VPC holds no `redshift-data`
+  interface endpoint and no default route, and the trail holds no `ExecuteStatement`. At 01:45:04, 2 minutes 1
+  second later, the notebook received *"org.apache.spark.fgac.error.SparkFGACException: Spark FGAC experienced an internal
+  error(84eebc74-add1-4a21-a1ab-ca901d310b8f) while executing this request"*, and the session's own log records
+  the error with an empty `message`. Lake Formation's notes give the extension endpoint as the only door to
+  Redshift managed storage tables, and no page names a Data API call from the reader's network. A Spark reader
+  of a federated catalog in subnets with no internet path therefore needs the Data API's interface endpoint.
+  Where: `log-stage-21-redshift-s3-data-products.md`, 2026-12-04; `terraform-modules/vpc-egress/endpoints.tf`,
+  the `redshift-data` exclusion.
+
+- `SUP-517` **Glue 5.0 Spark under Lake Formation's fine-grained access refuses an Iceberg REST catalog whose
+  warehouse is a multi-level catalog of the session's own account, as cross-account access** (measured
+  2026-12-04 in Sandbox, Stage 21's 8.12). The catalog `fedrest` in the `%%configure` cell of
+  `project.spark.fineGrained`: `type` `rest`, `uri` `https://glue.us-west-2.amazonaws.com/iceberg`, `warehouse`
+  `<account>:stage21_warehouse/sandbox`, `rest.sigv4-enabled` `true`, `rest.signing-name` `glue`. Without
+  `client.region` the first `SELECT` fails in 4 s: *"IllegalArgumentException:Cannot initialize
+  LakeFormationAwsClientFactory, please set client.region to a valid aws region"*. With `client.region` and
+  `rest.signing-region` `us-west-2` it fails in a new session, before any data call: *"UnsupportedOperationException:Either
+  glue.id or glue.account-id is set with non-default account. Cross account access with fine-grained access
+  control is only supported with AWS Resource Access Manager. ; error identified =
+  0dab68f1-b3d7-45bf-aaab-a409665455d9"*. The configuration sets neither key, and the account the warehouse names
+  is the session's own; the same catalog through the `glue` type, `glue.id` `<account>:stage21_warehouse/sandbox`
+  and `glue.account-id` the account, resolved the table (`SUP-516`). No page says whether the standard endpoint
+  serves a federated catalog's tables; under fine-grained access it does not reach one. Where:
+  `log-stage-21-redshift-s3-data-products.md`, 2026-12-04.
 
 ## Lake Formation
 
@@ -1898,6 +1947,19 @@ entry is still true is the reading.
   `log-stage-06b-development-becomes-staging.md`, 2026-09-05 (0.2b) and 2026-09-06 (2.1 to 2.4), whose 2.4
   entry reads the four as gone with the links.
 
+- `SUP-520` **`aws_lakeformation_data_lake_settings` leaves `read_only_admins` to the service when the
+  configuration does not set it, so a read-only administrator added by hand plans as no change** (measured
+  2026-12-04 in Sandbox, Stage 21's 8.5, AWS provider 6.62.0). The `consumer-data` module that `sandbox/data/`
+  calls declares the resource with `admins` and `parameters`, its lifecycle ignoring `admins` and
+  `allow_full_table_external_data_access`, and no `read_only_admins`. With `AWSServiceRoleForRedshift` added to
+  `ReadOnlyAdmins` by `put-data-lake-settings` at 00:36 UTC, the slice's plan read *"No changes. Your
+  infrastructure matches the configuration."*. The provider's schema (`terraform providers schema -json`) marks
+  `read_only_admins` `optional` and `computed`, as it marks `admins` and `parameters`, so an unset value is
+  planned from what refresh read. A seat the code does not declare survives the slice's plans unseen, and its
+  removal is a hand act: 8.14's `put-data-lake-settings` took it out at 02:15:48. An apply that writes the
+  structure while such a seat stands is unmeasured. Where: `log-stage-21-redshift-s3-data-products.md`,
+  2026-12-04; `terraform-modules/consumer-data/lakeformation.tf`.
+
 ## Athena
 
 - `SUP-117` **Athena Spark's PrivateLink release moves only the client's path to a session, and the session
@@ -1963,6 +2025,32 @@ entry is still true is the reading.
   statement names. Glue's Iceberg REST connection page lists the endpoint's operations without
   `RenameTable`, and Athena's *ALTER TABLE RENAME* page names no permission; neither says how a rename is
   carried out (read 2026-11-21). Where: `log-stage-20-dbt-lineage.md`, 2026-11-21, 2.5's run half.
+
+- `SUP-518` **Athena writes an `INSERT` into a Redshift federated catalog's table to S3 as the catalog's data
+  transfer role, under the workgroup's result key, and no refusal for the missing `INSERT` grant comes first**
+  (measured 2026-12-04 in Sandbox, Stage 21's 8.11). The catalog `stage21_warehouse` with data lake access on;
+  the project role holding Lake Formation `DESCRIBE` and `SELECT` on `lab.stage21_fed` and no `INSERT`; the
+  project's workgroup, its configuration enforced, writing its results under the project's `dev/sys/athena/`
+  with `SSE_KMS` and the project key. From the portal's query editor, `SELECT * FROM stage21_fed LIMIT 100` ran
+  from 01:15:58 to 01:16:12 UTC and returned the table's three rows. `INSERT INTO stage21_fed VALUES (10,
+  'athena')`, to which the editor appended `LIMIT 100`, ran from 01:16:34 to 01:16:38 and failed: *"PERMISSION_DENIED: User:
+  arn:aws:sts::<account>:assumed-role/awsds-sandbox-warehouse-data-transfer/19713fac3f22f85cb4edcba7bf8d4d69a8e3b0df0976fbd77f3b284e022b426e
+  is not authorized to perform: kms:GenerateDataKey on resource:
+  arn:aws:kms:us-west-2:<account>:key/a81b1ef3-716f-4105-bb42-14184a6e2174 because no identity-based policy
+  allows the kms:GenerateDataKey action (Service: S3, Status Code: 403, …). If a data manifest file was
+  generated at 's3://awsds-sandbox-smus-projects/<domain>/<project>/dev/sys/athena/<query id>-manifest.csv',
+  you may need to manually clean the data from locations specified in the manifest. Athena will not delete
+  data in your account."*. The key is the project key, the workgroup's result key, which the transfer role
+  does not hold. In the trail, `glue.amazonaws.com` assumed the transfer role under that session name eight
+  times during the `SELECT` and six during the `INSERT`, and called the Data API's `GetStagingBucketLocation`,
+  `writeOnly` `true`, as it; a session named `RedshiftIamRoleSession`, `invokedBy` `AWS Internal`, assumed the
+  role once, at 01:16:08; the refused `GenerateDataKey`, at 01:16:38, came through S3's forward access,
+  `invokedBy` `fas.s3.amazonaws.com`. The table kept its three rows, read as the admin, and nothing was left
+  under the manifest's prefix. Lake Formation's prerequisites write the
+  transfer role into the namespace's key and say nothing of the workgroup's. Consequence: whether Lake
+  Formation refuses an `INSERT` under `SELECT` is not measurable while the workgroup's key refuses first, and
+  an `INSERT` grant alone would still fail on that key. Where: `log-stage-21-redshift-s3-data-products.md`,
+  2026-12-04.
 
 ## Redshift Serverless
 
@@ -2291,8 +2379,10 @@ entry is still true is the reading.
   unregistered grantee owned by the platform. Where: `log-stage-09-deployment-targets.md`, 2026-10-26;
   `AWS_STATE.md`'s Redshift register.
 
-- `SUP-475` **A federated catalog over a Redshift namespace is named `"<database>@<catalog>"` and resolves neither
-  in the namespace that produced it nor in its data lake access workgroup** (measured 2026-11-23 in Sandbox, Stage
+- `SUP-475` **A federated catalog over a Redshift namespace is named `"<database>@<catalog>"`, which
+  `svv_redshift_databases` never lists, and resolves in the namespace that produced it and in its data lake access
+  workgroup once Lake Formation's read-only seat and the Glue caller's grants are in place, not before** (measured
+  2026-11-23 in Sandbox, Stage
   21's 4.1 to 4.6). After `RegisterNamespace` to the account's Data Catalog, the producer's `DescribeDataShares`
   holds an `INTERNAL` datashare `…/ds_internal_namespace` associated to `DataCatalog/<account>`, `AUTHORIZED`,
   while `DescribeDataSharesForConsumer` by the catalog's ARN lists nothing until `AssociateDataShareConsumer` makes
@@ -2305,7 +2395,20 @@ entry is still true is the reading.
   lake access, and *"Malformed request: ERROR: "sandbox@stage21_warehouse" does not exist"* with it: the managed
   workgroup's answer, in Redshift's name for the catalog. A read from another warehouse is unmeasured.
   `DeregisterNamespace` answers `Deregistering`, and the datashare stays `AUTHORIZED` for seconds, gone within
-  three minutes. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-11-23.
+  three minutes. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-11-23. Read again 2026-12-04 in
+  Sandbox, Stage 21's 8.4 to 8.11, with three changes pass 4 lacked: `AWSServiceRoleForRedshift` among Lake
+  Formation's `ReadOnlyAdmins` from 00:36 UTC, a step of Lake Formation's prerequisites; the producer's access
+  role, which calls Glue for the portal's Redshift session (`SUP-139`), granted at 00:39 what the project role was
+  granted, `DESCRIBE` on the catalog, its child catalog and `lab`, `DESCRIBE` and `SELECT` on the table; and that
+  role's IAM reads of Glue on the catalog. In the portal's query editor the producer's IAM session (`current_user`
+  `IAMR:<project role>`) ran `SELECT * FROM "sandbox@stage21_warehouse"."lab"."stage21_fed"` from 01:07:21 to
+  01:07:38 and read the three rows; Glue's `BatchGetTable` on the table came at 01:07:05 and 01:07:36, as the
+  access role, `invokedBy` `redshift-serverless.amazonaws.com`. The same session's `svv_redshift_databases` listed
+  `dev`, `governed_trades`, `sandbox` and `warehouse`, as the admin's did at 0, 5 and 15 minutes after the grants.
+  The admin's `SELECT` by the same name failed at 00:54:31: *"ERROR: Current user is not authenticated with IAM
+  credentials."*. Athena read the three rows through data lake access (`SUP-518`). All three changes preceded the
+  first read, so which of them pass 4 lacked is not separated. Where: `log-stage-21-redshift-s3-data-products.md`,
+  2026-12-04.
 - `SUP-493` **The Redshift query editor's metadata reads call Glue as the project role and pass a federated
   catalog's Redshift name, `<database>@<catalog>`, as the catalog id, which Glue refuses as invalid** (read
   2026-12-01 from Sandbox's trail of 2026-11-23, Stage 21's 8.1). At 01:32:57, with `sandbox@stage21_warehouse`
@@ -4536,6 +4639,27 @@ entry is still true is the reading.
   native notebook's packages are its *Packages* panel's, installed by `uv` (`packageConfig.packageManager`
   `UV`); whether that panel reaches PyPI, with the proxy the VPC's one way out and no proxy variable in the
   image, is unmeasured. Where: `log-stage-06d-unified-studio-remainder.md`, 2026-11-24.
+
+- `SUP-519` **A SageMaker Unified Studio notebook can open a Glue interactive session with its log paths at the
+  root of the domain's projects bucket, where no project role writes, and the session then fails at start with
+  a message naming the Live UI whatever the Live UI's flag** (measured 2026-12-04 in Sandbox, Stage 21's 8.12,
+  the space `jup` in `eighth-experimentation`, the connection `project.spark.fineGrained`, Glue 5.0). The
+  session's `DefaultArguments`, in `get-session` and in the trail's `CreateSession`, carry `--spark-logs-s3-uri`
+  `s3://awsds-sandbox-smus-projects/shared/glue/glue-spark-system-logs/` and `--spark-event-logs-path`
+  `…/shared/glue/glue-spark-events-logs/`. The DataZone connection holds no log path, its `props` naming
+  `glueVersion` alone, so the notebook's library writes them. The session ends `FAILED` after 44 to 56 s of
+  `ExecutionTime`: *"S3 bucket is not accessible for uploading Spark Live UI log. Please check your S3
+  configuration."*. The trail holds the project role's `GetDataAccess`, `READ` and `WRITE`, refused
+  `AccessDenied` on `…/shared/glue/glue-spark-system-logs/<session>/driver/stdout.gz`: no S3 Access Grants
+  location covers the prefix, and `SageMakerStudioProjectUserRolePolicy`'s `DomainS3BucketPermissions` reaches
+  objects under `<DomainBucketName>/<AmazonDataZoneDomain>/<AmazonDataZoneProject>/*` alone. With
+  `--enable-spark-live-ui` and `--enable-spark-ui` `false` in the `%%configure` cell a third session failed the
+  same, on the same object. Both paths set under the project's own `dev/sys/glue/` opened the next two
+  sessions. The Access Grants plugin then asks first for each log push, every 15 s, and falls back to IAM,
+  leaving refused pairs in the trail: 97 `READ` and 89 `WRITE` from 01:41 to 02:05 UTC. The one other session
+  since 2026-11-01, on 2026-11-14 in `test-experimentation` (`SUP-368`), carried both paths under its own
+  project's `dev/glue/` by default; whether the project or the house image, pinned at version 12 on 2026-11-22,
+  changed the default is unmeasured. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-12-04.
 
 ### The Bedrock IDE
 
