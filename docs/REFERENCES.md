@@ -2878,6 +2878,18 @@
 
 - Lake Formation hybrid access mode (the documented exception in D13): <https://docs.aws.amazon.com/lake-formation/latest/dg/hybrid-access-mode.html>.
 
+- Granting Lake Formation data location permissions (read 2026-12-04, for
+  [Stage 19](plan/stages/stage-19-smus-native-data-product.md) xiv): they *"enable principals to create and
+  alter Data Catalog resources that point to designated registered Amazon S3 locations"*, and a grant needs the
+  location registered first: <https://docs.aws.amazon.com/lake-formation/latest/dg/granting-location-permissions.html>.
+  The page on data location permissions,
+  <https://docs.aws.amazon.com/lake-formation/latest/dg/data-location-permissions.html>, served no text to the
+  fetch that day.
+
+- Implicit Lake Formation permissions (read 2026-12-04, for Stage 19 xiv): a table's creator has *"all
+  permissions on tables that they create"*, and a database's creator none on tables others create in it:
+  <https://docs.aws.amazon.com/lake-formation/latest/dg/implicit-permissions.html>.
+
 - The actions, resources and condition keys of AWS Lake Formation, the machine-readable copy (read
   2026-11-22, for [Stage 6f](plan/stages/stage-06f-data-governance.md) 11.12's residue): no resource type,
   one condition key (`lakeformation:EnabledOnlyForMetaDataAccess`), and `DeregisterResource`,

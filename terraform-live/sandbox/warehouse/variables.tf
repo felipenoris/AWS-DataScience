@@ -420,6 +420,49 @@ variable "subscribed_products" {
   }
 }
 
+# An Iceberg materialized view a project creates over a table of this account (Stage 19 verification
+# xiv). Redshift writes the view as an Iceberg table registered in the Glue Data Catalog and calls Glue
+# as the project's access role (SUP-461), so this map gives that role the source's reads and the view's
+# create, commit and drop (iam.tf); Lake Formation's grants, named to the role in the sitting, decide
+# what it reads and writes. The entry leaves the map once the view is dropped.
+variable "iceberg_materialized_views" {
+  description = "Per admitted project, keyed by project id: the Iceberg materialized views it creates in this account's Glue Data Catalog. Each entry names the view's database and table and its one source table in this account. Empty, or a project absent, adds nothing to that project's access role."
+  type = map(list(object({
+    view_database   = string
+    view_name       = string
+    source_database = string
+    source_table    = string
+  })))
+
+  # `eighth-experimentation`'s view over the product's Sandbox table, the user's choice of 2026-12-04:
+  # `glue_db_blerpkhn9nj7o0` is the database its daily source imports from, and `app_etl.trades_notional`
+  # is `app-etl-dev`'s Iceberg table (format version 2), both read 2026-12-04.
+  default = {
+    avhvbqn37ty7m8 = [{
+      view_database   = "glue_db_blerpkhn9nj7o0"
+      view_name       = "trades_by_desk"
+      source_database = "app_etl"
+      source_table    = "trades_notional"
+    }]
+  }
+
+  validation {
+    condition     = alltrue([for id in keys(var.iceberg_materialized_views) : contains(keys(var.projects), id)])
+    error_message = "every key of iceberg_materialized_views is a key of projects: only `projects` creates an access role."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for views in values(var.iceberg_materialized_views) : [
+        for v in views : [
+          for name in [v.view_database, v.view_name, v.source_database, v.source_table] : can(regex("^[a-z0-9_]+$", name))
+        ]
+      ]
+    ]))
+    error_message = "a Glue database or table name of lowercase letters, digits and `_`: the access role's ARNs embed each one, and a `*` or a `/` would widen the grant past one database or table."
+  }
+}
+
 variable "project" {
   description = "Project tag. Fixed by docs/plan/conventions.md and by 1c's tag policy."
   type        = string
