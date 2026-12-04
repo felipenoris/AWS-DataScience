@@ -4689,6 +4689,23 @@ entry is still true is the reading.
   having refused an automated read of the wheel; and a plain `%%pyspark` cell in a blueprint domain's space, every
   session of 2026-12-04 having passed through `%%configure`, though 2026-11-14's plain cell made the same calls
   before its `CreateSession`. Where: `log-stage-06d-unified-studio-remainder.md`, 2026-12-04.
+  Read again 2026-12-04 in the library's code, `sagemaker-studio-dataengineering-sessions` 1.3.25's wheel from PyPI
+  (339,177 bytes, SHA-256 `5694931b…56cf`), downloaded on the user's word, read and never run (6d 2.8 step 1). At
+  import, `constants.py` takes the value from `/opt/ml/metadata/resource-metadata.json`'s
+  `AdditionalMetadata.ProjectS3Path`, else from the environment variable `ProjectS3Path`, a trailing `/` stripped.
+  `glue_session.py`'s `_create_default_arguments` sets the two paths to that value followed by
+  `/glue/glue-spark-events-logs/` and `/glue/glue-spark-system-logs/`, beside `--enable-spark-live-ui`,
+  `--enable-spark-ui`, `--enable-glue-datacatalog` and `--enable-auto-scaling` `true` and `--datalake-formats`
+  `iceberg`, then lays the connection's `GlueDefaultArgument` configuration over them, and a `%%configure` cell's
+  arguments over both; with no value the session gets neither path and the library logs a warning. The kernel
+  also exports the value as `ProjectS3Path` into the session's Python (`send_to_spark_command.py`).
+  `get-connection` at about 15:16 and at 15:18 on `test-experimentation`'s `project.spark.fineGrained` and
+  `project.spark.compatibility`: each `configurations` holds one `GlueDefaultArgument`,
+  `--enable-lakeformation-fine-grained-access` `true` and `false`, and no path; the CLI 2.37.12's
+  `update-connection` takes `configurations` and no `sparkGlueProperties`. An environment variable the image sets
+  therefore reaches the paths only in a space whose metadata file lacks the key, and a path in a connection's
+  `GlueDefaultArgument` overrides the domain's value for every cell on that connection. Where:
+  `log-stage-06d-unified-studio-remainder.md`, 2026-12-04.
 
 ### The Bedrock IDE
 

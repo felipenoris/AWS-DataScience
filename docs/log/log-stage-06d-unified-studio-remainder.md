@@ -5140,3 +5140,39 @@ the repository's texts. Times UTC.*
   by the mechanism 2.8 names, if it survives an *Update project*, otherwise (b), spaces back in the `Tooling`
   domain, with (c), the cell, as the interim alone. The row in `waiting-on-the-user.md` points at decision 18, and
   the Sandbox sitting's row carries 2.8.
+
+## 2026-12-04 — 2.8 step 1: the library's inputs, read in its code
+
+*Claude's hand, in the same session: one download on the user's word and two read-only DataZone calls as the
+infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1` (account Sandbox Account 1). Nothing
+written in AWS; the downloaded code was read and never run. Times UTC.*
+
+- **[user]**, verbatim: *"Sim, baixar"*, to the download of the wheel the session named with its source and size.
+- **[Claude] The download**, at about 15:15: `sagemaker_studio_dataengineering_sessions-1.3.25-py3-none-any.whl` from
+  files.pythonhosted.org, the URL PyPI's metadata for 1.3.25 gives; 339,177 bytes and SHA-256 `5694931b…56cf`, both
+  equal to PyPI's. Extracted into an empty folder of the session's scratch space and read with `grep` and `sed`.
+- **[Claude] The reading**:
+  - `common/constants.py`, at import: `PROJECT_S3_PATH` is `/opt/ml/metadata/resource-metadata.json`'s
+    `AdditionalMetadata.ProjectS3Path`, else the environment variable `ProjectS3Path`, a trailing `/` stripped.
+    The project and domain ids follow the same rule with their own keys.
+  - `glue_session.py`, `_create_default_arguments`: `--enable-spark-live-ui`, `--enable-spark-ui`,
+    `--enable-glue-datacatalog` and `--enable-auto-scaling` `true`, `--datalake-formats` `iceberg`, and, with a
+    value, `--spark-event-logs-path` and `--spark-logs-s3-uri` as the value followed by
+    `/glue/glue-spark-events-logs/` and `/glue/glue-spark-system-logs/`; without one, a warning and neither path.
+    The connection's arguments are laid over these (`default_arguments.update`), and `_configure_core` lays a
+    `%%configure` cell's arguments over both.
+  - `connection_transformer.py`: the connection's arguments are the `properties` of its configuration of
+    classification `GlueDefaultArgument`; the same block reads `--enable-lakeformation-fine-grained-access` to set
+    the compatibility mode.
+  - `send_to_spark_command.py`: the kernel exports the value as `ProjectS3Path` into the Glue session's Python,
+    beside the DataZone ids.
+- **[Claude] The connections**, `get-connection` at about 15:16 and at 15:18 on `test-experimentation`'s
+  `project.spark.fineGrained` and `project.spark.compatibility`, both of the `Tooling` environment
+  `bi356s1sacz0cw`: each `configurations` holds one `GlueDefaultArgument`,
+  `--enable-lakeformation-fine-grained-access` `true` and `false`, and no log path; Glue 5.0, `G.1X`, 10 workers,
+  idle 60. The local CLI 2.37.12's `update-connection` skeleton takes `configurations`, and its `props` no
+  `sparkGlueProperties`.
+- **[Claude] What it answers**: the image is no lever while a space's metadata file carries the key; the domain's
+  value and the connection's `GlueDefaultArgument` are the two mechanisms. 2.8 step 3 measures both in
+  `test-experimentation`, the connection's on `project.spark.compatibility` first, and decision 18 (a) names them,
+  the tag first. `SUP-519` carries the reading.

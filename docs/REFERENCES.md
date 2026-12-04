@@ -2488,8 +2488,10 @@
   PyPI's metadata of the first links no source repository, and dates its wheels, 1.3.25 uploaded 2026-08-28 and
   1.3.29, the newest, 2026-11-17: <https://pypi.org/pypi/sagemaker-studio-dataengineering-sessions/json>. The
   second's README gives `proj.s3.root` as *"S3 path of project root directory"*:
-  <https://pypi.org/pypi/sagemaker-studio/1.1.32/json>. The code itself was not read: PyPI's inspector answered a
-  client challenge and pypi-browser.org HTTP 403 to an automated read.
+  <https://pypi.org/pypi/sagemaker-studio/1.1.32/json>. PyPI's inspector answered a client challenge and
+  pypi-browser.org HTTP 403 to an automated read, so the code was read in the 1.3.25 wheel itself, downloaded on
+  the user's word for 6d 2.8 step 1:
+  <https://files.pythonhosted.org/packages/5b/e7/aa2641b5da03737bfa360a5dea7230a736cbd5ceb3ce5b639390caa85df3/sagemaker_studio_dataengineering_sessions-1.3.25-py3-none-any.whl>.
 
 ## Data platform
 
