@@ -21,7 +21,7 @@ Each key's alias is `alias/awsds-<env>-<component>`, where `<env>` is `backend.p
 | `awsds-<env>-project`, Sandbox, Staging, Production | `sandbox/sagemaker/`, the targets' `studio/` (`sagemaker-prereqs`) | what the blueprints create (`KmsKeyArn`), the projects bucket, the `datazone-*`, `airflow-*` and `/aws/mwaa-serverless*` log groups | yes |
 | `awsds-data-project` | Data Governance, `publishing/` (6f's pilot) | nothing since 6f's 11.12 (Stage 12 step 11.4): `PendingDeletion` since 2026-12-02 22:00:50 UTC, deleted 2027-01-01 22:00:50 UTC | no |
 | `awsds-prod-registry` | Production, `registry/` | the ECR repositories, the CodeArtifact domain, the releases bucket; GitLab's two buckets from Stage 12 step 11.2.1 (applied 2026-12-02), and its data volume from 11.2.2 | yes |
-| `awsds-prod-gitlab` | Production, `foundation/` | GitLab's data volume and DLM's snapshots of it, and the objects written in its two buckets before Stage 12 step 11.2.1 (applied 2026-12-02); it leaves at 11.2.3 | yes |
+| `awsds-prod-gitlab` | Production, `foundation/` until Stage 12 step 11.2.3 | the six GitLab backups of 2026-11-10 to 2026-11-23, which expire by 2026-12-23, and noncurrent versions in its two buckets, given up: `PendingDeletion` since that apply on 2026-12-04 00:21:26 UTC, deleted 2027-01-03 00:21:26 UTC | no |
 | `awsds-prod-proxy-log` | Production, `networking/` | the events of `/awsds/prod/proxy` written before Stage 12 step 11.1: `PendingDeletion` since that apply on 2026-12-02, deleted 2027-01-01 23:31:28 UTC | no |
 
 "§R today" is the key policy's answer. Every key but three delegates `kms:*` to its account, where
@@ -63,7 +63,7 @@ scheduled its deletion on 2026-12-02.
 1. **Resolve the key's id.** The rotation calls take an id or an ARN, never an alias:
 
    ```bash
-   K=$(aws kms describe-key --key-id alias/awsds-prod-gitlab --profile awsds-infra-prod --query KeyMetadata.KeyId --output text)
+   K=$(aws kms describe-key --key-id alias/awsds-prod-registry --profile awsds-infra-prod --query KeyMetadata.KeyId --output text)
    ```
 
 2. **Rotate.** The call starts the rotation at once; the new material reaches every KMS host shortly
@@ -149,9 +149,11 @@ The old key goes after the last repository and the domain under it.
 
 - The objects and backup buckets: copied as in §M2. The backups expire in 30 days.
 - The data volume takes a key only at creation, and `production/tooling/`'s `aws_ebs_volume` replaces the
-  volume on a new `kms_key_id`. The volume moves through a snapshot copied under the new key and a restore
-  ([`gitlab.md`](gitlab.md) §B); the code change follows the restore. DLM's seven daily snapshots keep the
-  old key for a week after the last one is taken under it.
+  volume on a new `kms_key_id`. The volume moves by [`gitlab.md`](gitlab.md) §B's backup, destroy, re-apply
+  and restore, the new `kms_key_id` committed before the re-apply, so the new volume is born under the new
+  key. DLM's daily snapshots of the old volume keep the old key, seven at a time.
+- Done 2026-12-04 (Stage 12 steps 11.2.2 and 11.2.3, its log): the volume onto the registry key, the seven
+  snapshots deleted by hand, and `alias/awsds-prod-gitlab` scheduled for deletion.
 
 ### M6. The proxy log key
 

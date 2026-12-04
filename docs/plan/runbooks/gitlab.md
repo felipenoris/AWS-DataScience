@@ -14,7 +14,7 @@
 | its data volume, 20 GiB at `/var/opt/gitlab`, and the daily DLM snapshot (03:30 UTC, 7 kept) | the same slice | `[D]` |
 | `gitlab.awsds.internal` and `*.awsds-pages.internal`, both A records to the host's private address | the two `[P]` zones of `production/foundation/`, the records in `tooling/` | `[D]` |
 | `config/gitlab.rb`, rendered from `tooling/gitlab.rb.tftpl` | `s3://awsds-prod-gitlab-objects/config/gitlab.rb` | `[D]` object in a `[P]` bucket |
-| the object-storage bucket, the backup bucket, their key `alias/awsds-prod-gitlab` | `production/foundation/` | `[P]` |
+| the object-storage bucket and the backup bucket, under `production/registry/`'s key `alias/awsds-prod-registry` since Stage 12 step 11.2 | `production/foundation/` | `[P]` |
 | `awsds-prod-gitlab-secrets` (`gitlab-secrets.json`), `awsds-prod-runner-token` | `production/foundation/`, containers only | `[P]` |
 | the root CA, the two leaves, their keys in `awsds-prod-tls-gitlab` / `awsds-prod-tls-pages`, the certificates in `/datascience/prod/pki/*-pem` and `s3://awsds-prod-gitlab-objects/pki/` | `production/pki/` | `[P]`, never destroyed |
 | the build runner `awsds-prod-runner`, an `m8i.xlarge` | `VPC-SharedServices`, private tier, az1 | `[E]` `production/runners/`, on `make gitlab-up BUILD=1` alone |
@@ -336,10 +336,10 @@ The destroy lists 17 resources (2026-10-26): the instance, the data volume with 
    sudo gitlab-ctl stop puma && sudo gitlab-ctl stop sidekiq
    ```
 
-3. The restore, `BACKUP` being the name before `_gitlab_backup.tar`; it asks twice, the database wiped and `authorized_keys` rebuilt:
+3. The restore, `BACKUP` being the name before `_gitlab_backup.tar`. It asks twice, before wiping the database and before rebuilding `authorized_keys`; `force=yes` answers both (19.4.2's `lib/backup/targets/database.rb` and `lib/tasks/gitlab/shell.rake`), and SSM Run Command, which has no terminal, needs it (2026-12-04):
 
    ```bash
-   sudo gitlab-backup restore BACKUP=<timestamp>_<date>_<release>
+   sudo gitlab-backup restore BACKUP=<timestamp>_<date>_<release> force=yes
    ```
 
 4. Reconfigure and restart, then check. Run straight after the restart, `gitlab:check` reads GitLab Shell's internal API unreachable and Sidekiq not running while both boot (2026-10-26 and 2026-11-10); a minute later both read `OK`:
@@ -365,6 +365,8 @@ A restore proves itself by a pre-backup repository cloning cleanly and the API r
 ```bash
 sudo xfs_growfs -d /var/opt/gitlab
 ```
+
+**A new key under the data volume** is the same rehearsal with `aws_ebs_volume.data`'s `kms_key_id` committed before the re-apply. **Done 2026-12-04** (Stage 12 step 11.2.2, its log), onto the registry key, every step through SSM Run Command: the destroy 1 min 05 s, the re-apply 58 s, the first boot 8 min 40 s after it, the restore of a 25 MB archive 1 min 21 s, the sign-in page back 15 min 15 s after the destroy began.
 
 ## K. The runners
 
