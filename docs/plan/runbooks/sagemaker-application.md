@@ -356,14 +356,14 @@ is a control (the runners' half is [`gitlab.md`](gitlab.md) §K, the gates' §G,
 ## D. The development cycle in Sandbox
 
 A data scientist works in a *space*, a JupyterLab or Code Editor instance inside the Sandbox project
-that is the manifest's `dev` stage, on the house image (`awsds-sandbox-dev-env` version 12, `default-v0.10.1`,
-pinned since 2026-11-22; version 11 stays until the next release's `retire`).
+that is the manifest's `dev` stage, on the house image (`awsds-sandbox-dev-env` version 13, `default-v0.11.0`,
+every blueprint domain's pin since 2026-12-04; versions 11 and 12 stay until the next release's `retire`).
 The space's `~/shared/` folder is the project's `shared/` S3 prefix, its house environment carries the
 CI/CD CLI (Stage 8 decision 22), and every command it runs holds the project role's credentials. The
 loop below ran end to end from a space on 2026-10-26 ([`promotion.md`](promotion.md) §N.3, Stage 10
 2.1). Steps 1 and 6 carry what the image and the CLI do not yet do for the developer: git's credential
 helpers, and the CLI's domain lookup, which the template's `scripts/dev-cli.sh` answers. Step 4 holds the
-MWAA Serverless API's names in `NO_PROXY`: versions 11 and 12 carry the one the CLI needs, and a boto3 client
+MWAA Serverless API's names in `NO_PROXY`: versions 11 to 13 carry the one the CLI needs, and a boto3 client
 needs a second (`SUP-395`).
 
 **The session is the infrastructure user's.** `make hub-up`; `make gitlab-up RUNNERS=0` while the
@@ -420,8 +420,8 @@ settles, so the down runs again.
    export ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
    ```
 
-4. **The API's names in `NO_PROXY`**: version 11, `default-v0.10.0` (2026-10-26), and version 12 carry the
-   endpoint's name, `airflow-serverless.us-west-2.api.aws`, which is all the CI/CD CLI needs, read from a
+4. **The API's names in `NO_PROXY`**: version 11, `default-v0.10.0` (2026-10-26), and versions 12 and 13 carry
+   the endpoint's name, `airflow-serverless.us-west-2.api.aws`, which is all the CI/CD CLI needs, read from a
    space at [`promotion.md`](promotion.md) §N.7.3. A boto3 client or the AWS CLI also needs
    `airflow-serverless.us-west-2.amazonaws.com`, the name botocore decides the proxy against (`SUP-395`):
    with the first name alone, a poll of a run's state from a space went to the proxy, which refused it, on
