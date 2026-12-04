@@ -1,7 +1,6 @@
 # sandbox/foundation/ - the [P] network of a business unit's sandbox (Stage 3 pass 1).
 # One vpc-module instance plus its flow-log delivery role; the sandbox.awsds.internal zone is
-# in zones.tf. Pass 2 (the peering requester toward Production, the cross-account zone
-# associations) lands here in its own sitting, additively.
+# in zones.tf, and the peering requester toward Production in peerings.tf (Stage 6c).
 #
 # Modules arrive by git tag, never by branch (docs/plan/conventions.md §6; Stage 3 step 1.1a). The
 # host pinned here is GitHub, over SSH; moving to GitLab (D8, Stage 7) changes every caller's init.

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Done 2026-09-08**, passes 0-8 ([log](../../log/log-stage-06c-networking-hub.md)). The stage built [D38](../decisions/D38-single-egress-hub.md): three VPCs in Production — `production/foundation/` re-labelled **VPC-SharedServices**, **VPC-Networking** (the hub) and **VPC-Workloads** — five peerings generated from one matrix, the `awsds.internal` zone family with its association matrix (INT-22), two `[D]` hub hosts over `[P]` anchors in `production/networking/` (the WireGuard host on the Elastic IP transferred from Sandbox, and the Squid proxy, the estate's single internet exit), zero NAT gateways and no default route in any spoke. The VPN client resolves in the hub, which repaired the client-plane DNS shadowing of Lessons 40-43, and a laptop has two profiles, **monitored** and **split-tunnel** (pass 8). [D39](../decisions/D39-access-by-identity.md) superseded 6.6's acceptance and decision due 3, and [Stage 6g](stage-06g-access-by-identity.md) retired `PX-5`, 4.12's identity half and, by its decision 1 (2026-09-17), the proxy's Elastic IP: the proxy's public address is the instance's own since. Since 2026-11-22 a plan-time precondition holds both hub hosts' rendered user data under EC2's 16,384 bytes (`production/proxy/`, `wireguard-v0.9.0`; `SUP-407`). Left to other stages: the access log's export to Log Archive (decision due 4, taken as (c)) is [Stage 11](stage-11-dlp.md) step 5.1's; pass 8's two consequences went to 6d decision due 4 with its 7.5 and to Stage 11 step 3.4's input (f); Stage 13's public ALB is the second listener of 1.4's enumeration |
+| **Status** | **Done 2026-09-08**, passes 0-8 ([log](../../log/log-stage-06c-networking-hub.md)). The stage built [D38](../decisions/D38-single-egress-hub.md): three VPCs in Production — `production/foundation/` re-labelled **VPC-SharedServices**, **VPC-Networking** (the hub) and **VPC-Workloads** — five peerings generated from one matrix, the `awsds.internal` zone family with its association matrix (INT-22), two `[D]` hub hosts over `[P]` anchors in `production/networking/` (the WireGuard host on the Elastic IP transferred from Sandbox, and the Squid proxy, the estate's single internet exit), zero NAT gateways and no default route in any spoke. The VPN client resolves in the hub, which repaired the client-plane DNS shadowing of Lessons 40-43, and a laptop has two profiles, **monitored** and **split-tunnel** (pass 8). [D39](../decisions/D39-access-by-identity.md) superseded 6.6's acceptance and decision due 3, and [Stage 6g](stage-06g-access-by-identity.md) retired `PX-5`, 4.12's identity half and, by its decision 1 (2026-09-17), the proxy's Elastic IP: the proxy's public address is the instance's own since. Since 2026-11-22 a plan-time precondition holds both hub hosts' rendered user data under EC2's 16,384 bytes (`production/proxy/`, `wireguard-v0.9.0`; `SUP-407`). Left to other stages: the access log's export to Log Archive (decision due 4, taken as (c)) is [Stage 11](stage-11-dlp.md) step 5.1's; pass 8's consequence for the deep link went to 6d decision due 4 with its 7.5, and its Stage 11 half (step 3.4's input (f), 5.2's portal rule) was retired by D39; the no-public-address gate's IGW and address halves (1.5) are unwritten, and Stage 13 counts on them; Stage 13's public ALB is the second listener of 1.4's enumeration |
 | **Prerequisites** | [Stage 3](stage-03-networking.md) (the `vpc` and `vpc-egress` modules, the peering pattern in `production/foundation/peers.tf`, the `[P]`/`[E]` split), [Stage 4](stage-04-vpn.md) (the `wireguard` module and its `[P]` anchors), [6a](stage-06a-unified-studio.md) (the endpoint lists and what a Studio app needs), **[6b](stage-06b-development-becomes-staging.md)** (the account already `staging`; its step 4.1 freed `10.40.0.0/16`) |
 | **Consumes** | [D4](../decisions/D04-vpn-wireguard.md), [D5](../decisions/D05-sagemaker-egress.md), [D6](../decisions/D06-dlp-approach.md), [D9](../decisions/D09-az-count.md), [D11](../decisions/D11-lab-lifecycle.md), [D12](../decisions/D12-budget-ceiling.md), [D14](../decisions/D14-supply-chain-account.md), [D15](../decisions/D15-tls-internal.md), [D35](../decisions/D35-sandbox-cardinality.md), [D36](../decisions/D36-internal-pki.md), **[D38](../decisions/D38-single-egress-hub.md)** (written 2026-09-05; this stage builds it) |
 | **Proves** | [INT-05](../integrations.md) and [INT-06](../integrations.md) re-keyed on the hub; [INT-16](../integrations.md)'s closing choice (6.6, superseded by D39); **INT-21** (every account's compute reaching a Production-owned proxy over peering) and **INT-22** (the `awsds.internal` zone × VPC association matrix) |
@@ -57,8 +57,8 @@ nothing beyond it.
 | DNS Firewall | every compute VPC | `[E]` | Closes the recursive resolver as an exfiltration channel (5.7) |
 | **Zero** NAT gateways | — | — | 5.9 names the contingency |
 
-Both hosts' `[P]` anchors live in `networking/`, never in a `[D]` slice (`conventions.md` §6, the Stage 4
-rule): a `make down` that destroys a host must not release an Elastic IP or the host key (Lesson 4).
+Both hosts' `[P]` anchors live in `networking/`, never in a `[D]` slice (`conventions.md` §5.1, the `[D]`
+layer): a `make down` that destroys a host must not release an Elastic IP or the host key (Lesson 4).
 
 ---
 
@@ -150,7 +150,9 @@ at it.
   rule outside that tier, in any account"*) was corrected before being written on 2026-09-06: as specified
   it is red from its first run, since every spoke's public tier but `workloads-public` keeps Stage 3's IGW
   route with no host behind it (`docs/NETWORK.md` §4), so it needs a discriminator (Lesson 50).
-  `./aws/networking.py` carries no such check; `VP-3` covers the world-open half.
+  `./aws/networking.py` carries no such check; `VP-3` covers the world-open half. The IGW-route and
+  public-address halves, with that discriminator, are unwritten, and [Stage 13](stage-13-public-web-tier.md)'s
+  risks count on this gate as a control for its public ALB.
 
 ### 2. Build the internal DNS — `awsds.internal` and the association matrix
 
@@ -570,7 +572,8 @@ table by profile, and `vpn.md` §C7 the rule for choosing.
   split-tunnel portal session arrives from the laptop's own address, so 5.2's rule fires on the lab's own
   sessions unless the portal is opened in the proxied Chrome, and 5.2's arming test is taken under the
   monitored profile. 6d decision due 4 gained the line that Method 1's deep link is expected to work under
-  split-tunnel with nothing configured, and 6d 7.5 reads it under both profiles.
+  split-tunnel with nothing configured, and 6d 7.5 reads it under both profiles. D39 later retired the
+  Stage 11 input with 5.2's rule.
 
 ## Decisions due while executing
 

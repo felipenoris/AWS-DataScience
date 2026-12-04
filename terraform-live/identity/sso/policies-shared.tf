@@ -40,7 +40,8 @@ data "aws_iam_policy_document" "shared_denies" {
   #     verification.
   #
   # Neither is exploitable through InfrastructureAccess, which holds iam:CreateRole and is already
-  # the exempted one. Both are exploitable by any set that is neither.
+  # the exempted one. Any other set holding iam:CreateRole or iam:UpdateAssumeRolePolicy could
+  # exploit both, which is what the statement below denies to all six.
   #
   # The resource is `*` rather than the /aws-reserved/ path the step names, because a permission
   # set is one document provisioned into many accounts: a path-scoped ARN would have to leave

@@ -54,8 +54,10 @@ its `COPIES` table names every pair. `staging/foundation/` and `production/found
 role's grants, `apply-application.tf` and `deploy-project.tf` (Stage 8 step 4.1, Stage 19 step 4.8), and
 what one account adds sits in its deploy role's own file. The two `studio/` slices are one slice but for
 `project-roles.tf` and `fence.tf`, which name each account's own project role and the buckets and
-repositories that role never touches. A module would turn each change of a grant that changes at its
-first applies into a tag.
+repositories that role never touches, and the file one account adds: Production's `warehouse.tf` (the
+warehouse load's session as the project's role) and Staging's `staging-test.tf` (the deploy role's
+`DESCRIBE` on each product database and its tables). A module would turn each change of a grant that
+changes at its first applies into a tag.
 
 **Two files per slice are generated and untracked**, because a `.tf` file may hold neither of the values
 they carry — the backend cannot interpolate anything, and the region may not be a literal
@@ -94,8 +96,9 @@ its row would be.
 [`production/vpn/`](production/vpn/) (rank 40) and [`production/proxy/`](production/proxy/) (rank 41), and
 GitLab's [`production/tooling/`](production/tooling/) (rank 52). **`make hub-up` / `make hub-down` start
 and stop the two hub hosts together** and destroy nothing; a spoke's `make up ENV=…` **refuses** while
-either is stopped, naming the stopped host, because under D38 a stopped proxy is the estate's whole
-internet gone and a stopped tunnel is the private network gone. Creating or changing a `[D]` host is
+the proxy is stopped, naming it, because under D38 a stopped proxy is the estate's whole internet gone. A
+stopped tunnel is reported beside it and never refuses: since D39 nothing a spoke applies, and no session
+it opens, needs the private network. Creating or changing a `[D]` host is
 always a deliberate `terraform apply`: an SSM-resolved AMI re-plans as a *replacement*, and a routine
 bring-up is no place to rebuild the only way in. `make status` reads a `[D]` row's **power state from
 EC2**, not its state file, or a stopped host would report a burn forever.

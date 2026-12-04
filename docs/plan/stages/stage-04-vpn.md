@@ -192,7 +192,8 @@ deleted the statement from the six persona sets on 2026-09-17. The ids other fil
   set's inline policy holds at most 10,240 non-whitespace bytes, and an overflow fails at provisioning, not
   in `plan` (verification (vii)).
 - **8.3** `identity/sso/` applied 2026-08-17, six sets changed, `VP-7` passing on all six. The
-  control-plane pair ran the same day as each persona's CLI identity, added for it (`aws/AWS-CLI.md`), with
+  control-plane pair ran the same day over the five exercisable sets, as each persona's CLI identity, added
+  for it (`aws/AWS-CLI.md`), with
   `logs:DescribeLogGroups` as the probe: granted to every set, so the off-tunnel refusal *"with an explicit
   deny in an identity-based policy"* was the deny overriding an allow (`SUP-004`). `InfrastructureAccess`
   stayed outside (open question 17, option a): the `[D]` host is started with `ec2:StartInstances` as the

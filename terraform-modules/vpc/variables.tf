@@ -29,7 +29,7 @@ variable "name_suffix" {
 # route table - which `./aws/networking.py` reads, which a console shows, and which is the same
 # object the answer is enforced in. An unattached internet gateway is free.
 variable "public_internet_route" {
-  description = "Whether the public tier carries 0.0.0.0/0 -> igw. False makes the VPC private without removing the gateway, which is how D38's spokes differ from its hub."
+  description = "Whether the public tier carries 0.0.0.0/0 -> igw. False makes the VPC private without removing the gateway, as VPC-Workloads is (6c step 1.3)."
   type        = bool
   default     = true
   nullable    = false

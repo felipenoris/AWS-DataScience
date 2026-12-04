@@ -119,7 +119,7 @@ module's arithmetic:
 ```
                     the internet
                          │
-                         │  ONE internet-gateway route in the whole estate
+                         │  the only internet gateway that serves a host (§4)
                          ▼
         ┌──────────── VPC-Networking · 10.31.0.0/16 ─────────────┐
         │  public az1:  WireGuard 10.31.160.195  Squid 10.31.160.128
@@ -567,8 +567,9 @@ in practice.
 | **the handshake log** | `/awsds/prod/vpn`, `[D]` | which peer, how long since its last handshake |
 | **CloudTrail** | org-wide | `sourceIPAddress` and `vpcEndpointId` per API call — how the perimeter sees a call |
 
-**The access log has no export to Log Archive yet**: 6c step 4.11's second half is an open decision, and
-`PX-4` reports it as a note rather than a failure. Until it lands, the author of the allow-list also owns
+**The access log has no export to Log Archive yet**: 6c decision due 4 (4.11) was taken as (c) on
+2026-09-08, the export is [Stage 11](plan/stages/stage-11-dlp.md) step 5.1's, and `PX-4` reports it as a
+note rather than a failure. Until it lands, the author of the allow-list also owns
 its record (Lesson 18).
 
 ---

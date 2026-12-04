@@ -99,9 +99,9 @@ AWS Organization (Management account - console only)                        [P]
         │                       (D17); also the network platform (D38)
         ├── VPC-SharedServices (10.30/16): GitLab and the build, deploy and
         │     test runners; the awsds.internal apex zone; peering accepter  [P]
-        ├── VPC-Networking (10.31/16): the estate's only internet-gateway
-        │     route, the peering accepter for every spoke, the WireGuard
-        │     Elastic IP                                                    [P]
+        ├── VPC-Networking (10.31/16): the only internet gateway that
+        │     serves a host (NETWORK.md §4), the peering accepter for
+        │     every spoke, the WireGuard Elastic IP                         [P]
         │     ├── WireGuard EC2 <- the only way into the private network    [D]
         │     └── Squid EC2     <- the single egress, an explicit proxy     [D]
         ├── VPC-Workloads (10.32/16): the production runtime, no IGW route  [P]
@@ -199,11 +199,11 @@ are not even in ID order. Index-based placement would work today and is still fo
 speaks only for accounts that exist, D35 and Stage 14 multiply Sandboxes, and each new account is assigned
 its own mapping at vend time. **The failure is silent**: two peered subnets land in different datacenters,
 nothing errors, and the only symptom is cross-AZ transfer at USD 0.01/GB each way on the peerings. A rule
-that holds only while the account set is frozen is not a rule (Lesson 5). `./aws/AZs.py` reads the mapping
-after each vend (INV-08); with `zone_id` anchoring, a disagreement is information rather than a rebuild.
+that holds only while the account set is frozen is not a rule (Lesson 5). Run `./aws/AZs.py` after each vend
+(INV-08); with `zone_id` anchoring, a disagreement is information rather than a rebuild.
 
-**`sa-east-1` lacks one service this plan uses: AWS CodeArtifact**, offered in thirteen Regions,
-`us-west-2` among them and São Paulo not (`docs/PRICING.md` §9). The check of 2026-08-07, corrected
+**Of the services the check of 2026-08-07 covered, `sa-east-1` lacks one: AWS CodeArtifact**, offered in
+thirteen Regions, `us-west-2` among them and São Paulo not (`docs/PRICING.md` §9). The check, corrected
 2026-08-08, found endpoints there for the rest: Control Tower, IAM Identity Center, SageMaker (Studio with
 `ml.t3.medium`, `ml.g5`, `p5.4xl`), MWAA, Macie, GuardDuty, Security Hub, Lake Formation, Glue, Athena,
 EFS, ECR, Client VPN, Network Firewall and Graviton `t4g`. D14 puts CodeArtifact in the supply chain,
@@ -260,7 +260,9 @@ SageMaker image and JumpStart buckets and the SSM/CloudWatch agent buckets are o
 is your credential fetching an object, so `aws:ViaAWSService` is false and the request is denied. Every
 place this plan applies a trusted-resources condition therefore needs a companion allow-list of AWS-owned
 bucket ARNs: the S3 gateway endpoint policy (Stage 3 step 9) bites first and hardest, since with no
-default route in a spoke (D38) it is the only route to those buckets. "Which AWS-owned buckets does this
+default route in a spoke (D38) it is the only direct route to those buckets; a request through the proxy
+crosses `VPC-Networking`'s gateway endpoint for a `us-west-2` bucket and its internet gateway for any other
+(`TM-03`). "Which AWS-owned buckets does this
 environment depend on" is a maintained list, not a one-off discovery.
 
 #### Measuring the perimeter — IAM Access Analyzer (Stage 1b step 8.2)

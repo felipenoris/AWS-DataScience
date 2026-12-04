@@ -462,7 +462,7 @@ there.
 | Is Security Hub on everywhere, with FSBP? | 11, decided by `DL-11` |
 | Does the persona hold the **identity** half of the drop-box write, or only the bucket policy? | 12, decided by `DL-12`. It reads the **provisioned role** in each consumer, not the permission set: a set lives in Identity and *becomes* a role in every account it reaches. `DL-2` is the other half, and neither answers alone |
 | Which S3 locations does Lake Formation govern in a consumer account, and who registered them? | 6, decided by `DL-14`: a note per SMUS project `dev/` scope under its own project role, a fail for anything else |
-| Which accounts is nobody measuring? | 13 — Security Hub's org configuration, in Audit, and every Sandbox beyond unit 1; Staging is off the share by design (D20) |
+| Which accounts is nobody measuring? | 13 — Security Hub's org configuration, in Audit, and every Sandbox beyond unit 1. Staging's read-only share and Production's write share (Stage 9, 2026-10-22) are read by `deploytargets.py` (`DT-8`, `DT-6`), not here |
 
 ## Finding an answer in `output/studio.txt`
 

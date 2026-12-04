@@ -8,7 +8,8 @@ the Terraform and IAM rules, and the `[P]`/`[D]`/`[E]` layers every slice is cla
 ## 6. Conventions
 
 **Naming:** `<project>-<env>-<component>[-<detail>]`, lowercase with hyphens.
-Project prefix: `awsds`. The `<env>` token is one of `sandbox`, `data`, `staging`, `prod`, `org`.
+Project prefix: `awsds`. The `<env>` token is one of `sandbox`, `dev`, `data`, `staging`, `prod`, `org`;
+`dev` names no account since Stage 6b, and every slice's `env` validation still admits it.
 `Policy Canary` has no token (D29): nothing is ever created in that account, so nothing in it needs a
 name. One bounded exception: a battery run creates throwaway objects — a bucket, an IAM user — to
 exercise a candidate policy and deletes them in the same sitting, and Stage 1c step 7.3 plans the cleanup
@@ -627,14 +628,17 @@ blanket off in an account the module never touches.
   role that anybody able to create a role can mint. This applies to the per-function carve-outs above and
   is checked by **`make check`** (Stage 2 step 9.2), which the CI runs on every pull request
   (`.github/workflows/offline-gates.yml`, Stage 8 step 6.2).
-  **The one exception, which the check knows by name** (1c decision 7): the `Sid` that carves
-  `InfrastructureAccess` out of the organization-root deny on `s3:PutAccountPublicAccessBlock` (1c step
-  7.5). It must reach accounts that **do not exist yet** — the Identity Center role ARN carries a
-  per-account random suffix, so the accounts that matter most cannot be enumerated even in principle. The
-  residual is bounded: minting a role that matches the pattern requires `iam:CreateRole` in that account,
-  which is administrator, which is the identity the carve-out already names. A second exception would be a
-  decision, not a precedent, and `make check` failing on this one `Sid` is the check working — whitelist
-  it explicitly rather than loosening the rule.
+  **The exceptions, which the check knows by `Sid`** (`scripts/check-iam-wildcards.py`), each argued by a
+  decision. The first is 1c decision 7: the `Sid` that carves `InfrastructureAccess` out of the
+  organization-root deny on `s3:PutAccountPublicAccessBlock` (1c step 7.5). It must reach accounts that
+  **do not exist yet** — the Identity Center role ARN carries a per-account random suffix, so the accounts
+  that matter most cannot be enumerated even in principle. The residual is bounded: minting a role that
+  matches the pattern requires `iam:CreateRole` in that account, which is administrator, which is the
+  identity the carve-out already names. Stage 5b decision 3 carves the same role out of the Redshift cost
+  guard's deny for the same reason, Stage 8 decision 29 puts the wildcard in a deny's resource, where it
+  widens what the deny refuses and admits nobody, and Stage 19 decision 13 (b) excepts three role patterns
+  from the `Workloads` DataZone deny. A further exception is a decision, not a precedent: `make check`
+  failing on a new `Sid` is the check working — whitelist it explicitly rather than loosening the rule.
 - **In a deny keyed on a *resource* condition, the action list is enumerated and every action in it must
   populate that key — never an action wildcard** (1c step 7.5's perimeter document). This is the mirror
   image of the rule above, and the more dangerous of the two, because it
@@ -714,14 +718,14 @@ subscription decisions — which is state in rule 2's sense and settles the laye
 than the idle cost: the WireGuard host and the Squid proxy, D38's hub hosts in `production/`, and the
 GitLab host and its data volume (`production/tooling/`, started and stopped by `make gitlab-up`/`gitlab-down`).
 `make down` stops them, `make up` starts them, and **the hub pair has its own `make hub-up` / `make
-hub-down`** (D11 amended): every other account's session depends on those two, so a spoke's `make up`
-refuses while either is stopped. Idle cost is their EBS volumes (~USD 3.84/month since 2026-11-10,
-0.08/GB-month over GitLab's 32 GiB and the hub's 16 GiB, [`cost-model.md`](cost-model.md)) plus the
-WireGuard host's Elastic IP, which stays associated across a stop/start (and bills while stopped); the
-proxy wears its instance's own address (6g decision 1). The WireGuard address, the host-key secret and the
-security groups live in `[P]` (`production/networking/`), so they survive even if the instance is
-replaced. This is what makes the Stage 7 backup/restore cycle a disaster-recovery procedure rather than a
-daily dependency.
+hub-down`** (D11 amended): a spoke's `make up` refuses while the proxy, the estate's single internet exit,
+is stopped, and reports the tunnel's state without refusing on it (6g decision 2). Idle cost is their EBS
+volumes (~USD 3.84/month since 2026-11-10, 0.08/GB-month over GitLab's 32 GiB and the hub's 16 GiB,
+[`cost-model.md`](cost-model.md)) plus the WireGuard host's Elastic IP, which stays associated across a
+stop/start (and bills while stopped); the proxy wears its instance's own address (6g decision 1). The
+WireGuard address, the host-key secret and the security groups live in `[P]` (`production/networking/`), so
+they survive even if the instance is replaced. This is what makes the Stage 7 backup/restore cycle a
+disaster-recovery procedure rather than a daily dependency.
 
 **[E] Ephemeral — destroyed at the end of a session.** Everything metered by the hour and rebuildable in
 minutes, and one thing metered per query with no off switch of its own: a **Redshift Serverless
