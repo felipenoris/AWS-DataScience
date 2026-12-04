@@ -5176,3 +5176,26 @@ written in AWS; the downloaded code was read and never run. Times UTC.*
   value and the connection's `GlueDefaultArgument` are the two mechanisms. 2.8 step 3 measures both in
   `test-experimentation`, the connection's on `project.spark.compatibility` first, and decision 18 (a) names them,
   the tag first. `SUP-519` carries the reading.
+
+## 2026-12-04 — The session's entries read against its transcript, and 2.8's sitting deferred
+
+*Claude's hand, in the same session, with no AWS call: the session's transcript and the repository's texts, at
+the user's request. Amends the two entries above it, as the index's rule asks. Times UTC.*
+
+- **[user]**, verbatim: *"Fica para depois"* at 15:22, to the session's question whether 2.8's sitting ran then,
+  with Sandbox raised; then, at 15:23, *"Revise o PR em relação ao log da sessão e a lista dos itens que estamos
+  deixando em aberto em relação ao que falta para completar as tarefas."*
+- **[Claude] Amends "2.8 and decision 18 … written"**: the user's two messages it quotes came at 15:03 and 15:07,
+  and the stage file and the waiting list were written from 15:12:22 to 15:12:50, `date -u` reading 15:12 after
+  them, not at about 15:15.
+- **[Claude] Amends "2.8 step 1 …"**: *"Sim, baixar"* came at 15:15 and the download ended at 15:15:29. The
+  DataZone reads were three, not two: `list-connections` on `test-experimentation` at 15:17, which named the
+  connections' ids, then `get-connection` on `project.spark.fineGrained` at 15:17 and on
+  `project.spark.compatibility` at 15:18, not at about 15:16 and 15:18. `sts get-caller-identity` checked the
+  session at 15:16. The times are the session's clock; the trail was not read for them.
+- **[Claude] The review's other corrections**, in the files: decision 18 (a)'s tag reaches every reader of a
+  space's value only if a new space's metadata file follows it, which 2.8 step 3 reads, and the verifications
+  ask it; the report to AWS, which the session recommended in chat at 15:06 beside any option, joins decision
+  18's recommendation and the user's acts in `waiting-on-the-user.md`; `SUP-519`'s two `get-connection` times;
+  the 1.3.25 metadata page in `REFERENCES.md`; 2.8's sentence on a workflow's Glue job, which in every
+  example carries `--custom-logGroup-prefix` and no Spark log path.

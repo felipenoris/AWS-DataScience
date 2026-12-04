@@ -408,8 +408,9 @@ work at all* — is still open.
   under the project's prefix. It held on 2026-11-14 in `test-experimentation`'s `Tooling` domain. From a
   blueprint domain's space the library composes the paths from the domain's `ProjectS3Path`, the bucket's root
   `shared/`, where no project role writes (`SUP-379`, the value 2.7 step 1 (i) read), and the session fails at
-  start: the deviation decision 16 (a) brought to a notebook. A workflow's Glue job sets its own log prefix
-  (`sagemaker-application.md` §G) and is outside the step.
+  start: the deviation decision 16 (a) brought to a notebook. A workflow's Glue job carries the workflow's
+  arguments, a CloudWatch log prefix and no Spark log path (`sagemaker-application.md` §G), and is outside the
+  step.
   1. **[Claude] Which inputs the library reads for the two paths, and in which order**: the connection's
      properties, the space's metadata file, an environment variable, a file the image could write. Read in
      `sagemaker-studio-dataengineering-sessions` 1.3.25, the package the distribution's kernel runs
@@ -2428,11 +2429,12 @@ from `us-west-2`. Pro is USD 19.00 per subscribed user per month (`docs/PRICING.
     the bucket's root `shared/` (`SUP-379`), and the session fails at start. The six blueprint domains carry
     that root, and `app-dbt-dev`, `app-ml-dev` and `app-genai-dev` hold no other domain. **(a) Repair by hand
     what the library reads** (2.8 step 1, read 2026-12-04): the domain's tag `ProjectS3Path`, written to the
-    project's `dev` in each blueprint domain, which every reader of the space's value takes; or each project's
-    two Spark connections' `GlueDefaultArgument`, carrying the two paths, which reaches Spark sessions alone.
-    Either is a write in each new project's sitting, kept only if an *Update project* leaves it (2.8 step 3).
-    The image is no lever while the space's metadata file carries the key. Decision 16 (a) stands. **(b) Back to the tool's default domain**: spaces in each project's
-    `Tooling` domain, where the standard path held on 2026-11-14 and where the portal looks for its default
+    project's `dev` in each blueprint domain, which reaches every reader of the space's value if a new space's
+    metadata file follows the tag (2.8 step 3); or each project's two Spark connections' `GlueDefaultArgument`,
+    carrying the two paths, which reaches Spark sessions alone. Either is a write in each new project's
+    sitting, kept only if an *Update project* leaves it (2.8 step 3). The image is no lever while the space's
+    metadata file carries the key. Decision 16 (a) stands. **(b) Back to the tool's default domain**: spaces
+    in each project's `Tooling` domain, where the standard path held on 2026-11-14 and where the portal looks for its default
     space (2.7 step 4). Decision 16 reopens: the image pin returns to a space's pick from the open entry
     (`EXC-26`), and the application projects, born without a `Tooling` domain, gain one only if an *Update
     project* carries `enableSpaces` `true`, which it did not carry the other way (`SUP-380`), or as new
@@ -2442,7 +2444,8 @@ from `us-west-2`. Pro is USD 19.00 per subscribed user per month (`docs/PRICING.
     AWS by the console's feedback, Sandbox holding no Premium Support. Write on the root `shared/` is
     excluded: every project's sessions would share one prefix ([`threat-model.md`](../threat-model.md)).
     **Recommended: 2.8's readings, then (a) by the first mechanism that survives an *Update project*, the tag
-    before the connections, since every reader of the value takes the tag; otherwise (b).**
+    before the connections where a new space's metadata file follows it; otherwise (b); and the report to AWS
+    beside either.**
     The standard path is the requirement; (c) misses it by construction and serves only as the interim while
     2.8 runs, written into no runbook as the path. (a) keeps what decision 16 (a) bought, the pin under the
     profile; (b) gives it up and reaches the application projects only through a press nobody has measured or
@@ -2464,8 +2467,9 @@ a living project whose domain holds a user profile (2.7 step 4); whether the blu
 exports no domain (2.7 step 5). From decision 17: what *Run in background*, a schedule and the *Notebook Operator*
 call, as which role and with which network, and whether a project role's run on `PUBLIC_INTERNET_ONLY` is
 refused (4.7). From decision 18: does a cell on `project.spark.fineGrained` with no `%%configure` open a Glue
-session with the project's log paths from a `Tooling` domain's space and from a blueprint domain's, and does a
-hand-written `ProjectS3Path` survive an *Update project* (2.8).
+session with the project's log paths from a `Tooling` domain's space and from a blueprint domain's; does a new
+space's metadata file follow a hand-written domain tag `ProjectS3Path`; and does that tag, or a path in a Spark
+connection's `GlueDefaultArgument`, survive an *Update project* (2.8).
 
 ## Risks
 

@@ -2490,7 +2490,8 @@
   second's README gives `proj.s3.root` as *"S3 path of project root directory"*:
   <https://pypi.org/pypi/sagemaker-studio/1.1.32/json>. PyPI's inspector answered a client challenge and
   pypi-browser.org HTTP 403 to an automated read, so the code was read in the 1.3.25 wheel itself, downloaded on
-  the user's word for 6d 2.8 step 1:
+  the user's word for 6d 2.8 step 1 from the URL, size and SHA-256 PyPI's metadata of 1.3.25 gives,
+  <https://pypi.org/pypi/sagemaker-studio-dataengineering-sessions/1.3.25/json>:
   <https://files.pythonhosted.org/packages/5b/e7/aa2641b5da03737bfa360a5dea7230a736cbd5ceb3ce5b639390caa85df3/sagemaker_studio_dataengineering_sessions-1.3.25-py3-none-any.whl>.
 
 ## Data platform

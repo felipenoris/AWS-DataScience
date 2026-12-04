@@ -4699,7 +4699,7 @@ entry is still true is the reading.
   `iceberg`, then lays the connection's `GlueDefaultArgument` configuration over them, and a `%%configure` cell's
   arguments over both; with no value the session gets neither path and the library logs a warning. The kernel
   also exports the value as `ProjectS3Path` into the session's Python (`send_to_spark_command.py`).
-  `get-connection` at about 15:16 and at 15:18 on `test-experimentation`'s `project.spark.fineGrained` and
+  `get-connection` at 15:17 and 15:18 on `test-experimentation`'s `project.spark.fineGrained` and
   `project.spark.compatibility`: each `configurations` holds one `GlueDefaultArgument`,
   `--enable-lakeformation-fine-grained-access` `true` and `false`, and no path; the CLI 2.37.12's
   `update-connection` takes `configurations` and no `sparkGlueProperties`. An environment variable the image sets
