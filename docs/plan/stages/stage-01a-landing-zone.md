@@ -25,7 +25,7 @@ did.
 
 **Pre-flight: the account quota.** AWS Organizations caps the accounts an organization may hold. Measured on
 2026-08-08, the limit was 10, the default, and this stage's set did not fit: an older AWS account that
-predates the project (`EXC-01`) holds a slot, so the set was eleven against a cap of ten. An increase to 15
+predates the project (`EXC-01`) held a slot, so the set was eleven against a cap of ten. An increase to 15
 was requested on 2026-08-08 (Service Quotas → AWS Organizations → "Maximum number of accounts", a global
 quota filed from `us-east-1`); `aws/cloudshell/management-quotas.sh` still read the applied value 10 and the
 request `CASE_OPENED` on 2026-08-15 (`SUP-023`), and `Staging` was deferred. Quota headroom is a standing

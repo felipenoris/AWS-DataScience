@@ -10,7 +10,7 @@
 
 - **The product is Security Hub CSPM**, the one that runs standards. The v2 product beside it (`*-v2` calls) is left off (step 13.0): enabling both hands the Config recorder to a service-linked one and takes it from Control Tower. `./aws/datalake.py` `DL-11` fails on v2's arrival.
 - **Audit is the delegated administrator**, designated from Management 2026-08-20. Designating it enabled the hub there. No document of `identity/org-policies/policies/` names `securityhub:`; `CT.MULTISERVICE.PV.1` does not exempt the service, so a call in another Region is refused.
-- **Central configuration, home Region `us-west-2`, aggregator `NO_REGIONS`.** One policy, **`awsds-fsbp-only`**, associated with the root; Management is self-managed (13.1c) and unrecorded by Config, so a root policy reaching it would give a bill and `WARNING` findings. Child OUs and accounts inherit the root's policy. Associations take up to 24 h to leave `PENDING`; the root and the suspended account of `EXC-01` never do.
+- **Central configuration, home Region `us-west-2`, aggregator `NO_REGIONS`.** One policy, **`awsds-fsbp-only`**, associated with the root; Management is self-managed (13.1c) and unrecorded by Config, so a root policy reaching it would give a bill and `WARNING` findings. Child OUs and accounts inherit the root's policy. Associations take up to 24 h to leave `PENDING`; the root and the suspended account of `EXC-01` never did, and whether the root settles since that account left the organization, by 2026-12-04, is unread.
 - **The checks are Config rules** named `securityhub-*`, evaluated by Control Tower's `aws-controltower-BaselineConfigRecorder`. In the accounts with a profile they were the only Config rules present (read 2026-10-09). A standard removed deletes them (`SUP-040`); a standard added creates them again.
 - **The meter is `USW2-PaidComplianceCheck`, 0.001 USD a check**, after a 30-day window per account that closed 2026-09-20: about **0.45 USD/day** for the organization with FSBP on, nothing with no standard (`SUP-038`, the `docs/PRICING.md` row).
 - **The states of the policy.** FSBP on (built 2026-08-20); the service on with **no standard** (the pause, since 2026-10-09, `EXC-14` in `docs/AWS_STATE.md`); the service off (§D, never run). `DL-11` reads the first as `ok`, the second as a note, and the standard off in *some* accounts as a failure, which is drift.
@@ -73,7 +73,7 @@ Not run. Written from the documentation (`docs/REFERENCES.md`, read 2026-10-09),
 aws securityhub list-configuration-policy-associations --region us-west-2 --query "ConfigurationPolicyAssociationSummaries[?AssociationStatus!='SUCCESS'].{Target:TargetId,Type:TargetType,Status:AssociationStatus}" --output table
 ```
 
-Two rows stay `PENDING` for good: the root and the suspended account (`EXC-01`). Anything else still pending after 24 h is §F1.
+The root and the suspended account of `EXC-01` stayed `PENDING` for good while that account was in the organization. It was gone on 2026-12-04, and the first V1 since reads whether its row left and whether the root's settled. Anything else still pending after 24 h is §F1.
 
 **V2, from a member** (the infrastructure user; `<profile>` is one of `awsds-infra-sandbox-1`, `-staging`, `-prod`, `-data`, `-identity`):
 

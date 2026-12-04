@@ -44,7 +44,7 @@ Where a `for_each` does appear here it runs over an **authored map**: `locals.tf
 the sets and assignments, and `backend.py`'s generated tfvars for the cross-account state
 read. The name-resolving lookup, `aws_organizations_organization`, turns an authored **name**
 into the id the API requires, and the names are exact — Control Tower vended every account with
-an ` Account` suffix, and a **suspended** account called plain `Sandbox` is still in the roster.
+an ` Account` suffix, and a closed account stays in the roster for its 90 days.
 The cross-account `terraform_remote_state` read (`lake_data`, Stage 5a pass 4c) supplies ARNs no
 naming convention may compose.
 

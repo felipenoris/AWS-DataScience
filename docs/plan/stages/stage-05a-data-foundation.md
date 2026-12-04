@@ -406,7 +406,8 @@ That is AWS's recommended policy, offered only by the console; over the CLI a de
 the same content as a custom policy. `describe-standards` also lists
 `azure-foundational-security-best-practices`, a multicloud standard a configuration policy cannot carry:
 read the ARN, never match the word *foundational*. Every OU and every live account settled `SUCCESS`; the
-root row and the suspended `Sandbox` stay `PENDING` (`SUP-037`, `EXC-01`).
+root row and the suspended `Sandbox` stayed `PENDING` (`SUP-037`, `EXC-01`), unread since that account left the
+organization, by 2026-12-04.
 
 **13.1c — Management is self-managed** (`SELF_MANAGED_SECURITY_HUB`), decided by the user 2026-08-20. It is
 unrecorded by AWS Config (Stage 1d decision 8; `INV-13`), and enabling CSPM records nothing, so the root

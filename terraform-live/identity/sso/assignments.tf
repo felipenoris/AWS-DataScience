@@ -36,7 +36,7 @@ resource "aws_ssoadmin_account_assignment" "persona" {
     # `Log Archive` matches nothing, because the account is `Log Archive Account`.
     precondition {
       condition     = local.account_ids[each.value.account] != null
-      error_message = "No ACTIVE account named ${local.accounts[each.value.account]} (assignment ${each.key}). Names are exact and Control Tower vended every account with an ` Account` suffix; there is also a SUSPENDED account called plain `Sandbox`. The roster is section 2.4 of ./aws/list-identities.py - read it before editing locals.accounts."
+      error_message = "No ACTIVE account named ${local.accounts[each.value.account]} (assignment ${each.key}). Names are exact and Control Tower vended every account with an ` Account` suffix; a closed account stays in the roster for its 90 days. The roster is section 2.4 of ./aws/list-identities.py - read it before editing locals.accounts."
     }
   }
 

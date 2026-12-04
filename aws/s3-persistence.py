@@ -1563,8 +1563,6 @@ durability property another file owns, or a surface that merely exists.
     `AWS Control Tower Admin`, to reach them.
   - A Sandbox vended after the first has no profile until one is added (D35).
     Absent, not reassuring.
-  - EXC-01, the SUSPENDED `Sandbox` at the organization root, is not this project's and
-    has no profile. It belongs in no list here.
   - THE FOUR PERSONA SESSIONS are deliberately outside the default profile list - they
     belong to different people (aws/AWS-CLI.md). What a persona can actually READ in
     these buckets is the INTERSECTION of its identity policy, the SCP above it, the

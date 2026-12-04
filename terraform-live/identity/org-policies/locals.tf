@@ -49,10 +49,10 @@ locals {
 
   # The account this slice is applied from, for the profile precondition in policies.tf. The
   # name is the exact vended one - Control Tower gave every account an ` Account` suffix, and
-  # 1d step 9 paid for that once. `status == "ACTIVE"` matters as much: a SUSPENDED `Sandbox`
-  # sits in this roster, so a name match alone can find a dead account. `one()` yields null on
-  # no match and raises on an ambiguous one, and the precondition turns the null into a sentence
-  # about the profile.
+  # 1d step 9 paid for that once. `status == "ACTIVE"` matters as much: a closed account
+  # stays in this roster for its 90 days, so a name match alone can find a dead account.
+  # `one()` yields null on no match and raises on an ambiguous one, and the precondition turns
+  # the null into a sentence about the profile.
   identity_account_id = one([
     for a in data.aws_organizations_organization.this.accounts :
     a.id if a.name == "Identity Account" && a.status == "ACTIVE"
