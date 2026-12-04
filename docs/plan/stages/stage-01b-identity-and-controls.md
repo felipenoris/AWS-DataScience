@@ -400,7 +400,7 @@ a deliberate edit to `AWSControlTowerAdmins`, the most dangerous group in the or
   Terraform never holds Management credentials (Stage 2).
 - **How it behaves.** An alarm notifies on a state transition, not per datapoint, so a burst (steps 2 and
   3, Stage 2's first apply of `identity/sso/`) produces one notification: step 3's five
-  `create-account-assignment` calls on 2026-08-11 gave one `OK → ALARM → OK`. The path is CloudTrail → S3 →
+  `create-account-assignment` calls on 2026-08-11 gave one `OK → ALARM → OK`. The path is CloudTrail →
   CloudWatch Logs → metric filter → alarm, so it fires minutes late, like 1a's break-glass alarm.
 - Verification (ix): after the delegation, Identity Center events still land in Management's org-trail log
   group. Step 3 ran from Identity and the alarm in Management fired, so the fallback (a second filter in

@@ -148,9 +148,10 @@ trail, the log group, the metric filter, the alarm or the subscriptions.
 **The notification's arrival time is not the event's time.** Which time the metric filter gives its data
 point, the CloudTrail `eventTime` or a later one, is unmeasured: no stage log reads it, and CloudWatch's
 metric filter page does not say ([`docs/REFERENCES.md`](../../REFERENCES.md), read again 2026-12-04). The
-alarm can only evaluate once the record has travelled trail → S3 → CloudWatch Logs, which is minutes. So
-an alarm that lands *while you are doing something else* is usually reporting what you did **before** that.
-Consequences that decide what you are looking at:
+alarm can only evaluate once CloudTrail has delivered the record to the log group, which CloudTrail's page
+puts at about 5 minutes on average, without a guarantee (same file, read 2026-12-04). So an alarm that
+lands *while you are doing something else* is usually reporting what you did **before** that. Consequences
+that decide what you are looking at:
 
 - **Since Stage 1a step 6, the ordinary cause of this alarm is a privileged root session, not a sign-in.**
   `sts:AssumeRoot` returns credentials that *are* the member account's root, so `DeleteLoginProfile`,
