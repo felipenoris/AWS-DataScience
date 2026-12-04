@@ -48,10 +48,10 @@ JSON parses, and prints each document's size against **5 120 characters** — th
 the two since SCPs went to 10 240 in May 2026, and the right one to check when the same folder holds both
 kinds.
 
-The ids are not baked in for two reasons: the organization id has to appear in four documents, and a value
-typed four times is eventually wrong in one of them, in the silent direction (Lesson 14); and at Stage 2
-the id comes from `data.aws_organizations_organization.this.id`, so a template is already the right shape
-while a baked-in literal is an un-baking nobody remembers is pending.
+The ids are not baked in for two reasons: the organization id appears seven times across three documents,
+and a value typed seven times is eventually wrong in one of them, in the silent direction (Lesson 14);
+and at Stage 2 the id comes from `data.aws_organizations_organization.this.id`, so a template is already
+the right shape while a baked-in literal is an un-baking nobody remembers is pending.
 
 ## What the Terraform slice does
 
@@ -114,8 +114,10 @@ not error"* stops being true.
 
 `organizations:LeaveOrganization`, IAM-user creation, the account-level BPA deny **with its one carve-out**
 (decision 7 — the single wildcard-account ARN in this design, whitelisted by name in Stage 2 step 9.2's
-check), snapshot and AMI sharing, `ecr-public:*`, GuardDuty tampering, and `datazone:CreateDomain` outside
-the `Data` OU.
+check), snapshot and AMI sharing and export, `ecr-public:*`, GuardDuty tampering, `datazone:CreateDomain`
+outside the `Data` OU, a Bedrock retention mode other than `none` and the models that retain, Redshift's
+provisioned clusters and the tampering of its cost guards, provisioned MWAA, and a deploy role assumed
+outside `us-west-2`.
 
 **It carries no CloudTrail and no Config statement.** Control Tower's guardrails already deny
 the Config recorder on every registered OU, with the `AWSControlTowerExecution` carve-out that keeps the
@@ -153,7 +155,7 @@ them costs one OU rather than the organization.
 
 | File | Target | Statements |
 |---|---|---|
-| `awsds-org-scp-ou-workloads.json` | `Workloads` | the interactive SageMaker surface, and `datazone:*` outright |
+| `awsds-org-scp-ou-workloads.json` | `Workloads` | the interactive SageMaker surface, `datazone:*` but for three principal patterns, DataZone subscription requests, Athena's Spark sessions, `sagemaker-denies`' job settings, serverless inference |
 | `awsds-org-scp-ou-data.json` | `Data` | user compute, the catalog-maintenance carve-out, lake deletion |
 | `awsds-org-scp-ou-interactive.json` | `Interactive` | the classic notebook instance (decision 1), Athena's Spark sessions, Bedrock outside the scoped models and Regions, AgentCore's built-in tools |
 | `awsds-org-scp-ou-identity.json` | `Identity` | user compute, and nothing else |

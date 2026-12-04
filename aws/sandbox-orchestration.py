@@ -3,7 +3,7 @@
 the Sandbox project, the processing jobs they start, and the project storage they touch.
 The workflows (role, private network, project key, where the definition and the Code object
 live, the versions), their recent runs and task instances, each demo-devenv- processing job
-read against the D13 boundary's four job settings and the registered house image, the log
+read against the D13 boundary's job settings and the registered house image, the log
 groups the exercise makes, the code inputs and the shared/orchestration-demo/ prefixes, and
 CloudTrail's record of who created each workflow and each job, and through which door.
 

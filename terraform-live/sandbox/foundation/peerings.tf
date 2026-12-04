@@ -3,9 +3,9 @@
 #
 # A cross-account peering is a requester, an accepter and two applies: `auto_accept` cannot work
 # across an account boundary, so acceptance is Production's own act. This file is the requester half.
-# The connection sits in `pending-acceptance` until `production/networking/` accepts it, and the
-# routes below reference the accepter's id, which is what orders every route after acceptance (AWS
-# requires it).
+# Each connection sits in `pending-acceptance` until Production accepts it (`production/networking/`,
+# and `production/foundation/`'s peers.tf for VPC-SharedServices), and the routes below reference the
+# accepter's id, which is what orders every route after acceptance (AWS requires it).
 #
 # The peering buys an address in VPC-Networking, where the explicit proxy runs. It does not buy an
 # internet path: peering shares an address and never a path (Lesson 44), so this VPC reaches the

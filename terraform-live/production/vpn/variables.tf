@@ -14,7 +14,7 @@
 # instance at first boot, so it crosses neither tfvars nor state nor user data. Keys are
 # generated on a laptop and never by Terraform (Stage 4 steps 4.1 and 4.3): a tls_private_key
 # resource would put the key in state and make it something Terraform rotates on its own schedule.
-# README.md beside this file has the roster's shape and the enrollment command.
+# docs/plan/runbooks/vpn.md part K has the roster's shape and the enrollment command.
 
 variable "region" {
   description = "AWS region for this slice. No default: see the note above."
@@ -57,7 +57,7 @@ variable "zone_index" {
 }
 
 variable "instance_type" {
-  description = "The host's size, selected per apply - the first of the two knobs this slice adds to the wireguard module (root_volume_size below is the second, and it is the one that does not go both ways), so the tunnel can be run either as a forwarder or as a machine with room to work in, without a code change either way. t3.nano is D4's shape and the default; t3.medium (2 vCPU, 4 GiB) is the larger option; t3.micro is section S5's documented capacity fallback, kept here so the fallback is a value rather than an edit. Every allowed value is x86_64 on purpose, and the list does not decide that - the module pins the AL2023 x86_64 AMI (it pinned the arm64 one until 2026-08-20, when the user moved the host off Graviton), and an AMI is specific to its processor architecture, so t4g.medium is not a same-shape alternative to t3.medium: EC2 refuses the request. The direction matters when this list is ever edited: the image decides the family and this list follows it, so a different family here is a module change first - a different SSM parameter, a replaced instance and a re-run of the user data - and never a value somebody adds to the closed list below. How a selection is made: not here, and not on the command line, but in the tracked file beside this one - instance_type.auto.tfvars, an exception to the wholesale *.tfvars ignore and the first one .gitignore names outright. Assigning there overrides this default; commenting the assignment out falls back to it. The .auto. in the name is load-bearing: Terraform reads the file by itself, so both directions are a complete `AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn apply` with no -var-file to append and no flag anybody can forget. What this default therefore is: the value that governs whenever nothing is assigned - so it is also what a fresh clone builds, and what the cost tables are written against. Changing it is changing the baseline, which is a different act from switching the running host. The procedure is docs/plan/runbooks/vpn.md section S6."
+  description = "The host's size, selected per apply - the first of the two knobs this slice adds to the wireguard module (root_volume_size below is the second, and it is the one that does not go both ways), so the tunnel can be run either as a forwarder or as a machine with room to work in, without a code change either way. t3.nano is D4's shape and the default; t3.medium (2 vCPU, 4 GiB) is the larger option; t3.micro is section S5's documented capacity fallback, kept here so the fallback is a value rather than an edit. Every value is x86_64 on purpose, and no validation here checks it - the module pins the AL2023 x86_64 AMI (it pinned the arm64 one until 2026-08-20, when the user moved the host off Graviton), and an AMI is specific to its processor architecture, so t4g.medium is not a same-shape alternative to t3.medium: EC2 refuses the request. The direction matters: the image decides the family and this value follows it, so a different family here is a module change first - a different SSM parameter, a replaced instance and a re-run of the user data - and never a value somebody assigns alone. How a selection is made: not here, and not on the command line, but in the tracked file beside this one - instance_type.auto.tfvars, an exception to the wholesale *.tfvars ignore and the first one .gitignore names outright. Assigning there overrides this default; commenting the assignment out falls back to it. The .auto. in the name is load-bearing: Terraform reads the file by itself, so both directions are a complete `AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn apply` with no -var-file to append and no flag anybody can forget. What this default therefore is: the value that governs whenever nothing is assigned - so it is also what a fresh clone builds, and what the cost tables are written against. Changing it is changing the baseline, which is a different act from switching the running host. The procedure is docs/plan/runbooks/vpn.md section S6."
   type        = string
   default     = "t3.nano"
 }
@@ -68,8 +68,7 @@ variable "root_volume_size" {
   default     = 8
 
   validation {
-    # A band, not a closed list: what is defended here is a floor and a bill, not an architecture,
-    # so the instance_type validation's shape would be the wrong instrument.
+    # A band, not a closed list: what is defended here is a floor and a bill, not an architecture.
     # Floor 8: EC2 refuses a root volume smaller than the snapshot of the AMI it restores, and the
     # module's pinned AL2023 x86_64 image ships an 8 GiB one - a refusal that arrives at apply,
     # after a plan that read clean. Ceiling 128: at the us-west-2 gp3 rate of 0.08 USD/GB-mo

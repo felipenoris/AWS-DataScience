@@ -56,7 +56,7 @@ data "aws_iam_roles" "infrastructure_access" {
 # ------------------------------------------------------------------- the persona (D18)
 #
 # The principal the share is re-granted to (the LF re-grants in the consumer-data module, D31).
-# Provisioned in both Interactive accounts by identity/sso/'s DataScientistAccess assignment (D21).
+# Provisioned in Sandbox alone by identity/sso/'s DataScientistAccess assignment (Stage 6b step 2.1).
 
 data "aws_iam_roles" "data_scientist" {
   name_regex  = "AWSReservedSSO_DataScientistAccess_.*"

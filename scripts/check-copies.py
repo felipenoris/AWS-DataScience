@@ -14,7 +14,8 @@
 # The deployment project's prerequisites, <env>/studio/ (Stage 19 step 4.4), are one slice in both
 # targets but for project-roles.tf, which names each account's own project role, whether it
 # starts the project's data source and whether it creates the product's data product, and fence.tf,
-# which names the account's own buckets and repositories that role never touches.
+# which names the account's own buckets and repositories that role never touches. staging-test.tf
+# (Staging) and warehouse.tf (Production) exist in one target each.
 #
 # check-bootstrap-parity.py holds the same rule for the bootstrap slices, which are copies whole.
 

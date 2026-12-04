@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Scope** | How the catalog of the domain `awsds-studio` is configured and used: the ways an asset comes to exist in a project's inventory, the business metadata a member adds to it, a data product, the publication of a listing, a subscription or a Share between projects and its revocation, and the lineage graph with the events that feed it, dbt's among them. The model stays in [`GOVERNANCE.md`](../../GOVERNANCE.md) (the three catalogs, the two roads into a table, the LF-Tags) and the mechanism in [`SMUS.md`](../../SMUS.md) ("The catalog surface"). An application's `publish` task is [`sagemaker-application.md`](sagemaker-application.md)'s, a promotion sitting is [`promotion.md`](promotion.md)'s, and the lake's Terraform grants are indexed in [`terraform-live/data-governance/data/README.md`](../../../terraform-live/data-governance/data/README.md) |
-| **Operator** | The **project member**, an Identity Center user who is Owner or Contributor of a project, in the portal: the data scientist in a Sandbox project, the Governance Manager in `governed-lake` until its deletion on 2026-12-02 (6f 11.12). The **infrastructure user** (`InfrastructureAccess`, the `awsds-infra-*` profiles), who reads with `./aws/catalog.py` and the CLI and writes the domain unit's grants and the lake's publishing grant in Terraform. An **application's tasks**, as the project role of the project the CI/CD CLI deployed them into |
+| **Operator** | The **project member**, an Identity Center user who is Owner or Contributor of a project, in the portal: the data scientist in a Sandbox project, the Governance Manager in `governed-lake` until its deletion on 2026-12-02 (6f 11.12). The **infrastructure user** (`InfrastructureAccess`, the `awsds-infra-*` profiles), who reads with `./aws/catalog.py` and the CLI and writes the domain unit's grants and, until 6f 11.12, the lake's publishing grant in Terraform. An **application's tasks**, as the project role of the project the CI/CD CLI deployed them into |
 | **The rules** | **A publish writes to the SageMaker Catalog alone**: no Glue, Lake Formation or S3 write, and no LF-Tag (`SUP-191`, `SUP-192`). **A table is reached by one of two roads** (`GOVERNANCE.md`, "The catalog road"): a subscription or a Share that DataZone fulfils, whose record is DataZone's subscription; or a grant Terraform writes, recorded in [`AWS_STATE.md`](../../AWS_STATE.md)'s grant register. **DataZone fulfils by name and reads no LF-Tag**, so the lake lists no table that holds a restricted or personal column (`CT-12`). **No source publishes on import, and no source over the lake generates names** (`CT-4`, `CT-5`). **Lineage is cooperative**: a graph holds what an engine or a client posted and what the catalog's own acts wrote, and the portal draws one only from an asset |
 | **How a fact is marked** | *Measured*, with its date and the record that holds it (a stage's step or verification, a log, a `SUP-nnn`): it ran in this estate. *Read*, with its date: it was read in AWS's pages, in released code or in a policy, and nothing here ran it. *Unmeasured*: no record in this estate holds it. *Simulated*: Stage 20's runs against simulated services on a host outside this estate (its 0.8 and 0.16). A phrase in italics and quotation marks is an API's or a log's own wording, or AWS's |
 | **The picture around it** | [Stage 6f](../stages/stage-06f-data-governance.md), the lake's publication; [Stage 18](../stages/stage-18-staging-deployment-project.md), a subscription across accounts and a Glue job's lineage; [Stage 19](../stages/stage-19-smus-native-data-product.md), a project's table as a data product; [Stage 20](../stages/stage-20-dbt-lineage.md), dbt's lineage; [Stage 21](../stages/stage-21-redshift-s3-data-products.md), a Redshift table, the namespace in the Glue Data Catalog and an S3 Object Collection as products. This file cites their steps, decisions and verifications by number, and their logs hold the runs. A platform behaviour by its id: [`AWS_SUPPLEMENT.md`](../../AWS_SUPPLEMENT.md); a data-leakage channel: [`threat-model.md`](../threat-model.md); an acronym: [`GLOSSARY.md`](../../GLOSSARY.md) |
-| **Written** | 2026-11-17, Stage 20 steps 1.5 and 1.6, from those stages' records and from AWS's pages read again that day (the table that closes §O); no AWS call was made for it. The portal was not re-read on 2026-11-17: the paths below are the guide's of that day, beside the portal as read on 2026-11-14, and the re-reading is the user's portal act. §L holds no reading of dbt in this estate: Stage 20's passes 2 and 3 take them, and its step 6.2 writes them here |
+| **Written** | 2026-11-17, Stage 20 steps 1.5 and 1.6, from those stages' records and from AWS's pages read again that day (the table that closes §O); no AWS call was made for it. The portal was not re-read on 2026-11-17: the paths below are the guide's of that day, beside the portal as read on 2026-11-14, and the re-reading is the user's portal act. §L held no reading of dbt in this estate until Stage 20's sitting A wrote them on 2026-11-21 |
 
 | Section | Audience | What it holds |
 |---|---|---|
@@ -35,9 +35,10 @@ on 2026-10-28 (Stage 19 0.8).
 
 | Project | Account | Its part in the records |
 |---|---|---|
-| `eighth-experimentation` (`avhvbqn37ty7m8`) | Sandbox | published `house-price` (2026-09-13); subscribed to the lake's `curated.trades` (6f 11.8, 2026-10-26; revoked 2026-12-02, 11.12); ran `app-etl`'s pass 1 and listed `trades-notional` (Stage 19, 2026-11-10 to 2026-11-14, retired 2026-11-14); owns the form type `classification`; Stage 20's `app-dbt` is deployed into it |
+| `eighth-experimentation` (`avhvbqn37ty7m8`) | Sandbox | published `house-price` (2026-09-13); subscribed to the lake's `curated.trades` (6f 11.8, 2026-10-26; revoked 2026-12-02, 11.12); ran `app-etl`'s pass 1 and listed `trades-notional` (Stage 19, 2026-11-10 to 2026-11-14, retired 2026-11-14); owns the form type `classification` |
 | `test-experimentation` (`4gqfau9xuo6e4w`) | Sandbox | the consumer of Stage 19 pass 2 (2026-11-14) |
 | `app-etl-dev` (`ceweti7jbiu1hs`) | Sandbox | `app-etl`'s `dev` project since 2026-11-14; `trades_notional` curated there (Stage 19 steps 15 and 17, 2026-11-15); its data product deleted 2026-11-16 (Stage 19 decision 26 (b)) |
+| `app-dbt-dev` (`dnl3l158mbhrio`) | Sandbox | `app-dbt`'s `dev` project (Stage 20 decision 7 (b)); its runs posted the dbt and Glue lineage Stage 20 reads (its 2.3, 2026-11-21) |
 | `governed-lake` (`3j4l4xmvz7fggg`) | Data Governance | listed `curated.trades` (6f 11.4 to 11.6, 2026-10-26); the listing withdrawn and the project deleted 2026-12-02 (6f 11.12) |
 | `deploy-staging` (`5ido8bej1zoeq8`) | Staging | Staging's deployment project (2026-11-11); its asset `as6m73yp8shr80` stays unlisted (Stage 19 decisions 14 and 19 (c)) |
 | `deploy-production` (`d7qcazihvr3s7k`) | Production | Production's deployment project (2026-11-11); lists `trades_notional` (`5hpftif3nnoj2o`) over the asset `da1fycta6l71n4` |
@@ -74,13 +75,15 @@ Formation grant; a publish writes to the SageMaker Catalog alone (measured 2026-
 project in V2 domain"* (measured 2026-10-20, Stage 18 6.1; `SUP-161`). Both admitted designations work on
 the project's credentials, so no designation gives a person a view with no write. Member management is the
 Owner's: a Contributor's `DeleteProjectMembership` was refused, *"DesignationPolicy does not allow access."*
-(measured 2026-11-14, `SUP-157`). A custom designation's portal acts are unmeasured; its policy names
-action groups, never individual actions (`SUP-384`). The domain's RAM share moved to version 13 of its
-managed permission on 2026-11-19, and the associated accounts read the designations since; it moved to
-version 14 on 2026-11-21, and they read the project profiles since (`SUP-360`).
+(measured 2026-11-14, `SUP-157`). A custom designation's portal acts were read on 2026-11-22: every page that
+needs the project's connections answers *"ListConnections DesignationPolicy does not allow access"* (Stage 19
+xxvi); its policy names action groups, never individual actions (`SUP-384`). The domain's RAM share moved
+to version 13 of its managed permission on 2026-11-19, and the associated accounts read the designations
+since; it moved to version 14 on 2026-11-21, and they read the project profiles since (`SUP-360`).
 Stage 19 decision 15 (d), a custom designation for Production's approver, was taken on 2026-11-17, and its
-designation `subscription-approver` was created on 2026-11-19, assigned to no member yet. The release notes
-of 2026-11-12 add a layout per designation, which they call presentation only (read 2026-11-17).
+designation `subscription-approver` was created on 2026-11-19 and assigned to the Governance Manager in
+`deploy-production` on 2026-11-21. The release notes of 2026-11-12 add a layout per designation, which
+they call presentation only (read 2026-11-17).
 
 **By AWS's pages** (read 2026-11-17). Curating, publishing and unpublishing an asset take Owner or
 Contributor of its project (the curation page). Requesting a subscription takes membership of the
@@ -727,10 +730,10 @@ fulfilment of `my-data-product`'s one item read `COMPLETED` 17.5 s after it.
 
 - The `Workloads` OU denies `CreateSubscriptionRequest` (above).
 - `CT-10`, `CT-11`, `CT-16` and `CT-17` judge every grant and access act (§V).
-- Stage 19 step 4.12, `eighth-experimentation`'s subscription to Production's listing, is unrun. Its approver
-  is Stage 19 decision 15, taken as (d) on 2026-11-17: the Governance Manager a member of
-  `deploy-production` under the custom designation `subscription-approver`, created 2026-11-19. The
-  membership, by the project's owner, comes first.
+- Stage 19 step 4.12, `eighth-experimentation`'s subscription to Production's listing, was approved on
+  2026-11-22 and revoked on 2026-11-23. Its approver is Stage 19 decision 15, taken as (d) on 2026-11-17:
+  the Governance Manager, a member of `deploy-production` since 2026-11-21 under the custom designation
+  `subscription-approver`, created 2026-11-19.
 - The lake road: none since 2026-12-02 (6f 11.12), when `governed-lake`'s listing of `curated.trades` was
   withdrawn and the project deleted; while it stood, the publishing role held its read with the grant
   option in [`publishing.tf`](../../../terraform-live/data-governance/data/publishing.tf). A restricted or

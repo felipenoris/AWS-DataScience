@@ -44,9 +44,9 @@ data "terraform_remote_state" "foundation" {
   }
 }
 
-# The job security group awsds-prod-jobs (Stage 9 decision 12 (a)), the one client the warehouse
-# admits on 5439: every pipeline-submitted Glue and SageMaker job carries it, the governed schema's
-# load job included (step 9.4). Read from production/sagemaker/'s state, which owns the group.
+# The job security group awsds-prod-jobs (Stage 9 decision 12 (a)), one of the clients the warehouse
+# admits on 5439: release T's Glue and SageMaker jobs carried it, the governed schema's load job
+# included (step 9.4). Read from production/sagemaker/'s state, which owns the group.
 data "terraform_remote_state" "sagemaker" {
   backend = "s3"
 

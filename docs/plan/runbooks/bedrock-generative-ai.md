@@ -45,8 +45,8 @@ definition and creates nothing until *Deploy*. A flow app's first *Save* creates
 with AWS's `SageMakerStudioBedrockFlowServiceRolePolicy` and no permissions boundary, and the flow does not
 use it: the blueprint configuration's boundary does not reach it, and the stack hands the flow the project's
 service role (`SUP-447`). Its trust admits this account's flows alone, and the project role may not pass it.
-The user accepted it as `EXC-27` on 2026-11-22, judged by its shape, so `ML-8` notes such a role and fails
-one that differs. The 7.4b flow's role went with its environment on 2026-12-04 (§X), and no flow app stands
+`ML-8` notes it as `EXC-27`, the user's acceptance of 2026-11-22 judged by the role's shape, and fails a role
+outside that shape. The 7.4b flow's role went with its environment on 2026-12-04 (§X), and no flow app stands
 in Sandbox.
 
 | Object | What the builder creates | Runs as | In the lab, 2026-11-22 |
@@ -152,8 +152,7 @@ switch (Lesson 14):
 | `AllowS3VectorsIndexingOfTheBedrockIdesVectorBuckets` | `indexing.s3vectors.amazonaws.com` `kms:Decrypt`, for the buckets `amazon-bedrock-ide-*` of this account, under `kms:EncryptionContextKeys` `aws:s3vectors:arn` or `aws:s3vectors:resource-id`: S3 Vectors' documented statement | `CreateIndex` refused, the knowledge base's environment failed (`SUP-410`) | `sagemaker-prereqs-v0.13.0`, applied to `sandbox/sagemaker/` 2026-11-22 at 01:23 UTC |
 | `AllowGuardrailCreationByTheProvisioningRole` | Bedrock's `PermissionsForGuardrailsCreators`, `kms:Decrypt`, `kms:GenerateDataKey`, `kms:DescribeKey` and `kms:CreateGrant`, with the principal narrowed to the provisioning role | `CreateGuardrail` refused on the key, the environment `CREATE_FAILED` (`SUP-417`) | `sagemaker-prereqs-v0.14.0`, applied 2026-11-22 at 02:39 UTC |
 
-`sandbox/sagemaker/` pins `v0.14.0`; `staging/studio/` and `production/studio/` stay on `v0.11.0`, where no
-IDE runs.
+`sandbox/sagemaker/`, `staging/studio/` and `production/studio/` pin `v0.18.0`.
 
 **The grants a guardrail leaves.** At `CreateGuardrail`, Bedrock created three grants on the project key, each
 with `bedrock.us-west-2.amazonaws.com` as grantee and retiring principal. Two are bound to the encryption
@@ -181,10 +180,10 @@ insults, and `NONE` for prompt attack and misconduct. Its create needs §K's sec
 version, `prompt/<id>:<version>`. A *Knowledge Base* node takes the knowledge base, a response model (Opus
 4.5 preselected) and a guardrail, with no search type and no result count; it takes `retrievalQuery` and
 returns `outputText`, a generated answer with no citation, and the flow stores the project's application
-inference profile for the model and the guardrail at `DRAFT`. The lab's flow is `FlowInputNode` →
-`KnowledgeBaseNode_1` (`ml-demo-runbooks`, Claude Haiku 4.5, `ml-demo-guardrail`) → `Prompt_1` (the
-prompt's version 2) → `FlowOutputNode`. Claude in Chrome's pointer drag from the palette leaves the canvas
-empty; a scripted HTML5 drag (`dragstart`, `dragenter`, `dragover` and `drop`, carrying
+inference profile for the model and the guardrail at `DRAFT`. The lab's flow, deleted on 2026-12-04 (§X), was
+`FlowInputNode` → `KnowledgeBaseNode_1` (`ml-demo-runbooks`, Claude Haiku 4.5, `ml-demo-guardrail`) →
+`Prompt_1` (the prompt's version 2) → `FlowOutputNode`. Claude in Chrome's pointer drag from the palette
+leaves the canvas empty; a scripted HTML5 drag (`dragstart`, `dragenter`, `dragover` and `drop`, carrying
 `application/reactflow`) places a node, and the edges take a pointer drag.
 
 The first *Save* creates the environment and prepares the flow, in about three minutes. A later *Save* reads
@@ -310,7 +309,7 @@ reads only.
 
 | Question | Instrument |
 |---|---|
-| The objects by kind and project tag, the knowledge base's store and sources, the vector buckets, the Bedrock roles' boundary, and the trail's creates with their principal and door | `./aws/sandbox-ml.py`, check `ML-8`, which fails on each flow's own role (`SUP-447`) |
+| The objects by kind and project tag, the knowledge base's store and sources, the vector buckets, the Bedrock roles' boundary, and the trail's creates with their principal and door | `./aws/sandbox-ml.py`, check `ML-8`, which notes each flow's own role inside `EXC-27`'s shape and fails one outside it (`SUP-447`) |
 | A shared app's snapshot in the project's catalog | `./aws/catalog.py` |
 | The tokens the objects consumed | `./aws/bedrock-usage.py <start>Z <end>Z` |
 | The environment behind a portal name | `aws datazone list-environments --domain-identifier <domain id> --project-identifier <project id>`, its description's `resourceName` (§N) |
@@ -336,4 +335,4 @@ reads only.
 | Whether the guardrail's unconstrained grant is retired with the guardrail | the guardrail's deletion, which decision 5 does not plan |
 | The export's zip | Stage 17's 10.8, which has no app to export since the flow app's deletion on 2026-12-04: its decision 29 |
 | A flow's own price | not in `docs/PRICING.md` |
-| The S3 Vectors store's idle bill | 7.6 |
+| The S3 Vectors store's idle bill | 8.2 |

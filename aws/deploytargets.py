@@ -51,7 +51,7 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 #   - the debug role is awsds-prod-debug, its rules awsds-prod-debug-assume and
 #     awsds-prod-debug-assume-console, in the state that receives AssumeRole (step 6)
 #   - Staging's job role is awsds-staging-job-exec (step 4.3)
-#   - the Workloads OU carries awsds-org-scp-ou-workloads, holding sagemaker-denies' five Sids
+#   - the Workloads OU carries awsds-org-scp-ou-workloads, holding sagemaker-denies' four Sids
 #     and DenySageMakerServerlessInference (steps 3.5, 3.7)
 #   - a deployment project's bucket is awsds-<env>-smus-projects (Stage 19 step 4.4), the one
 #     bucket its account's S3 Access Grants locations may name
@@ -96,9 +96,8 @@ OUT_BUCKET = "awsds-prod-outputs"
 # the module: D19 was revised and the Interactive derived zone re-homed onto the SMUS project
 # path. Neither deployment target has an interactive SMUS project (D17; a target holds deployment
 # projects only, Stage 19 decision 6 (b)), so the re-homed zone exists in neither.
-# Where Production's and Staging's results land is Stage 9's to re-decide at revision, and
-# STAGING_WG's result location was never named anywhere. Both expectations stand as the stage
-# file wrote them and are re-read there.
+# Each target's enforced workgroup writes under its own derived bucket's results/ prefix
+# (<env>/data/athena.tf; Stage 9 steps 1.2 and 4.2).
 RESULTS_BUCKET = "awsds-prod-derived"  # results/ is a prefix family in it, never a bucket
 MPG_PREFIX = "awsds-prod-model-"
 PROD_CMK_ALIAS = "alias/awsds-prod-data"  # one data CMK per account
@@ -2164,7 +2163,7 @@ Athena allow is that set read back correct (5.2, Lesson 22).""")
                 + [f"{sid}\t{'yes' if sid in workloads_sids else 'NO'}" for sid in JOB_DENY_SIDS]
             )
             rep.text("""
-The five job settings bind the caller of Create*Job, never the role the job runs
+The four job settings bind the caller of Create*Job, never the role the job runs
 as (Lesson 66), so they sit on the OU, where they reach Stage 10's execution
 roles, the deploy roles and any role a pipeline creates. Presence by Sid only:
 identity/org-policies compares the document with sagemaker-denies on every plan,
@@ -2271,7 +2270,7 @@ What the checks are, and where each comes from:
   DT-9   the escape hatch: windowed trust pinned to the Region, closed at rest, <=1h,
          alarmed by rules that receive AssumeRole (6.1-6.2)
   DT-10  the persona halves read back through the delegated admin (5.1-5.2)
-  DT-11  the Workloads OU document attached, with the five job settings and the
+  DT-11  the Workloads OU document attached, with the four job settings and the
          serverless-inference deny (3.5-3.7, decision 9, verification xv)
   DT-12  the six job log groups declared with a retention wherever the job role stands,
          each under the account data key once data/ stands, and a group a job created

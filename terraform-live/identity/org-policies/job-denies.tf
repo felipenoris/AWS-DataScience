@@ -2,8 +2,8 @@
 #
 # The statements are sagemaker-denies' document, the one source the persona sets and the D13
 # boundary compose (Lesson 33). They bind whoever calls Create*Job, never the role the job runs as
-# (Lesson 66), so in Staging and Production they belong on the OU: the callers there are Stage 10's
-# execution roles, the deploy roles and any role a pipeline creates.
+# (Lesson 66), so in Staging and Production they belong on the OU: the callers there are the
+# deployment projects' roles, the deploy roles and any role a pipeline creates.
 #
 # policies/ stays the one place a document is read from, by this slice and by render.py,
 # ./scripts/check-index.py, the battery and ./aws/deploytargets.py DT-11. So the statements are

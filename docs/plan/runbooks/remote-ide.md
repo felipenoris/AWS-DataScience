@@ -67,9 +67,10 @@ conditioned on its presence binds a member's and a data source's sessions, never
 fulfilment's. Such a condition reaches a role the blueprint writes from the **D13 permissions boundary**
 or from a policy a slice attaches to the role, the form of Stage 18's
 `awsds-staging-person-session-deny`, which refused a person's write. The channel is reachable from any network,
-and that is the design ([D39](../decisions/D39-access-by-identity.md)): what is left of decision due 4 in
-[Stage 6d](../stages/stage-06d-unified-studio-remainder.md) is the connection method, and whether the
-file channel in both directions (§N) is acceptable.
+and that is the design ([D39](../decisions/D39-access-by-identity.md)):
+[Stage 6d](../stages/stage-06d-unified-studio-remainder.md)'s decision 4, taken 2026-11-17, made both
+connection methods the estate's (§W) and left the file channel in both directions (§N) to
+[Stage 11](../stages/stage-11-dlp.md) step 3.3.
 
 ## W. Configuring the client for a remote session
 
@@ -364,8 +365,8 @@ The compute plane's allow-list is a list of **names**, so it says nothing about 
 removed from that list on 2026-09-09 to keep code from leaving a governed environment, and the channel
 was not covered by that removal either way. **The removal was reversed on 2026-09-19** and the three
 GitHub names are back ([`NETWORK.md`](../../NETWORK.md) ‖), so the plane no longer even attempts what
-this paragraph says it could not reach. It is an input to decision due 4 and to
-[Stage 11](../stages/stage-11-dlp.md)'s threat model, recorded here as a property of the channel rather
+this paragraph says it could not reach. It was an input to 6d's decision 4, taken 2026-11-17, and is one
+to [Stage 11](../stages/stage-11-dlp.md)'s threat model, recorded here as a property of the channel rather
 than as a defect in the list.
 
 ## C. Moving files between the laptop and the space
@@ -379,8 +380,7 @@ same property carries the procedures below and makes this channel a
 and 2026-09-19: `github.com` came off it on the first date and returned on the second
 ([`NETWORK.md`](../../NETWORK.md) ‖), so `git clone`, `fetch` and `push` from a space failed by decision
 in that window and work now. The procedure below stays written because it is the path for a host that
-still cannot reach GitHub, and because a redirect target such as `codeload.github.com` is refused even
-today. **This path is the exception, and the estate's GitLab the route.** GitLab is internal, in
+still cannot reach GitHub. **This path is the exception, and the estate's GitLab the route.** GitLab is internal, in
 `VPC-SharedServices`, reached over the `Sandbox ↔ VPC-SharedServices` peering that
 [INT-09](../integrations.md) carries: since 2026-10-26 a space clones and pushes over private addresses
 with no laptop in the middle, with a persona's personal access token and git's credential helpers reset
@@ -477,7 +477,7 @@ directory with them.
 
 **`RemoteAccess` is per space and a new space can come up without it.** Of two spaces created on
 2026-09-12 one read `DISABLED`, and a laptop's VS Code cannot reach it until the flag is on (the
-rules at the head of this file: settable after creation, with the space stopped).
+header's *The rules*: settable after creation, with the space stopped).
 
 **Which names the session's traffic asked for** — Production, and the window matters: this log lags its
 own events by minutes, so an absence read too early is not an absence (`log-debugging.md`):

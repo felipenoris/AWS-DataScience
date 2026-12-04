@@ -2,13 +2,14 @@
 # `make gitlab-up`: the runner that serves an unprotected branch. Both the build runner and the deploy
 # runner are protected, so without this one a job on a data scientist's branch never schedules.
 #
-# GitLab's half makes it the test runner: a project runner of awsds/app-etl, linked to awsds/dev-env and
-# awsds/ci-gates and locked, NOT protected, tag `awsds-test`, no untagged jobs (runbook K). An
-# unprotected runner takes jobs from any ref, so whoever can push a branch can run code here, and the
-# host gives that code nothing: the metadata hop limit is 1, so the token's response dies at the docker
-# bridge and a job container reads no AWS identity (Lesson 67). The host's own role, which the boot uses,
-# holds the Session Manager channel, its registration token and the CA root, and no ECR permission: its
-# jobs pull public images through the proxy, the build plane being `open` (D38).
+# GitLab's half makes it the test runner: a project runner of awsds/app-etl, linked to awsds/dev-env,
+# awsds/ci-gates and the other application projects and locked, NOT protected, tag `awsds-test`, no
+# untagged jobs (runbook K). An unprotected runner takes jobs from any ref, so whoever can push a branch
+# can run code here, and the host gives that code nothing: the metadata hop limit is 1, so the token's
+# response dies at the docker bridge and a job container reads no AWS identity (Lesson 67). The host's
+# own role, which the boot uses, holds the Session Manager channel, its registration token and the CA
+# root, and no ECR permission: its jobs pull public images through the proxy, the build plane being
+# `open` (D38).
 
 locals {
   test_runner_name = "awsds-${var.env}-runner-test"

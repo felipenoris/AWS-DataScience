@@ -21,12 +21,12 @@ output "dynamodb_gateway_endpoint_id" {
 }
 
 output "public_subnet_ids" {
-  description = "Public subnets by zone id - design A's NAT lands here (step 7); GitLab does not (it is private, Stage 7)."
+  description = "Public subnets by zone id - nothing lands here; GitLab is private (Stage 7)."
   value       = module.vpc.public_subnet_ids
 }
 
 output "private_subnet_ids" {
-  description = "Private subnets by zone id - GitLab, runners, jobs (Stage 7-9)."
+  description = "Private subnets by zone id - GitLab, the runners, the interface endpoints and the probe (tooling/, runners/, egress/, probes/)."
   value       = module.vpc.private_subnet_ids
 }
 
@@ -41,7 +41,7 @@ output "public_route_table_id" {
 }
 
 output "private_route_table_ids" {
-  description = "Where egress/ inserts design A's default route, and where step 6.3's return routes land (pass 2)."
+  description = "Where step 6.3's return routes (pass 2) and the route to the hub land (peers.tf, peering-to-hub.tf); egress/ inserts no route (D38)."
   value       = module.vpc.private_route_table_ids
 }
 

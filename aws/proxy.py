@@ -8,7 +8,7 @@ needs:    a live SSO session, and nothing else:
 
               aws sso login --sso-session awsds
 
-run:      ./aws/proxy.py                      # the two profiles it needs (see below)
+run:      ./aws/proxy.py                      # the proxy's account (see below)
           ./aws/proxy.py awsds-infra-prod     # only the ones named
           ./aws/proxy.py --on-host            # also read inside the host (see below)
 writes:   aws/output/proxy.txt   (untracked - see .gitignore)

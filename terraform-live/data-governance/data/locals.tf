@@ -44,14 +44,15 @@ locals {
   # The peer account roots the cross-account statements hang off. A bucket policy validates
   # its Principal, so a role that does not exist when the policy is applied cannot be a
   # Principal - the account root is, and the ArnLike condition narrows it to the one role
-  # (awsds-prod-job-exec, Stage 9's contract). The same idiom covers the writers' project
-  # execution roles (Stage 6).
+  # (awsds-prod-job-exec, Stage 9's contract). The same idiom covers the writer, the Sandbox
+  # persona.
   sandbox_root    = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.sandbox.account_id}:root"
   production_root = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.production.account_id}:root"
 
   # D18's writers: the data-scientist persona in each Interactive account. The path is the
-  # reserved-SSO one and the suffix is minted per account, so both are patterns. Stage 6's
-  # project execution roles join this list when they exist (step 9.3's extension-point rule).
+  # reserved-SSO one and the suffix is minted per account, so both are patterns. No project role
+  # is a writer: the derived zone's re-homing left Stage 5a step 9.3's extension point unconsumed
+  # (Stage 6a 2.6).
   # Staging holds no writer: `DataScientistStagingAccess` carries `DenyEveryWrite`, and a pattern
   # matching a role that cannot write reads like a live grant.
   writer_role_patterns = [

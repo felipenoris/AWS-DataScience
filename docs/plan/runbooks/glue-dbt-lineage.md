@@ -316,7 +316,7 @@ decision 1 (a)); Redshift and Glue's Spark are a later revision's.
 [`pyproject.toml`](../../../examples/app-dbt/pyproject.toml) names the three packages by range,
 `dbt-core>=1.11,<1.12`, `dbt-athena>=1.11,<1.12` and `openlineage-dbt>=1.55,<2`, under
 `requires-python = ">=3.12,<3.13"`, the worker's Python, and `uv.lock` holds dbt-core 1.11.16, `dbt-athena`
-1.11.1 and OpenLineage 1.55.0 among 86 packages (Stage 20 0.15).
+1.11.1 and OpenLineage 1.55.0 among 84 packages since 2026-11-18 (86 at Stage 20 0.15).
 
 - **The archive** leaves out what the worker pre-installs, boto3 and botocore among them, so the adapter
   and the transport call AWS with the worker's boto3 1.43.1. The DataZone transport needs boto3:

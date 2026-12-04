@@ -14,10 +14,12 @@ because the house environment's SageMaker SDK is 3.21.0 (the image's lock), whos
 classes are not the 2.x `Estimator` and `Pipeline` that AWS's recipe imports. No script prints a row of
 data.
 
-Nothing here has run against AWS. The scripts were written on 2026-10-17 in a session with no AWS
+Every script but `serve.py`, whose pass 4 is deferred, ran against AWS on 2026-11-21 and 2026-11-22
+(Stage 17's log). The scripts were written on 2026-10-17 in a session with no AWS
 credentials, against the house environment's lock: `boto3` 1.43.92, `mlflow` 3.16.0, `sagemaker-mlflow`
-0.5.0, `sagemaker` 3.21.0, `pandas` 2.3.3, `xgboost-cpu` 3.3.0, Python 3.12. The lock has carried `mlflow`
-3.17.2 since `a1c755b5` (2026-10-25), and `default-v0.10.0` with it. The ten MLflow calls the scripts make
+0.5.0, `sagemaker` 3.21.0, `pandas` 2.3.3, `xgboost-cpu` 3.3.0, Python 3.12. The lock carried `mlflow`
+3.17.2 from `a1c755b5` (2026-10-25), and `default-v0.10.0` with it; it carries 3.18.0 since `1798a305`
+(2026-12-03), and `default-v0.11.0` with it. The ten MLflow calls the scripts make
 have identical signatures in 3.16.0 and 3.17.2, read 2026-11-19 from `mlflow-skinny` at both versions, on
 which the lock's `mlflow` depends, so no script changed; `log_model`'s positional `artifact_path` is
 deprecated in both. Step 0.3 reads the versions the space holds, and a script that disagrees with them
@@ -36,7 +38,7 @@ lab".
 | `serve.py` | `endpoint`: a real-time endpoint invoked and kept after the run (decision 6); `transform`: a batch transform, and its negative without the volume key; `serverless`: the two negatives Stage 9 3.7 asks for | 4.1, 4.3, 4.4 |
 | `pipeline/definition.json` | the pipeline `ml-demo-pipeline`, every account-scoped value a placeholder: `Prepare` (processing, the house image, `ml.t3.medium`), `Train`, `CheckAuc` on `validation:auc` against the parameter `AucThreshold` (0.75), then `Register` or the Fail step `AucBelowThreshold` | 5.1 |
 | `pipeline.py` | `upsert` (the definition filled, `prepare.py` uploaded, the pipeline created or updated with the project role as its `RoleArn`), `start`, `status`, and `compare` against the live definition | 5.1, 5.2, 5.4 |
-| `knowledge_base.py` | the runbooks, `docs/plan/runbooks/*.md` (16 files and 556,006 bytes at this commit), copied to `bedrock/kb/` under the prefix, with the commit and each document's size printed | 7.4a |
+| `knowledge_base.py` | the runbooks, `docs/plan/runbooks/*.md` (16 files and 556,006 bytes on 2026-10-17), copied to `bedrock/kb/` under the prefix, with the commit and each document's size printed | 7.4a |
 | `evaluation_dataset.py` | 7.4's dataset, `bedrock/evaluation-dataset.jsonl`, checked line by line and copied to `bedrock/` under the prefix, with its line count, size and key printed | 7.4 |
 | [`bedrock/`](bedrock/README.md) | 7.4's evaluation dataset, and what the portal exports in pass 7 | 7.4, 7.4b |
 | `extra_values.json` | the values no space reading gives, each `"<NAME>"` until it is filled | — |
@@ -174,12 +176,13 @@ and its price, every sitting. A transform job and a training job cannot be delet
 
 ## What the first run decides
 
-These parts of the scripts follow AWS's documentation or the SDK's serialization, and no run has read them
-in this estate:
+These parts of the scripts follow AWS's documentation or the SDK's serialization; step 3.2 read the first
+on 2026-11-22, and no run has read the second in this estate:
 
 - **`mlflow.register_model` on an `s3://` URI** into a registry `sagemaker-mlflow` backs, the recipe's call;
   the plugin's `arn` registry store sends it to the MLflow App, and whether the version then reaches
-  `ml-demo-xgboost`, which `package` created outside MLflow, is step 3.2's reading.
+  `ml-demo-xgboost`, which `package` created outside MLflow, is step 3.2's reading. It did not: version 1
+  stayed in the MLflow registry, the App reading `AutoModelRegistrationDisabled` (Stage 17's log).
 - **The transform's join**: `InputFilter` `$[1:]` drops the label, `JoinSource` `Input` with
   `OutputFilter` `$[0,-1]` writes the label and the score on each line, from which the AUC is recomputed.
 

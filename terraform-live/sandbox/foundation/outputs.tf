@@ -21,7 +21,7 @@ output "dynamodb_gateway_endpoint_id" {
 }
 
 output "public_subnet_ids" {
-  description = "Public subnets by zone id - Stage 4's WireGuard host lands in one."
+  description = "Public subnets by zone id - no host sits in them; the WireGuard host is the hub's (production/vpn/)."
   value       = module.vpc.public_subnet_ids
 }
 
@@ -41,7 +41,7 @@ output "public_route_table_id" {
 }
 
 output "private_route_table_ids" {
-  description = "Where egress/ inserts design A's default route (steps 2.2, 7, 10)."
+  description = "Where the peering routes land (peerings.tf, and production/foundation/'s peers.tf); egress/ inserts no route (D38)."
   value       = module.vpc.private_route_table_ids
 }
 

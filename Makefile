@@ -38,8 +38,10 @@
 # pipeline lacks, no script item `bash -n` refuses), check-sg-descriptions (no security group or
 # rule description EC2 refuses at apply), check-bedrock-descriptions (no inference profile or
 # guardrail description Bedrock refuses at apply), check-gitlab-pins (the runners' gitlab-runner
-# release keeps the GitLab server's major.minor) and check-aws-supplement (docs/AWS_SUPPLEMENT.md's
-# ids are unique, every SUP-nnn cited elsewhere exists, and CLAUDE.md indexes its sections).
+# release keeps the GitLab server's major.minor), check-aws-supplement (docs/AWS_SUPPLEMENT.md's
+# ids are unique, every SUP-nnn cited elsewhere exists, and CLAUDE.md indexes its sections) and
+# kb.py --check (each family's ids are unique, and every TM, EXC, INV, Lesson and OQ number cited
+# resolves).
 
 SHELL := /bin/bash
 
@@ -236,6 +238,7 @@ check:
 	         "./scripts/check-network-doc.py" \
 	         "./scripts/check-plan-refs.py" \
 	         "./scripts/check-aws-supplement.py" \
+	         "./scripts/kb.py --check" \
 	         "./scripts/check-identifiers.py" \
 	         "./scripts/check-provider-locks.py" \
 	         "./scripts/check-gitlab-ci.py" \

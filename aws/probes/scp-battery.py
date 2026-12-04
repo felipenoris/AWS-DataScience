@@ -11,10 +11,10 @@
             a broken floor; 2 when the run could not be trusted (dead SSO session) or
             the command line was refused, before any probe.
 
-This script never attaches, detaches, creates or updates a policy. The human attaches
-from the Management console; the script only measures what the attached ceiling does. A
-script that could both change the ceiling and report on it would be able to report on a
-ceiling it had just changed.
+This script never attaches, detaches, creates or updates a policy. A document of policies/
+is attached and amended by an apply of identity/org-policies/, a candidate by hand; the
+script only measures what the attached ceiling does. A script that could both change the
+ceiling and report on it would be able to report on a ceiling it had just changed.
 
 Whether anything is created is a declared field, not a judgement. Every probe in probes.py
 carries a mandatory `safety` value and the driver refuses to run one that does not:
@@ -558,7 +558,7 @@ class Battery:
     # ------------------------------------------------------- deployed vs repository
     def run_readback(self) -> None:
         """Answers "is the thing being probed the thing in policies/?" before any probe
-        runs. Every amendment here is uploaded by hand, and a battery run against the
+        runs. An amendment reaches AWS only by its apply, and a battery run against the
         previous content looks exactly like one against the current content."""
         bold("Read-back: what is attached, against terraform-live/.../policies/")
         # If Identity cannot vend credentials the read-back cannot run, but that is itself

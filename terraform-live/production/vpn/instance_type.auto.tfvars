@@ -14,7 +14,7 @@
 #                     to fall back to variables.tf's default (t3.nano, D4's shape). Terraform
 #                     stops, modifies and starts the instance in one apply. WITHIN ONE FAMILY:
 #                     the ARCHITECTURE is the module's AMI (x86_64 since 2026-08-20), which is
-#                     why every admitted value is a t3 and not a t4g. That move REPLACES the
+#                     why every value assigned is a t3 and not a t4g. That move REPLACES the
 #                     host; this key never does.
 #
 #   root_volume_size  ONE WAY - GiB, UP ONLY. EBS grows a volume in place and CANNOT SHRINK ONE:

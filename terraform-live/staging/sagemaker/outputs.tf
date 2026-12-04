@@ -1,8 +1,8 @@
 # Read by staging/data/ (the key and bucket policies name the job role, step 4.1), by
-# ./aws/deploytargets.py by name and by scripts/tfhygiene/targets.py (the account's own registry groups).
+# ./aws/deploytargets.py by name and by scripts/model-chain.py (the account's own registry groups).
 
 output "job_role_arn" {
-  description = "awsds-<env>-job-exec, the role every pipeline-submitted Glue and SageMaker job in this account runs as (step 4.3, Stage 8 step 2.5)."
+  description = "awsds-<env>-job-exec, the role release T's Glue and SageMaker jobs in this account ran as (step 4.3, Stage 8 step 2.5)."
   value       = module.job_role.role_arn
 }
 
@@ -22,11 +22,11 @@ output "model_package_group_arns" {
 }
 
 output "job_security_group_id" {
-  description = "awsds-<env>-jobs, the group a Glue job's connection and a processing job's VpcConfig name (decision 12)."
+  description = "awsds-<env>-jobs, the group a Glue job's connection names (decision 12)."
   value       = aws_security_group.jobs.id
 }
 
 output "glue_connection_name" {
-  description = "awsds-<env>-jobs, the Glue network connection the application slice declares its Glue job on (decision 12)."
+  description = "awsds-<env>-jobs, the Glue network connection release T's application slice declared its Glue job on (decision 12)."
   value       = aws_glue_connection.jobs.name
 }
