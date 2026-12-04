@@ -2055,3 +2055,28 @@ the infrastructure user with `InfrastructureAccess` through the five `awsds-infr
   `KeyRotationEnabled` `False` (`awsds-data-data`, `awsds-sandbox-data` and `-project`, `awsds-staging-data` and
   `-project`, `awsds-prod-data`, `-project`, `-registry` and `-tfstate-pki`), 9.00 USD a month, and eight
   `PendingDeletion`.
+
+## 2026-12-04 — Step 11 read after pull request #455's merge: the pending keys unused, the deploy roles' reads
+
+*Claude in the session "Redução de chaves KMS", as the infrastructure user with `InfrastructureAccess` through
+the five `awsds-infra-*` profiles; reads only. Times UTC.*
+
+- **[Claude] The merge**: pull request #455 merged at 16:36:54 as `b3bb0dc6`. `main` at `cf20dac2` holds no
+  `aws_kms_key.tfstate`, no `UseTheStateKey` and no `DecryptTheRegistryState`, and the four callers pin
+  `deploy-role-v0.6.0`.
+- **[Claude] The keys at 16:45:49**: nine `Enabled`, each `KeyRotationEnabled` `False`, and eight
+  `PendingDeletion`; no key created since 11.3.3.
+- **[Claude] The eight pending keys in CloudTrail**, each looked up by its ARN from its scheduling on: each holds
+  three events, `DescribeKey`, `ScheduleKeyDeletion` and `DeleteAlias`, the scheduling apply's own, and no other
+  call and no error. Nothing has asked for them since.
+- **[Claude] The deploy roles' reads under `aws/s3`**: Staging's ran in R3 (the entry of 2026-12-03, 22:42:59 to
+  22:43:59), which the stage file still called owed, corrected. Production's `aws/s3`, read from 23:30 on
+  2026-12-03 to 16:53: 402 `Decrypt` and 90 `GenerateDataKey` events in the account, those on `aws/s3` 191 and
+  32, every one by `AWSReservedSSO_InfrastructureAccess_*` and none refused. Production's deploy role and runner
+  read state under it first at the next Production leg.
+- **[Claude] The project folder**, `main` at `03bc649d`, read for its backend caches: 24 slices with `.tf` files
+  still hold `kms_key_id = alias/awsds-<env>-tfstate` in `.terraform/terraform.tfstate`, and four folders of
+  retired slices (`production/buildbox`, `production/orchestration`, `staging/orchestration`, `staging/probes`)
+  hold only `.terraform/`, `backend.hcl` and `terraform.auto.tfvars`. `scripts/slices.py` re-initialises a slice
+  with `-reconfigure` before it acts. A bare `terraform` in one of the 24 still names the deleted alias for its
+  state writes, which S3 cannot honour (unmeasured), until an `init -reconfigure` on the current `backend.hcl`.
