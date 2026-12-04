@@ -540,8 +540,9 @@ RPU-seconds per 30-minute interval**, which is 4.017 RPU sustained, for thirteen
 recorded **0.0405**, then **0.4743**; both were readings of a meter that was still running. Two rules follow,
 and they are about meters rather than about Redshift:
 
-- **`ComputeSeconds` lands per half-hour interval**, so a figure taken right after an expensive query
-  under-reads — here by a factor of ten on the first attempt.
+- **`ComputeSeconds` was read per half-hour interval**, the period `./aws/warehouse.py` asks for, so a figure
+  taken right after an expensive query under-reads — here by a factor of ten on the first attempt. The
+  namespace keeps one-minute sums (read 2026-12-03, below).
 - **A meter that is still accruing has not answered**, and *"I stopped watching"* is not *"it stopped"*. The
   instrument to run is `./aws/warehouse.py`, whose burn line would have shown 7,230 per interval at any point
   in those six hours.
@@ -580,11 +581,13 @@ doubling of the hourly rate. One RPU is 16 GB of memory, so 4 RPUs is 64 GB, up 
 and a recommendation of at most 100 columns per table.
 
 The billing shape is **per second with a 60-second minimum charge**, and a workgroup serving no query bills no
-compute — which is what makes the slice `[P]` rather than `[D]`, the same argument D7 amended made for MWAA
-Serverless. Storage bills separately and always, at the RMS rate above: cents at this scale.
+compute, the argument D7 amended made for MWAA Serverless. The compute does not stand on it: the namespace is
+`[P]` and the workgroup `[E]` since 2026-09-20 (below). Storage bills separately and always, at the RMS rate
+above: cents at this scale.
 
 **Against the USD 50 ceiling, this is the estate's most expensive object per unit of time** — 1.44 USD/h
-against the WireGuard host's 0.0052 and the whole `egress/` estate's 0.410 (§3). Ten hours of querying a month
+against the WireGuard host's 0.0052 and the whole `egress/` estate's 0.370, its four slices' 37 endpoints
+since 2026-12-03 ([`cost-model.md`](plan/cost-model.md)). Ten hours of querying a month
 was 14.40 USD at the original 40 RPU-hours, roughly a third of the ceiling, and is 3.60 USD at the 10 in force since 2026-09-20 — which is why the guard is the service's own **usage limit** with
 `breach_action = deactivate` rather than a budget notification.
 
@@ -616,8 +619,9 @@ not appear in the billing console. You can only view usage in the billing consol
 So during the trial a cost reading from Cost Explorer is **0.00 whether the design is right or wrong**
 (Lesson 13), and the instruments are the **`SYS_SERVERLESS_USAGE`** system view and the console's **credit
 balance**. Every Redshift cost figure recorded anywhere in this project carries the trial's status beside it, or
-it cannot be read later. When the 90 days start is **not defined on that page** and is
-[Stage 5b](plan/stages/stage-05b-redshift-serverless.md) step 0.3a's reading.
+it cannot be read later. When the 90 days start is **not defined on that page**: the console's readings put
+it at the namespace's creation, Production's expiration falling 90 days after 2026-10-23 (read 2026-10-25,
+above).
 
 **The storage does not stop when the compute does.** The workgroup is `[E]` (D40, 2026-09-20 — Redshift
 Serverless has no pause, so *off* means *deleted*), and `make down` therefore takes the RPU meter to zero. RMS

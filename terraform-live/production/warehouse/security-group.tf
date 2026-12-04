@@ -19,11 +19,12 @@ resource "aws_security_group" "warehouse" {
   tags = { Name = local.name }
 }
 
-# One rule, from the job security group, group to group: every pipeline-submitted Glue and SageMaker
-# job carries awsds-prod-jobs (Stage 9 decision 12 (a)), the governed schema's load job among them
-# (step 9.4), and the two private subnets also hold the MWAA Serverless workers (Stage 10), whose group
-# this rule does not name. Never a CIDR, which would admit every ENI in the tier (Lesson 29); and the
-# referenced group is [P] in production/sagemaker/, so no teardown breaks the reference.
+# The jobs' rule, from the job security group, group to group: every pipeline-submitted Glue and
+# SageMaker job carries awsds-prod-jobs (Stage 9 decision 12 (a)), the governed schema's load job
+# among them (step 9.4), and the two private subnets also hold the MWAA Serverless workers (Stage 10),
+# whose group this rule does not name. Never a CIDR, which would admit every ENI in the tier
+# (Lesson 29); and the referenced group is [P] in production/sagemaker/, so no teardown breaks the
+# reference.
 resource "aws_vpc_security_group_ingress_rule" "jobs_5439" {
   security_group_id            = aws_security_group.warehouse.id
   referenced_security_group_id = local.job_security_group_id

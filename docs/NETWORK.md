@@ -84,7 +84,7 @@ module's arithmetic:
 | **Build runner** `awsds-prod-runner` | **VPC-SharedServices · private** · az1 | `[E]`, new every `make gitlab-up BUILD=1` (Stage 7 step 6.1 and decision 5) | `[E]` `production/runners/` |
 | **Deploy runner** `awsds-prod-runner-deploy` and **test runner** `awsds-prod-runner-test` | **VPC-SharedServices · private** · az1 | `[E]`, new every `make gitlab-up` (Stage 8 step 4.3 and decision 11) | `[E]` `production/runners/` |
 | **Redshift Serverless workgroup** `awsds-sandbox-warehouse` | Sandbox · **private · both AZs** | ENIs in both private subnets, new on every `make up ENV=sandbox GROUPS=redshift`; reached at `awsds-sandbox-warehouse.<accountId>.us-west-2.redshift-serverless.amazonaws.com:5439`, a name the service derives and which resolves to those ENIs — **no interface endpoint is involved in the 5439 path**. From a space on 2026-10-10 it answered two private addresses, the workgroup's own managed-endpoint ENIs, never the `redshift-serverless` API endpoint's | `[E]` `sandbox/warehouse-compute/`, security group `[P]` in `sandbox/warehouse/` |
-| **Redshift Serverless workgroup** `awsds-prod-warehouse` | **VPC-Workloads · private · both AZs** | **the namespace since 2026-10-23; the workgroup raised 2026-10-24 00:23 to 00:47 UTC for Stage 9 9.3, and 2026-10-25 01:38 to 06:12 UTC for v0.4.2's DDL, load and datashare** (step 9.1): ENIs in VPC-Workloads' two private subnets, new on every `make up`, reached at `awsds-prod-warehouse.<accountId>.us-west-2.redshift-serverless.amazonaws.com:5439` by `awsds-prod-job-exec`'s jobs alone; the deploy runner has no path to it, VPC-SharedServices and VPC-Workloads not peering, so its door is the Data API (Stage 9 9.4) | `[E]` `production/warehouse-compute/`, security group `[P]` in `production/warehouse/` |
+| **Redshift Serverless workgroup** `awsds-prod-warehouse` | **VPC-Workloads · private · both AZs** | **the namespace since 2026-10-23; the workgroup raised 2026-10-24 00:23 to 00:47 UTC for Stage 9 9.3, and 2026-10-25 01:38 to 06:12 UTC for v0.4.2's DDL, load and datashare** (step 9.1): ENIs in VPC-Workloads' two private subnets, new on every `make up`, reached at `awsds-prod-warehouse.<accountId>.us-west-2.redshift-serverless.amazonaws.com:5439` from the jobs' security group and, since 2026-11-12, from the deployment project's, whose Glue job loads it since 2026-11-16 (Stage 19 step 4.11); the deploy runner has no path to it, VPC-SharedServices and VPC-Workloads not peering, so its door is the Data API (Stage 9 9.4) | `[E]` `production/warehouse-compute/`, security group `[P]` in `production/warehouse/` |
 
 **No NAT gateway appears in this table, in any VPC** ([D38](plan/decisions/D38-single-egress-hub.md)).
 
@@ -384,9 +384,11 @@ day reading 18 to add where 17 was. The allow-lists stay as they are, since `*.a
 `*.api.aws.` cover its names. Each shadows nothing a client needs, since no client resolves in either
 VPC. The workers ran on them from both AZs' subnets, with no `ecr.*` and no `monitoring` endpoint, in
 every Production app-etl and train run read on 2026-10-25 (Stage 10 verification xvi). VPC-Workloads'
-slice also takes an optional group per apply since 2026-10-23, `make up ENV=production GROUPS=redshift`
-adding the `redshift-serverless` endpoint for a job that calls the governed warehouse's API from inside
-the VPC (Stage 9 step 9.1), the way `sandbox/egress/` takes its groups. Staging's slice takes them too
+slice also takes an optional group per apply since 2026-10-23,
+`make up ENV=production ONLY=workloads-egress GROUPS=redshift` adding the `redshift-serverless` endpoint for
+a job that calls the governed warehouse's API from inside the VPC (Stage 9 step 9.1), the way
+`sandbox/egress/` takes its groups; without `ONLY=` the apply takes every Production `[E]` slice, the
+warehouse's compute among them. Staging's slice takes them too
 since Stage 17 step 10.5 (written 2026-11-23, created by 10.6's raises): without the variable, the value
 `make up` threads was ignored there. Both name `bedrock-base` for a sitting that runs `app-genai`, and
 `endpoint_action_scopes` narrows its two endpoints to the application's calls: `bedrock-runtime` to

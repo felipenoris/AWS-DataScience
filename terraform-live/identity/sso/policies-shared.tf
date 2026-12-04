@@ -181,8 +181,9 @@ data "aws_iam_policy_document" "redshift_denies" {
   # database session, so a persona holding it reaches the warehouse with no connection, no
   # project tag and no project - around both gate layers of the Stage 6h design at once, and
   # onto a shared RPU meter where an ad-hoc query and a project's job are the same money. In
-  # Production the same call would reach the governed warehouse (Stage 9 step 9), whose only
-  # writer is the job role and whose readers come through Lake Formation (its 9.5).
+  # Production the same call would reach the governed warehouse (Stage 9 step 9), which the
+  # deployment project's Glue job loads as the project's role (Stage 19 decision 16 (b)) and
+  # whose readers come through Lake Formation (its 9.5).
   #
   # `redshift-data:` is here for the same reason by a different route: the Data API needs no
   # network path at all, so a grant of ExecuteStatement is a query path from anywhere the

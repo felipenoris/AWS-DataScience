@@ -122,15 +122,16 @@ variable "usage_limit_period" {
   }
 }
 
-# Set and not relied on (Stage 9 step 9.1): in Sandbox a query ran 23,601 s against a 1,800 s
-# ceiling, for a reason still open (sandbox/warehouse-compute/main.tf lists the three candidates and
-# the test that separates them). The unit is seconds: the service maximum is 86,399 (24 hours).
-# 120 s bounds one query at 4 RPU x 120 s = 0.048 USD if the parameter binds at all. What a 2-minute
-# ceiling can abort when it does bind: VACUUM on a large table, a first COPY, an aggregation over a
-# real table. The governed schema's load job (9.4) is the first demander with a number, and raising
-# this is one variable and one apply with a named requester.
+# Sandbox's 120 (Stage 9 step 9.1). Redshift enforces the parameter as a Query Monitoring Rule on
+# compute-node queries, about ten seconds past its value and a superuser included (SUP-137, measured
+# in Sandbox 2026-11-22). A statement that reads catalog tables alone runs on the leader node, outside
+# the rule: the one that ran 23,601 s against a 1,800 s ceiling in Sandbox did. The unit is seconds:
+# the service maximum is 86,399 (24 hours). 120 s bounds one compute-node query at 4 RPU x 120 s =
+# 0.048 USD. What a 2-minute ceiling can abort: VACUUM on a large table, a first COPY, an aggregation
+# over a real table. The governed schema's load job (9.4) is the first demander with a number, and
+# raising this is one variable and one apply with a named requester.
 variable "max_query_execution_time" {
-  description = "The per-query ceiling in seconds, Sandbox's 120. Whether the parameter is enforced at all is not settled (sandbox/warehouse-compute/main.tf); the usage limit and `make down` are what is relied on."
+  description = "The per-query ceiling in seconds, Sandbox's 120. Enforced as a Query Monitoring Rule on compute-node queries, a superuser included (measured in Sandbox 2026-11-22, sandbox/warehouse-compute/main.tf); a leader-node statement escapes it, so the usage limit and `make down` stay the guards relied on."
   type        = number
   default     = 120
 

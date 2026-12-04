@@ -745,7 +745,7 @@ AWS's lineage pages (read 2026-11-16) describe five ways an event reaches the do
 | Mechanism | Who emits | In this estate |
 |---|---|---|
 | The portal's own tools: a JupyterLab notebook on a Glue or EMR Serverless Spark session, a Visual ETL flow in Glue's compatibility mode, the query editor on Redshift | SageMaker Unified Studio, nothing configured | unmeasured |
-| A data source or a connection with *Import data lineage* | DataZone, on the source's run: a Glue source captures the crawlers that fed it, under 250 tables a run; a Redshift source parses the system tables' queries daily | the Lakehouse and IAM connections carry `glueLineageSyncEnabled` true from their creation (`SUP-207`) and no project runs a crawler; the Redshift connection's daily sync fails while the workgroup is down (`EXC-17`); a Redshift source on a connection by secret, measured once ([below](#a-redshift-sources-lineage)) |
+| A data source or a connection with *Import data lineage* | DataZone, on the source's run: a Glue source captures the crawlers that fed it, under 250 tables a run; a Redshift source parses the system tables' queries daily | the Lakehouse and IAM connections carry `glueLineageSyncEnabled` true from their creation (`SUP-207`) and no project runs a crawler; the estate's Redshift connection carries its sync off since 2026-11-19 (6h decision 3), its 39 daily runs to 2026-11-18 having failed with the workgroup down (`EXC-17`); a Redshift source on a connection by secret, measured once ([below](#a-redshift-sources-lineage)) |
 | An engine the producer configures | the engine's OpenLineage listener: Glue 5.0 and later, Spark DataFrames only; EMR Serverless 7.5, EMR on EC2 7.11, EMR on EKS 7.12 | measured: `app-etl`'s Glue job on 6.0 (Stage 18 7.1, Stage 19 v and xxi); 6.1's default is the Glue Data Catalog's own graph ([below](#the-glue-data-catalogs-lineage)) |
 | Any OpenLineage producer, through `PostLineageEvent` | the producer's client, through the `amazon_datazone_api` transport merged in OpenLineage 1.33.0 | dbt's door, measured on a worker and from a space on 2026-11-21 (Stage 20's sitting A) |
 | The catalog's own acts | DataZone: a node per asset (`amazon.datazone.asset/<id>`) and per listing | measured: the edges *Cataloged*, *Published* and *Access Requested* (Stage 19 v) |
@@ -994,7 +994,7 @@ over 16 MB and datashares.
 | the wrapper's post refused, rejected or unreachable | the task `SUCCESS`, exit 0, a warning per event that prints the whole event; 60 s more per event when unanswered | measured 2026-11-21, Stage 20 3.3 (ix) |
 | an event about another project's dataset | a version of that dataset's node, drawn on its asset's tab | measured 2026-11-21, Stage 20 3.4 (xi), `SUP-402` |
 | a dbt seed | no event, and no input edge into the model that reads it | simulated 2026-11-08, Stage 20 0.8 |
-| the Redshift connection's daily sync | a failed run each day the workgroup is down at 03:43 UTC | measured, `EXC-17` |
+| the Redshift connection's daily sync, while it was on | a failed run each day the workgroup was down at 03:43 UTC, 39 from 2026-10-11 to 2026-11-18; off since 2026-11-19 | measured, `EXC-17` |
 | a Redshift pull over a statement that reads `awsdatacatalog` | the run `PARTIALLY_SUCCEEDED`, that statement failed with *"FATAL: Cannot connect to shared database "awsdatacatalog" created from Data Catalog ARN…"*, the others imported | measured 2026-11-23, `SUP-472` |
 
 ---

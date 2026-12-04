@@ -491,7 +491,7 @@ All in the namespace `AWS/Redshift-Serverless`.
 
 | Metric | Dimension | What it is, and how it misleads |
 |---|---|---|
-| `ComputeSeconds` | `Workgroup` | RPU-seconds used, published per half-hour interval: a figure read right after a query under-reads it, by a factor of ten on 2026-09-20. 7,230 an interval is 4 RPU sustained |
+| `ComputeSeconds` | `Workgroup` | RPU-seconds used. The namespace keeps one-minute sums for 15 days, a minute's compute landing about one minute after its statement (read 2026-12-03); `./aws/warehouse.py` reads it by half hour, where 7,230 an interval is 4 RPU sustained. A figure read right after a query under-reads it, by a factor of ten on 2026-09-20 |
 | `ChargedSeconds` | `Workgroup` | RPU-seconds charged, absent from AWS's metric list. It carries the 60-second minimum, so it runs far above `ComputeSeconds` for short statements (9,956 against 1,494 on 2026-11-22) and below it for a held session. The trial's balance follows it within 0.02 USD (`SUP-143`) |
 | `ComputeCapacity` | `Workgroup` | the average RPUs allocated over 30 minutes; the alarm's metric |
 | `UsageLimitConsumed`, `UsageLimitAvailable` | `UsageLimitId`, `UsageType`, `Workgroup` | the limit's own counter; `UsageLimitAvailable` reads stale after an amount change |

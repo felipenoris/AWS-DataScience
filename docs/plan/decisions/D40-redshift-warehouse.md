@@ -180,10 +180,13 @@ The `GRANT`s inside the namespace are Production's.
 
 D13 says a principal running a query holds **no S3 permission on Lake Formation-registered prefixes**, or
 every filter is decoration. A Redshift namespace introduces a new principal — the IAM role attached to the
-namespace, which `COPY`, `UNLOAD` and the auto-mounted `awsdatacatalog` database run as — and that role is
-exactly the kind of principal D13 is about. **It holds no S3 on any lake prefix**, in either account, and
-its reach into the catalog is whatever Lake Formation grants it and nothing else
-([Stage 5b](../stages/stage-05b-redshift-serverless.md) 2.4).
+namespace, which `COPY` and `UNLOAD` run as — and that role is exactly the kind of principal D13 is about.
+**It holds no S3 on any lake prefix**, in either account, and its reach into the catalog is whatever Lake
+Formation grants it and nothing else ([Stage 5b](../stages/stage-05b-redshift-serverless.md) 2.4). The
+auto-mounted `awsdatacatalog` database does not run as it: Redshift calls Glue and Lake Formation as the
+session's IAM principal, a project's access role in both measurements (`SUP-139` on 2026-10-25, `SUP-461`
+on 2026-11-22), whose policies in `sandbox/warehouse/` hold no S3 action, so it reads a lake table with
+the credentials Lake Formation vends it.
 
 Redshift's own read of the Data Catalog is read-only by documentation — *"Queries against the
 `awsdatacatalog` database can only be read-only"* — so the warehouse cannot become a write path into the

@@ -258,8 +258,9 @@ data "aws_iam_policy_document" "data_scientist" {
   #
   # `*` on the resource and not the workgroup ARN, because this one document serves N accounts
   # and no ARN here can name an account (the CKV_AWS_356 note above). What bounds the grant is
-  # the action list: every entry is a read, and the two that would not be are in the Deny
-  # below.
+  # the action list: every entry is a read, and the two that would not be, a database session
+  # and a change to the cost guard, are refused by the shared fragment redshift_denies
+  # (policies-shared.tf).
   statement {
     sid    = "ReadRedshiftServerlessStatus"
     effect = "Allow"

@@ -299,8 +299,9 @@ public calls; with them, a session that leaves it off times out on those names. 
 service's `private_dns_names` from the endpoint-service catalog at plan time, which returns exactly the
 names the module reads from `dns_entry` on an endpoint that exists (compared on seven services,
 2026-10-10), so it does not depend on which groups any apply named. `no_proxy`, beside it, names only
-the endpoints the slice's **last apply** created — 51 entries under `GROUPS=redshift` — and is the wrong
-value for the image. The comment beside the list carries the command, because the names are generated
+the endpoints the slice's **last apply** created — 51 entries under `GROUPS=redshift` on 2026-10-10, a
+count older than `vpc-egress-v0.20.0` and unread since — and is the wrong value for the image. The
+comment beside the list carries the command, because the names are generated
 rather than derivable from a service token. A second account overrides it at build time with
 `--build-arg NO_PROXY_LIST=…` rather than editing the file. The section sits last in the file so its
 `ENV` does not reach the build's own `RUN` steps, which run in `VPC-SharedServices` against a different

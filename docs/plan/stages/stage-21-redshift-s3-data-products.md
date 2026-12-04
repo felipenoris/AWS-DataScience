@@ -706,7 +706,8 @@ aws glue create-catalog --name stage21_warehouse --catalog-input "$(jq -cn --arg
   Description: "Stage 21: the Sandbox warehouse namespace", CreateDatabaseDefaultPermissions: [],
   CreateTableDefaultPermissions: [], FederatedCatalog: {Identifier: $ds, ConnectionName: "aws:redshift"}}')" \
   --profile $S
-aws glue get-catalogs --parent-catalog-id "${A}:stage21_warehouse" --recursive --profile $S
+# a child catalog per database; --recursive is refused under a parent (SUP-475)
+aws glue get-catalogs --parent-catalog-id "${A}:stage21_warehouse" --profile $S
 aws lakeformation list-permissions --resource "{\"Catalog\": {\"Id\": \"${A}:stage21_warehouse\"}}" \
   --profile $S
 # 4.2 ⚡ the table's catalog id as 4.1's reads give it
