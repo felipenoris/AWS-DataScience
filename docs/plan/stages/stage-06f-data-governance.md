@@ -757,7 +757,9 @@ Staging (its 3.3 and 7.2); the lake account's own readings are 11.4 and 11.9.
   Retain`), and `mydatabase` stands outside any environment, so a clean-up deletes each database by name
   as a Lake Formation administrator holding `DROP` on it, granted to itself first (Stage 18 8.1,
   2026-10-22); whether the environment's data source, which hangs from the `Tooling`
-  connection, goes with it is unread.
+  connection, goes with it is unread. After the deletion `./aws/studio.py`'s `US-15` is read again
+  (`INV-25`): Sandbox's live environment stacks drop by the project's, and a bucket the check names is one
+  its environments left (`SUP-394`).
 - **10.3 [Claude]** The log, at the user's request.
 
 ## Verifications

@@ -2724,8 +2724,8 @@ compute's 23,040 (2.30 USD), of the 3.22 USD the balance fell after day 1's read
 
 ### N.11 The release sittings, read 2026-11-20
 
-Written with nothing up on 2026-11-20 (N.6). Every owed step that needs GitLab is on one of two sittings,
-each raising the hub, GitLab with the build runner and the targets' egress once for every tag it carries:
+Written with nothing up on 2026-11-20 (N.6), R4 on 2026-12-04. Every owed step that needs GitLab is on a
+release sitting, each raising the hub, GitLab with the build runner and the targets' egress once for every tag it carries:
 a tag pipeline's untagged jobs run on the build runner alone, so each is `make gitlab-up BUILD=1`
 ([`gitlab.md`](gitlab.md) §U), and `BUILD=1` lasts one apply. Each stage file holds its steps; this section
 holds the order, the raises and the lowerings. Every command runs as the infrastructure user
@@ -2864,77 +2864,764 @@ USD per sitting. A sitting of six to eight hours bills about 0.48 USD/h before t
 Production's trial. The two replace the sittings of release G, of N.8.3 and of each application's first
 release, each of which raised the same hub, GitLab and egress.
 
-### N.12 The calendar and the overlaps inside each day, read 2026-11-24
+#### N.11.4 R4: `app-genai`'s knowledge base, `app-ml`'s endpoint and the house image
+
+Written with nothing up on 2026-12-04. R4 (N.12.1) releases Stage 17 10.7 as `app-genai` `v0.2.0` and 9.8's
+endpoint as `app-ml` `v0.2.0` through both targets, and the house image with the `bedrock-agentcore` group's
+names (Stage 17 10.11). Beside them it reads li's and xlii's target halves, xxxv and Stage 9 xvii from both
+targets' endpoint runs, Production's run started by hand (9.8), Stage 12 11.3.3's first state reads under
+`aws/s3`, and Stage 8 xxvii's plan half if the Amazon Linux parameter moves while the runners are up; and it
+takes a GitLab backup by hand. It waits on SB2's loops in `app-genai-dev` and `app-ml-dev` and on the
+`vpc-egress` tag of 2026-12-05 with its `check-gitlab-mirror.py --plan` line (N.12.1), and runs before
+2027-01-04, when R3's backup of 2026-12-04 00:23 UTC, the newest, leaves the bucket. Production runs
+`app-etl` `v0.7.1` and `app-genai` `v0.1.1` from R3, and `app-dbt` `v0.1.1` and `app-ml` `v0.1.0` from R2.
+The increments' slices were applied on 2026-12-04 from `main` at `8ff2539` and `11ce558` (Stage 17's log),
+so the sitting applies nothing but its raises and lowerings. `app-dbt`'s move to dbt 1.12 has a sitting of
+its own after the reading of 2026-12-15 (N.12.1).
+
+Every command runs as the infrastructure user with permission set `InfrastructureAccess` unless it names
+another identity. One sign-in covers the profiles R4 reads: `awsds-infra-prod` (account Production),
+`awsds-infra-staging` (Staging) and `awsds-infra-sandbox-1` (Sandbox Account 1, the image's versions). Each
+AWS write is Claude's on the user's word naming it, the other sessions on the laptop told first, and
+`[Claude⚡]` marks one. GitLab's acts were Claude's in R2 and R3, as GitLab's local administrator in a browser
+tab, on the user's words naming each act: here the merge requests, merges and tags of `awsds/dev-env`,
+`awsds/app-genai` and `awsds/app-ml`, `release-gate`, each `staging-gate` and `production-gate`,
+`production-approve`, the three Production chains and the backup. A GitLab act or a persona sign-in goes to
+a browser profile apart from the AWS portal's (N.12.2). R2's rules hold: a failed job stops its application's
+line, recorded in its log, and a blocked act holds no other application. With the tunnel down, every `aws`
+and `gh` command runs with `NO_PROXY='*'` (`SUP-334`).
+
+The deploy runner takes one job at a time, so the releases' jobs queue behind each other, as in R2 and R3.
+The order below is the calendar row's: neither application's increment reads the other's (N.12.1), and the
+image release reads neither.
+
+1. **With nothing up**, the day of the sitting:
+   - [Claude] The other sessions told; `make status`, expected 0.0000 USD/h.
+   - [user] The sign-in, as the infrastructure user, account Production, permission set
+     `InfrastructureAccess`:
+
+     ```bash
+     ./aws/login.py
+     ```
+
+     [Claude] reads the token's end before each plan and each `make` write, since Terraform does not sign in
+     past it (`SUP-465`):
+
+     ```bash
+     jq -r .expiresAt ~/.aws/sso/cache/$(printf %s awsds | shasum | cut -c1-40).json
+     ```
+
+   - [Claude] SB2's records in Stage 17's log: li's `dev` half, `CreateKnowledgeBase` in `app-genai-dev`
+     among it, a refusal there answered by a grant on `*` that both targets' `studio/` take before R4, each
+     apply named by the user (10.7); xxxv's `dev` half, the endpoint's time to `InService` and the operator's
+     calls; whether `app-ml-dev` trained a new candidate, and the hash its `model.json` names; and every
+     change SB2 made under `examples/app-genai/` or `examples/app-ml/`, merged on `main`, since each tag
+     carries `main`'s tree.
+   - [Claude] The records of 2026-12-05 (N.12.1): the `vpc-egress` tag, and the line
+     `./scripts/check-gitlab-mirror.py --plan` printed for `dev-env/Dockerfile`, with `GM-4`'s count and
+     digest, which step 3 carries (Stage 17 10.11); `OR-10`, `OR-11` and `DT-14`'s first runs in both targets
+     (Stage 17 9.9 and 10.9), so a failure after the legs is the legs'.
+   - [Claude] The candidate's training source against the tag's: `bundle` fails a candidate whose
+     `training_source` is not the value the tag's tree computes (`examples/app-ml/scripts/check-model-bundle.py`),
+     and the candidate of 2026-11-22 names `46bd65a0…`. From the checkout at `origin/main`:
+
+     ```bash
+     python3 examples/app-ml/scripts/training-source.py examples/app-ml
+     ```
+
+     With the candidate of 2026-11-22, `v0.2.0` carries `v0.1.0`'s model (training job
+     `app-ml-train-20261122T193009`, SHA-256 `852032c5…d7ab`, AUC 0.8289): `register` proposes no version in
+     either target and `production-approve` approves nothing. With a candidate SB2 trained, each target's
+     group gets a version 2 and Production's waits for `production-approve`.
+
+   - [Claude] Each `test` job offline, its script items read from the application's `.gitlab-ci.yml` with
+     the file's variables and run by `bash -c` in a git copy of `examples/<app>/` at `origin/main`, as R2's
+     were (Stage 17's log, 2026-11-23). `app-ml`'s lint is pinned at `awsds-workflows` `5ea7964`, where its
+     113 tests and *"ok: 7 arquivo(s)"* read on 2026-12-04. `app-genai`'s stays at `4401f91`, and 10.7's tree
+     has met only the rule's branch commit `30c67a3` (*"ok: 3 arquivo(s)"*, 155 tests), so this run is its
+     first lint at the pin.
+   - [Claude] The day of `app-ml`'s tag, before it (Lesson 77): the gates' `pip-audit` step on `app-ml`'s
+     `code`, its script read from `ci-gates/gates.gitlab-ci.yml` and run verbatim with `PIP_AUDIT_VERSION`
+     2.10.1. R2 read *"48 of 48 pinned package(s) audited, 0 blocking vulnerability(ies)"*. A finding holds
+     the tag until the lock moves or [`sagemaker-application.md`](sagemaker-application.md) §L step 8's
+     acceptance is in place. `app-genai`'s pipeline sets no `GATES_UV_PROJECTS` and runs no `pip-audit`.
+   - [Claude] The deploy script: its offline check, then each target's deployment project and the caller's
+     membership, with `DOMAIN_ID` and `DOMAIN_REGION` as the pipelines set them:
+
+     ```bash
+     ./scripts/deploy-application.py --self-check
+     ```
+
+     ```bash
+     AWS_PROFILE=awsds-infra-staging DOMAIN_ID=dzd-d8yrvx1ko7im6o DOMAIN_REGION=us-west-2 ./scripts/deploy-application.py staging --check
+     ```
+
+     ```bash
+     AWS_PROFILE=awsds-infra-prod DOMAIN_ID=dzd-d8yrvx1ko7im6o DOMAIN_REGION=us-west-2 ./scripts/deploy-application.py production --check
+     ```
+
+     Each check prints its project, `deploy-staging` (`5ido8bej1zoeq8`) or `deploy-production`
+     (`d7qcazihvr3s7k`), with the shared prefix the readings below use, and *"the caller is a member of the
+     project"*.
+   - [Claude] The `ml.m5.large for endpoint usage` quota, 30 in both targets on 2026-11-24 (9.8), since both
+     run the endpoint:
+
+     ```bash
+     aws service-quotas list-service-quotas --service-code sagemaker --query "Quotas[?QuotaName=='ml.m5.large for endpoint usage'].Value" --output text --profile awsds-infra-staging --region us-west-2
+     ```
+
+     and the same with `awsds-infra-prod`.
+   - [Claude] Both raises, planned from `origin/main` and saved nowhere, with `TF_PLUGIN_CACHE_DIR` set
+     ([`terraform-live/README.md`](../../../terraform-live/README.md)):
+
+     ```bash
+     ./scripts/gen-backend-hcl.py staging egress && ./scripts/gen-tfvars.py staging egress && AWS_PROFILE=awsds-infra-staging terraform -chdir=terraform-live/staging/egress init -backend-config=backend.hcl -input=false && TF_VAR_optional_service_groups='["bedrock-base","bedrock-agent","sagemaker-runtime"]' AWS_PROFILE=awsds-infra-staging terraform -chdir=terraform-live/staging/egress plan -input=false
+     ```
+
+     ```bash
+     ./scripts/gen-backend-hcl.py production workloads-egress && ./scripts/gen-tfvars.py production workloads-egress && AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/workloads-egress init -backend-config=backend.hcl -input=false && TF_VAR_optional_service_groups='["bedrock-base","bedrock-agent","sagemaker-runtime"]' AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/workloads-egress plan -input=false
+     ```
+
+     Each is expected to read *"Plan: 22 to add, 0 to change, 0 to destroy."*: the plain raise's 17, eight
+     interface endpoints since `secretsmanager` left (Stage 12's log, 2026-12-03), `bedrock-base`'s 2, and the
+     3 that the plans of 2026-12-04 added for `bedrock-agent` and `sagemaker-runtime`.
+
+     Both targets' egress slices pin `vpc-egress-v0.20.0` through R4: the tag of 2026-12-05 reaches them
+     with 10.11's applies, after SB1 (N.12.1).
+
+   - [Claude] The Amazon Linux parameter, against the runners' image `ami-0fd83bac0b1385118` (N.12.6):
+
+     ```bash
+     aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 --query Parameter.Value --output text --profile awsds-infra-prod --region us-west-2
+     ```
+
+     The runners take the parameter's image when `make gitlab-up` creates them and keep it
+     (`ignore_changes = [ami]`, Stage 8 decision 25 (b)), so xxvii's plan half needs the parameter to move
+     while they are up, which step 7 reads.
+   - [user] The project folder on `main` at `origin/main`, clean.
+
+2. **The raise and the mirror.** [user] In the user's terminal as in R3, or [Claude⚡] with `AUTO=1`
+   (`SUP-304`) on the user's word naming each, the token's end read first:
+
+   ```bash
+   make hub-up
+   ```
+
+   ```bash
+   make gitlab-up BUILD=1
+   ```
+
+   ```bash
+   make up ENV=staging ONLY=egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime
+   ```
+
+   ```bash
+   make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime
+   ```
+
+   Then [user] the tunnel ([`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §1).
+   Production's raise names `ONLY=`, since without it the apply takes `runners/` without `BUILD=1` and
+   destroys the build runner ([`gitlab.md`](gitlab.md) §U); it may wait for the first `production-gate`, as
+   R2's did. Its `sagemaker-runtime` serves step 5's start of Production's endpoint chain (9.8). Staging's
+   egress is raised before the first tag and stays up through the last Staging leg (Stage 8 decision 27).
+
+   [user] The mirror the legs clone their scripts from, pushed from the project folder:
+   `deploy-application.py` changed in #436 (`8ff25395`) after R3's push, filling `KB_ROLE_ARN` and
+   `VECTOR_INDEX_ARN` from `studio/`'s outputs.
+
+   ```bash
+   git pull && git push gitlab main
+   ```
+
+   [Claude] reads, with everything up:
+   - The mirror at `origin/main`'s commit ([`gitlab.md`](gitlab.md) §M step 5):
+
+     ```bash
+     git fetch origin && git rev-parse origin/main && git ls-remote gitlab refs/heads/main
+     ```
+
+   - `make status`: the hub, GitLab with its three runners, and both egress slices.
+   - The runners and their image, the build runner's line being the read [`gitlab.md`](gitlab.md) §U step 3
+     asks before each tag:
+
+     ```bash
+     aws ec2 describe-instances --filters Name=tag:Name,Values=awsds-prod-runner,awsds-prod-runner-deploy,awsds-prod-runner-test Name=instance-state-name,Values=running --query 'Reservations[].Instances[].[Tags[?Key==`Name`]|[0].Value,InstanceId,ImageId]' --output text --profile awsds-infra-prod --region us-west-2
+     ```
+
+   - Each group's endpoints available, one per service in each target. Production's jobs read no Bedrock
+     or `sagemaker.runtime` endpoint, so this read stands in there for `staging-check`'s:
+
+     ```bash
+     aws ec2 describe-vpc-endpoints --filters Name=vpc-endpoint-state,Values=available Name=service-name,Values=com.amazonaws.us-west-2.bedrock,com.amazonaws.us-west-2.bedrock-runtime,com.amazonaws.us-west-2.bedrock-agent,com.amazonaws.us-west-2.bedrock-agent-runtime,com.amazonaws.us-west-2.sagemaker.runtime --query 'VpcEndpoints[].[ServiceName,VpcEndpointId,VpcId,SubnetIds[0],NetworkInterfaceIds[0]]' --output text --profile awsds-infra-staging --region us-west-2
+     ```
+
+     and the same with `awsds-infra-prod`. The `sagemaker.runtime` line's subnet, VPC and interface are
+     step 5's xvii inputs.
+   - `./aws/cicd.py awsds-infra-prod` (`CI-1`, `CI-9`, N.1 step 3); `https://gitlab.awsds.internal`
+     answering, about 1 min 42 s after GitLab's start ([`gitlab.md`](gitlab.md) §U step 5).
+
+3. **The house image**, `awsds/dev-env`'s release with the `bedrock-agentcore` group's names
+   ([`dev-env.md`](dev-env.md), "What an endpoint change costs" and §B), as R3 released `default-v0.11.0`
+   (Stage 12's log, 2026-12-03). R3's `build-images` ran 1,124 s on the build runner, which takes two jobs at
+   once, and `register` and `retire` queue on the deploy runner with the legs, so the release starts first
+   and steps 4 and 5 run in its wait.
+   - [Claude] The merge request on `awsds/dev-env`: `dev-env/Dockerfile`'s `NO_PROXY_LIST` at step 1's line,
+     as R3's !18 carried the 60 names. Its pipeline runs Secret Detection, `pip-audit` over `dev-env/python`
+     and `recipe-checks` on the test runner; a `pip-audit` finding holds the release until the lock moves or
+     the steward accepts it, as `default-v0.7.2` and `default-v0.9.0` stopped
+     ([`gitlab/awsds/dev-env/README.md`](../../../gitlab/awsds/dev-env/README.md), *The releases*). A
+     Maintainer, the Dev Env Steward, merges it.
+   - [Claude] The tag `default-v0.12.0` on the merge commit, a minor as `default-v0.11.0` was for the last
+     change to the `NO_PROXY` literal; the project's tags are read first, since a pushed tag is spent.
+
+   - **The pipeline**: `build-images` pushes `awsds-prod-ecr-base:<tag>-<short sha>` and
+     `awsds-prod-ecr-dev-env:<tag>-<short sha>`; `scan-base` and `scan-dev-env` fail under `allow_failure`
+     with `SUP-437`'s wording. [Claude] reads the evidence the steward reads, `build-images`' `manifests/`
+     and both scans, `proxy.txt`'s count and digest against step 1's `GM-4`. Approval: `release-gate`, the
+     Dev Env Steward's. `register` creates the next version of `awsds-sandbox-dev-env` with the alias
+     `0.12.0`, version 14 if none came between (R3's read *"awsds-sandbox-dev-env version 13: CREATED, alias
+     0.11.0"*); `retire --keep 10` lists the versions it kept and deleted.
+   - [Claude] The version read back ([`dev-env.md`](dev-env.md) §B step 4):
+
+     ```bash
+     aws sagemaker list-image-versions --image-name awsds-sandbox-dev-env --profile awsds-infra-sandbox-1 --query 'ImageVersions[].[Version,ImageVersionStatus]' --output text
+     ```
+
+   - [Claude] The release's row in `awsds/dev-env`'s README by a merge request, then the project copied back
+     into this repository, as R2 did for `default-v0.10.1` (`gitlab/README.md`, *Changing a recipe*):
+
+     ```bash
+     ./scripts/gitlab-mirror.py awsds/dev-env
+     ```
+
+   - The pin in `data-governance/governance/`, each owner's *Update project* and the spaces' moves come after
+     SB1 (N.12.1). Until both of 10.11's changes have happened, the Dockerfile's line and a raise of
+     `sandbox/egress` at the new tag, `./aws/devenv.py`'s `DE-3` and `DE-5` read red (Stage 17 10.11).
+
+4. **`app-genai` `v0.2.0`, 10.7's knowledge base.**
+   - [Claude] The merge request on `awsds/app-genai`, by [`gitlab.md`](gitlab.md)'s "The application template"
+     steps 1 to 4, in a new directory, since `$HOME/tmp/app-genai` holds R2's clone. From the project folder
+     at `origin/main`:
+
+     ```bash
+     git clone https://gitlab.awsds.internal/awsds/app-genai.git "$HOME/tmp/app-genai-v0.2.0"
+     ```
+
+     ```bash
+     git -C "$HOME/tmp/app-genai-v0.2.0" switch -c <branch>
+     ```
+
+     ```bash
+     git -C "$HOME/tmp/app-genai-v0.2.0" rm -q -r .
+     ```
+
+     ```bash
+     git archive --format=tar -o "$HOME/tmp/app-genai-v0.2.0.tar" HEAD:examples/app-genai
+     ```
+
+     ```bash
+     tar -x -f "$HOME/tmp/app-genai-v0.2.0.tar" -C "$HOME/tmp/app-genai-v0.2.0"
+     ```
+
+     ```bash
+     git -C "$HOME/tmp/app-genai-v0.2.0" add -A && git -C "$HOME/tmp/app-genai-v0.2.0" commit -m "<message naming Stage 17 10.7>"
+     ```
+
+     ```bash
+     git -C "$HOME/tmp/app-genai-v0.2.0" push -u origin <branch>
+     ```
+
+     Its pipeline runs `test` and `secret_detection` with its gate. A deployment manager merges it.
+   - [Claude] The merged tree against the template's (Lesson 86), the two hashes equal:
+
+     ```bash
+     git -C "$HOME/tmp/app-genai-v0.2.0" switch main && git -C "$HOME/tmp/app-genai-v0.2.0" pull
+     ```
+
+     ```bash
+     git -C "$HOME/tmp/app-genai-v0.2.0" rev-parse 'HEAD^{tree}' && git rev-parse 'origin/main:examples/app-genai'
+     ```
+
+   - [Claude] The build runner running (step 2's read), and `v0.2.0` free: `git -C
+     "$HOME/tmp/app-genai-v0.2.0" ls-remote --tags origin` lists `v0.1.0` and `v0.1.1` alone. A pushed tag
+     is spent whether its pipeline passes or not.
+   - [Claude] The tag, as a deployment manager:
+
+     ```bash
+     git -C "$HOME/tmp/app-genai-v0.2.0" tag v0.2.0 && git -C "$HOME/tmp/app-genai-v0.2.0" push origin v0.2.0
+     ```
+
+   - **The build and the release**: `test`; `build-task-code`; `bundle` on the deploy runner as
+     `awsds-deploy-sandbox-test`, from the `dev` project; `store-bundle` to
+     `s3://awsds-prod-releases/app-genai/v0.2.0/app-genai.zip`; `release`.
+   - **Staging's leg.** Approval: `staging-gate`, a deployment manager. `staging-check` reads `staging/egress/`,
+     then an available endpoint of `bedrock-runtime`, `bedrock`, `bedrock-agent` and `bedrock-agent-runtime`,
+     failing on a missing one with *"the user raises staging/egress with GROUPS=bedrock-base,bedrock-agent"*,
+     then the project. `staging-deploy` deploys the bundle into `deploy-staging` with `MODEL_ID`, `KB_ROLE_ARN`
+     (`awsds-staging-app-genai-kb`) and `VECTOR_INDEX_ARN` (the index `app-genai-docs` of
+     `datascience-staging-app-genai-vectors`) from `staging/studio/`'s outputs. `staging-test`, as
+     `awsds-deploy-staging`, starts `awsds-staging-chain-app-genai-probe`, expected `SUCCEEDED` with
+     `"outcome": "refused"`, then `awsds-staging-chain-app-genai-triage`. That run is the knowledge base's
+     first in Staging: `knowledge_base` creates `app-genai-<project id>` and its data source `docs`, `sync`
+     runs one ingestion job within 3,300 s, `triage` retrieves with each masked query, and the job reads
+     `"passed": true`. R3's `staging-test` ran from 22:47:39 to 22:56:11, before the knowledge base.
+   - [Claude] **Staging's readings**, as `awsds-infra-staging`, each window the job's start and end:
+     - The job's log: both executions, `v0-2-0-<job id>-app-genai-probe` and `-triage`, and both reports, the
+       triage's accuracy against `MIN_ACCURACY` 0.80, its retrieval, its blocked messages, its tokens, the
+       knowledge base and the guardrail's id and version.
+     - The knowledge base, its data source and the ingestion
+       ([`bedrock-generative-ai.md`](bedrock-generative-ai.md) §V), then `get-ingestion-job` on the job: no
+       failed document, and as many scanned as `docs/` holds:
+
+       ```bash
+       aws bedrock-agent list-knowledge-bases --query 'knowledgeBaseSummaries[].[knowledgeBaseId,name,status]' --output text --profile awsds-infra-staging --region us-west-2
+       ```
+
+       ```bash
+       aws bedrock-agent list-data-sources --knowledge-base-id <id> --query 'dataSourceSummaries[].[dataSourceId,name,status]' --output text --profile awsds-infra-staging --region us-west-2
+       ```
+
+       ```bash
+       aws bedrock-agent list-ingestion-jobs --knowledge-base-id <id> --data-source-id <id> --profile awsds-infra-staging --region us-west-2
+       ```
+
+     - li's and xlii's target halves in the trail, xlii's Staging half being one no entry holds (Stage 17's
+       log, 2026-12-04): one event name per lookup, written to a file and parsed
+       ([`log-debugging.md`](log-debugging.md) §2.3, §2.4), for `InvokeModel`, `Converse`, `ApplyGuardrail`,
+       `CreateKnowledgeBase`, `CreateDataSource` and `StartIngestionJob`:
+
+       ```bash
+       aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=InvokeModel --start-time <start>Z --end-time <end>Z --output json --profile awsds-infra-staging --region us-west-2 > "$HOME/tmp/r4-staging-InvokeModel.json"
+       ```
+
+       ```bash
+       jq -r '.Events[].CloudTrailEvent | fromjson | [.eventTime, .userIdentity.arn, (.userIdentity.invokedBy // "-"), (.requestParameters.modelId // "-"), (.vpcEndpointId // "-"), (.errorCode // "-")] | @tsv' "$HOME/tmp/r4-staging-InvokeModel.json"
+       ```
+
+       The application's README expects every embeddings call, the documents' and each query's, as the service
+       role `awsds-staging-app-genai-kb`, never as the project role. A knowledge base's embeddings in Sandbox
+       read as `InvokeModel` invoked by `bedrock.amazonaws.com`, in sessions `EmbeddingTask-<id>` and
+       `BKB-CP-<knowledge base id>-<suffix>`, with a `vpcEndpointId` the account does not hold (`SUP-426`).
+       The model and guardrail calls run as the project role's `AmazonMWAAServerless` session through
+       Staging's `bedrock-runtime` endpoint, and the knowledge base calls through its `bedrock-agent`
+       endpoint, none with an error.
+
+       `Retrieve` is a data event, which `lookup-events` never returns (`SUP-426`), so its caller stays
+       unread, and its door reads from the `bedrock-agent-runtime` endpoint's `AWS/PrivateLinkEndpoints`
+       metrics over the run's window ([`bedrock-generative-ai.md`](bedrock-generative-ai.md) §V). Whether the
+       account's guardrail, Staging's `l1gy5nt85y9v` and Production's `aml52z7rpznt`, assesses the embeddings
+       calls or `Retrieve` reads from the same section's `Invocations` in `AWS/Bedrock/Guardrails` by
+       `GuardrailArn` over the `sync` task's window, when no `Converse` runs, and from the bill after the
+       sitting: the account's guardrail counts under `USW2-Guardrail-TopicPolicyUnitsConsumed` alone, 118 text
+       units above the content line per run of 40 calls on 2026-12-03 ([`PRICING.md`](../../PRICING.md)), so
+       a larger excess on R4's day is an assessment beyond `Converse`'s. From `v0.2.0` xlii admits the
+       knowledge base calls 10.7 grants the project role beside the model call and the `guardrail` task's.
+
+   - **Production's leg.** `production-check` reads `deploy-production` and the deploy role's membership.
+     Approval: `production-gate`, a deployment manager, after Staging's readings. `production-deploy` reads
+     `production/workloads-egress/`, then deploys the same bundle with `production/studio/`'s values
+     (`awsds-prod-app-genai-kb`, the index of `datascience-prod-app-genai-vectors`); its bootstrap runs
+     nothing.
+   - [Claude⚡] **Production's triage chain**, on the user's word, once step 2's read shows the four Bedrock
+     endpoints in Production ([`sagemaker-application.md`](sagemaker-application.md) §X), named as R2's and
+     R3's were:
+
+     ```bash
+     aws stepfunctions start-execution --state-machine-arn "arn:aws:states:us-west-2:$(aws sts get-caller-identity --query Account --output text --profile awsds-infra-prod):stateMachine:awsds-prod-chain-app-genai-triage" --name r4-v0-2-0-app-genai-triage --input '{}' --profile awsds-infra-prod --region us-west-2
+     ```
+
+     ```bash
+     aws stepfunctions describe-execution --execution-arn <the execution's ARN> --query '[status,startDate,stopDate,cause]' --output text --profile awsds-infra-prod --region us-west-2
+     ```
+
+     Expected `SUCCEEDED`, this first run creating Production's knowledge base and data source. R3's run took
+     from 23:16:38 to 23:21:40.
+   - [Claude] **Production's readings**, Staging's with `awsds-infra-prod`: the report
+     `app-genai/outbox/triage-report.json` under `deploy-production`'s shared prefix, the knowledge base and
+     the ingestion, and li and xlii in the trail.
+
+5. **`app-ml` `v0.2.0`, 9.8's endpoint.**
+   - [Claude] The merge request on `awsds/app-ml`, step 4's commands with `app-ml`, `examples/app-ml` and
+     `"$HOME/tmp/app-ml-v0.2.0"`: its pipeline adds `pip-audit` on `code`. A deployment manager merges it.
+     [Claude] The merged tree read as in step 4, against `origin/main:examples/app-ml`.
+   - [Claude] The build runner running; `v0.2.0` free, the clone's tags listing `v0.1.0` alone; step 1's
+     `pip-audit` verdict dated today.
+   - [Claude] The tag, as a deployment manager:
+
+     ```bash
+     git -C "$HOME/tmp/app-ml-v0.2.0" tag v0.2.0 && git -C "$HOME/tmp/app-ml-v0.2.0" push origin v0.2.0
+     ```
+
+   - **The build and the release**: `pip-audit` and `test`; `build-image` on the build runner, the smoke
+     build, then the push of `awsds-prod-ecr-app-ml:v0.2.0-<short sha>` with its digest; `scan-gate` under
+     `allow_failure`, expected to fail with *"Number of vulnerabilities for this image exceeds the maximum
+     supported with Basic Scanning"* (`SUP-437`); `build-task-code`, the workers' archives,
+     `code/app-ml-endpoint.zip` among them; `bundle` as `awsds-deploy-sandbox-test`, the candidate read from
+     the `dev` project's `app-ml/models/latest/` and held to `check-model-bundle.py`; `store-bundle` to
+     `s3://awsds-prod-releases/app-ml/v0.2.0/app-ml.zip`; `release`, whose notes name the bundle, its SHA256,
+     the image, the model's SHA256 and its training job. [Claude] reads the notes' model SHA256 against step
+     1's candidate.
+   - **Staging's leg.** Approval: `staging-gate`, a deployment manager. `staging-check` reads
+     `staging/egress/`, then an available `sagemaker.runtime` endpoint, failing on its absence with *"FATAL: no
+     available sagemaker.runtime endpoint in Staging: the user raises staging/egress with
+     GROUPS=sagemaker-runtime"*, then the project. `staging-deploy` deploys the bundle and the image by
+     digest, creating `app-ml-endpoint`'s workflow beside `app-ml-register`'s and `app-ml-score`'s.
+     `staging-test`, as `awsds-deploy-staging`, runs in order:
+     - `awsds-staging-chain-app-ml-register`: with step 1's candidate, `register` finds version 1 carrying the
+       hash and proposes none; with a new candidate, version 2 `PendingManualApproval`.
+     - Staging's approval, the leg's own: `model-chain.py approve staging` as the deploy role, the GitLab user
+       recorded as the approver, prints version 1's ARN with `Approved`, its training job and AUC, and exits
+       0, or approves version 2.
+     - `awsds-staging-chain-app-ml-score`: a processing job and a transform job, the report naming the
+       release's hash, the version and the AUC against `MIN_AUC` 0.70. R2's ran from 17:29:32 to 17:47:56.
+     - `awsds-staging-chain-app-ml-endpoint`: `clear`, `resolve`, `create` to `InService` within 3,600 s,
+       `invoke` line by line over the batch set the score run wrote, `delete`, `check`, and the report
+       `app-ml/outbox/endpoint-report.json` naming the hash, the version and the deletions. The endpoint
+       `app-ml-endpoint-<project id>`, one `ml.m5.large`, bills 0.115 USD/h from `create` to `delete`.
+
+     The job runs the three chains under `timeout: 60m`, the deploy runner's maximum: R2's register and
+     score ran 21 min 41 s, from 17:26:15 to 17:47:56 UTC, and `create` alone may wait 3,600 s. A job past
+     the maximum fails while the chain runs on to its own `delete`, and a retry names its executions anew.
+
+   - [Claude] **Staging's readings**, as `awsds-infra-staging`:
+     - Both reports in the job's log, and the registry. When the hash is unchanged, lviii's second clause
+       reads here: a second run over the same archive proposes no second version, and the leg's window holds
+       no `CreateModelPackage` and no `UpdateModelPackage`.
+
+       ```bash
+       aws sagemaker list-model-packages --model-package-group-name awsds-staging-model-app-ml --query 'ModelPackageSummaryList[].[ModelPackageVersion,ModelApprovalStatus,CreationTime]' --output text --profile awsds-infra-staging --region us-west-2
+       ```
+
+     - xxxv's time: each task's `DurationInSeconds` in the endpoint workflow's run, `create`'s against 3,600 s,
+       the workflow named by the CLI's `<app>_<project>_<workflow>`
+       ([`sagemaker-application.md`](sagemaker-application.md)'s dictionary):
+
+       ```bash
+       W=$(aws mwaa-serverless list-workflows --profile awsds-infra-staging --region us-west-2 --query "Workflows[?Name=='app_ml_deploy_staging_app_ml_endpoint'].WorkflowArn | [0]" --output text)
+       R=$(aws mwaa-serverless list-workflow-runs --workflow-arn "$W" --profile awsds-infra-staging --region us-west-2 --max-results 1 --no-paginate --query 'WorkflowRuns[0].RunId' --output text)
+       aws mwaa-serverless list-task-instances --workflow-arn "$W" --run-id "$R" --profile awsds-infra-staging --region us-west-2
+       ```
+
+     - xxxv's calls: every SageMaker event of the run's window, by name, caller and error. 9.8 expects the
+       project role's `AmazonMWAAServerless` session on `ListEndpoints`, `ListEndpointConfigs` and `ListModels`
+       (`clear`), `CreateModel` (`resolve`), `CreateEndpointConfig` and `CreateEndpoint` (`create`, their tags
+       admitted by `TagAnEndpointConfigWithTheCallersProject` and `TagAnEndpointWithTheCallersProject`) and the
+       three deletes, none refused:
+
+       ```bash
+       aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventSource,AttributeValue=sagemaker.amazonaws.com --start-time <the run's start>Z --end-time <its end>Z --output json --profile awsds-infra-staging --region us-west-2 > "$HOME/tmp/r4-staging-sagemaker.json"
+       ```
+
+       ```bash
+       jq -r '.Events[].CloudTrailEvent | fromjson | [.eventTime, .eventName, .userIdentity.arn, .sourceIPAddress, (.vpcEndpointId // "-"), (.errorCode // "-")] | @tsv' "$HOME/tmp/r4-staging-sagemaker.json"
+       ```
+
+     - xxxv's leftovers: no endpoint, and none of `app-ml-endpoint`'s configurations or models, each list
+       empty:
+
+       ```bash
+       aws sagemaker list-endpoints --query 'Endpoints[].[EndpointName,EndpointStatus]' --output text --profile awsds-infra-staging --region us-west-2
+       ```
+
+       ```bash
+       aws sagemaker list-endpoint-configs --name-contains app-ml-endpoint --query 'EndpointConfigs[].EndpointConfigName' --output text --profile awsds-infra-staging --region us-west-2
+       ```
+
+       ```bash
+       aws sagemaker list-models --name-contains app-ml-endpoint --query 'Models[].ModelName' --output text --profile awsds-infra-staging --region us-west-2
+       ```
+
+       A run that fails after `create` leaves its endpoint, configuration and model to the next run's
+       `clear`, so xxxv's leftovers half reads only on such a run.
+
+     - xvii, as 9.8 reads it: the `invoke` task's host by the `sourceIPAddress` of its calls in the trail, over
+       that task's window from the task list above, against the `sagemaker.runtime` endpoint in `usw2-az1`
+       (step 2's line). A host in `usw2-az2` whose `invoke` succeeded answers yes; one in `usw2-az1` leaves the
+       question to the next run.
+
+       ```bash
+       aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=InvokeEndpoint --start-time <the invoke task's start>Z --end-time <its end>Z --output json --profile awsds-infra-staging --region us-west-2 > "$HOME/tmp/r4-staging-InvokeEndpoint.json"
+       ```
+
+       ```bash
+       jq -r '.Events[].CloudTrailEvent | fromjson | [.eventTime, .userIdentity.arn, .sourceIPAddress, (.vpcEndpointId // "-"), (.errorCode // "-")] | @tsv' "$HOME/tmp/r4-staging-InvokeEndpoint.json"
+       ```
+
+       ```bash
+       aws ec2 describe-subnets --query 'Subnets[].[SubnetId,AvailabilityZoneId,CidrBlock]' --output text --profile awsds-infra-staging --region us-west-2
+       ```
+
+       On a success the `invoke` task calls `InvokeEndpoint` and S3's `GetObject` and `PutObject`, the S3
+       calls data events the trail does not hold ([`log-debugging.md`](log-debugging.md) §2.3), and its
+       `sagemaker` client calls only on a failure (`examples/app-ml/code/app_ml_tasks/endpoint.py`). Where the
+       lookup returns no `InvokeEndpoint`, the flow log on the endpoint's interface places the host
+       ([`log-debugging.md`](log-debugging.md) §F: addresses, 600 s aggregation), each source address placed
+       in its subnet's zone:
+
+       ```bash
+       aws ec2 describe-flow-logs --filter Name=resource-id,Values=<the endpoint's VPC id> --query 'FlowLogs[].[FlowLogId,LogGroupName]' --output text --profile awsds-infra-staging --region us-west-2
+       ```
+
+       ```bash
+       aws logs filter-log-events --log-group-name <that group> --log-stream-name-prefix <the endpoint's interface id> --start-time <the invoke task's start, epoch ms> --end-time <its end plus 600 s, epoch ms> --output json --profile awsds-infra-staging --region us-west-2 > "$HOME/tmp/r4-staging-xvii-flows.json"
+       ```
+
+   - **Production's leg.** `production-check`. Approval: `production-gate`, a deployment manager, after
+     Staging's readings. `production-deploy` reads `production/workloads-egress/`, deploys the same bundle and
+     image, creates or updates the workflows of `app-ml-register`, `app-ml-score` and `app-ml-endpoint`, and
+     follows the bootstrap's run of `app-ml-register` to its end: no version when the hash is unchanged,
+     version 2 `PendingManualApproval` otherwise. Approval: `production-approve`, a deployment manager. The
+     job, as `awsds-deploy-prod`, prints the `awsds-prod-model-app-ml` version 1's ARN with `Approved` and exits
+     0, approving nothing, or approves version 2.
+
+     `production-deploy`'s `timeout: 90m` runs to the deploy runner's maximum job timeout, 3,600 s
+     ([`gitlab.md`](gitlab.md), the deploy runner's step 1): GitLab applies the shorter of the two.
+
+   - [Claude⚡] **Production's scoring chain**, on the user's word, after `production-approve`, as R2 ran it:
+
+     ```bash
+     aws stepfunctions start-execution --state-machine-arn "arn:aws:states:us-west-2:$(aws sts get-caller-identity --query Account --output text --profile awsds-infra-prod):stateMachine:awsds-prod-chain-app-ml-score" --name r4-v0-2-0-app-ml-score --input '{}' --profile awsds-infra-prod --region us-west-2
+     ```
+
+     Expected `SUCCEEDED`, its report under `deploy-production`'s shared prefix naming the release's hash and
+     the version it served. R2's ran from 18:34:22 to 18:53:27.
+   - [Claude⚡] **Production's endpoint chain** (9.8), on the user's word, once the scoring chain has
+     `SUCCEEDED`, since `clear` reads the batch set that run wrote; its schedule stays `DISABLED`:
+
+     ```bash
+     aws stepfunctions start-execution --state-machine-arn "arn:aws:states:us-west-2:$(aws sts get-caller-identity --query Account --output text --profile awsds-infra-prod):stateMachine:awsds-prod-chain-app-ml-endpoint" --name r4-v0-2-0-app-ml-endpoint --input '{}' --profile awsds-infra-prod --region us-west-2
+     ```
+
+     Expected `SUCCEEDED`, and `app-ml/outbox/endpoint-report.json` under the same prefix naming the hash,
+     the version and the deletions.
+   - [Claude] **Production's readings**: `awsds-prod-model-app-ml`'s versions and their events in the leg's
+     window, lviii's creator and approver where a version was proposed; xxxv's time, calls and leftovers and
+     xvii, Staging's commands with `awsds-infra-prod` and the workflow `app_ml_deploy_production_app_ml_endpoint`.
+
+6. **[Claude] The readings after the last leg**, as the infrastructure user:
+   - The instruments, each failure read against [`AWS_STATE.md`](../../AWS_STATE.md) before it is reported:
+
+     ```bash
+     ./aws/orchestration.py
+     ```
+
+     ```bash
+     ./aws/deploytargets.py
+     ```
+
+     ```bash
+     ./aws/cicd.py
+     ```
+
+     `OR-10` and `OR-11` read each target's `app-ml` and `app-genai`, `DT-14` the Bedrock exception with its
+     knowledge base statements. `OR-2` fails on the CLI's log groups (`EXC-25`): the 15 of 2026-12-04 and one
+     more per workflow a deploy creates, so 17 with `app-ml-endpoint`'s in each target. The profiles of the
+     SSO sessions not signed in fail their opening call, as in R2.
+
+     `OR-10` lists each target's endpoints, and `OR-11` reads no knowledge base, data source or vector index,
+     so step 4's knowledge base reads stay by hand.
+
+   - xxxv's `ListEndpoints` in both targets (9.8), and none of `app-ml-endpoint`'s configurations or models:
+     step 5's three lists, with `awsds-infra-staging` and with `awsds-infra-prod`.
+   - Both targets' knowledge bases `ACTIVE`, each with its data source `docs`.
+   - Stage 12 11.3.3's state reads under `aws/s3`, over the legs' windows. Production's by `awsds-deploy-prod`
+     and the deploy runner's role are their first under it ([`waiting-on-the-user.md`](../waiting-on-the-user.md),
+     the Promotion row). Staging's by `awsds-deploy-staging` are its first since 11.3.3 removed
+     `UseTheStateKey` at 15:38 UTC on 2026-12-04. Each read goes through `fas.s3.amazonaws.com` with the
+     account's state bucket as its encryption context (`awsds-staging-tfstate`, `awsds-prod-tfstate`), none
+     refused, as R3 read Staging's (Stage 12's log, 2026-12-03):
+
+     ```bash
+     aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=Decrypt --start-time <the first Production job's start>Z --end-time <the last one's end>Z --output json --profile awsds-infra-prod --region us-west-2 > "$HOME/tmp/r4-prod-Decrypt.json"
+     ```
+
+     ```bash
+     jq -r '.Events[].CloudTrailEvent | fromjson | select((.userIdentity.arn // "") | test("AWSReservedSSO_InfrastructureAccess") | not) | [.eventTime, .userIdentity.arn, .sourceIPAddress, (.errorCode // "-"), (.requestParameters.encryptionContext | tostring)] | @tsv' "$HOME/tmp/r4-prod-Decrypt.json"
+     ```
+
+     and the same with `awsds-infra-staging` over the Staging legs' windows.
+
+   - Stage 17 l's `ApplyGuardrail` half and Stage 12 decision due 7 (b)'s Production half are the user's
+     ([`waiting-on-the-user.md`](../waiting-on-the-user.md)): only a guarded call with one layer's grant
+     withdrawn answers the first, and R4 carries either only on the user's word naming it.
+
+7. **The backup by hand and the runners' image**, the backup last before `make gitlab-down` (N.12.2):
+   - [Claude⚡] The backup over Systems Manager, as R2 and R3 ran it, on the user's word:
+
+     ```bash
+     GITLAB_HOST="$(aws ec2 describe-instances --profile awsds-infra-prod --region us-west-2 --filters Name=tag:Name,Values=awsds-prod-gitlab Name=instance-state-name,Values=running --query 'Reservations[0].Instances[0].InstanceId' --output text)"
+     ```
+
+     ```bash
+     aws ssm send-command --document-name AWS-RunShellScript --instance-ids "$GITLAB_HOST" --parameters 'commands=["sudo gitlab-backup create STRATEGY=copy"]' --query Command.CommandId --output text --profile awsds-infra-prod --region us-west-2
+     ```
+
+     ```bash
+     aws ssm get-command-invocation --command-id <the command's id> --instance-id "$GITLAB_HOST" --query '[Status,ResponseCode,StandardOutputContent]' --output text --profile awsds-infra-prod --region us-west-2
+     ```
+
+     Expected `Success`, exit 0, *"Uploading backup archive to remote storage awsds-prod-gitlab-backup ...
+     done (encrypted with aws:kms)"* and *"Backup <name> is done."*, as R2's at 19:40:47 to 19:41:31. [Claude]
+     reads the archive in the bucket and its expiry, 30 days after the upload, which replaces 2027-01-04 in
+     the waiting list's GitLab row ([`gitlab.md`](gitlab.md) §B), and `./aws/supplychain.py
+     awsds-infra-prod`, whose `SC-13` reads the release from the newest archive's name:
+
+     ```bash
+     aws s3api list-objects-v2 --profile awsds-infra-prod --region us-west-2 --bucket awsds-prod-gitlab-backup --query 'sort_by(Contents,&LastModified)[].{Key:Key,Size:Size,LastModified:LastModified}' --output table
+     ```
+
+     ```bash
+     aws s3api head-object --bucket awsds-prod-gitlab-backup --key <the archive> --query Expiration --output text --profile awsds-infra-prod --region us-west-2
+     ```
+
+   - [Claude] The Amazon Linux parameter again, step 1's command. If it has moved past the runners' image
+     read in step 2, Stage 8 xxvii's plan half follows, read-only and expected `No changes` (N.1 step 3), the
+     token's end read first:
+
+     ```bash
+     ./scripts/gen-backend-hcl.py production runners && ./scripts/gen-tfvars.py production runners && AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/runners init -backend-config=backend.hcl -input=false && TF_VAR_build_runner=true AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/runners plan -input=false
+     ```
+
+8. **The lowering**, the other sessions told first, each [Claude⚡] with `AUTO=1` on the user's word naming
+   it, as R2's ran, the token's end read first:
+   - After the last Staging leg (Stage 8 decision 27), expected *"Destroy complete! Resources: 22
+     destroyed."*:
+
+     ```bash
+     make down ENV=staging AUTO=1
+     ```
+
+   - After Production's endpoint chain, expected the same count:
+
+     ```bash
+     make down ENV=production ONLY=workloads-egress AUTO=1
+     ```
+
+   - After step 7:
+
+     ```bash
+     make gitlab-down AUTO=1
+     ```
+
+   - [user] The tunnel down ([`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §2);
+     every later `aws` command, `make status` among them, runs with `NO_PROXY='*'`. Then:
+
+     ```bash
+     make hub-down AUTO=1
+     ```
+
+   - [Claude] §R: `./aws/egress.py awsds-infra-prod awsds-infra-staging awsds-infra-sandbox-1`, no interface
+     endpoint and no NAT gateway, zero burn in each account; step 6's instruments again; `make status`,
+     passive and active burn USD 0.0000, no EMR Serverless application and no OpenSearch Serverless
+     collection. Each reading goes to the log of the stage that owns it: Stage 17's for both releases, the
+     image release, li, xlii, xxxv and xvii; Stage 12's for 11.3.3 and the backup; Stage 8's for xxvii.
+
+**The cost.** R3's `make status` read 0.4475 USD/h for the hub, GitLab and its three runners on 2026-12-03,
+`production/egress` at ten endpoints since Stage 12 decision due 7 (Stage 12's log); N.11.3's rates give
+about 0.48. Each target's raise adds 13 interface endpoints at about 0.010 USD/h each (the egress slices'
+`optional_service_groups`), N.11.3's 0.080 for the eight of the base set and 0.050 for the three groups, so
+the sitting bills about 0.71 USD/h with everything up. Six to eight hours and a Config cycle of GitLab's `[E]`
+slices at 0.21 to 0.38 USD (N.11.3) make some 4.5 to 6 USD. The runs add cents: the endpoint at 0.115 USD/h on
+`ml.m5.large` in each target from `create` to `delete`, the scoring runs' processing and transform jobs, the
+workers at 0.088 USD per task-hour with a one-minute minimum and about 0.005 USD per chain execution
+([`sagemaker-application.md`](sagemaker-application.md)); a triage run's guardrails about 0.045 USD and its
+model tokens about 0.001 (R3's runs, [`PRICING.md`](../../PRICING.md)); the embeddings at 0.00002 USD per 1K
+tokens of Titan Text Embeddings V2. The image's new pair adds ECR storage, about 10.4 GB at R3's sizes and
+0.10 USD per GB-month (`PRICING.md`), until a hand cleanup removes an older pair
+([`dev-env.md`](dev-env.md) §B). `./aws/bedrock-usage.py <start> <end> --profile awsds-infra-staging`, and the
+same with `awsds-infra-prod`, reads the sitting's Bedrock usage and its price.
+
+**After the sitting**, with nothing up: [Claude] R4's day of `USW2-Guardrail-*` lines, for step 4's guardrail
+reading, and li's idle bill on the days after it, each target's vector store holding its ingested documents, from
+Cost Explorer once it holds them, each day from midday UTC the next, a zero before then meaning no data yet
+(`SUP-142`):
+
+```bash
+aws ce get-cost-and-usage --profile awsds-infra-staging --time-period Start=<R4's first day>,End=<three days after it> --granularity DAILY --metrics UnblendedCost UsageQuantity --group-by Type=DIMENSION,Key=SERVICE Type=DIMENSION,Key=USAGE_TYPE --output json
+```
+
+and the same with `awsds-infra-prod`.
+
+S3 Vectors' usage types, which no bill has named yet, are found in the grouping above (li).
+
+### N.12 The calendar and the overlaps inside each day, read 2026-12-04
 
 Written with nothing up on 2026-11-20, when the user asked for the plan that takes the least time to run,
-and read again on 2026-11-22 after the first three metered days. Re-planned with nothing up on 2026-11-23,
-after R2 and 9.11's applies, at the user's request: *"Faça um replanejamento e atualize o schedule,
-considerando o que está pendente no plano, excluindo os stages 11, 12, 13, 14, 15."* N.12.1 gives every item
-Stages 5b, 6d, 6e, 6f, 6h, 17, 19, 20 and 21 owe a date or the act it waits on; Stages 11 to 15 have none
-here, and their rows in the waiting list stand. Read again with nothing up on 2026-11-24, after #403, #404
-and #405 merged, at the user's request: *"verifique o que mais do plano pode andar neste momento sem o
-ambiente no ar. Faça uma revisão adicional do schedule considerando o estado atual do repositório."* The
-readings of Stage 17's two waves that create nothing move to that day, so each writing window is a day
-shorter: SB2 and R4 come a day earlier, SB3, R5 and pass 8 two days. In N.12.1, N.12.2 and N.12.4 the
-sittings to come are first and the sittings that ran follow them. N.12.3 and N.12.5 hold what was read
-and built with nothing up on 2026-11-20 and 2026-11-22.
+read again on 2026-11-22 after the first three metered days, re-planned on 2026-11-23 after R2 (*"Faça um
+replanejamento e atualize o schedule, considerando o que está pendente no plano, excluindo os stages 11,
+12, 13, 14, 15."*) and read again on 2026-11-24. Re-planned with nothing up on 2026-12-04, after R3, Stage
+21's pass 8 sitting and 10.7's and 9.8's applies, at the user's request: *"revise o schedule planejando a
+execução de tudo o que estiver pendente no plano, considerando as subidas do ambiente"*, Stages 11 to 15
+left out again. N.12.1 gives every item Stages 5b, 6d, 6e, 6f, 6h, 17, 19, 20 and 21 owe a date or the act
+it waits on; Stages 11 to 15 have none here, and their rows in the waiting list stand. In N.12.1, N.12.2
+and N.12.4 the sittings to come are first and the sittings that ran follow them. N.12.3, N.12.5 and N.12.6
+hold what was read and built with nothing up on 2026-11-20, 2026-11-22 and 2026-12-04, and N.12.7 the
+warehouse's raise after the trial.
 
 #### N.12.1 The calendar
 
 The earliest dates, each sitting on the day after the one it waits on; a sitting may slip, and the dates
 that bound it are below the table. Every metered sitting starts on the user's word, and N.6's rule stands:
 what needs nothing up runs before the sitting, a sitting that needs no GitLab raises none, and an
-application reaches a Sandbox space as a tar built on the laptop. SB1 to SB3 are the Sandbox sittings, R3
-to R5 the release sittings after R1 and R2.
+application reaches a Sandbox space as a tar built on the laptop. SB1 to SB3 are the Sandbox sittings, R4
+and R5 the release sittings after R1 to R3.
 
 | Date | Sitting | Raise | Waits on |
 |---|---|---|---|
-| 2026-11-24 | With nothing up. Ran: by 01:10 UTC, Sandbox's free-trial reading (5b 0.3a), 282.94 at about 01:05, unchanged (#405); Stage 17's pass 6, its APIs with `ML-7` and its pages, nothing created, and `app-genai`'s `parse_answer` fix, merged as #403; Stage 20 xxi, yes, and `./aws/catalog.py`'s `CT-21` to `CT-24`, merged as #404; from 01:47:47, [user] *Update project* in the five projects whose spaces SB1 makes, each domain's ceiling then `525600` (`SUP-380`, 6d's log); from 01:47 to 02:37, Stage 17's readings that create nothing for 10.7, 9.8's two increments and 10.11, and 9.11's loose ends, `<env>/data/`'s `models/` deploy prefix written and planned for an apply after R3, merged as #408; from 02:55 to 03:10, Stage 20's reading of the targets' `app_dbt` source runs, each asset node re-pointed to its own table's (`SUP-483`) and the curation kept, with `SUP-489`, merged as #409. Left: [user] `SUP-466`'s decision, then [Claude] `sandbox/bedrock/`'s change, both moot with reading 6 since 2026-12-04. [Claude] After Staging's `app_etl` source run of about 15:37 UTC, `./aws/catalog.py` reads whether `trades_notional` re-pointed (`SUP-483`) | — | nothing |
-| 2026-11-25 | SB1, N.6 item 7's later Sandbox sitting: Stage 17's pass 4, its endpoint kept up after it at 2.76 USD a day until its member deletes it (decision 6); 6e 6.4's window; 6d's remainder last | `make hub-up`, `make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime` | nothing |
-| 2026-11-26 | With nothing up: [Claude] Stage 21 xix, 6.5's bill by service; the supplement's entries the records review of 2026-11-23 left, three proposed and ten in the wrong subsection, in a pull request of their own | — | Cost Explorer holding 2026-11-22 and 23 |
-| 2026-11-26 | R3: `app-genai` `v0.1.1`, `parse_answer`'s fix, and `app-etl` `v0.7.1`, its tree without `--TRAIN_PATH` since #397, through both targets; a GitLab backup by hand; then [user] both targets' `shared/app-etl/work/train/` deleted (Stage 17 9.11) | `make hub-up`, `make gitlab-up BUILD=1`, `make up ENV=staging ONLY=egress GROUPS=bedrock-base`, `make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base` | nothing: the fix merged on `main` as #403 |
-| 2026-11-27 to 2026-11-30 | With nothing up: [Claude] Stage 17 10.7 and 9.8's endpoint written on the readings of 2026-11-24: the code, the egress slices' endpoint sets (`bedrock-agent` for 10.7, `sagemaker.runtime` back for 9.8), the module tags the steps name, the lint's rule for the endpoint operator in `awsds-workflows`, the targets' `studio/` with the two `AddTags` statements 9.8's endpoint lacks (`SUP-267`), the plans; [user] the threat-model amendment for the knowledge base's service role, then each apply by name, both `data/` slices' `models/` prefix among them; [Claude] Stage 21 pass 8's readings and code, 8.1 to 8.3 (decision 5 (b)) | — | R3's merge requests, so that neither increment rides R3's tags |
-| 2026-12-01 | With nothing up, the sittings of 2026-11-25 to 2026-11-30 not run. Ran: from 01:40 to 02:10 UTC, Stage 21's 8.1 and 8.2 (pass 4's trail fits the missing seat, `SUP-493`), xix's bill by service, and 8.3's code planned with its switches off and on; `./aws/catalog.py`, Staging's `trades_notional` re-pointed (`SUP-483`); dbt 1.12's parser still a source distribution alone (Stage 20 decision 6); `awscc` 1.111.0 leaving `SUP-466` as it stands; one pull request. The dates below are not re-planned | — | nothing |
-| 2026-12-01 | SB2: 10.7's loop in `app-genai-dev`, li's `dev` half; 9.8's endpoint in `app-ml-dev`; Stage 19 xiv, an Iceberg materialized view over Sandbox's `app_etl.trades_notional`; Stage 21's pass 9, a subscription to the federated catalog's table, then 6f 10.2's deletion of its consumer `test-experimentation` by the owner; Stage 20's pass 9, Glue 6.1's lineage in `app-etl-dev` | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime`, `redshift` added for xiv and pass 9 | the applies of 2026-11-30; xiv's access-role pieces applied from `main` (Stage 19 §Verification xiv in SB2) |
-| 2026-12-02 | R4: `app-genai` `v0.2.0` (10.7) and `app-ml` `v0.2.0` (9.8's endpoint, with Stage 9 xvii read in a target) through both targets; a GitLab backup by hand | R3's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime` | SB2's loops |
-| 2026-12-03 to 2026-12-06 | With nothing up: [Claude] Stage 17 10.11 and 9.8's ML pipeline written on the readings of 2026-11-24 (liii, liv and lvii; the project role for a pipeline, and a parameter inside `VpcConfig`): the agent's source and `build-agent-code`, the workflows, the `vpc-egress` tag with `bedrock-agentcore`, a `vpc` tag whose S3 gateway allow-list names the service's `acr-code-*` bucket (liii), the execution role, the service-linked role, the boundary's statements and the lint's rule that reads a definition file (lxi); [user] the threat-model amendment for the execution role and `TM-28`'s tools, then each apply by name | — | R4 |
-| 2026-12-05 | With nothing up: [Claude] Stage 21's 8.15, its Cost Explorer half: Sandbox by service and usage type for 2026-12-04, the managed workgroup and the Glue sessions apart (xxvi); [user] Sandbox's free-trial reading, the day after pass 8's sitting (5b 0.3a) | — | Cost Explorer holding 2026-12-04, from midday UTC (`SUP-142`); #450 merged |
-| 2026-12-07 | SB3: 10.11's loop in `app-genai-dev` (lv, lvi) with 10.8's harness, its export and its evaluation job; 9.8's ML pipeline in `app-ml-dev` | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,bedrock-agentcore` | the applies of 2026-12-06 |
-| 2026-12-08 | R5: `app-genai` `v0.3.0` (10.11) and `app-ml` `v0.3.0` (9.8's ML pipeline) through both targets; a GitLab backup by hand | R3's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent,bedrock-agentcore` | SB3's loops |
-| 2026-12-09 | With nothing up: Stage 17's pass 8, the close; every stage whose items are done closes as Stages 8, 9 and 10 did (N.6 item 12) | — | R5 |
-| 2026-12-21 | The warehouse after the trial: the compute raised for an hour with no query (5b x's first half), then a query on `lab` (6h xii), then lowered | `make hub-up`, `make up ENV=sandbox GROUPS=redshift` | the trial's end on 2026-12-19 |
-| 2026-12-23 | With nothing up: [Claude] Cost Explorer for 2026-12-20 to 22: 5b x, 6h xii | — | the raise of 2026-12-21 |
+| 2026-12-05 | With nothing up, before SB2's raise: [user] Sandbox's Redshift free trial, the day after Stage 21's pass 8 sitting (5b 0.3a); [Claude] `app-genai`'s and `app-ml`'s tars from `main`, each with its digest ([`sagemaker-application.md`](sagemaker-application.md) §D), Stage 20's built on 2026-12-04 (9.2); `OR-10`, `OR-11` and `DT-14`'s first runs in both targets (Stage 17 9.9 and 10.9); after midday UTC, Stage 21's 8.15, its Cost Explorer half for 2026-12-04 (xxvi); the `vpc-egress` tag with the `bedrock-agentcore` group and the ECR pair, cut before R4 so that R4's `BUILD=1` releases the house image with the group's names, and `./scripts/check-gitlab-mirror.py --plan` on a plan of `sandbox/egress` pinned at it (Stage 17 10.11) | — | #463 merged, which carries SB2's commands; a sign-in for the plan; Cost Explorer holding 2026-12-04, from midday UTC (`SUP-142`) |
+| 2026-12-05 | SB2, in N.12.2's order: Stage 19 xiv, an Iceberg materialized view over Sandbox's `app_etl.trades_notional`, around Stage 20's pass 9, Glue 6.1's lineage in `app-etl-dev`, whose grant (9.4) is applied on the user's word naming the apply once #451 is merged; Stage 21's pass 9, a subscription to the federated catalog's table, in the runs' waits; [`redshift.md`](redshift.md) §U's steps 1 and 5 for `test-experimentation`, the `DROP USER` on the user's word; Stage 17's 10.7 loop in `app-genai-dev`, li's `dev` half, and 9.8's endpoint in `app-ml-dev`, side by side | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime,redshift` | the row above's reading and tars; 10.7's and 9.8's applies and xiv's statements, done 2026-12-04 |
+| 2026-12-06 | R4 (N.11.4): `app-genai` `v0.2.0` (10.7) and `app-ml` `v0.2.0` (9.8's endpoint, Production's chain started by [Claude⚡] after `app-ml-score`, Stage 9 xvii read from both targets' runs) through both targets; the house image's release with the `bedrock-agentcore` group's names (Stage 17 10.11); `OR-10`, `OR-11` and xxxv's `ListEndpoints` read after the legs; a GitLab backup by hand | `make hub-up`, `make gitlab-up BUILD=1`, `make up ENV=staging ONLY=egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime`, `make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime` | SB2's loops; the `vpc-egress` tag of 2026-12-05 |
+| 2026-12-07 | SB1: Stage 17's pass 4 (4.1 to 4.6), its endpoint kept up after it at 2.76 USD a day until its member deletes it (decision 6); 6e 6.4's session; 6d 2.8's steps 2 and 3 in `test-experimentation`, step 3's two writes on the user's word; 6d's remainder last. Then [user] `test-experimentation` deleted in the portal by its owner (6f 10.2), and its leftovers on the user's word | `make hub-up`, `make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime` | nothing; the deletion on SB2's pass 9 too |
+| 2026-12-07 to 2026-12-10 | With nothing up: [Claude] Stage 17 10.11 and 9.8's ML pipeline written on the readings of 2026-11-24 (liii, liv and lvii; the project role for a pipeline, and a parameter inside `VpcConfig`) and the design completed on 2026-12-04 (Stage 17's log): the agent's source and `build-agent-code`, the workflows, a `vpc` tag whose S3 gateway allow-list names the service's `acr-code-*` bucket (liii), the execution role, both service-linked roles, the boundary's statements, Transaction Search's declaration and price, and the lint's rule that reads a definition file (lxi); [user] the threat-model amendment for the execution role and `TM-28`'s tools, then each apply by name, and the push and merge in `awsds-workflows`; [user] Stage 17 decision 29; after SB1, [user] the house image's version applied in `data-governance/governance`, each project owner's *Update project* (6d 2.7 step 8), and every existing space moved to it | — | R4's tags, so that neither increment rides them; R4's image release |
+| 2026-12-11 | SB3: 10.11's loop in `app-genai-dev` (lv, lvi) with 10.8's harness and its evaluation job, its export as decision 29 answers; 9.8's ML pipeline in `app-ml-dev` | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,bedrock-agentcore` | the applies and the image's pin of 2026-12-10 |
+| 2026-12-12 | R5: `app-genai` `v0.3.0` (10.11) and `app-ml` `v0.3.0` (9.8's ML pipeline) through both targets; a GitLab backup by hand | R4's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent,bedrock-agentcore,sagemaker-runtime`: Staging's test leg runs `app-ml-endpoint` from R4 on, asking EC2 first for the `sagemaker.runtime` endpoint (9.8) | SB3's loops; the targets' `vpc` tag, `genai.tf` and the boundary applied, and the ceiling simulated as each deployment project role (Stage 17 10.11) |
+| 2026-12-13 | With nothing up: Stage 17's pass 8, the close, with the MLflow App's and the vector store's bills from Cost Explorer (xx, xxiii); every stage whose items are done closes as Stages 8, 9 and 10 did (N.6 item 12) | — | R5 |
+| 2026-12-15 | With nothing up: [Claude] PyPI for a wheel of `dbt-core-experimental-parser` that dbt Core 1.12 accepts (Stage 20 decision 6), none on 2026-12-04, and `upstream-releases.md`'s fortnightly reading | — | nothing |
+| 2026-12-16 and 17 | If the wheel exists, the user's choice: `app-dbt`'s move to 1.12, its loop in `app-dbt-dev` and its release through both targets, before 2026-12-18 | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa`; then `make gitlab-up BUILD=1` and both targets' egress with no group, Athena in the base set | the reading of 2026-12-15 |
+| 2026-12-21 | The warehouse after the trial (N.12.7): the compute raised for an hour with no query (5b x's first half), then a query on `lab` (6h xii) and the admin secret's database half, then lowered | `make hub-up`, `make up ENV=sandbox GROUPS=redshift` | the trial's end on 2026-12-19 |
+| 2026-12-23 | With nothing up: [Claude] Cost Explorer for 2026-12-20 to 22 (N.12.7): 5b x, 6h xii | — | the raise of 2026-12-21 |
 
-The order is the dependencies'. SB1 waits on nothing. R3 carries no grant change,
-and both increments of SB2 and R4 wait on its merge requests, since each increment changes its application
-and its grants in one release (Stage 17 9.8). 10.11 follows 10.7, whose knowledge base its tool retrieves
-from, and 10.8's harness rides 10.11's loop, whose endpoint group it needs. 9.8's two increments depend on
-no step of pass 10, so each rides the sittings of a pass 10 increment: the endpoint with 10.7, the ML
-pipeline with 10.11. Stage 19 xiv needs a warehouse before 2026-12-19, so SB2 carries it: an Iceberg
-materialized view over Sandbox's `app_etl.trades_notional`, the user's choice of 2026-12-04, its order in
-Stage 19's §Verification xiv in SB2. Stage 21's pass 8 ran in a sitting of its own on 2026-12-04, under
-its decision 5 (b), its readings and code on the days before; its pass 9, a subscription to the federated
-catalog's table, rides SB2's `redshift` under its decision 6 (b), about 1 hour 30 minutes. Stage 20's pass 9
-waits on no other stage's step and needs the `mwaa` group alone, about 1 hour 30 minutes: it rides SB2, 9.1 and
-9.2 done on 2026-12-04, its grant (9.4) applied in the sitting on the user's word. The raise of 2026-12-21 exists for 5b x's first half and 6h xii alone; the user may make
-both moot, and 5b x's second half, the storage alone, is read from Cost Explorer either way.
+The order is the dependencies'. SB2 carries what must run inside Sandbox's trial, Stage 19 xiv and Stage
+21's pass 9, and the two increments R4 releases, since each increment changes its application and its
+grants in one release (Stage 17 9.8). Inside SB2, Stage 20's runs write `app_etl.trades_notional`, the
+source of xiv's view, so xiv's steps 1 to 3 run before Run A and its step 4 after the restore (Stage 19's
+§Verification xiv in SB2, Stage 20's 9.3). SB1 waits on nothing and gates only `test-experimentation`'s
+deletion, so it follows the sittings that gate others; it may share R4's day, as R2 shared N.10's day 2.
+The deletion follows both: Stage 21's pass 9 subscribes the project in SB2, and 6d 2.8's steps 2 and 3 run
+in its two domains in SB1. 10.11 follows 10.7, whose knowledge base its tool retrieves from, and 10.8's
+harness rides 10.11's loop, whose endpoint group it needs. SB3 raises no GitLab, so the house image takes
+the group's names in R4's `BUILD=1`, from a `vpc-egress` tag cut before it; a tag cut after R4 costs a GitLab
+sitting of its own before SB3 (Stage 17 10.11). 9.8's two increments depend on no step of pass
+10, so each rides a pass 10 increment's sittings: the endpoint with 10.7, the ML pipeline with 10.11. Stage
+20's pass 9 waits on no other stage's step and needs the `mwaa` group alone, 9.1 and 9.2 done on
+2026-12-04. The raise of 2026-12-21 exists for 5b x's first half and 6h xii alone; the user may make both
+moot, and 5b x's second half, the storage alone, is read from Cost Explorer either way.
 
 The dates that bound the calendar: 2026-12-18, when dbt Core 1.11's critical support ends with `app-dbt`
-`v0.1.1` on it (Stage 20 decision 6), the upstream reading due 2026-11-27 saying whether
-`dbt-core-experimental-parser`, which 1.12 requires, has a wheel on PyPI: if it has, `app-dbt`'s move to 1.12
-can ride SB2 and R4, the user's choice; 2026-12-19, when Sandbox's Redshift trial ends; the newest GitLab
-backup's expiry, 2026-12-24 for R2's and 2027-01-08 for R5's if it runs on 2026-12-08, after which no current
-backup is left while GitLab stays down; 2027-01-08, Sonnet 4.5's successor (6e decision 17); 2027-01-21,
-when Production's trial ends. Each Sandbox sitting bills at N.9.7's rates and each release sitting at
-N.11.3's, some 4 to 6 USD; pass 4's endpoint adds 2.76 USD a day while it stands, and 10.7's vector store
-and 10.11's runtime bill at idle what li and lvi read.
+`v0.1.1` on it (Stage 20 decision 6), no parser wheel for 1.12 on PyPI on 2026-12-04; 2026-12-19, when
+Sandbox's Redshift trial ends; 2027-01-03 and 2027-01-04, when R3's backups by hand leave the bucket, the
+newest while GitLab stays down, until R4's and R5's; 2027-01-08, Sonnet 4.5's successor (6e decision 17,
+`BS-8`); 2027-01-21, when Production's trial ends. Each Sandbox sitting bills at N.9.7's rates and each
+release sitting at N.11.3's, some 4 to 6 USD; pass 4's endpoint adds 2.76 USD a day while it stands, and
+10.7's vector store and 10.11's runtime bill at idle what li and lvi read.
 
-What waits on the user with no date: 6d's 1.1, 1.2 and 6.1 (xvii); 6e 8.3's budget notification; 6h x,
-a project's unwiring, which no step plans; Stage 19 decision 17 (d)'s report, deferred;
-Stage 20 7.1, keep or delete, a delete of the lineage events needing an identity the domain admits
-(`SUP-401`); the two retired workflows' log groups (Stage 17 9.11). N.5's items wait on their triggers, and
-each release sitting reads the newest Amazon Linux release against the runners' image first (Stage 8
-xxvii's plan half).
+What waits on the user with no date: 6d's 1.1, 1.2 and 6.1 (xvii), and decision 18 after 2.8; 6e 8.3's
+budget notification; 6h x's `GRANT` half, another project's removal or the half moot; Stage 19 decision 17
+(d)'s report, deferred, and 7.1, keep or delete the data product and the listings; Stage 20 7.1, keep or
+delete, a delete of the lineage events needing an identity the domain admits (`SUP-401`); Stage 17 9.11's
+leftovers, the two `_train` log groups, the 18 objects under the outputs buckets' `models/app-etl/` and
+the workflow `app_etl_app_etl_dev_app_etl_train`; Stage 17 l's `ApplyGuardrail` half, which every layer
+grants, so only a negative control in a release sitting answers it, or it stays unanswered. N.5's items wait on their triggers, and each release
+sitting reads the newest Amazon Linux release against the runners' image first (Stage 8 xxvii's plan half).
+
+The sittings that ran from 2026-11-24 to 2026-12-04:
+
+| Date | Sitting | Raise | Waits on |
+|---|---|---|---|
+| 2026-11-24, ran | With nothing up: by 01:10 UTC, Sandbox's free-trial reading (5b 0.3a), 282.94 at about 01:05, unchanged (#405); Stage 17's pass 6, its APIs with `ML-7` and its pages, nothing created, and `app-genai`'s `parse_answer` fix, merged as #403; Stage 20 xxi, yes, and `./aws/catalog.py`'s `CT-21` to `CT-24`, merged as #404; from 01:47:47, [user] *Update project* in the five projects whose spaces SB1 makes, each domain's ceiling then `525600` (`SUP-380`, 6d's log); from 01:47 to 02:37, Stage 17's readings that create nothing for 10.7, 9.8's two increments and 10.11, and 9.11's loose ends, `<env>/data/`'s `models/` deploy prefix written and planned for an apply after R3, merged as #408; from 02:55 to 03:10, Stage 20's reading of the targets' `app_dbt` source runs, each asset node re-pointed to its own table's (`SUP-483`) and the curation kept, with `SUP-489`, merged as #409. `SUP-466`'s decision moot with reading 6 since 2026-12-04 | — | nothing |
+| 2026-12-01, ran | With nothing up, the sittings dated 2026-11-25 to 2026-11-30 not run: from 01:40 to 02:10 UTC, Stage 21's 8.1 and 8.2 (pass 4's trail fits the missing seat, `SUP-493`), xix's bill by service, and 8.3's code planned with its switches off and on; `./aws/catalog.py`, Staging's `trades_notional` re-pointed (`SUP-483`); dbt 1.12's parser still a source distribution alone (Stage 20 decision 6); `awscc` 1.111.0 leaving `SUP-466` as it stands; one pull request | — | nothing |
+| 2026-12-03 and 04, ran | R3: `app-genai` `v0.1.1`, `parse_answer`'s fix, and `app-etl` `v0.7.1`, its tree without `--TRAIN_PATH` since #397, through both targets, Stage 12's items beside them (the waiting list's GitLab row); backups by hand at 22:06 and 23:55 UTC on 2026-12-03 and at 00:23 on 2026-12-04; both targets' `shared/app-etl/work/train/` deleted at 23:46 UTC on the user's word (Stage 17 9.11) | `make hub-up`, `make gitlab-up BUILD=1`, `make up ENV=staging ONLY=egress GROUPS=bedrock-base`, `make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base` | nothing: the fix merged on `main` as #403 |
+| 2026-12-04, ran | Stage 21's pass 8 in a sitting of its own from 00:35 UTC, Spark reading neither endpoint (decision 5 (b)), and 8.15's Redshift half after it; with nothing up, Stage 17 10.7 and 9.8's endpoint written, planned and applied in Sandbox, Staging and Production, the lint's rule `endpoint` in `awsds-workflows` (#32), 6f 10.1's records and 10.2's applies and deletions, Stage 17 l's owed halves from the targets' policies, trails and Cost Explorer, and N.12.6 | `make up ENV=sandbox GROUPS=redshift`, the hub up from R3 | 8.1 to 8.3, done 2026-12-01 |
 
 The sittings that ran from 2026-11-21 to 2026-11-23, as the calendar of 2026-11-20 dated them:
 
@@ -2975,15 +3662,17 @@ step names the other's result. A trail or a log is read once per block, after it
 ([`log-debugging.md`](log-debugging.md)), never after each act. A run, a job or a pipeline that takes
 minutes starts before the step that does not need it.
 
-- **SB1** (2026-11-25): one raise, `make hub-up` then
+- **SB1** (N.12.1): one raise, `make hub-up` then
   `make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime`, `sagemaker-runtime` for pass 4's
   `InvokeEndpoint` from a space, which times out without
   it since `vpc-egress-v0.20.0` moved `sagemaker.runtime` into that group (2026-12-03). Pass 4's
   endpoint, minutes to create, starts first and stays up after the sitting (Stage 17 decision 6). 6e
-  6.4's hour admits no other Bedrock call in the account. 6d's remainder comes last, Stage 17's spaces stopped, so 7.5's
-  window reads no terminal traffic of Claude's, and 6.1 (viii)'s reading and the day's records fill 7.7's
-  thirty minutes.
-- **R3, R4 and R5**: a release's legs run an hour or more each, and the sitting's other acts sit between
+  6.4's hour admits no other Bedrock call in the account. 6d 2.8's steps 2 and 3 run in
+  `test-experimentation`'s two domains on the raise's base set, each Glue session stopped by hand once it
+  answers or fails (Lesson 81); the project's deletion by its owner follows them (6f 10.2). 6d's remainder
+  comes last, Stage 17's and 2.8's spaces stopped, so 7.5's window reads no terminal traffic of Claude's,
+  and 6.1 (viii)'s reading and the day's records fill 7.7's thirty minutes.
+- **R4 and R5**: a release's legs run an hour or more each, and the sitting's other acts sit between
   them, as R1's and R2's did. Before each sitting Claude reads the newest Amazon Linux release against the
   runners' image (N.5), and the day of each tag, before it, the gates' `pip-audit` on each application whose
   pipeline runs it (Lesson 77). A GitLab act or a persona sign-in goes to another browser profile, since a
@@ -2992,9 +3681,23 @@ minutes starts before the step that does not need it.
 - **SB2 and SB3**: the two applications' loops run side by side, a space each in `app-genai-dev` and
   `app-ml-dev`, each application deployed from its tar before it runs (Lesson 90). A step that waits on a
   create, the endpoint's `InService`, the ingestion job or the runtime's `READY`, starts before the other
-  project's step that does not need it. SB2's warehouse block takes N.10's day 1
-  rule on the usage limit: on a breach its steps wait for the user's word while the loops run on. SB2's
-  raise names `sagemaker-runtime` from `vpc-egress-v0.20.0`, for 9.8's invocation from `app-ml-dev`.
+  project's step that does not need it. SB2's raise names `sagemaker-runtime` from `vpc-egress-v0.20.0`,
+  for 9.8's invocation from `app-ml-dev`.
+- **SB2's warehouse block** runs beside Stage 17's loops, in this order, since Stage 20's runs write
+  `app_etl.trades_notional`, the source of Stage 19 xiv's view (Stage 19's §Verification xiv in SB2):
+  1. The space in `eighth-experimentation` created at the start, beside step 2, its app taking about nine
+     minutes to its first line (`SUP-456`).
+  2. Stage 19 xiv's steps 1 to 3, the view refreshed on the source as `app-etl-dev`'s run of 2026-11-15
+     left it.
+  3. Stage 20's Run A (9.3), with Stage 21's 9.2 to 9.5 in its wait and in Claude's reading of it.
+  4. Stage 20's 9.4, the grant, on the user's word naming the apply once #451 is merged; then Runs B and C
+     and the restore (9.5 to 9.7).
+  5. xiv's step 4 on the restore's snapshot, then its steps 5 and 6; Stage 21's 9.6 to 9.8.
+  6. [`redshift.md`](redshift.md) §U's steps 1 and 5 for `test-experimentation`, the `DROP USER` on the
+     user's word.
+
+  The block takes N.10's day 1 rule on the usage limit: on a breach its steps wait for the user's word
+  while the loops run on.
 
 The days that ran:
 
@@ -3071,7 +3774,29 @@ Each reading is in the log of the stage that owns it.
 
 #### N.12.4 The user's acts before each day
 
-The waiting list holds each as a row. In the calendar's order:
+The waiting list holds each as a row. In the calendar's order, the sittings to come first:
+
+- **Before SB2 and R4**: Sandbox's free-trial balance, the day before (5b 0.3a), and #463 merged, which
+  carries SB2's commands; #451 is merged in the sitting, at Stage 20's 9.4. `TM-36`'s amendment for 10.7's
+  service role, accepted, and 10.7 and 9.8's applies, done 2026-12-04 (Stage 17's log); xiv's table, chosen
+  2026-12-04, and its statements in `sandbox/warehouse/`, applied from `main` at 15:51:47 UTC that day, the
+  access policy at `v9` (Stage 19's log). The spaces of 2026-11-22 in `app-ml-dev` and `app-genai-dev` were
+  deleted on 2026-11-23 (6d's log): SB2 makes each anew and copies its application from `examples/` on
+  `main`, deployed before it runs (Lesson 90).
+- **Before SB1**: *Update project* in the projects whose spaces it makes, so *Create space* offers
+  the idle timeout's range (`SUP-380`), done 2026-11-24 in the five (6d's log).
+- **Before 6d's remainder**, last in SB1 (N.12.1): nothing new; in it, step 12's
+  item 1 makes the owner's remote-access space anew, `code` deleted on 2026-11-23 (6d's log). Chrome's
+  proxy flag is typed in the window itself
+  ([`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §4.1 [c]).
+- **Before SB3 and R5**: the threat-model amendment for 10.11's execution role and `TM-28`'s tools, then
+  each apply by name; Stage 17 decision 29, whether SB3 builds a flow app to export; after SB1, the house
+  image's version applied in `data-governance/governance` and each project owner's *Update project*, so
+  that SB3's spaces carry the `bedrock-agentcore` group's names (Stage 17 10.11); Transaction Search in
+  each account before its first runtime, a hand act where no provider declares it.
+- **Before the raise of 2026-12-21**: the user's word on it, or 5b x's first half and 6h xii made moot.
+
+The sittings that ran:
 
 - **Before N.9's day 1**:
   - Stage 20 2.1, done 2026-11-21, its source's minute 02:43 UTC, which the sitting's runs keep clear of;
@@ -3087,10 +3812,6 @@ The waiting list holds each as a row. In the calendar's order:
 
   All taken by day 1, read 2026-11-21: Remote - SSH 0.128.0 and AWS Toolkit 4.20.0 with both settings,
   `proxy-on` in `~/.zshrc`, the tunnels `mbp` and `mbp-split-tunnel` in the WireGuard app.
-- **Before 6d's remainder**, last in SB1 (N.12.1): nothing new; in it, step 12's
-  item 1 makes the owner's remote-access space anew, `code` deleted on 2026-11-23 (6d's log). Chrome's
-  proxy flag is typed in the window itself
-  ([`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §4.1 [c]).
 - **Before R1**: Production's free-trial balance, read 2026-11-21 at 299.18 of 300.00 (Stage 9's log);
   Stage 19 4.12's membership, which 4.12's approval needs, done 2026-11-21 (Stage 19's log).
 - **Before N.9's day 2**: Stage 17 0.9, read 2026-11-21 (Stage 17's log).
@@ -3113,19 +3834,8 @@ The waiting list holds each as a row. In the calendar's order:
 - **Before R2**: Stage 17 10.5's acts (above); the answer on GitLab's local user's password came on
   2026-11-22 (Stage 19's log). #321 was merged by the user on 2026-11-22 at 13:28:54 UTC as `81d70158`
   (N.11.1 step 6), `make check` and `--self-check` passing on that commit.
-- **Before SB1**: *Update project* in the projects whose spaces it makes, so *Create space* offers
-  the idle timeout's range (`SUP-380`), done 2026-11-24 in the five (6d's log).
-
 - **Before R3**: `parse_answer`'s fix merged on `main`, done 2026-11-24 (#403). After `app-etl`'s
   Production leg, both targets' `shared/app-etl/work/train/` deleted, an act the user names (Stage 17 9.11).
-- **Before SB2 and R4**: `TM-36`'s amendment for 10.7's service role, accepted, and 10.7 and 9.8's applies,
-  done 2026-12-04 (Stage 17's log); xiv's table, chosen 2026-12-04, and its statements in `sandbox/warehouse/`,
-  applied from `main` at 15:51:47 UTC that day, the access policy at `v9` (Stage 19's log). The spaces of
-  2026-11-22 in `app-ml-dev` and `app-genai-dev` were deleted on 2026-11-23 (6d's log): SB2 makes each anew
-  and copies its application from `examples/` on `main`, deployed before it runs (Lesson 90).
-- **Before SB3 and R5**: the threat-model amendment for 10.11's execution role and `TM-28`'s tools, then
-  each apply by name.
-- **Before the raise of 2026-12-21**: the user's word on it, or 5b x's first half and 6h xii made moot.
 
 #### N.12.5 What was read and built with nothing up on 2026-11-22, after R1
 
@@ -3185,6 +3895,38 @@ Each reading but the instruments' is in the log of the stage that owns it.
   destroy."*; the sitting's step 1 gains `DATA_LOCATION_ACCESS` on the view's location, named to the access
   role; `eighth-experimentation` reads `ACTIVE`. The statements are [pull request #453](https://github.com/felipenoris/AWS-DataScience/pull/453),
   applied from `main` at 15:51:47 UTC on the user's word, *"0 added, 1 changed, 0 destroyed"*.
+
+#### N.12.7 The warehouse after the trial
+
+Sandbox's Redshift trial ends on 2026-12-19, and the first Redshift line this estate pays arrives after it
+([`redshift.md`](redshift.md) §C). One raise answers 5b x's first half, whether a workgroup with no query
+running bills 0.00, and 6h xii, what a query costs on the bill; the user may make both moot. 5b x's second
+half, the storage alone with the compute destroyed, is read from Cost Explorer whether the raise runs or
+not. Claude's commands run as the infrastructure user with `InfrastructureAccess` in Sandbox Account 1
+(`awsds-infra-sandbox-1`).
+
+1. **[user] The raise**, the other sessions told first: `make hub-up`, then
+   `make up ENV=sandbox GROUPS=redshift AUTO=1`. **[Claude]** writes down the minute the compute slice's
+   apply ends.
+2. **The hour with no query**: no portal tab, no notebook, no space, and no `./aws/warehouse.py --sql`,
+   which is a query. `./aws/warehouse.py awsds-infra-sandbox-1` without `--sql` reads the burn line alone.
+3. **[Claude] `ChargedSeconds` by half hour** over the hour, by [`redshift.md`](redshift.md)'s *Reading a
+   sitting's cost* step 2: zero expected; a charged half hour answers the first half the other way.
+4. **[Claude] One query**, its minute written down: `SELECT count(*) FROM lab.hello` through the Data API as
+   the admin, then `./aws/warehouse.py awsds-infra-sandbox-1 --sql`, which reads whether the database
+   followed the admin secret's rotations with no workgroup (`EXC-13`). `ChargedSeconds` read again for
+   their half hour.
+5. **[user] The lowering**: `make down ENV=sandbox`, then `make hub-down`. **[Claude]** `make status` reads
+   0.0000 USD/h.
+6. **[Claude] On 2026-12-23**, with nothing up:
+
+   ```bash
+   aws ce get-cost-and-usage --profile awsds-infra-sandbox-1 --time-period Start=2026-12-20,End=2026-12-23 --granularity DAILY --metrics UnblendedCost UsageQuantity --filter '{"Dimensions":{"Key":"SERVICE","Values":["Amazon Redshift"]}}' --group-by Type=DIMENSION,Key=USAGE_TYPE --output json
+   ```
+
+   2026-12-21's compute line against steps 3 and 4's `ChargedSeconds` times 0.0001 USD, with the 60-second
+   minimum as billed; 2026-12-20 and 2026-12-22 carry the storage alone, 5b x's second half. The readings go
+   to 5b's and 6h's logs and `PRICING.md`'s Redshift rows, and `redshift.md` §C's owed row is struck.
 
 ## Q. After the quotas: Stage 10's pass 3
 

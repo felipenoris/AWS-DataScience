@@ -45,7 +45,9 @@ definition and creates nothing until *Deploy*. A flow app's first *Save* creates
 with AWS's `SageMakerStudioBedrockFlowServiceRolePolicy` and no permissions boundary, and the flow does not
 use it: the blueprint configuration's boundary does not reach it, and the stack hands the flow the project's
 service role (`SUP-447`). Its trust admits this account's flows alone, and the project role may not pass it.
-`ML-8` fails on it while the flow exists, and what becomes of it is the user's (§U).
+The user accepted it as `EXC-27` on 2026-11-22, judged by its shape, so `ML-8` notes such a role and fails
+one that differs. The 7.4b flow's role went with its environment on 2026-12-04 (§X), and no flow app stands
+in Sandbox.
 
 | Object | What the builder creates | Runs as | In the lab, 2026-11-22 |
 |---|---|---|---|
@@ -332,7 +334,6 @@ reads only.
 | A flow's `InvokeFlow` and its knowledge base's `Retrieve` and `RetrieveAndGenerate`: data events, which `lookup-events` never returns | none planned |
 | Which metadata key exceeds 2 KB in the 18 failed runbooks | none planned (`SUP-411`) |
 | Whether the guardrail's unconstrained grant is retired with the guardrail | the guardrail's deletion, which decision 5 does not plan |
-| What becomes of the flow's own role: an exception, the flow's deletion, whose stack holds the role, or a boundary attached by hand | the user's ([`waiting-on-the-user.md`](../waiting-on-the-user.md)) |
-| The export's zip | 10.8 |
+| The export's zip | Stage 17's 10.8, which has no app to export since the flow app's deletion on 2026-12-04: its decision 29 |
 | A flow's own price | not in `docs/PRICING.md` |
 | The S3 Vectors store's idle bill | 7.6 |

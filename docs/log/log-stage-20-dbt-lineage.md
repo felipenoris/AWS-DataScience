@@ -3030,3 +3030,13 @@ alone. Times UTC.*
   of its own, since a `make up` destroys the endpoints of every group it does not name, `redshift`'s among
   them; 9.3's image read; 9.4's reading; and Stage 19 xiv's order around 9.3 and 9.7 in "What concerns the
   other sessions".
+
+## 2026-12-04 — Decision 6's parser read again on PyPI, nothing up
+
+*Claude's hand, the orchestrating session: PyPI's JSON API read with `curl` at 18:40 UTC, no AWS call.*
+
+- **[Claude] `dbt-core-experimental-parser`**: the latest release is 2.0.15, published 2026-12-03, and every
+  release from `2.0.0a5` to 2.0.15 is a source distribution alone. The releases that carry wheels are 2.0.0's
+  earlier pre-releases, `2.0.0.dev14` to `2.0.0a4`. `dbt-core`'s latest, 1.12.8, requires
+  `dbt-core-experimental-parser<3,>=2.0.11`, so no wheel meets it, and `package-task` still refuses 1.12
+  (decision 6 (b)). The reading of 2026-12-15 stands, three days before 1.11's support ends on 2026-12-18.
