@@ -290,8 +290,9 @@ Consequences this file has to carry rather than leave to a stage:
   the second read the first's table through the default privilege, the first was refused the second's, and
   neither wrote or dropped the other's. The account's second project, `test-experimentation` (2026-10-15),
   was D41's `test` stage until 2026-11-11 ([Stage 19](plan/stages/stage-19-smus-native-data-product.md)
-  decision 19 (c)) and stays a project: `sandbox/warehouse/`'s map holds it since 6h decision 8 (a), and its
-  `GRANT` on `lab` lived that one step and was revoked.
+  decision 19 (c)). `sandbox/warehouse/`'s map held it from 6h decision 8 (a) on 2026-11-22 to 2026-12-04,
+  its `GRANT` on `lab` lived that one step and was revoked, and its deletion was decided on 2026-12-04 (6f
+  10.2).
 - **A sandbox schema's grantee is a project, by convention.** The Data page, and a notebook that first
   assumes the project's access role, reach the database as one per-project user; a notebook that connects
   directly reaches it as a per-person user SMUS creates, holding nothing (6h decision 8a, measured

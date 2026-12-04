@@ -52,10 +52,11 @@ schema `GRANT` as its only per-project gate; `./aws/warehouse.py` `WH-7` then re
 both objects and neither tag on the admin secret (`AWS_STATE.md` `INV-20`).
 
 The wide tag stands: decision 8 (a)'s window was answered standing on 2026-11-22, so
-`all_projects_tag_enabled` is true by default and `projects` holds `test-experimentation`
-(`4gqfau9xuo6e4w`) beside `eighth-experimentation`. Planned that night, `7 to add, 2 to change, 0 to
-destroy`; the apply is the Sandbox warehouse sitting's (6h, after 5.1). A plan naming
-`all_projects_tag_enabled=false` now fails the `projects` validation.
+`all_projects_tag_enabled` is true by default. `test-experimentation` (`4gqfau9xuo6e4w`) held the map's
+second entry from that day until 2026-12-04, when the entry was removed ahead of the project's deletion
+([6f](../../../docs/plan/stages/stage-06f-data-governance.md) 10.2), planned `0 to add, 2 to change, 7 to
+destroy`. With one entry the namespace wears that project's tag beside the wide one, which `WH-7`
+expects.
 
 ## The `REVOKE` this slice cannot express
 

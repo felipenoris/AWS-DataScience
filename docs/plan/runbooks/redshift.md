@@ -99,7 +99,8 @@ blueprint, and what it may write is decided by a SQL grant per schema and projec
 | `lab`, `sbx_lab_owner`, `sbx_lab_rw` | Sandbox's exercise schema, its owner user and its role (§S) |
 | `trades`, `gov_trades_owner`, `gov_trades_rw`, `gov_trades_ddl`, `trades_notional` | Production's governed schema, its owner, its roles and the application's table (§W) |
 | `trades_lf`, `governed_trades` | the governed datashare; the federated database in Data Governance and the consumer database in Sandbox |
-| `eighth-experimentation` (`avhvbqn37ty7m8`), `test-experimentation` (`4gqfau9xuo6e4w`) | the projects `sandbox/warehouse/`'s `projects` map admits |
+| `eighth-experimentation` (`avhvbqn37ty7m8`) | the project `sandbox/warehouse/`'s `projects` map admits |
+| `test-experimentation` (`4gqfau9xuo6e4w`) | the map's second project from 2026-11-22 to 2026-12-04, removed ahead of the project's deletion (6f 10.2) |
 | `redshift-serverless.redshift` | the name the portal gives a project's connection to the warehouse |
 | `IAMR:datazone_usr_role_<project id>_<environment id>` | a project's database user: the portal's sessions and a notebook's chained ones |
 | `IAMR:user-<Identity Center user id>@<project id>` | a person's database user in a project: a notebook's direct session and a project role's Data API call from a space |
@@ -157,9 +158,9 @@ revokes the other three at the next apply and leaves its role membership in plac
 **Layer 1 names one project or all of them.** AWS's instruction is to add *"1 of the following tags"*, and
 a tag key holds one value on the workgroup and on the namespace alike, so no list of projects exists.
 `projects` refuses a second entry while `all_projects_tag_enabled` is false, and the project tag is written
-only while the map holds exactly one entry. The switch is true by default since 2026-11-22: the map holds
-`eighth-experimentation` and `test-experimentation`, a third project is one entry (§P step 3), and a plan
-that names the switch false fails the map's validation.
+only while the map holds exactly one entry. The switch is true by default since 2026-11-22. The map holds
+`eighth-experimentation` alone since `test-experimentation`'s entry was removed on 2026-12-04 (6f 10.2), so
+the namespace wears that project's tag beside the wide one, and a second project is one entry (§P step 3).
 
 **The tag is a condition, not a filter.** It is what AWS's `SageMakerStudioProjectUserRolePolicy`, attached
 to every project role, tests (§I). The portal's *Add compute* form lists the workgroup to any project, since

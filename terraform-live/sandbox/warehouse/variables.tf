@@ -256,20 +256,10 @@ variable "projects" {
   # The group and the workgroup share `vpc-00dca74a35159b11c`, which is what makes the `5439` rule
   # below reachable at all: AWS serves JupyterLab's query path only when the Redshift resource and
   # the project sit in one VPC. The project's Data page needs no such thing.
-  #
-  # The second entry is `test-experimentation`, admitted by 6h decision 8 (a)'s standing answer, and
-  # read the same way on 2026-11-22: `datazone list-projects` for the key, `iam get-role` for the
-  # role, under awsds-sandbox-project-boundary, and `describe-security-groups` for the group, in the
-  # same VPC. The key begins with a digit, so HCL takes it quoted. Two entries need the wide tag
-  # (`all_projects_tag_enabled` below).
   default = {
     avhvbqn37ty7m8 = {
       role_name           = "datazone_usr_role_avhvbqn37ty7m8_5hkjdsy3umpi1c"
       security_group_name = "datazone-avhvbqn37ty7m8-dev"
-    }
-    "4gqfau9xuo6e4w" = {
-      role_name           = "datazone_usr_role_4gqfau9xuo6e4w_bi356s1sacz0cw"
-      security_group_name = "datazone-4gqfau9xuo6e4w-dev"
     }
   }
 
@@ -322,8 +312,8 @@ variable "projects" {
 # neither tag on the admin secret: the same AWS policy grants GetSecretValue on any secret wearing
 # it (`DataConnectionAllProjectResources`, AWS_STATE.md INV-20).
 #
-# True by default, and standing (6h decision 8 (a)'s window, answered 2026-11-22): `projects` holds
-# two entries, so false fails that variable's validation.
+# True by default, and standing (6h decision 8 (a)'s window, answered 2026-11-22). With one entry in
+# `projects`, the namespace wears that project's tag beside the wide one (main.tf), as WH-7 expects.
 variable "all_projects_tag_enabled" {
   description = "6h decision 8 (a): true writes `for-use-with-all-datazone-projects=true` on the namespace and, through this slice's state, on the workgroup, admitting every SMUS project in the account to the compute, and lets `projects` hold more than one entry. false admits the map's one project by `AmazonDataZoneProject` alone."
   type        = bool

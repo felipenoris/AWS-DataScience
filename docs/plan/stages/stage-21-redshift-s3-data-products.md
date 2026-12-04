@@ -1555,10 +1555,12 @@ Each write is on the user's word, in this order, each object read before its del
   pass 9 shares SB2 with its xiv, both needing the raise's `redshift`, and plans `sandbox/warehouse/` with
   xiv's statements applied (Lesson 69).
 - **6h**: its decision 8 (a) stands since 2026-11-22 ([pull request
-  #363](https://github.com/felipenoris/AWS-DataScience/pull/363)). From its step 7 on §N.10's day 1,
-  `test-experimentation`, this stage's consumer, is in the warehouse's map under the wide tag, with no
-  schema there and no portal connection to it (6h's 5.2b uses the notebook's direct door), and every plan
-  of `sandbox/warehouse/` here names the tag true. Pass 2's subscription lands on the consumer's own
+  #363](https://github.com/felipenoris/AWS-DataScience/pull/363)). From its step 7 on §N.10's day 1 to
+  2026-12-04, when 6f 10.2 removed its entry ahead of the project's deletion, `test-experimentation`, this
+  stage's consumer, was in the warehouse's map under the wide tag, with no schema there and no portal
+  connection to it (6h's 5.2b uses the notebook's direct door). Pass 9 reads through Athena (9.6), which
+  the map's access role and `5439` rule do not serve. Every plan of `sandbox/warehouse/` here names the
+  tag true. Pass 2's subscription lands on the consumer's own
   workgroup; decision 1's open case, a project that adds the existing workgroup in the portal, needs no
   further admission from day 1 and stays unmeasured. Pass 3 reads a lineage run; 6h decision 3 was done
   2026-11-19, the project connection's `lineageSync` off and its database `sandbox`. Pass 8 creates and

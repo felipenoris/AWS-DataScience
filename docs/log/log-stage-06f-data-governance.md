@@ -1842,3 +1842,78 @@ write and after the last. Times UTC.*
   kept by the Data OU's `s3:DeleteBucket` deny; the `dev/` registration with its role gone; the domain's
   `IAM` user profile, `ACTIVATED`; `publishing/`'s state object in `awsds-data-tfstate`, 1,690 bytes,
   written 22:01:06 and holding no resource.
+
+## 2026-12-04 — 10.1: decisions due 1, 2 and 5 written as D42 to D44, with nothing up
+
+*Claude's hand, on the user's "Fiz o merge do #456. Pode prosseguir, caso o trabalho não dependa do
+ambiente no ar.", in the session executing the plan's items that need nothing up. No AWS call. Step 10.1.*
+
+- **[Claude] What 10.1 found written**: `SMUS.md` §The catalog surface holds the objects' behaviour with
+  its readings, the pilot's rollback among them; `GOVERNANCE.md` §SageMaker Catalog and §The catalog road
+  hold the model and the road, withdrawn on 2026-12-02; `AWS_STATE.md`'s grant register holds decision 2's
+  rule in its preamble and the pilot's rows struck. `./aws/catalog.py`'s `PUBLISHED_LAKE_TABLES` is empty,
+  and `data/publishing.tf` keeps `lake_publishing_enabled` `false`, `lake_publisher_role` `null` and the
+  precondition that refuses a `restricted` or `personal` table. No deny landed, decision 5 having chosen
+  detection, so `POLICIES.md` is unchanged.
+- **[Claude] The decision files**: [D42](../plan/decisions/D42-lake-in-the-catalog.md) for decision 1,
+  taken 2026-10-26 as a pilot of (b) and reverted 2026-12-02 by 11.12;
+  [D43](../plan/decisions/D43-fulfilment-grants.md) for decision 2 and
+  [D44](../plan/decisions/D44-direct-share.md) for decision 5, both taken 2026-10-27, each with the
+  products' road Stage 19 runs under the same checks. The decisions index, `GENERAL_PLAN.md` and
+  `CLAUDE.md` read D1-D44, and each decision in the stage file points at its file.
+- **[Claude] Left**: 10.2, the user's: keep or delete the consumer project `test-experimentation`, its
+  `DataLake` environment and the test listings; then the close.
+
+## 2026-12-04 — 10.2 decided as a delete: the project out of two slices, planned, and its objects read
+
+*Claude's hand, on the user's "Apagar", answering whether to keep or delete `test-experimentation`, its
+`DataLake` environment and the test listings. Plans and reads only, as Sandbox's `InfrastructureAccess`.
+Step 10.2.*
+
+- **[Claude] The code** (pull request #459): `4gqfau9xuo6e4w` removed from `sandbox/warehouse/`'s
+  `projects` and its role from `sandbox/workflows/`'s `project_roles`, so the applies detach the two
+  policies this estate attached to the role before the project's stacks delete it.
+  `all_projects_tag_enabled` stays true, 6h decision 8 (a)'s standing answer.
+- **[Claude] The plans**, from the branch:
+  - `sandbox/warehouse/` at 16:59:59Z, both switches named: `0 to add, 2 to change, 7 to destroy`. The
+    destroys are the access role, its two policies, three attachments and the `5439` rule. The changes are
+    the namespace taking `AmazonDataZoneProject=avhvbqn37ty7m8` beside the wide tag, and
+    `eighth-experimentation`'s policy, whose document names `aws_iam_role.project_access` and is read at
+    apply.
+  - `sandbox/workflows/` at 17:01:06Z: `0 to add, 0 to change, 1 to destroy`, the attachment of
+    `awsds-sandbox-workflows`. Its first plan stopped on *"Module source has changed"*, `deploy-role-v0.6.0`
+    (#455) not yet installed in the worktree; after `terraform init` the module planned no change.
+- **[Claude] The project's objects**:
+  - The project `ACTIVE` with five environments. `Tooling` (`bi356s1sacz0cw`),
+    `test-experimentation-lakehouse` (`4zojr4rr6bmnww`), `SageMakerAIDomain` (`61sozk11eycnm8`) and one
+    `create-datalake-database-env-test_project_database-…` are `ACTIVE`, and one
+    `create-datalake-database-env-mydatabase-…` is `VALIDATION_FAILED`.
+  - Three data sources: over `test_project_database`, over `glue_db_4zojr4rr6bmnww`, and the `Tooling`'s
+    model package group source. Three unpublished assets: `trades_notional`, `house-price` and `trades`.
+  - The subscription `bgma38ycnwdvkg`, `APPROVED` on `my-data-product`. Its grant `4bd6l8194vby1c` is
+    `COMPLETED`: the resource link `glue_db_4zojr4rr6bmnww.house-price` to `mydatabase.house-price`.
+  - Glue: `glue_db_4zojr4rr6bmnww` holds the link alone and `test_project_database` no table, both under
+    the project's `dev/data/catalogs/`.
+  - The projects bucket's prefix `…/4gqfau9xuo6e4w/`: 67 objects, 1,021,406 bytes.
+  - Log groups: three under `/aws/mwaa-serverless/dzd-d8yrvx1ko7im6o-4gqfau9xuo6e4w/` (171,423, 0 and
+    14,250 bytes) and `datazone-4gqfau9xuo6e4w-dev` with `/error` and `/output` (0, 817,795 and 11,728
+    bytes).
+  - One MWAA Serverless workflow, `houseprice_etl_test_experimentation_houseprice_etl`, `READY`.
+  - Two SageMaker AI domains, `d-jaid1tvg20jv` and `d-lfgbdrjncmsu`, `InService`, with no space and no
+    app: nothing bills by the hour.
+  - Lake Formation's registration of `…/4gqfau9xuo6e4w/dev` under the project role.
+  - Roles: the project role, carrying `awsds-sandbox-workflows` and
+    `awsds-sandbox-warehouse-project-4gqfau9xuo6e4w`; two Bedrock roles tagged with the `Tooling`
+    environment; and Terraform's `awsds-sandbox-warehouse-access-4gqfau9xuo6e4w`.
+  - Members: the owner, the same SSO user as `eighth-experimentation`'s, with the project role and one
+    group as contributors. A contributor's `DeleteProject` is refused (`SUP-157`, 2026-12-02), so the
+    deletion is the owner's, in the portal.
+- **[Claude] The test listings, `eighth-experimentation`'s**:
+  - The data product `my-data-product` (`cqrp6eqjjpvvgw`), of one item.
+  - The asset `house-price` (`dbund4fvvvt05s`), listing `ACTIVE`, over `mydatabase.house-price`.
+  - The source `6kk4bknmo46o0g` over `mydatabase`, never run.
+  - `mydatabase` holds `house-price` alone, whose data is the upload
+    `…/avhvbqn37ty7m8/dev/local-uploads/1789265679189/house-price.parquet`, 9,249 bytes.
+- **[Claude] Left**: `main` with the change, then the two applies on the user's word naming them, the
+  catalog deletions, the owner's deletion in the portal, and the leftovers: the three databases, the
+  prefix, the upload, the log groups and what the stacks leave.
