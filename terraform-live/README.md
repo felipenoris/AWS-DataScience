@@ -131,8 +131,8 @@ would strand every client config until each was edited. No policy names either a
 The **value** in that secret is never Terraform's — it is put there by the user at enrollment and read by
 the host at first boot ([`docs/plan/runbooks/vpn.md`](../docs/plan/runbooks/vpn.md) Part K owns every
 event that touches it). GitLab's anchors sit in `production/foundation/` by the same rule. The Elastic IP
-was transferred from Sandbox at 6c step 4.5, and `sandbox/foundation/vpn-anchors.tf` is one `removed {}`
-block with `destroy = false`, forgetting the address there without releasing it.
+was transferred from Sandbox at 6c step 4.5, and `sandbox/foundation/`'s state forgot it at 6c step 6.5
+without releasing it.
 
 ### The lake
 

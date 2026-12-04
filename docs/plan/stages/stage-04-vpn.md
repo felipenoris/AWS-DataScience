@@ -21,7 +21,7 @@ the AWS control plane (step 8), was retired by D39.
 
 | Object | Built in 2026-08 | Now |
 |---|---|---|
-| The Elastic IP, the WireGuard security group, the host-key secret container | `sandbox/foundation/` `[P]` (step 2) | `production/networking/` `[P]` since 6c pass 4; the Sandbox group and secret destroyed at 6c step 6.5 (2026-09-08), and `sandbox/foundation/vpn-anchors.tf` keeps a `removed` block for the transferred address |
+| The Elastic IP, the WireGuard security group, the host-key secret container | `sandbox/foundation/` `[P]` (step 2) | `production/networking/` `[P]` since 6c pass 4; the Sandbox group and secret destroyed and the transferred address forgotten by Sandbox's state at 6c step 6.5 (2026-09-08) |
 | The WireGuard host: instance, user data, peers, handshake log, alarm | `terraform-modules/wireguard/` + `sandbox/vpn/` `[D]` (steps 1, 3, 4, 7) | `production/vpn/` `[D]`; `sandbox/vpn/` retired at 6c step 6.5 (2026-09-08) |
 | `DenyControlPlaneOffVpn` on the six persona permission sets | `identity/sso/` `[P]` (step 8) | deleted at Stage 6g step 1 |
 | The client configuration | the laptop (steps 5, 9) | `client-vpn-proxy-configuration.md` §3 |
