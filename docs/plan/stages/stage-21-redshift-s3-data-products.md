@@ -1048,14 +1048,16 @@ aws iam simulate-principal-policy --profile $S \
   --query 'EvaluationResults[].[EvalActionName,EvalResourceName,EvalDecision]' --output text
 aws datazone list-connections --domain-identifier $D --project-identifier $P --type SPARK --profile $S
 # 8.4 ⚡ the slices, the transfer role and the catalog read first, then the key statement; TAG as 4.5's
-# block says, 6h decision 8 (a)'s wide tag standing
+# block says, 6h decision 8 (a)'s wide tag standing. sandbox/data/'s tfvars are gitignored: a worktree's
+# plan passes the project folder's, or stops on four required variables (region, env, environment_tag, lake)
 TAG=true
+DVARS="<project folder>/terraform-live/sandbox/data/terraform.auto.tfvars"
 AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/warehouse plan -input=false \
   -var all_projects_tag_enabled=$TAG -var data_transfer_role_enabled=true \
   -var federated_catalog_read_enabled=true -out="$HOME/tmp/s21-p8-warehouse-on.tfplan"   # 8.3's count
 AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/warehouse apply -input=false \
   "$HOME/tmp/s21-p8-warehouse-on.tfplan"
-AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/data plan -input=false \
+AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/data plan -input=false -var-file="$DVARS" \
   -var data_transfer_key_statement_enabled=true -out="$HOME/tmp/s21-p8-data-on.tfplan"     # 1 to change
 AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/data apply -input=false \
   "$HOME/tmp/s21-p8-data-on.tfplan"
@@ -1067,7 +1069,7 @@ aws lakeformation put-data-lake-settings --data-lake-settings "file://$HOME/tmp/
 aws lakeformation get-data-lake-settings --profile $S --query DataLakeSettings --output json \
   > "$HOME/tmp/s21-p8-lf-after.json"
 diff "$HOME/tmp/s21-p8-lf-before.json" "$HOME/tmp/s21-p8-lf-after.json"            # the seat alone
-AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/data plan -input=false \
+AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/data plan -input=false -var-file="$DVARS" \
   -var data_transfer_key_statement_enabled=true                                     # read, not applied
 # 8.6 ⚡ the table, as the admin; a statement's rows as pass 2's block says
 q "create table lab.stage21_fed (id integer, source varchar(16))"
@@ -1123,7 +1125,7 @@ aws lakeformation get-data-lake-settings --profile $S --query DataLakeSettings -
   > "$HOME/tmp/s21-p8-lf-end.json"
 diff "$HOME/tmp/s21-p8-lf-before.json" "$HOME/tmp/s21-p8-lf-end.json"      # none, or [] for an absent list
 # then the key statement off, then the transfer role and the catalog read off
-AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/data plan -input=false \
+AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/data plan -input=false -var-file="$DVARS" \
   -out="$HOME/tmp/s21-p8-data-off.tfplan"                                                 # 1 to change
 AWS_PROFILE=$S terraform -chdir=terraform-live/sandbox/data apply -input=false \
   "$HOME/tmp/s21-p8-data-off.tfplan"
@@ -1198,7 +1200,12 @@ The consumer reads through Athena only if the grant completes.
 - **9.1 [Claude] The readings**: both projects' state, `eighth-experimentation` read `ACTIVE` on 2026-12-04
   at 15:34 UTC, after its `UPDATE_FAILED` of 00:31 and Stage 17's deletion of the flow app's environment at
   00:52:58 (this stage's log); `test-experimentation`'s `DataLake` environment and its subscription target,
-  which names the database a link would land in.
+  which names the database a link would land in. **Done 2026-12-04** at 18:15:55 UTC (the log): both
+  projects `ACTIVE`; the `DataLake` environment `test-experimentation-lakehouse` (`4zojr4rr6bmnww`) `ACTIVE`,
+  its one target `ai0iw2p6vlxw5s`, `test-experimentation-lakehouse-default-target`, authorized principals
+  `abac:CURRENT_PROJECT`, managed by the project's own role, its database `glue_db_4zojr4rr6bmnww`. 6f
+  10.2's acts of that afternoon, the two slices from 17:38 UTC and the revocation and deletions from 17:49,
+  touch no target.
 
 **In the sitting**: SB2 ([`promotion.md`](../runbooks/promotion.md) §N.12.1), whose raise adds `redshift`
 for Stage 19's xiv; the portal open in both projects, no space. Each write is on the user's word naming it,
@@ -1208,18 +1215,27 @@ from `main` before it (Lessons 69, 79).
 
 - **9.2 [Claude⚡] Pass 8's catalog**: 8.4 to 8.8 with their commands and reads, the slices, the seat, the
   table, the registration and the catalog, and both roles' grants, the project role's on the table given
-  again with the grant option. Redshift's read, 8.9, does not run.
+  again with the grant option. Redshift's read, 8.9, does not run. The counts the sitting's plans read,
+  planned 2026-12-04 with no plan file saved, from a tree whose Terraform equals `main` at `c7292b8e`, with
+  Stage 19 xiv's statements and 6f 10.2's applies standing (the log): `sandbox/warehouse/` with the three
+  switches on, *"Plan: 2 to add, 1 to change, 0 to destroy."*, pass 8's count, the access role's portal
+  policy updated in place and the transfer role and its policy created; `sandbox/data/` with the key
+  statement on, *"Plan: 0 to add, 1 to change, 0 to destroy."*, the data key, and *"No changes."* at its
+  defaults. A worktree lacks `sandbox/data/`'s `terraform.auto.tfvars`, gitignored, so its plans pass
+  `-var-file=<project folder>/terraform-live/sandbox/data/terraform.auto.tfvars`; without it the plan stops
+  on four required variables, `region`, `env`, `environment_tag` and `lake`.
 - **9.3 [user] The data source**: 4.4's form in `eighth-experimentation`, *AWS Glue (Lakehouse)* on
   `project.default_lakehouse`, the catalog `stage21_warehouse/sandbox` and the database `lab`; one run.
   **[Claude] reads** the asset, its type, form and source identifier against `SUP-476`, and the run's
   caller in the trail.
 - **9.4 [user] The publication**, subscription approval required. **[Claude] reads** the listing.
-- **9.5 [user] The subscription**: `test-experimentation` requests the listing and `eighth-experimentation`
-  approves. **[Claude] reads** the subscription and its grant, `COMPLETED` or `GRANT_FAILED` with its
-  `failureCause`, and its time; Lake Formation's permissions on the table for `IAMPrincipals` and for the
-  consumer's project role; the consumer's resource link, if one was made; and the trail's
-  `GrantPermissions` and `CreateTable` of the minutes, with their callers and any refusal. This step
-  answers xi's second half.
+- **9.5 [user] The subscription**: `test-experimentation` requests the listing. One SSO user owns both
+  projects (6f's log, 2026-12-04), so the request is expected `ACCEPTED` at creation with no `reviewerId`,
+  and no approval runs (`SUP-480`). **[Claude] reads** the request, the subscription and its grant,
+  `COMPLETED` or `GRANT_FAILED` with its `failureCause`, and its time; Lake Formation's permissions on the
+  table for `IAMPrincipals` and for the consumer's project role; the consumer's resource link, if one was
+  made; and the trail's `GrantPermissions` and `CreateTable` of the minutes, with their callers and any
+  refusal. This step answers xi's second half.
 - **9.6 [user] The consumer's read**, only if 9.5's grant completed: 8.10's data lake access [Claude⚡],
   then Athena from `test-experimentation`'s query editor, a `SELECT` by the name its link gives. **[Claude]
   reads** `list-managed-workgroups`, the managed workgroup's `ComputeCapacity` and `ChargedSeconds` under
@@ -1242,16 +1258,17 @@ data source and the publication, 10 of the subscription, 15 of data lake access 
 completes, and 15 of revocation and removal.
 
 **The commands of pass 9**, in a shell that ran pass 2's first block (`S`, `D`, `P`, `C`, `A`) and set
-pass 8's `TAG` and `SLR`. 9.2 is pass 8's block from 8.4 to 8.8, its files named `s21-p9-*`, then the
-grant below; 9.6's data lake access is 8.10's; 9.8's removal is 8.14's, its loop leaving out the project
-role's table grant, which the revoke below removes. Every command here is unrun.
+pass 8's `TAG`, `DVARS` and `SLR`. 9.2 is pass 8's block from 8.4 to 8.8, its files named `s21-p9-*`,
+then the grant below; 9.6's data lake access is 8.10's; 9.8's removal is 8.14's, its loop leaving out the
+project role's table grant, which the revoke below removes. Every command here is unrun.
 
 ```bash
 # 9.1 both projects' state; the consumer's DataLake environment and its subscription target
 aws datazone get-project --domain-identifier $D --identifier $P --query projectStatus --profile $S
 aws datazone get-project --domain-identifier $D --identifier $C --query projectStatus --profile $S
 aws datazone list-environments --domain-identifier $D --project-identifier $C --profile $S
-aws datazone list-subscription-targets --domain-identifier $D --environment-identifier <env> --profile $S
+aws datazone list-subscription-targets --domain-identifier $D --environment-identifier 4zojr4rr6bmnww \
+  --profile $S
 # 9.2 ⚡ after 8.4 to 8.8: the project role's table grant again, with the grant option
 PR="DataLakePrincipalIdentifier=arn:aws:iam::${A}:role/datazone_usr_role_avhvbqn37ty7m8_5hkjdsy3umpi1c"
 TBL="{\"Table\": {\"CatalogId\": \"${A}:stage21_warehouse/sandbox\", \"DatabaseName\": \"lab\",
@@ -1267,13 +1284,16 @@ aws datazone search --domain-identifier $D --owning-project-identifier $P --sear
 aws datazone get-asset --domain-identifier $D --identifier <asset> --profile $S
 # 9.4 the listing
 aws datazone search-listings --domain-identifier $D --search-text stage21_fed --profile $S
-# 9.5 the subscription, its grant, the table's permissions, the consumer's link and the trail; 9.7 again
+# 9.5 the request, the subscription, its grant, the table's permissions, the consumer's link and the trail;
+# 9.7 again. The request ACCEPTED at creation, createdAt equal to updatedAt, no reviewerId (SUP-480)
+aws datazone list-subscription-requests --domain-identifier $D --subscribed-listing-id <listing> \
+  --status ACCEPTED --profile $S --query 'items[].[id,createdBy,reviewerId,createdAt,updatedAt]'
 aws datazone list-subscriptions --domain-identifier $D --owning-project-id $C --profile $S
 aws datazone list-subscription-grants --domain-identifier $D --subscription-id <subscription> --profile $S
 aws lakeformation list-permissions --resource "$TBL" --profile $S
 aws lakeformation list-permissions --profile $S --principal \
   "DataLakePrincipalIdentifier=arn:aws:iam::${A}:role/datazone_usr_role_4gqfau9xuo6e4w_bi356s1sacz0cw"
-aws glue get-tables --database-name <the target's database> --profile $S \
+aws glue get-tables --database-name glue_db_4zojr4rr6bmnww --profile $S \
   --query 'TableList[].[Name,TargetTable]'
 for ev in GrantPermissions CreateTable; do
   aws cloudtrail lookup-events --lookup-attributes "AttributeKey=EventName,AttributeValue=${ev}" \

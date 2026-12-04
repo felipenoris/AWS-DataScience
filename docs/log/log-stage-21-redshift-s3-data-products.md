@@ -2209,3 +2209,39 @@ message, which this reading repeats. Times UTC.*
   - In all, 132 `READ` and 124 `WRITE`. The last, at 02:13:39, came 55 s after the `stop-session` of 02:12:44
     and 18 s before the session's `CompletedOn`, 02:13:57.
 - **[Claude] Carried to** `SUP-519`, a later reading.
+
+## 2026-12-04 — 9.1's readings and 9.2's counts, read with nothing up
+
+*Claude's hand: the orchestrating session's readings, read-only, as the infrastructure user with Sandbox's
+`InfrastructureAccess`, relayed in its brief to a subagent and not read again there; the stage file's text
+written by that subagent with no AWS call. Times UTC.*
+
+- **[Claude] 9.1**, at 18:15:55: `eighth-experimentation` and `test-experimentation` both `ACTIVE`.
+  - `test-experimentation`'s environments: `Tooling` (`bi356s1sacz0cw`), `test-experimentation-lakehouse`
+    (`4zojr4rr6bmnww`), the `DataLake` one, and `SageMakerAIDomain` (`61sozk11eycnm8`) `ACTIVE`; one
+    `create-datalake-database-env-test_project_database-…` `ACTIVE` and one
+    `create-datalake-database-env-mydatabase-…` `VALIDATION_FAILED`.
+  - The `DataLake` environment's one subscription target: `ai0iw2p6vlxw5s`,
+    `test-experimentation-lakehouse-default-target`, provider `Amazon SageMaker`, authorized principals
+    `abac:CURRENT_PROJECT`, manage-access role the project's own role
+    `datazone_usr_role_4gqfau9xuo6e4w_bi356s1sacz0cw`, content `{"databaseName": "glue_db_4zojr4rr6bmnww"}`.
+  - Since 17:38 the project is out of `sandbox/warehouse/` and `sandbox/workflows/`, and from 17:49 to 17:53
+    its subscription to `my-data-product` was revoked and the test listings deleted (6f's log). None of these
+    acts touches the target.
+- **[Claude] 9.2's counts**, planned with no plan file saved, from a tree whose Terraform equals `main` at
+  `c7292b8e`, Stage 19 xiv's statements and 6f 10.2's applies on it:
+  - `sandbox/warehouse/` with `all_projects_tag_enabled=true`, `data_transfer_role_enabled=true` and
+    `federated_catalog_read_enabled=true`, at 18:17:31: *"Plan: 2 to add, 1 to change, 0 to destroy."*,
+    `aws_iam_policy.project_access_portal["avhvbqn37ty7m8"]` updated in place, `aws_iam_role.data_transfer[0]`
+    and `aws_iam_role_policy.data_transfer[0]` created; the count pass 8 read.
+  - `sandbox/data/` with `data_transfer_key_statement_enabled=true`, at 18:18:42: *"Plan: 0 to add, 1 to
+    change, 0 to destroy."*, `module.consumer_data.module.data_key.aws_kms_key.this`.
+  - `sandbox/data/` at its defaults, at 18:19:00: *"No changes."*.
+  - `sandbox/data/`'s plans pass the project folder's `terraform-live/sandbox/data/terraform.auto.tfvars`,
+    gitignored and absent from a worktree, as
+    `-var-file=<project folder>/terraform-live/sandbox/data/terraform.auto.tfvars`; without it the plan stops
+    on four required variables, `region`, `env`, `environment_tag` and `lake`.
+- **[Claude] Written in the stage file**: 9.1 done; 9.2's counts and the `-var-file`, which pass 8's commands
+  now carry as `DVARS` in the plans of 8.4, 8.5 and 8.14; 9.5's request expected `ACCEPTED` at creation, one
+  SSO user owning both projects (6f's log, 2026-12-04), with no approval to wait for (`SUP-480`), and a read
+  of the request; the target's environment and database in pass 9's commands.

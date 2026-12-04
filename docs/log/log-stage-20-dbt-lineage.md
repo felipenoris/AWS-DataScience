@@ -3008,3 +3008,25 @@ Account 1), with nothing up; the plan from the grant's branch, with no apply. Ti
 - **[Claude] Left**: the sitting, 9.3 to 9.7. The pass's text is on `main` and 9.1 and 9.2 are done, so it
   rides SB2 under `promotion.md` §N.12.1's rule; the calendar's SB2 and SB3 rows are edited by pull
   request #450 and are left to the sync after its merge. Then 9.8 and decision 18.
+
+## 2026-12-04 — 9.3's image read from Production's registry, and #451 against `main`, with nothing up
+
+*Claude's hand: the orchestrating session's readings, relayed in its brief to a subagent and not read again
+there; the stage file's text written by that subagent with no AWS call. The image read-only as the
+infrastructure user with `InfrastructureAccess` in Production (`awsds-infra-prod`); the merge read with `git`
+alone. Times UTC.*
+
+- **[Claude] 9.3's `JOB_IMAGE_URI`**: GitLab's release notes are unreachable with GitLab down, so the image
+  was read from Production's registry. `aws ecr describe-images --repository-name awsds-prod-ecr-app-etl`
+  lists `v0.7.1-6c4ab636`, digest `sha256:d2bf05ed73b54bf88bfac0736f7f4fe46a40472fd51ab59f95c5e64e2320f258`,
+  pushed 2026-12-03 22:39:42, the last release's image (Stage 17's log names it `sha256:d2bf05ed…f258`). A
+  tag reads `v<version>-<the commit's first 8>`. The URI's registry host carries Production's account id, so
+  9.3 keeps the value typed and never written down, and names the two commands that read it.
+- **[Claude] Pull request #451**, `claude/stage20-pass9-grant` at `a75daeb6`: `git merge-tree` against
+  `origin/main` at `c7292b8e` is clean, its diff `terraform-live/sandbox/workflows/main.tf` alone, nine added
+  lines. Its plan of 15:12:25 predates 6f 10.2's applies of 17:38 and 17:39 and #455's `deploy-role-v0.6.0`,
+  so 9.4 plans `sandbox/workflows/` from `main` after the merge (Lesson 79) and reads its count then.
+- **[Claude] Written in the stage file**: in SB2 the day's single raise carries `mwaa` and 9.3 raises nothing
+  of its own, since a `make up` destroys the endpoints of every group it does not name, `redshift`'s among
+  them; 9.3's image read; 9.4's reading; and Stage 19 xiv's order around 9.3 and 9.7 in "What concerns the
+  other sessions".

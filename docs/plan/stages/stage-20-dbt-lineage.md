@@ -1988,12 +1988,26 @@ its id; an `EntityNotFoundException` is the reading of a node the graph does not
 **The sitting**, a Sandbox sitting with the `mwaa` group ([`promotion.md`](../runbooks/promotion.md)
 §N.12.1), about 1 hour 30 minutes for four runs of 14 to 16 minutes, their deploys and their reads:
 
-- **9.3 [user] Run A**: `make hub-up` and `make up ENV=sandbox ONLY=egress GROUPS=mwaa`, **[Claude]** the
-  other sessions told first; a JupyterLab space in `app-etl-dev` as the Data Scientist User, on the house
-  image; `app-etl-a.tar` dropped on its file browser and checked against 9.2's digest; then
+- **9.3 [user] Run A**: in SB2 the day's single raise ([`promotion.md`](../runbooks/promotion.md)
+  §N.12.1) carries `mwaa`, and 9.3 raises nothing of its own: a `make up` destroys the endpoints of every
+  group it does not name, `redshift`'s among them (the Makefile's help on `GROUPS`). In a sitting of its
+  own, `make hub-up` and `make up ENV=sandbox ONLY=egress GROUPS=mwaa`, **[Claude]** the other sessions
+  told first. Then a JupyterLab space in `app-etl-dev` as the Data Scientist User, on the house image;
+  `app-etl-a.tar` dropped on its file browser and checked against 9.2's digest; then
   [`sagemaker-application.md`](../runbooks/sagemaker-application.md) §D's steps 3 to 7 from its folder,
-  with `DEV_PROJECT_NAME=app-etl-dev`, `JOB_IMAGE_URI` the digest the last `app-etl` release's notes name,
-  typed and never written down, and a placeholder for each name of the other stages:
+  with `DEV_PROJECT_NAME=app-etl-dev`, `JOB_IMAGE_URI` the last `app-etl` release's image by digest, typed
+  and never written down, and a placeholder for each name of the other stages. GitLab's release notes are
+  unreachable with GitLab down, so **[Claude]** reads the image from Production's registry as
+  `awsds-infra-prod` (Production, `InfrastructureAccess`): the tag `v0.7.1-6c4ab636`, named
+  `v<version>-<the commit's first 8>`, read on 2026-12-04 with the digest `sha256:d2bf05ed…f258` (the log).
+  `JOB_IMAGE_URI` is the repository's URI, `@`, then the digest:
+
+  ```bash
+  aws ecr describe-repositories --repository-names awsds-prod-ecr-app-etl --query 'repositories[0].repositoryUri' --output text --profile awsds-infra-prod --region us-west-2
+  aws ecr describe-images --repository-name awsds-prod-ecr-app-etl --image-ids imageTag=v0.7.1-6c4ab636 --query 'imageDetails[0].imageDigest' --output text --profile awsds-infra-prod --region us-west-2
+  ```
+
+  In the space's terminal:
 
   ```bash
   echo '<9.2's digest of app-etl-a.tar>  app-etl-a.tar' | sha256sum -c && mkdir a && tar -x -f app-etl-a.tar -C a && cd a/app-etl
@@ -2037,7 +2051,11 @@ its id; an `EntityNotFoundException` is the reading of a node the graph does not
   `implicitDeny` for `glue:PostLineageEvent`: **[user]** merges 9.2's pull request; the slice applied from
   `main` as `awsds-infra-sandbox-1`, the other sessions told first, re-planned `No changes`, and the
   simulation run again, `allowed` expected. If 9.1 read `allowed`, the pull request is closed, A stands for
-  B and 9.5 is skipped.
+  B and 9.5 is skipped. On 2026-12-04 `git merge-tree` read #451 (`a75daeb6`) clean against `origin/main`
+  at `c7292b8e`, its diff `main.tf`'s nine added lines alone (the log). Its plan of 15:12:25 UTC predates
+  6f 10.2's applies of 17:38 and 17:39 UTC and #455's `deploy-role-v0.6.0`, so the slice is planned from
+  `main` after the merge, `terraform init` first for the module's new source, and its count read then
+  (Lesson 79).
 - **9.5 [user] Run B**: §D step 7's `run` again from the space, with no deploy. **[Claude] reads** it by
   9.3's block: whether one run feeds both graphs, the domain's events and the table node's new version as
   A read them, and the catalog's node for `$T` with the job's run upstream (xxv).
@@ -2592,7 +2610,9 @@ GitLab release and its tag, and the project `awsds/app-dbt`, which the user arch
 - **Stage 19 and whoever deploys to `app-etl-dev`** (pass 9): a deploy of `app-etl` there between 9.3
   and 9.7 replaces the variant the next run reads, and a variant replaces theirs; 9.4's statement
   reaches every role in `sandbox/workflows/`'s `project_roles`, Stage 17's projects among them, and a
-  plan of the slice from any branch carries it once 9.2's pull request is merged (Lesson 69).
+  plan of the slice from any branch carries it once 9.2's pull request is merged (Lesson 69). Stage 19's
+  xiv refreshes an Iceberg view over `app_etl.trades_notional` in SB2 with the source unchanged, so its
+  steps 1 to 3 run before 9.3 and its step 4 after 9.7 (Stage 19's §Verification xiv in SB2).
 - **The `awsds-workflows` project** (6.4): a way to hand `package-task` a wheel fetched by hand, for a
   dependency published as a download-at-install source distribution, which it refuses today
   (`dbt-core-experimental-parser`, decision 6 (b)); an `--include` that takes a folder and a destination
