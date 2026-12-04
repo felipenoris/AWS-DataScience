@@ -209,18 +209,18 @@ group, reserved and empty until `vpc-egress-v0.19.0` (2026-10-26), carries `airf
 only name is `airflow-serverless.<region>.api.aws`: without the endpoint a space's MWAA Serverless calls
 reach the proxy and are refused, `403 TCP_DENIED` five times for the CI/CD CLI's `CreateWorkflow` on
 2026-10-26, so a session that deploys from a space is `make up ENV=sandbox ONLY=egress GROUPS=mwaa`. The
-name joins the image's literal (73 entries) with the next house image; until then the session exports it
-beside the image's list.
+name is in the image's literal since `default-v0.10.0`.
 
 **Sandbox's always-on set is eleven endpoints since `vpc-egress-v0.20.0`** (written 2026-12-03).
 `sagemaker.studio`, `ecr.api`, `ecr.dkr`, `ec2` and `secretsmanager` left it, idle in CloudTrail's
 `vpcEndpointId` and in `AWS/PrivateLinkEndpoints` over the 33 sessions from 2026-09-07 to 2026-11-24,
 and `sagemaker.runtime` and `s3tables` became the groups `sagemaker-runtime` and `s3tables`.
-`no_proxy_all_groups` loses the five services' 13 names, 60 entries where `default-v0.10.1`'s literal
-carries 73. Until the next house image, a space's call to one of the five bypasses the proxy and finds
-no endpoint: it times out, or fails to resolve under `sagemaker.aws`, which left the firewall's list
-with the endpoint. `DE-5` reads the difference; the recipe's copy under `gitlab/` carries the 60, so
-`DE-3` and `GM-4` pass.
+`no_proxy_all_groups` loses the five services' 13 names, 60 entries, and the house image carries the
+same 60 since `default-v0.11.0` (version 13, 2026-12-03), so a space's call to one of the five goes to
+the proxy. A space on version 12, whose literal carries 73, keeps it until its project takes the pin
+(*Update project*) and the space restarts; its call to one of the five bypasses the proxy and finds no
+endpoint: it times out, or fails to resolve under `sagemaker.aws`, which left the firewall's list with
+the endpoint. `DE-5` read version 13 at 60 names on 2026-12-03, and `DE-3` and `GM-4` pass.
 
 **A missing entry fails two different ways and only one of them is visible:**
 
