@@ -149,6 +149,7 @@ section below.
 | [`docs/AWS_SUPPLEMENT.md`](docs/AWS_SUPPLEMENT.md) | What AWS, Terraform and its providers do that their documentation does not state, one `SUP-nnn` entry per behaviour with its measurement and its log. An entry is written in the sitting that measures a behaviour, and a later reading is appended to the entry it changes. `./scripts/check-aws-supplement.py` is the mechanical half |
 | [`docs/plan/waiting-on-the-user.md`](docs/plan/waiting-on-the-user.md) | Every item only the user can take, across stages, with what it holds up. A row is added when a session stops on one and removed in the sitting that takes it |
 | [`docs/SESSIONS.md`](docs/SESSIONS.md) | Every write the desktop app's classifier refused, with its label and date, and what let one through. A row is added in the sitting that meets a refusal |
+| [`AGENTS.md`](AGENTS.md) | What an agent outside the project reads first when it uses the repository as a knowledge base on AWS: the rules for answering from the records and an index by service. It states no fact about a service. A row changes when a service gains or loses a file that holds its knowledge, or the supplement gains a section. `./scripts/check-agents-index.py` is the mechanical half |
 
 # Claude memory
 
@@ -305,6 +306,7 @@ The largest stage file passes 400 KB, the largest stage log 600 KB and `docs/AWS
 ./scripts/kb.py S8                        # a stage's header rows: status, prerequisites, reading list, proofs; its log
 ./scripts/kb.py CT-21                     # an instrument's check, by the comment that defines it
 ./scripts/kb.py --find 'access grant'     # every entry whose title matches; --body matches its text
+./scripts/kb.py --list SUP --section glue # one section's titles; --section narrows --find too
 ./scripts/kb.py --cites TM-26             # every tracked line that cites an id
 
 F=docs/plan/stages/stage-08-cicd-pipelines.md
@@ -374,6 +376,7 @@ The `§` numbers inside `docs/plan/` files are historical anchors, not addresses
 | The OUs, the accounts and the users | [`docs/ORGANIZATION.md`](docs/ORGANIZATION.md) |
 | What is deployed right now: accounts, OUs, SSO groups, users, permission sets, assignments | [`aws/INDEX.md`](aws/INDEX.md): read-only scripts and their snapshots in `aws/output/` (untracked). Regenerate rather than trust a stale file; never copy an account id or email out of one |
 | Whether something a snapshot shows is expected, before reporting it as a finding | [`docs/AWS_STATE.md`](docs/AWS_STATE.md): invariants (`INV-nn`), known exceptions (`EXC-nn`), what a later stage changes, and the applied grant registers. Read it whenever a snapshot is read |
+| How a service behaves, asked by service; an agent of another project reading this repository as a knowledge base | [`AGENTS.md`](AGENTS.md): each service's supplement section, runbooks, slices and instruments in one row, and the rules for answering from the records |
 | A behaviour of AWS, Terraform or a provider that its documentation does not state: before designing around one, or when an error names the wrong cause | [`docs/AWS_SUPPLEMENT.md`](docs/AWS_SUPPLEMENT.md): `./scripts/kb.py --find '<API name, resource type or error text>' --body` finds the entry, and `./scripts/kb.py SUP-nnn` prints one. Sections: IAM and STS; IAM Identity Center; Organizations and Control Tower; Security Hub and Config; CloudTrail; CloudWatch and Service Quotas; EventBridge; EC2; Systems Manager; VPC and Route 53 Resolver; ECR; S3; Glue; Lake Formation; Athena; Redshift Serverless; DataZone and SageMaker Unified Studio; SageMaker AI spaces and images; SageMaker AI jobs and models; MWAA; The SMUS CI/CD CLI; Bedrock; Terraform; The AWS CLI; Clients and the egress proxy |
 | What SMUS, the CI/CD CLI, Terraform and its providers released since the plan read them, and which step, decision or pin each release moves | [`docs/plan/upstream-releases.md`](docs/plan/upstream-releases.md); re-read every two weeks while a dependent stage is in progress |
 
