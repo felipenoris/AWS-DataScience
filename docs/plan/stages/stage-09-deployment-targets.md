@@ -903,7 +903,7 @@ Sandbox code as built, `terraform-live/sandbox/warehouse/` and `warehouse-comput
   workgroup destroyed. The door took three grants the pages did not name, all to the session's principal,
   the project's access role: its catalog read (`sandbox/warehouse/`'s `ReadTheGovernedShareCatalog`), its
   Lake Formation grant, and `TEMP` on `sandbox` for the database user
-  ([`redshift-connection.md`](../runbooks/redshift-connection.md) §G). The share preserves the TBAC
+  ([`redshift.md`](../runbooks/redshift.md) §G). The share preserves the TBAC
   expressions the estate grants by: the lake's tag grant to Sandbox's account reached the federated
   database (xxi). Read a third time on 2026-10-26 with the project role's grant revoked: the access role's
   grant alone serves the door. A producer-side revoke leaves Lake Formation rows behind (`SUP-140`, xxiv).

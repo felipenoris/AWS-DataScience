@@ -90,9 +90,9 @@ resource "aws_redshiftserverless_namespace" "this" {
   # silent gap, and the gap is exactly the window in which the first connections happen.
   log_exports = local.log_types
 
-  # The role COPY, UNLOAD and the auto-mounted awsdatacatalog database run as. It reaches nothing
-  # (iam.tf): 5b decision 5, taken so the first grant on the lake is a deliberate act with a named
-  # requester.
+  # The role COPY and UNLOAD run as. It reaches nothing (iam.tf): 5b decision 5, taken so the first
+  # grant on the lake is a deliberate act with a named requester. The auto-mounted awsdatacatalog
+  # database reads as the session's IAM principal instead (SUP-461).
   iam_roles            = [aws_iam_role.namespace_exec.arn]
   default_iam_role_arn = aws_iam_role.namespace_exec.arn
 

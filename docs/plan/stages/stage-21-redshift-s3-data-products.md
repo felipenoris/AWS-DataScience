@@ -10,7 +10,7 @@
 *Read with [`docs/GOVERNANCE.md`](../../GOVERNANCE.md) §The catalog road and its paragraph on a data
 product, the lake and a warehouse, [`docs/SMUS.md`](../../SMUS.md) §The catalog surface,
 [`runbooks/catalog.md`](../runbooks/catalog.md) §A, §P, §S and §L,
-[`runbooks/redshift-connection.md`](../runbooks/redshift-connection.md) §P, §G, §J and §T, Stage 9 decision 5
+[`runbooks/redshift.md`](../runbooks/redshift.md) §P, §G, §J, §T, §K and §E, Stage 9 decision 5
 and Stage 19 decision 9. The vendor sources are the 2026-11-17 rows in
 [`docs/REFERENCES.md`](../../REFERENCES.md), and pass 8's the 2026-11-24 row.*
 
@@ -262,7 +262,7 @@ decision for the user, named by its number in Decisions due. Read from `main` `7
   300.00 USD left on 2026-10-25). The namespace's default IAM role is `awsds-sandbox-warehouse-exec`, which
   holds no policy (5b decision 5, `WH-1b`).
 - **0.2 The project's connection** ([6h](stage-06h-redshift-connection.md) passes 0 to 2,
-  [`redshift-connection.md`](../runbooks/redshift-connection.md) §P): `eighth-experimentation` reaches the
+  [`redshift.md`](../runbooks/redshift.md) §P): `eighth-experimentation` reaches the
   workgroup with IAM credentials through a per-project access role, as the database user
   `IAMR:datazone_usr_role_<project>_<env>`; its role holds `USAGE, CREATE` on `lab` in `sandbox`, and the
   project wrote `lab.hello` from the Query editor on 2026-10-10. The connection names `sandbox` since
@@ -706,7 +706,8 @@ aws glue create-catalog --name stage21_warehouse --catalog-input "$(jq -cn --arg
   Description: "Stage 21: the Sandbox warehouse namespace", CreateDatabaseDefaultPermissions: [],
   CreateTableDefaultPermissions: [], FederatedCatalog: {Identifier: $ds, ConnectionName: "aws:redshift"}}')" \
   --profile $S
-aws glue get-catalogs --parent-catalog-id "${A}:stage21_warehouse" --recursive --profile $S
+# a child catalog per database; --recursive is refused under a parent (SUP-475)
+aws glue get-catalogs --parent-catalog-id "${A}:stage21_warehouse" --profile $S
 aws lakeformation list-permissions --resource "{\"Catalog\": {\"Id\": \"${A}:stage21_warehouse\"}}" \
   --profile $S
 # 4.2 ⚡ the table's catalog id as 4.1's reads give it
@@ -834,7 +835,7 @@ SELECT * FROM (VALUES ...) AS t (object_key, tone, width, height, size_bytes);
   its `RedshiftServerless` row, with the sitting's readings; D40's file, with decision 1 (b)'s sitting;
   [`docs/GOVERNANCE.md`](../../GOVERNANCE.md)'s paragraph on a data product, the lake and a warehouse,
   with what a subscription writes in Lake Formation, in Redshift and in S3 Access Grants; and
-  [`redshift-connection.md`](../runbooks/redshift-connection.md) §G for a project that reads the
+  [`redshift.md`](../runbooks/redshift.md) §G for a project that reads the
   warehouse's tables through a subscription to its own workgroup.
 - **6.3 [Claude]** `./aws/warehouse.py` (`WH-9` for a lineage run the stage chose, `WH-12` and `WH-14`
   for a subscription's datashare) and `./aws/catalog.py` (an S3 Object Collection's grants explained
@@ -898,7 +899,7 @@ the numbers are identifiers, not an order.
 | Cause | The page or the estate | It would explain | Read or removed by |
 |---|---|---|---|
 | The Redshift service-linked role is no Lake Formation read-only administrator | *"To query the Amazon Redshift tables in the federated catalog from Amazon Redshift Query Editor v2, ensure that the Read only administrator role policy contains the ARN for the Amazon Redshift service-linked role-`AWSServiceRoleForRedshift`."* (Lake Formation's prerequisites, a step done by `put-data-lake-settings`), the role its roles table describes as *"Discovers the federated catalog, queries Amazon Redshift tables in the federated catalog."* `consumer-data` sets no read-only administrator, and pass 4 named none | both reads: neither the producer's workgroup nor the managed one mounted the catalog | 8.2 reads the settings; 8.5 seats the role |
-| The Redshift session's principal held neither half of the reach (Lesson 28) | The portal's Redshift session calls Glue and Lake Formation as the access role, never as the project role its database user is named after (`SUP-139`; [`redshift-connection.md`](../runbooks/redshift-connection.md) §G, measured on `governed_trades` on 2026-10-25). 4.2 granted the project role, and no statement of the access role names `stage21_warehouse`: on this account's catalogs it holds `glue:GetCatalogs` (`ListTheCatalogsTheQueryEditorOffers`), and its database and table reads name `governed_trades` (`ReadTheGovernedShareCatalog`, written after Glue refused it `glue:GetTable` on 2026-10-25) and the subscription's link database (`ReadTheSubscribedProductsCatalog`). The editor's toast, `autocompleteMsg.getMetadataErrorAccessDenied`, is a refusal | Redshift's read; Athena's ran as the project role, which held the grant | 8.1 reads the refused call and its caller; 8.3's statement and 8.8's grants to both roles remove it |
+| The Redshift session's principal held neither half of the reach (Lesson 28) | The portal's Redshift session calls Glue and Lake Formation as the access role, never as the project role its database user is named after (`SUP-139`; [`redshift.md`](../runbooks/redshift.md) §G, measured on `governed_trades` on 2026-10-25). 4.2 granted the project role, and no statement of the access role names `stage21_warehouse`: on this account's catalogs it holds `glue:GetCatalogs` (`ListTheCatalogsTheQueryEditorOffers`), and its database and table reads name `governed_trades` (`ReadTheGovernedShareCatalog`, written after Glue refused it `glue:GetTable` on 2026-10-25) and the subscription's link database (`ReadTheSubscribedProductsCatalog`). The editor's toast, `autocompleteMsg.getMetadataErrorAccessDenied`, is a refusal | Redshift's read; Athena's ran as the project role, which held the grant | 8.1 reads the refused call and its caller; 8.3's statement and 8.8's grants to both roles remove it |
 | The namespace was not mounted for want of use | *"When you register a serverless namespace that’s not being actively used, the AWS Glue Data Catalog won’t mount that namespace as a catalog until the namespace is used again."* (Redshift's overview). The workgroup ran statements before and after the registration (the log), and the page defines no window | both, for a while | 8.7 registers after a statement; 8.9 reads the mount at 0, 5 and 15 minutes |
 | The data key lacks the page's statement for Redshift | Lake Formation's prerequisites write four statements into a customer managed key. The data key holds Redshift Serverless's path (`AllowRedshiftServerlessViaServiceInThisAccount`), the root's metadata actions (`EnableKeyAdministrationInThisAccount`) and, for a sitting, the transfer role's, and not `RedshiftAllowAccessPolicy`, the path through `redshift.<region>.amazonaws.com`. [inferred] The registration and its datashare are Redshift's calls, not Redshift Serverless's | both, if the mount reads the key on that path | 8.1 reads KMS's refusals; 8.3 writes the statement only if one shows |
 | The database's isolation level | *"To access tables in data warehouses registered to the AWS Glue Data Catalog, the database’s isolation level must be SNAPSHOT."* and *"Attempting to access tables with an isolation level of SERIALIZABLE will result in an error."* (Redshift's overview). 6h created `sandbox` with no clause (6h's log, 1.1), and its level is unread: Redshift's page on isolation levels gives *"SNAPSHOT isolation is the default isolation level when creating provisioned clusters and serverless workgroups"*, a workgroup's creation and not a `CREATE DATABASE` | a table's read once the name resolves, not the name: the failure after pass 4's | 8.6 reads it |
@@ -1009,7 +1010,7 @@ each plan (`SUP-465`); from 8.4 to 8.14 every plan of `sandbox/warehouse/` names
 **After it**: **8.15 [Claude]** the bill by usage type the next day (6.5), the managed workgroup under its
 own UUID (`SUP-474`) and the Glue session by its `DPUSeconds` (`SUP-368`); a `SUP-nnn` per behaviour no
 page states; [`catalog.md`](../runbooks/catalog.md) and
-[`redshift-connection.md`](../runbooks/redshift-connection.md) §G with the readings; D40's file and Stage
+[`redshift.md`](../runbooks/redshift.md) §K and §E with the readings; D40's file and Stage
 9 decision 5's row with what was read, no decision changed by them.
 
 About 1 hour 50 minutes in the sitting: 20 minutes of slices and seat, 30 of table, registration and

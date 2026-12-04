@@ -3244,6 +3244,10 @@
   <https://pypi.org/project/botocore/1.44.15/>; the project role's managed policies, for `glue:PostLineageEvent`:
   <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectUserRolePolicy.html>,
   <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectRoleMachineLearningPolicy.html>.
+- **Redshift's `SYS_CONNECTION_LOG`** — read 2026-12-04 for [`AWS_SUPPLEMENT.md`](AWS_SUPPLEMENT.md)'s
+  `SUP-521` and [`redshift.md`](plan/runbooks/redshift.md) §V: the view's columns, `user_name` and
+  `auth_method` among them, `application_name` described with no format, and the view visible to superusers
+  alone: <https://docs.aws.amazon.com/redshift/latest/dg/SYS_CONNECTION_LOG.html>.
 
 ## Containers, CI/CD and orchestration
 

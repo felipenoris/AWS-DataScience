@@ -1877,7 +1877,7 @@ Waits on decision 9, which decision 6 (b) leaves as written: the Sandbox warehou
 product in place, the subscription now Production's listing (4.12) rather than the lake's, through
 `eighth-experimentation`'s connection (`EXC-17`, decision 5), so 6h decision 8 (a)'s wide tag is not
 needed here. Under its recommendation, a warehouse sitting inside a Sandbox one (`sandbox/warehouse-compute/` up;
-[`redshift-connection.md`](../runbooks/redshift-connection.md) §J).
+[`redshift.md`](../runbooks/redshift.md) §J).
 
 - **5.1 [Claude⚡] The grant the read in place needs**: on the user's word, Lake Formation `DESCRIBE`
   and `SELECT` on the product's table to the identity the database user carries, read first from
@@ -1957,7 +1957,7 @@ needed here. Under its recommendation, a warehouse sitting inside a Sandbox one 
   (the `studio` slices and the `datazone` endpoints), `runbooks/sagemaker-application.md` §B, §K, §M, §N,
   §P, §T, §W and §Z (the CLI's legs, the project per target, the publishing task in every stage, no `test`
   stage), `runbooks/promotion.md` (the legs' new shape, a release with no Sandbox `egress/`),
-  `redshift-connection.md` for 5.1 and 5.2, D17, D19, D20, D22, D26, D28, D35, D41 and 5a decision 5
+  `redshift.md` for 5.1 and 5.2, D17, D19, D20, D22, D26, D28, D35, D41 and 5a decision 5
   amended in place with dated lines (Stage 9 decision 15 by its session), `POLICIES.md`'s row (4.1),
   `integrations.md`'s INT-12 and INT-26, `history.md`; `GOVERNANCE.md:737` is the 6f follow-up's.
   **Owed from the review of 2026-11-17** (the log), left by the runbooks' rewrite for release F to this step

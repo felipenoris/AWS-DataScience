@@ -237,18 +237,21 @@ reaches the catalog under Lake Formation either registered as a federated catalo
 Formation-managed datashare mapped to a federated database, the shape this estate built (Stage 9 decision 5).
 Stage 21 measured the first in Sandbox for one sitting each on 2026-11-23 and 2026-12-04: Redshift and Athena
 read a table through it, Athena through a managed workgroup at 128 RPU, and Spark did not
-([`redshift-connection.md`](plan/runbooks/redshift-connection.md) §G).
+([`redshift.md`](plan/runbooks/redshift.md) §E).
 
-**A warehouse is built — the Sandbox one since 2026-09-20 — and the `RedshiftServerless` blueprint is still
-excluded** ([D40](plan/decisions/D40-redshift-warehouse.md)). [`objectives.md`](plan/objectives.md) carries the
+**A warehouse is built — the Sandbox one since 2026-09-20 — and the `RedshiftServerless` blueprint stays
+disabled** ([D40](plan/decisions/D40-redshift-warehouse.md)): [Stage 21](plan/stages/stage-21-redshift-s3-data-products.md)
+configured it in Sandbox for one sitting, 2026-11-22 and 23, with base and maximum locked at 4 RPU, and removed
+it. [`objectives.md`](plan/objectives.md) carries the
 requirement since 2026-09-20 and its wording is what this section implements: Redshift is a **second possible
 engine**, the lake stays the **warehouse of record**, *"the governance model does not fork"*, and *"the
 controls do not change — Redshift is one more execution environment"*, not a new class of reader. Two rules
 follow and they are requirements rather than readings: a **governed** Redshift database is read by whoever the
 grant register already admits, **through Lake Formation**, and it is therefore never reached by a SageMaker
 connection; the **per database × project** grant is the sandbox class's rule and *"the only new rule here"*. The distinction is the whole of that decision: what D26
-and D12 refused was a warehouse **any project member could provision in one click**, sized by the service at
-128 RPUs and capped by nothing. What exists instead is **one warehouse per account that has one**, written by
+and D12 refused was a warehouse **any project member could provision in one click**, which the blueprint's
+unconfigured create puts on a price-performance target with no base and a 512-RPU maximum (`SUP-378`). What
+exists instead is **one warehouse per account that has one**, written by
 Terraform at the documented floor of 4 base RPUs with a usage limit in the same apply, reached by a SageMaker
 project through a **connection** to an existing compute resource — the same shape Stage 16 used for the
 sandbox lake. Two classes of database, on the two axes this file already separates:
@@ -265,8 +268,8 @@ a role — which is what keeps the relation many-to-many. And *layer 1 admits on
 `AmazonDataZoneProject` is a **single-valued tag key**, on the workgroup and on the namespace alike, and its
 only alternative is `for-use-with-all-datazone-projects=true`, which admits every project in the account. So
 the per schema × project grain is real at layer 3 and the compute-admission gate in front of it is not; that
-tension arrives with the **second** project, and 6h decision 8 (a) settles it with the wide tag, not a map
-entry.
+tension arrives with the **second** project, and 6h decision 8 (a) settles it with the wide tag: the second
+project is still a map entry, for its access role and its `5439` rule, and the tag admits it to the compute.
 
 Consequences this file has to carry rather than leave to a stage:
 
@@ -283,10 +286,13 @@ Consequences this file has to carry rather than leave to a stage:
   CREATE` and nothing at table level, so a table belongs to the database user that created it, and another
   project reads it only through a default privilege written for that creator: `SELECT`, never `INSERT` or
   `DROP`, and widening it is [6h](plan/stages/stage-06h-redshift-connection.md) decision 8's. Measured
-  2026-10-10 on the first tables a project wrote; no second project is admitted to exercise it (6h 5.2b).
-  The account's second project, `test-experimentation` (2026-10-15), was D41's `test` stage until
-  2026-11-11 ([Stage 19](plan/stages/stage-19-smus-native-data-product.md) decision 19 (c)) and stays a
-  project, not admitted to the warehouse.
+  2026-10-10 on the first tables a project wrote, and with two projects in `lab` on 2026-11-22 (6h 5.2b):
+  the second read the first's table through the default privilege, the first was refused the second's, and
+  neither wrote or dropped the other's. The account's second project, `test-experimentation` (2026-10-15),
+  was D41's `test` stage until 2026-11-11 ([Stage 19](plan/stages/stage-19-smus-native-data-product.md)
+  decision 19 (c)). `sandbox/warehouse/`'s map held it from 6h decision 8 (a) on 2026-11-22 to 2026-12-04,
+  its `GRANT` on `lab` lived that one step and was revoked, and its deletion was decided on 2026-12-04 (6f
+  10.2).
 - **A sandbox schema's grantee is a project, by convention.** The Data page, and a notebook that first
   assumes the project's access role, reach the database as one per-project user; a notebook that connects
   directly reaches it as a per-person user SMUS creates, holding nothing (6h decision 8a, measured

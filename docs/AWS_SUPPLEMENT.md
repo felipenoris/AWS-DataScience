@@ -2157,6 +2157,14 @@ entry is still true is the reading.
   cannot be connected to at all — *"FATAL: Cannot connect to shared database … use cross-database query
   notation"* — which is a stronger form of the documented read-only direction. Where: `log-stage-05b` 1.6
   and 2.4.
+  Read again, the `public` schema's ACL from `pg_namespace.nspacl`: the readings do not agree on what a
+  database is born with. `=UC/rdsdb`, `PUBLIC` holding `USAGE` and `CREATE`, was read on Sandbox's `sandbox`
+  on 2026-09-20, made by `CREATE DATABASE` and before its revoke (Stage 6h 1.2), and on Production's
+  `warehouse`, `dev` and `governed` on 2026-10-24, before theirs (Stage 9 9.3); each read `=U/rdsdb` after
+  `REVOKE CREATE ON SCHEMA public FROM PUBLIC`. Sandbox's `warehouse` and `dev` read `=U/rdsdb` on 2026-09-21,
+  and no log holds a revoke in either. The ACL is read in each database before a revoke is called owed or
+  done. Where: `log-stage-06h-redshift-connection.md`, 2026-09-20 and 2026-09-21;
+  `log-stage-09-deployment-targets.md`, 2026-10-24; `runbooks/redshift.md` §W.
 
 - `SUP-126` **A Redshift Serverless workgroup accepts two subnets in two Availability Zones, against the
   Terraform provider's page** (measured 2026-09-20, Stage 5b 0.1). The `aws_redshiftserverless_workgroup`
@@ -2191,7 +2199,7 @@ entry is still true is the reading.
   therefore belong to the workgroup's endpoint and `GetCredentials` to the interface endpoint, and each
   fails apart. The TCP source seen from the space was `169.255.254.1`, later `169.255.254.3`, the
   container's NAT and not a VPC address. Where: `log-stage-06h-redshift-connection.md`, 2026-10-10 (3.3
-  attempted) and the entry headed 2026-10-11; `runbooks/redshift-connection.md` §V.
+  attempted) and the entry headed 2026-10-11; `runbooks/redshift.md` §V.
 
 - `SUP-129` **Redshift Serverless rotates a managed admin secret with no workgroup, and the database follows**
   (measured 2026-10-20, Stage 5b; read again in Production 2026-11-22). AWS's page *Managing Amazon Redshift admin passwords using AWS Secrets Manager* says such a
@@ -2251,13 +2259,13 @@ entry is still true is the reading.
   the quota inside the transaction before the abort (2458 MB against a 2048 MB quota), and 1,024,000
   incompressible 1 KB rows read as 2458 MB — a quota bounds disk blocks, not logical bytes. The floor and
   ceiling are also undocumented: *"Schema quota must be between 2048 and 524288000 MB"*. Where:
-  `log-stage-06h`, `runbooks/redshift-connection.md` §S.
+  `log-stage-06h`, `runbooks/redshift.md` §S.
 
 - `SUP-132` **`CREATE SCHEMA … AUTHORIZATION` takes a database user, not a role** (measured 2026-09-20).
   Redshift has RBAC roles and they cannot own a schema: given a role the statement answers `ERROR: user
   "<name>" does not exist`, which reads as a missing object rather than a wrong kind of object. A shared
   schema therefore has a non-login user as owner and its grants on a role, which is the shape that keeps a
-  schema × project relation many-to-many. Where: `log-stage-06h` 1.3, `runbooks/redshift-connection.md` §S.
+  schema × project relation many-to-many. Where: `log-stage-06h` 1.3, `runbooks/redshift.md` §S.
 
 - `SUP-133` **`DROP` frees Redshift Managed Storage at once; the `VACUUM` caveat is about `DELETE`**
   (measured 2026-09-20). *"A DELETE statement deletes data from a table and disk space is freed up only when
@@ -2265,7 +2273,7 @@ entry is still true is the reading.
   GB table took `DataStorage` from 1,596 MB to 129 MB in the next 30-minute datapoint, with no `VACUUM`
   anywhere. Reading the caveat as covering both is how a session ends up planning to raise an `[E]` compute
   at 1.44 USD/hour to reclaim zero bytes. Where: `log-stage-05b`, the fourth amendment, and
-  `runbooks/redshift-connection.md` §S.
+  `runbooks/redshift.md` §S.
 
 - `SUP-134` **The database user Redshift Serverless creates for the `InfrastructureAccess` reserved SSO role
   is a superuser** (read in `pg_user` on 2026-09-20 in Sandbox and on 2026-10-24 in Production, Stage 6h 0.3
@@ -2290,7 +2298,7 @@ entry is still true is the reading.
   alone — the mirror of the schema trap, where `nspacl` is the authority and the `SVV_` view shows only
   RBAC. A statement that reports `FINISHED` and a catalog that reports nothing is Lesson 54's shape, and the
   cheap resolution is to look for the platform's own view before believing either. Where: `log-stage-06h`
-  (2026-10-10), `runbooks/redshift-connection.md` §T, `WH-14`.
+  (2026-10-10), `runbooks/redshift.md` §T, `WH-14`.
 
 - `SUP-459` **Redshift refuses a standard materialized view that names the auto-mounted `awsdatacatalog`** (measured
   2026-11-22 in Sandbox, Stage 19's 5.2). `CREATE MATERIALIZED VIEW lab.trades_hot_mv AS SELECT desk,
@@ -2315,7 +2323,7 @@ entry is still true is the reading.
   load-bearing: a principal holding `redshift-data:ExecuteStatement` has a query path from anywhere, which
   is why `identity/sso` denies the family rather than merely not granting it. It is also asynchronous with
   no waiter, so a poll without a delay reports an empty result for a warehouse that is answering. Where:
-  `log-stage-06h`, `runbooks/redshift-connection.md` §V.
+  `log-stage-06h`, `runbooks/redshift.md` §V.
 
 - `SUP-137` **The Redshift Data API does not cancel a statement when its client stops polling, and
   `max_query_execution_time` did not stop it either: the statement read catalog tables alone, which the
@@ -2496,7 +2504,7 @@ entry is still true is the reading.
   `ChargedSeconds` is 122,928 RPU-seconds (12.2928 USD) and `ComputeSeconds` 119,138 (11.9138 USD), with the
   console's 12.10 USD consumed between them; which meter the free trial draws on is not settled. Where:
   `log-stage-05b-redshift-serverless.md`, 2026-10-18; `log-stage-06h-redshift-connection.md`, 2026-10-10
-  (3.3 attempted); `runbooks/redshift-connection.md` §J.
+  (3.3 attempted); `runbooks/redshift.md` §J.
   Read again 2026-11-22 in Production against the console's free-trial balance (Stage 9's log, the balance
   after R1): `ChargedSeconds` follows the balance within its cent in three sittings, release F's of
   2026-11-16 (3,120 RPU-seconds, 0.312 USD, against 0.32), xxiv's of 2026-10-26 (1,680, 0.168, against 0.16)
@@ -2571,6 +2579,30 @@ entry is still true is the reading.
   on 2026-11-22 in Production and 02:17 on 2026-11-23 in Sandbox, neither had come back at 15:35 on 2026-11-23.
   A sweep over every `Workgroup` dimension meets `default` as one more workgroup reading 0, and its silence is
   no evidence that a workgroup exists. Where: `log-stage-05b-redshift-serverless.md`, 2026-11-23.
+
+- `SUP-521` **`SYS_CONNECTION_LOG` on Redshift Serverless records the session of every door, and its
+  `application_name` names the door: the Query editor's carries the access role's unique id and a session
+  name holding the person's Identity Center user id, the Data API's the statement id** (measured 2026-11-22 in
+  Sandbox, Stage 6h's warehouse sitting, as the admin through the Data API). Sixteen seconds after the
+  project's connection was chosen in the SageMaker Unified Studio Query editor the view held 13 rows since
+  18:35:00 UTC, all `IAMR:datazone_usr_role_<project id>_<environment id>` on `sandbox` with `auth_method`
+  `IAM AssumeUser`, the first event *initiating session* at 18:35:21.656 and the application *Amazon Redshift
+  Query Editor V2 - <the access role's unique id>:<Identity Center user id>@<environment id>*, then two
+  sessions of the editor's pool. A project role's `redshift-data execute-statement` at 19:36:04 left a session
+  *initiating* at 19:36:05.322, `IAM AssumeUser`, the application *Amazon Redshift Data API - <statement id> -
+  DataAPISingle*. A `redshift_connector` session from a space left *initiating* and *authenticated* rows, and
+  no *disconnecting* row for a client that hung and was interrupted. The view's columns are `user_name` and
+  `auth_method`; `username` is refused. `STL_CONNECTION_LOG` is refused to a superuser, and answered a missing
+  column before it answered permission denied on the same relation (2026-10-10). The reading of 2026-10-10,
+  where every row was `[local]` and `rdsdb` and a notebook session whose first statement broke the pipe left
+  none, was taken as the view never recording an outside session; the rows of 2026-11-22 correct it. AWS's
+  page for the view, read 2026-12-04, describes `application_name` as *"The initial or updated name of the
+  application for a session."*, with no format and no value for either door, and says the view is visible to
+  superusers alone. With the audit export empty while a workgroup exists (`SUP-144`), this view is the
+  database's own record of who connected: it is read as the admin while the workgroup is up, and the editor's
+  row is where a per-project database user (`SUP-205`) is traced to a person without the trail. Where:
+  `log-stage-06h-redshift-connection.md`, 2026-11-22 (the warehouse sitting's day 1) and 2026-10-10;
+  `runbooks/redshift.md` §V.
 
 ## DataZone and SageMaker Unified Studio
 
@@ -3842,6 +3874,16 @@ entry is still true is the reading.
   no policy, was never reached. A load through this form needs the connection's role to write the projects
   bucket under its key. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-11-22.
 
+- `SUP-522` **The SageMaker Unified Studio Query editor ran the previous cell's statement under the next
+  cell, once** (measured 2026-11-22 in Sandbox, Stage 6h's warehouse sitting, step 8). On the connection
+  `redshift-serverless.redshift`, a cell holding `CREATE TABLE lab.b52_eighth …` ran at 19:26:27 UTC (query
+  14915279, `success`). At 19:27:14 the next cell, holding a `SELECT` on another table, sent the `CREATE`
+  again: `sys_query_history` holds query 14915300 with *relation "b52_eighth" already exists*. The `SELECT`
+  ran at 19:27:20 (14915302). The statement a result belongs to is therefore read from the result or from
+  `sys_query_history`, never from the cell above it, and a statement that is not idempotent can run twice.
+  Seen once. Where: `log-stage-06h-redshift-connection.md`, 2026-11-22 (the warehouse sitting's day 1);
+  `runbooks/redshift.md` §Q.
+
 ### Catalog, data sources and subscriptions
 
 - `SUP-191` **The portal's *Publish to Catalog* on a Glue table writes a data source with business-name
@@ -4520,7 +4562,7 @@ entry is still true is the reading.
   project or per person" has no answer: it is a property of the path, not of the design. The per-person
   `GRANT` is the trap — it is the identity seam, one statement per person per schema; the mechanism that
   fits is `RedshiftDbRoles` on the role the user signs in with, which maps roles at first sign-in. Where:
-  `log-stage-06h` (2026-10-10), `runbooks/redshift-connection.md` §T, `docs/AWS_STATE.md`'s Redshift
+  `log-stage-06h` (2026-10-10), `runbooks/redshift.md` §I and §T, `docs/AWS_STATE.md`'s Redshift
   register. A notebook that assumes the access role before connecting lands on the access role's per-project
   user (measured 2026-10-10, Stage 6h decision 8a; the log heads these entries 2026-10-11 and a later entry
   dates them 2026-10-10). In one run the chained session resolved to
@@ -4548,7 +4590,7 @@ entry is still true is the reading.
   as `IAMR:<that name>` — 142 queries attributed to it. The discriminator is that an ignored tag would have
   produced `IAMR:<the access role's own name>`, and it did not. So the documented `IAMR:<role>` spelling
   applies to the tag value, which is not a role at all, and a grant written for the unprefixed value reaches
-  nobody. Where: `log-stage-06h` (2026-10-10), `runbooks/redshift-connection.md` §P.
+  nobody. Where: `log-stage-06h` (2026-10-10), `runbooks/redshift.md` §P.
 
 - `SUP-207` **A Redshift connection made in the portal carries `lineageSync` enabled, and the form shows no
   toggle** (read 2026-10-18, Stage 6h). The same-account form of 2026-09-21 offered no lineage field;
@@ -4596,11 +4638,16 @@ entry is still true is the reading.
   "trades"."trades_notional" into local catalog. Error=permission denied to create temporary tables in
   database "dev""*, because the session's database holds the query's temporary objects and the user held
   `TEMP` on `sandbox` alone. Selecting `sandbox` returned the row. Where: `log-stage-09-deployment-targets.md`,
-  2026-10-26; `runbooks/redshift-connection.md` §G. Read again 2026-11-19 (6h decision 3): a contributor's
+  2026-10-26; `runbooks/redshift.md` §G. Read again 2026-11-19 (6h decision 3): a contributor's
   `UpdateConnection` changed the stored database from `dev` to `sandbox` (`SUP-157`), `jdbcUrl` and
   `jdbcIamUrl` following it and `redshiftTempDir`, whose `dev` segment is the environment's stage, unchanged.
   A session opened on the new database needs the workgroup and is unread. Where:
   `log-stage-06h-redshift-connection.md`, 2026-11-19.
+  Read again 2026-11-22, with the workgroup up (the warehouse sitting's step 1): the connection was chosen in
+  the editor at 18:35:17 UTC, the database selector then read `sandbox`, and by 18:35:33 `SYS_CONNECTION_LOG`
+  held 13 rows of that user, all on `sandbox` (`SUP-521`). The first session on another database, `warehouse`,
+  came with the selector's switch at 18:51:29. The editor opens on the database the connection stores. Where:
+  `log-stage-06h-redshift-connection.md`, 2026-11-22.
 
 - `SUP-387` **`UpdateConnection` on a Redshift Serverless connection does not check the workgroup it
   names** (measured 2026-11-19, Stage 6h decision 3). The call was accepted at 02:22:20 UTC on
@@ -4609,7 +4656,7 @@ entry is still true is the reading.
   read back `READY`, its workgroup and host unchanged and its database `sandbox`. The service model documents
   the call as *"Updates a connection"* and says nothing of validation. A connection's database and lineage
   sync are changed with no warehouse up, and `READY` says nothing about the compute. Where:
-  `log-stage-06h-redshift-connection.md`, 2026-11-19; `runbooks/redshift-connection.md` §P step 4a.
+  `log-stage-06h-redshift-connection.md`, 2026-11-19; `runbooks/redshift.md` §P step 4a.
 
 - `SUP-390` **The portal's *Create database* refusal names a project-profile setting the profile
   carries** (measured 2026-11-21, Stage 20 2.1). In `app-genai-dev` the portal answered *"Insufficient
