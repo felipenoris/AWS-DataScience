@@ -6,11 +6,19 @@ project's (boundary, trust, the policies <env>/studio/ attaches), its NetworkCon
 (present, two AZs, no default route), its log group and retention (D28 item 5), its failure
 rule, the model-approval rule, recent runs with their type, the absence of any provisioned MWAA
 environment, the definitions, and the registry's register/approve record (Stage 17 decision
-16 (b): a project role proposes, the deploy role approves).
+16 (b): a project role proposes, the deploy role approves). Stage 17's two applications in each
+target: app-ml's scoring jobs, leftover models and endpoints, registry versions, deployed model
+and chains (OR-10); app-genai's guardrails, the version its last report names against the
+released definition, the account-level guardrail configuration, its inference profile, the
+retention mode, its chains and its reports (OR-11).
 
-needs:    a live SSO session, and nothing else:
+needs:    a live SSO session:
 
               aws sso login --sso-session awsds
+
+          and an AWS CLI that knows `bedrock list-enforced-guardrails-configuration` and
+          `bedrock get-account-data-retention` (2.37.12 knows both). A CLI that does not
+          fails those calls into section 16, and OR-11 says so.
 
 run:      ./aws/orchestration.py                       # every awsds-* profile
           ./aws/orchestration.py awsds-infra-staging   # only the ones named
@@ -23,8 +31,15 @@ reads:    mwaa-serverless:ListWorkflows, GetWorkflow, ListWorkflowVersions,
           scheduler:GetScheduleGroup, GetSchedule; states:ListStateMachines;
           datazone:ListDomains, ListEnvironmentBlueprintConfigurations,
           GetEnvironmentBlueprint (from each Sandbox); cloudtrail:LookupEvents;
-          sts:GetCallerIdentity.
-          It never creates, updates or deletes anything.
+          sagemaker:ListProcessingJobs, DescribeProcessingJob, ListTransformJobs,
+          DescribeTransformJob, ListTrainingJobs, ListModels, ListEndpoints, ListTags,
+          ListModelPackageGroups, ListModelPackages, DescribeModelPackage;
+          iam:ListPolicies, GetPolicyVersion; ssm:GetParameter; s3:ListBucket, GetObject
+          (the projects bucket); states:ListExecutions; bedrock:ListGuardrails, GetGuardrail,
+          ListTagsForResource, ListEnforcedGuardrailsConfiguration, ListInferenceProfiles,
+          GetAccountDataRetention; sts:GetCallerIdentity.
+          It never creates, updates or deletes anything. An object it reads is copied to a
+          temporary folder the run removes.
 exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 """
 
@@ -60,6 +75,19 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 #     no managed policy (OR-9)
 #   - release T named its per-workflow roles awsds-<env>-wf-<application>-<workflow>; OR-3 fails on
 #     one, since release T's orchestration/ slice holds nothing in either target
+#   - each application's stage variables are /datascience/<env>/applications/<application>/
+#     stage-variables, a JSON object scripts/deploy-application.py writes at each deploy
+#   - app-ml names its jobs app-ml-prepare-<task>-<time> and app-ml-score-<time>, its models
+#     app-ml-score-<project id> and app-ml-endpoint-<project id>; register proposes in
+#     awsds-<env>-model-app-ml with sha256:<hash> in the description, the model data its copy under
+#     <shared>app-ml/models/sha256/<hash>/, and a deploy writes the release's model under
+#     <shared>app-ml/bundle/model/ (examples/app-ml/, OR-10)
+#   - app-genai's guardrail is app-genai-<project id>, tagged by its task with the hash and the
+#     version it published; the account's is awsds-<env>-account-guardrail, the profile
+#     awsds-<env>-app-genai, the reports under <shared>app-genai/outbox/ and the task archive
+#     <shared>app-genai/code/app-genai.zip (awslib/appgenai.py, OR-11)
+#   - each application's chains are awsds-<env>-chain-<application>-<workflow>, as <env>/chains/
+#     declares them (APP_CHAINS)
 #
 # What it cannot see, since an empty listing and a missing account look alike:
 #   - Sandbox's workflows, which ./aws/sandbox-orchestration.py reads.
@@ -68,11 +96,16 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
+import tempfile
+import zipfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
-from awslib import cmdline, context, profiles
+from awslib import appgenai, cmdline, context, profiles
 from awslib.awscli import AwsCli, ErrorLog, head2
 from awslib.report import Checks, Report, failed_calls_epilogue, note
 
@@ -136,6 +169,39 @@ VERSION_QUOTA = 50  # versions per workflow; no prune API is documented (risk 4)
 VERSION_WARN = 40
 LOOKUP_MAX = 50  # CloudTrail's largest lookup page: --max-results turns the CLI's paging off
 RUNS_MAX = 10  # recent runs per workflow
+
+# app-ml in the targets (Stage 17 step 9.9, OR-10): the names its workflows give the jobs and models
+# they create (examples/app-ml/workflows/), the model a deploy writes under the project's shared
+# prefix, the copies register serves a version from, and the group <env>/sagemaker/registry.tf
+# declares. app-ml-train, the one workflow that trains, runs in the dev project alone (step 9.2).
+APP_ML = "app-ml"
+ML_JOBS = (("processing", "app-ml-prepare-"), ("transform", "app-ml-score-"))
+ML_TRAIN_ONLY = "app-ml-prepare-train-"
+ML_NAMES = (
+    "app-ml-"  # its training jobs and models: app-ml-score-<project>, app-ml-endpoint-<project>
+)
+ML_BUNDLE = "app-ml/bundle/model/"
+ML_COPIES = "app-ml/models/sha256/"
+ML_HASH = re.compile(r"sha256:([0-9a-f]{64})")
+# A model resolve created and cleanup has not deleted: younger, a run in progress or one that
+# failed; older, a failed run no run has followed (9.9).
+MODEL_MAX_AGE = timedelta(days=1)
+JOBS_MAX = 20  # the newest jobs of each kind read
+VERSIONS_MAX = 20  # the newest registry versions described
+INSTANCE_CEILING_SID = "DenySageMakerInstanceCeiling"
+PROJECT_TAG = "AmazonDataZoneProject"
+SAGEMAKER_RUNNING = ("InProgress", "Stopping")
+APP_GENAI = "app-genai"
+# Each target's chains of the two applications, as <env>/chains/main.tf declares them: the probe is
+# Staging's alone (Stage 17 step 10.5).
+APP_CHAINS = {
+    "staging": {APP_ML: ("register", "score", "endpoint"), APP_GENAI: ("triage", "probe")},
+    "prod": {APP_ML: ("register", "score", "endpoint"), APP_GENAI: ("triage",)},
+}
+# The chains whose run serves the release's version, which resolve refuses until it is Approved
+# (step 9.2): a failed execution of one is the gate holding while the version waits.
+ML_SERVING = ("score", "endpoint")
+CHAIN_RUNNING = ("RUNNING", "PENDING_REDRIVE")
 
 # The fields of an EC2 route that name its target, in the order a default route is reported.
 ROUTE_TARGETS = (
@@ -393,15 +459,16 @@ def read_chain_layer(cli: AwsCli, env: str, rules: dict) -> dict:
     Returns ``group`` (the schedule group exists), ``log_retention`` (the machines' log group's
     retention, "" when absent, "(never expires)" when unset), ``roles`` (name -> (boundary tail,
     trusted services, forbidden actions found, attached managed policies) or None when absent),
-    ``machines`` (name -> (schedule state or "(none)", failure rule state or "(none)")) and
-    ``unread`` (calls that did not answer, so an absence is never inferred from one). ``rules``
-    is the account's list-rules answer, name -> state.
+    ``machines`` (name -> (schedule state or "(none)", failure rule state or "(none)")), ``arns``
+    (name -> the machine's ARN) and ``unread`` (calls that did not answer, so an absence is never
+    inferred from one). ``rules`` is the account's list-rules answer, name -> state.
     """
     out = {
         "group": False,
         "log_retention": "",
         "roles": {},
         "machines": {},
+        "arns": {},
         "unread": [],
     }
     group = f"awsds-{env}-chains"
@@ -519,14 +586,15 @@ def read_chain_layer(cli: AwsCli, env: str, rules: dict) -> dict:
         "stepfunctions",
         "list-state-machines",
         "--query",
-        f"stateMachines[?starts_with(name, '{chain_frag(env)}')].name",
+        f"stateMachines[?starts_with(name, '{chain_frag(env)}')].[name,stateMachineArn]",
         "--output",
         "json",
         log=False,
     )
     if not res.ok:
         out["unread"].append("stepfunctions list-state-machines")
-    for name in _json(res, []):
+    for name, arn in _json(res, []):
+        out["arns"][str(name)] = str(arn)
         s = cli.run(
             "scheduler",
             "get-schedule",
@@ -679,7 +747,7 @@ def registry_verdicts(env: str, approver: str, events: list, unread: list) -> li
             (
                 "note",
                 f"{env}: registry writes",
-                f"{' and '.join(unread)} not read to the last page (section 14); "
+                f"{' and '.join(unread)} not read to the last page (section 16); "
                 f"{len(events)} event(s) read.",
             )
         )
@@ -703,6 +771,1553 @@ def registry_verdicts(env: str, approver: str, events: list, unread: list) -> li
                 "an absence, not a pass.",
             )
         )
+    return lines
+
+
+# ------------------------------------------------------- app-ml and app-genai (OR-10, OR-11)
+
+
+def parse_time(value) -> datetime | None:
+    """A timestamp the CLI printed, as an aware datetime; None when it does not parse. Python 3.9's
+    fromisoformat takes no Z and no fraction of other than three or six digits."""
+    m = re.fullmatch(
+        r"(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?",
+        str(value or "").strip(),
+    )
+    if not m:
+        return None
+    zone = m.group(4) or "+00:00"
+    if zone == "Z":
+        zone = "+00:00"
+    elif ":" not in zone:
+        zone = f"{zone[:3]}:{zone[3:]}"
+    fraction = (m.group(3) or "0")[:6].ljust(6, "0")
+    try:
+        return datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}.{fraction}{zone}")
+    except ValueError:
+        return None
+
+
+def hours_text(age: timedelta) -> str:
+    hours = age.total_seconds() / 3600
+    return f"{hours:.0f} h" if hours < 48 else f"{hours / 24:.1f} days"
+
+
+def principal_name(arn) -> str:
+    """The role an assumed-role or role ARN names, without its session, or '-'."""
+    arn = str(arn or "")
+    if ":assumed-role/" in arn:
+        return arn.split(":assumed-role/", 1)[1].split("/", 1)[0]
+    return arn.rsplit("/", 1)[-1] if arn else "-"
+
+
+def short_hash(value) -> str:
+    """A SHA-256 as a check row prints it: its first 12 hex digits, or '-'."""
+    return str(value)[:12] if value else "-"
+
+
+def flat(text) -> str:
+    """Free text on one line: a check row is tab-separated."""
+    return " ".join(str(text).split())
+
+
+def cell(value) -> str:
+    """A table cell: tabulate drops an empty field, so None and '' print as '-'."""
+    return "-" if value is None or value == "" else str(value)
+
+
+def key_id(arn) -> str:
+    """A KMS key's id from its ARN; any other spelling as it is."""
+    return str(arn or "").split(":key/", 1)[-1]
+
+
+def arn_region(arn) -> str:
+    """The Region field of an ARN, or '-'."""
+    parts = str(arn or "").split(":")
+    return parts[3] if len(parts) > 3 and parts[3] else "-"
+
+
+def chain_name(env: str, app: str, workflow: str) -> str:
+    return f"{chain_frag(env)}{app}-{workflow}"
+
+
+def shared_prefix(home: tuple) -> str:
+    """The deployment project's shared prefix in the account's projects bucket, "" when unknown."""
+    domain, project = home
+    return f"{domain}/{project}/shared/" if domain and project else ""
+
+
+def parse_report(text) -> dict | None:
+    """A report's text as a JSON object; None when it is unread or no JSON object."""
+    if text is None:
+        return None
+    try:
+        report = json.loads(text)
+    except ValueError:
+        return None
+    return report if isinstance(report, dict) else None
+
+
+def job_view(kind: str, job: dict) -> dict:
+    """What OR-10 judges of one processing or transform job, in one shape. A transform job carries
+    no network settings: they are its model's, which the score workflow's cleanup deletes."""
+    noun = kind.capitalize()
+    vpc = isolation = ice = None
+    if kind == "processing":
+        net = job.get("NetworkConfig") or {}
+        cluster = (job.get("ProcessingResources") or {}).get("ClusterConfig") or {}
+        vpc = net.get("VpcConfig") or {}
+        isolation = net.get("EnableNetworkIsolation")
+        ice = net.get("EnableInterContainerTrafficEncryption")
+        volume_key, itype = cluster.get("VolumeKmsKeyId"), cluster.get("InstanceType", "-")
+        output_key = (job.get("ProcessingOutputConfig") or {}).get("KmsKeyId")
+    else:
+        res = job.get("TransformResources") or {}
+        volume_key, itype = res.get("VolumeKmsKeyId"), res.get("InstanceType", "-")
+        output_key = (job.get("TransformOutput") or {}).get("KmsKeyId")
+    return {
+        "name": str(job.get(f"{noun}JobName", "-")),
+        "status": str(job.get(f"{noun}JobStatus", "-")),
+        "failure": job.get("FailureReason"),
+        "created": str(job.get("CreationTime") or "-"),
+        "vpc": vpc,
+        "isolation": isolation,
+        "ice": ice,
+        "volume_key": volume_key,
+        "output_key": output_key,
+        "itype": str(itype),
+    }
+
+
+def read_stage_variables(cli: AwsCli, env: str, app: str) -> dict:
+    """The record a leg keeps of the last deploy's stage variables (scripts/deploy-application.py):
+    ``state`` read, absent, bad (no JSON object) or unread, ``values`` and ``written``, the
+    parameter's LastModifiedDate."""
+    name = f"/datascience/{env}/applications/{app}/stage-variables"
+    out = {"name": name, "state": "unread", "values": {}, "written": ""}
+    res = cli.run(
+        "ssm",
+        "get-parameter",
+        "--name",
+        name,
+        "--query",
+        "Parameter.[Value,LastModifiedDate]",
+        "--output",
+        "json",
+        tolerate="ParameterNotFound",
+    )
+    if res.tolerated:
+        out["state"] = "absent"
+        return out
+    got = _json(res, None)
+    if not got:
+        return out
+    out["written"] = str(got[1] or "")
+    values = parse_report(got[0])
+    if values is None:
+        out["state"] = "bad"
+    else:
+        out.update(state="read", values={str(k): str(v) for k, v in values.items()})
+    return out
+
+
+def read_prefix(cli: AwsCli, bucket: str, prefix: str) -> dict | None:
+    """Every object under a prefix, its key relative to the prefix -> (size, LastModified); None
+    when the listing did not answer."""
+    res = cli.run(
+        "s3api",
+        "list-objects-v2",
+        "--bucket",
+        bucket,
+        "--prefix",
+        prefix,
+        "--query",
+        "Contents[].[Key,Size,LastModified]",
+        "--output",
+        "json",
+    )
+    if not res.ok:
+        return None
+    return {
+        str(key)[len(prefix) :]: (str(size), str(modified or "-"))
+        for key, size, modified in _json(res, None) or []
+        if not str(key).endswith("/")
+    }
+
+
+def read_text(cli: AwsCli, bucket: str, key: str) -> str | None:
+    """An object's text through `aws s3 cp` to stdout, or None when the read failed."""
+    res = cli.run("s3", "cp", f"s3://{bucket}/{key}", "-")
+    return res.stdout if res.ok else None
+
+
+def read_copy(cli: AwsCli, bucket: str, key: str, use):
+    """``use(path)`` on a copy of an object in a temporary folder the run removes, or None when the
+    copy failed."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "object"
+        res = cli.run("s3", "cp", f"s3://{bucket}/{key}", str(path), "--only-show-errors")
+        return use(path) if res.ok else None
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def archive_definition_hash(path: Path) -> str:
+    """The hash of the guardrail definition a task archive carries, "" when the archive carries
+    none or does not open."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            definition = json.loads(archive.read(appgenai.ARCHIVE_DEFINITION).decode("utf-8"))
+    except (KeyError, OSError, ValueError, zipfile.BadZipFile):
+        return ""
+    return appgenai.definition_hash(definition) if isinstance(definition, dict) else ""
+
+
+def read_last_executions(cli: AwsCli, layer: dict, names: list) -> dict:
+    """Each named chain's newest execution: name -> ``state`` absent (not in an answered listing),
+    unread, none (no execution) or read, with ``execution``, ``status``, ``start`` and ``stop``.
+    ListExecutions answers the newest first."""
+    listed = "stepfunctions list-state-machines" not in layer["unread"]
+    out: dict = {}
+    for name in names:
+        arn = layer["arns"].get(name)
+        if arn is None:
+            out[name] = {"state": "absent" if listed else "unread"}
+            continue
+        res = cli.run(
+            "stepfunctions",
+            "list-executions",
+            "--state-machine-arn",
+            arn,
+            "--max-results",
+            "1",
+            "--query",
+            "executions[0].[name,status,startDate,stopDate]",
+            "--output",
+            "json",
+        )
+        got = _json(res, None)
+        if not res.ok:
+            out[name] = {"state": "unread"}
+        elif not got:
+            out[name] = {"state": "none"}
+        else:
+            out[name] = {
+                "state": "read",
+                "execution": str(got[0]),
+                "status": str(got[1]),
+                "start": str(got[2] or "-"),
+                "stop": str(got[3] or "-"),
+            }
+    return out
+
+
+def read_app_ml(cli: AwsCli, env: str, home: tuple) -> dict:
+    """What OR-10 reads of app-ml in one target (Stage 17 step 9.9). A value whose call did not
+    answer is None, so an absence is never inferred from it; ``model`` is model.json as a dict,
+    "unread" or "bad"."""
+    out: dict = {
+        "variables": read_stage_variables(cli, env, APP_ML),
+        # (kind, description or the summary marked _unread, tags or None), newest first per kind
+        "jobs": [],
+        "jobs_unread": [],
+        "training": None,
+        "models": None,
+        "endpoints": None,
+        "ceiling": None,
+        "group": None,
+        "versions": None,
+        "bundle": None,
+        "model": None,
+        "digest": None,
+    }
+    for kind, prefix in ML_JOBS:
+        noun = kind.capitalize()
+        # --max-items, not --max-results: the service filters a page after reading it, so one
+        # page can be empty with more to read (list-processing-jobs, measured 2026-11-20).
+        res = cli.run(
+            "sagemaker",
+            f"list-{kind}-jobs",
+            "--name-contains",
+            prefix,
+            "--sort-by",
+            "CreationTime",
+            "--sort-order",
+            "Descending",
+            "--max-items",
+            str(JOBS_MAX),
+            "--output",
+            "json",
+        )
+        if not res.ok:
+            out["jobs_unread"].append(kind)
+            continue
+        for summary in (_json(res, None) or {}).get(f"{noun}JobSummaries", []):
+            name = str(summary.get(f"{noun}JobName", ""))
+            d = cli.run(
+                "sagemaker", f"describe-{kind}-job", f"--{kind}-job-name", name, "--output", "json"
+            )
+            desc = _json(d, None)
+            if not isinstance(desc, dict) or not desc:
+                desc = dict(summary, _unread=True)  # the summary: no settings to judge
+            arn = str(desc.get(f"{noun}JobArn") or summary.get(f"{noun}JobArn") or "")
+            t = cli.run(
+                "sagemaker",
+                "list-tags",
+                "--resource-arn",
+                arn,
+                "--query",
+                "Tags",
+                "--output",
+                "json",
+            )
+            tags = None
+            if t.ok:
+                tags = {str(x.get("Key")): str(x.get("Value")) for x in _json(t, None) or []}
+            out["jobs"].append((kind, desc, tags))
+    res = cli.run(
+        "sagemaker",
+        "list-training-jobs",
+        "--name-contains",
+        ML_NAMES,
+        "--sort-by",
+        "CreationTime",
+        "--sort-order",
+        "Descending",
+        "--max-items",
+        str(JOBS_MAX),
+        "--query",
+        "TrainingJobSummaries[].[TrainingJobName,TrainingJobStatus,CreationTime]",
+        "--output",
+        "json",
+    )
+    if res.ok:
+        out["training"] = [tuple(map(str, row)) for row in _json(res, None) or []]
+    res = cli.run(
+        "sagemaker",
+        "list-models",
+        "--name-contains",
+        ML_NAMES,
+        "--query",
+        "Models[].[ModelName,CreationTime]",
+        "--output",
+        "json",
+    )
+    if res.ok:
+        out["models"] = [
+            (str(n), str(c)) for n, c in _json(res, None) or [] if str(n).startswith(ML_NAMES)
+        ]
+    res = cli.run(
+        "sagemaker",
+        "list-endpoints",
+        "--query",
+        "Endpoints[].[EndpointName,EndpointStatus,CreationTime]",
+        "--output",
+        "json",
+    )
+    if res.ok:
+        out["endpoints"] = [tuple(map(str, row)) for row in _json(res, None) or []]
+
+    # The boundary's instance ceiling, the list a job's instance type must be on.
+    res = cli.run(
+        "iam",
+        "list-policies",
+        "--scope",
+        "Local",
+        "--query",
+        f"Policies[?PolicyName=='{project_boundary(env)}'].[Arn,DefaultVersionId] | [0]",
+        "--output",
+        "json",
+    )
+    found = _json(res, None)
+    if found:
+        doc = cli.run(
+            "iam",
+            "get-policy-version",
+            "--policy-arn",
+            str(found[0]),
+            "--version-id",
+            str(found[1]),
+            "--query",
+            "PolicyVersion.Document",
+            "--output",
+            "json",
+        )
+        for st in _stmts(_json(doc, {})):
+            if st.get("Sid") == INSTANCE_CEILING_SID:
+                types = {
+                    str(t)
+                    for test, block in (st.get("Condition") or {}).items()
+                    if "StringNotEquals" in test
+                    for t in _as_list((block or {}).get("sagemaker:InstanceTypes"))
+                }
+                out["ceiling"] = sorted(types) or None
+
+    group = f"awsds-{env}-model-{APP_ML}"
+    res = cli.run(
+        "sagemaker",
+        "list-model-package-groups",
+        "--name-contains",
+        group,
+        "--query",
+        "ModelPackageGroupSummaryList[].ModelPackageGroupName",
+        "--output",
+        "json",
+    )
+    if res.ok:
+        out["group"] = group in [str(g) for g in _json(res, None) or []]
+    if out["group"]:
+        res = cli.run(
+            "sagemaker",
+            "list-model-packages",
+            "--model-package-group-name",
+            group,
+            "--sort-by",
+            "CreationTime",
+            "--sort-order",
+            "Descending",
+            "--max-items",
+            str(VERSIONS_MAX),
+            "--query",
+            "ModelPackageSummaryList[].ModelPackageArn",
+            "--output",
+            "json",
+        )
+        if res.ok:
+            out["versions"] = []
+            for arn in _json(res, None) or []:
+                d = cli.run(
+                    "sagemaker",
+                    "describe-model-package",
+                    "--model-package-name",
+                    str(arn),
+                    "--output",
+                    "json",
+                )
+                out["versions"].append(_json(d, None) or {"ModelPackageArn": arn, "_unread": True})
+
+    shared = shared_prefix(home)
+    if shared:
+        bucket, base = PROJECT_BUCKETS[env], shared + ML_BUNDLE
+        out["bundle"] = read_prefix(cli, bucket, base)
+        if out["bundle"] and "model.json" in out["bundle"]:
+            text = read_text(cli, bucket, base + "model.json")
+            out["model"] = "unread" if text is None else parse_report(text) or "bad"
+        if out["bundle"] and "model.tar.gz" in out["bundle"]:
+            out["digest"] = read_copy(cli, bucket, base + "model.tar.gz", file_sha256)
+    return out
+
+
+def read_app_genai(cli: AwsCli, env: str, home: tuple, region_cli) -> dict:
+    """What OR-11 reads of app-genai in one target (Stage 17 step 10.9). ``region_cli(region)`` is
+    an AwsCli of the same profile in another Region, for the retention mode. A value whose call did
+    not answer is None; ``archive`` is (key, LastModified, the definition's hash), the hash None
+    when the copy failed and "" when the archive carries no definition."""
+    out: dict = {
+        "variables": read_stage_variables(cli, env, APP_GENAI),
+        "guardrails": None,
+        "app_tags": None,
+        "outbox": None,
+        "reports": {},
+        "report_version": None,
+        "code": None,
+        "archive": None,
+        "enforced": None,
+        "enforced_status": {},
+        "profiles": None,
+        "retention": {},
+        "regions_read": False,
+    }
+    # Without an identifier, ListGuardrails lists the DRAFT of every guardrail of the account.
+    res = cli.run(
+        "bedrock",
+        "list-guardrails",
+        "--query",
+        "guardrails[].[name,id,arn,status,updatedAt]",
+        "--output",
+        "json",
+    )
+    if res.ok:
+        out["guardrails"] = [
+            dict(zip(("name", "id", "arn", "status", "updated"), map(str, row)))
+            for row in _json(res, None) or []
+        ]
+    project = home[1]
+    mine = [
+        g
+        for g in out["guardrails"] or []
+        if project and g["name"] == appgenai.guardrail_name(project)
+    ]
+    if len(mine) == 1:
+        t = cli.run(
+            "bedrock",
+            "list-tags-for-resource",
+            "--resource-arn",
+            mine[0]["arn"],
+            "--query",
+            "tags",
+            "--output",
+            "json",
+        )
+        if t.ok:
+            out["app_tags"] = {str(x.get("key")): str(x.get("value")) for x in _json(t, None) or []}
+
+    shared = shared_prefix(home)
+    if shared:
+        bucket = PROJECT_BUCKETS[env]
+        out["outbox"] = read_prefix(cli, bucket, shared + appgenai.OUTBOX)
+        for name, _workflow in (appgenai.TRIAGE_REPORT, appgenai.PROBE_REPORT):
+            if out["outbox"] and name in out["outbox"]:
+                out["reports"][name] = read_text(cli, bucket, shared + appgenai.OUTBOX + name)
+        out["code"] = read_prefix(cli, bucket, shared + appgenai.CODE_PREFIX)
+        oldest = datetime.min.replace(tzinfo=timezone.utc)
+        archives = sorted(
+            (k for k in out["code"] or {} if k.endswith(appgenai.ARCHIVE_NAME)),
+            key=lambda k: parse_time(out["code"][k][1]) or oldest,
+            reverse=True,
+        )
+        if archives:
+            key = archives[0]
+            digest = read_copy(
+                cli, bucket, shared + appgenai.CODE_PREFIX + key, archive_definition_hash
+            )
+            out["archive"] = (key, out["code"][key][1], digest)
+
+    # The version the last triage report names: its status and the description GetGuardrail
+    # returns for it, which the guardrail task publishes as the definition's hash.
+    reported = (parse_report(out["reports"].get(appgenai.TRIAGE_REPORT[0])) or {}).get("guardrail")
+    reported = reported if isinstance(reported, dict) else {}
+    if reported.get("id") and reported.get("version"):
+        r = cli.run(
+            "bedrock",
+            "get-guardrail",
+            "--guardrail-identifier",
+            str(reported["id"]),
+            "--guardrail-version",
+            str(reported["version"]),
+            "--query",
+            "[status,description]",
+            "--output",
+            "json",
+            tolerate="ResourceNotFoundException",
+        )
+        if r.tolerated:
+            out["report_version"] = ("(absent)", "")
+        elif r.ok:
+            status, description = _json(r, None) or (None, None)
+            out["report_version"] = (str(status or "-"), str(description or ""))
+
+    res = cli.run("bedrock", "list-enforced-guardrails-configuration", "--output", "json")
+    if res.ok:
+        out["enforced"] = (_json(res, None) or {}).get("guardrailsConfig") or []
+        for c in out["enforced"]:
+            gid, version = str(c.get("guardrailId") or ""), str(c.get("guardrailVersion") or "")
+            if gid and version.isdigit():
+                r = cli.run(
+                    "bedrock",
+                    "get-guardrail",
+                    "--guardrail-identifier",
+                    gid,
+                    "--guardrail-version",
+                    version,
+                    "--query",
+                    "status",
+                    "--output",
+                    "text",
+                    tolerate="ResourceNotFoundException",
+                )
+                status = "(absent)" if r.tolerated else r.stdout.strip() if r.ok else None
+                out["enforced_status"][(gid, version)] = status
+
+    res = cli.run(
+        "bedrock",
+        "list-inference-profiles",
+        "--type-equals",
+        "APPLICATION",
+        "--query",
+        f"inferenceProfileSummaries[?inferenceProfileName=='{appgenai.profile_name(env)}']",
+        "--output",
+        "json",
+    )
+    if res.ok:
+        out["profiles"] = _json(res, None) or []
+    # The retention mode is declared per Region: read it where the profile's models are served.
+    regions = sorted(
+        {
+            arn_region(m.get("modelArn"))
+            for p in out["profiles"] or []
+            for m in p.get("models") or []
+        }
+        - {"-"}
+    )
+    out["regions_read"] = bool(regions)
+    for region in regions or [context.REGION]:
+        r = region_cli(region).run(
+            "bedrock", "get-account-data-retention", "--query", "mode", "--output", "text"
+        )
+        out["retention"][region] = r.stdout.strip() if r.ok else None
+    return out
+
+
+def chain_verdicts(env: str, app: str, runs: dict, excuse) -> list:
+    """One application's chains in one target, as (verb, subject, detail): each chain's newest
+    execution, a failed one a note only where ``excuse(workflow, reading)`` names why it is
+    expected."""
+    lines: list = []
+    for workflow in APP_CHAINS[env][app]:
+        name = chain_name(env, app, workflow)
+        r = runs.get(name) or {"state": "unread"}
+        what = f"{env}: chain {name}"
+        if r["state"] == "absent":
+            lines.append(("fail", what, "absent - <env>/chains/ declares it (Stage 10 step 3.5)."))
+        elif r["state"] == "unread":
+            lines.append(
+                ("note", what, "the machine or its executions did not answer (section 16).")
+            )
+        elif r["state"] == "none":
+            lines.append(
+                (
+                    "note",
+                    what,
+                    "no execution yet - a sitting starts it by hand while its schedule is "
+                    "DISABLED.",
+                )
+            )
+        else:
+            span = f"{r['start'][:19]} to {r['stop'][:19]}"
+            if r["stop"] == "-":
+                span = f"since {r['start'][:19]}"
+            detail = f"{r['execution']} {r['status']}, {span}"
+            if r["status"] == "SUCCEEDED":
+                lines.append(("ok", what, detail))
+            elif r["status"] in CHAIN_RUNNING:
+                lines.append(("note", what, f"{detail}; read again once it ends."))
+            elif why := excuse(workflow, r):
+                lines.append(("note", what, f"{detail}: {why}"))
+            else:
+                lines.append(
+                    (
+                        "fail",
+                        what,
+                        f"{detail}: the application's last run here did not succeed; the stage "
+                        "log names its cause.",
+                    )
+                )
+    return lines
+
+
+def ml_release(got: dict) -> tuple:
+    """The deployed model's hash and the registry versions whose description carries it: (hash or
+    "", the versions, None when the registry or the model went unread)."""
+    model = got["model"] if isinstance(got["model"], dict) else {}
+    digest = str(model.get("sha256") or "")
+    if not digest or got["versions"] is None:
+        return digest, None
+    return digest, [
+        p for p in got["versions"] if f"sha256:{digest}" in str(p.get("ModelPackageDescription"))
+    ]
+
+
+def ml_job_line(env: str, kind: str, desc: dict, tags, got: dict, home: tuple, newest: dict):
+    """One scoring job of app-ml against the stage's variables, the lint's settings, the
+    boundary's ceiling and the project's tag. A job created before the record's last write is not
+    held to values a later deploy changed."""
+    v = job_view(kind, desc)
+    if desc.get("_unread"):
+        return (
+            "note",
+            f"{env}: {v['name']}",
+            f"{kind}, {v['status']}, created {v['created'][:19]}; describe-{kind}-job did not "
+            "answer (section 16).",
+        )
+    project = home[1]
+    record = got["variables"]
+    values = record["values"] if record["state"] == "read" else None
+    problems: list = []
+    unjudged: list = []
+    subnets: list = []
+    sgs: list = []
+    if kind == "processing":
+        if v["name"].startswith(ML_TRAIN_ONLY):
+            problems.append("a job of app-ml-train, which runs in the dev project alone (9.2)")
+        vpc = v["vpc"] or {}
+        subnets = list(vpc.get("Subnets") or [])
+        sgs = list(vpc.get("SecurityGroupIds") or [])
+        if not subnets:
+            problems.append("no VpcConfig")
+        if v["isolation"] is not True:
+            problems.append("network isolation off")
+        if v["ice"] is not True:
+            problems.append("inter-container encryption off")
+    for which in ("volume", "output"):
+        if not v[f"{which}_key"]:
+            problems.append(f"no {which} key")
+    if got["ceiling"] is not None and v["itype"] not in got["ceiling"]:
+        problems.append(f"{v['itype']} outside the boundary's instance ceiling")
+    if not project:
+        unjudged.append("its project tag, the deployment project unread")
+    elif tags is None:
+        unjudged.append("its tags (section 16)")
+    elif tags.get(PROJECT_TAG) != project:
+        problems.append(
+            f"{PROJECT_TAG} {tags.get(PROJECT_TAG) or 'absent'}, not the deployment project's"
+        )
+    if values is None:
+        unjudged.append(
+            f"the stage's subnets, security group and key, the record {record['state']}"
+        )
+    else:
+        differ = []
+        if subnets and not set(subnets) <= {values.get("SUBNET_AZ1"), values.get("SUBNET_AZ2")}:
+            differ.append(f"subnets {', '.join(subnets)}, not the stage's")
+        if subnets and sgs != [values.get("PROJECT_SG")]:
+            differ.append(
+                f"security groups {', '.join(sgs) or 'none'}, not the stage's "
+                f"{values.get('PROJECT_SG') or '-'}"
+            )
+        stage_key = key_id(values.get("PROJECT_KEY_ARN"))
+        for which in ("volume", "output"):
+            key = v[f"{which}_key"]
+            if key and key_id(key) != stage_key:
+                differ.append(f"{which} key {key_id(key)}, not the stage's {stage_key or '-'}")
+        created, written = parse_time(v["created"]), parse_time(record["written"])
+        if differ and created and written and created < written:
+            unjudged.append(
+                "; ".join(differ) + f" - created before the record's write at "
+                f"{record['written'][:19]}"
+            )
+        else:
+            problems += differ
+    summary = f"{kind}, {v['status']}, {v['itype']}, created {v['created'][:19]}"
+    failed = v["status"] == "Failed"
+    if failed and newest.get(v["name"].rsplit("-", 1)[0]) == v["name"]:
+        problems.append(f"Failed, the newest of its task: {flat(v['failure'] or '-')}")
+    what = f"{env}: {v['name']}"
+    if problems:
+        return ("fail", what, "; ".join(problems) + f" ({summary}).")
+    if unjudged:
+        return ("note", what, f"{summary}; not compared: {'; '.join(unjudged)}.")
+    if failed:
+        return ("note", what, f"{summary}; a later job of its task followed: {flat(v['failure'])}")
+    if v["status"] in SAGEMAKER_RUNNING or v["status"] == "Stopped":
+        return ("note", what, summary)
+    held = (
+        "the stage's subnets, security group and key, isolation, inter-container encryption"
+        if kind == "processing"
+        else "the stage's key (its network settings are its model's)"
+    )
+    ceiling = ", the instance ceiling" if got["ceiling"] is not None else ""
+    return ("ok", what, f"{summary}; {held}{ceiling}, the project tag")
+
+
+def ml_version_line(env: str, pkg: dict, home: tuple, approver: str) -> tuple:
+    """One registry version of app-ml read as Stage 17 decision 16 (b) shapes it: the archive's
+    hash in its description and its metadata, register's copy as its model data, the deployment
+    project's role as its registrar, and the deploy role behind any status but Pending."""
+    number = str(pkg.get("ModelPackageVersion") or str(pkg.get("ModelPackageArn")).split("/")[-1])
+    what = f"{env}: awsds-{env}-model-{APP_ML}/{number}"
+    if pkg.get("_unread"):
+        return ("note", what, "describe-model-package did not answer (section 16).")
+    m = ML_HASH.search(str(pkg.get("ModelPackageDescription") or ""))
+    digest = m.group(1) if m else ""
+    meta = pkg.get("CustomerMetadataProperties") or {}
+    status = str(pkg.get("ModelApprovalStatus") or "-")
+    creator = principal_name(((pkg.get("CreatedBy") or {}).get("IamIdentity") or {}).get("Arn"))
+    setter = principal_name(((pkg.get("LastModifiedBy") or {}).get("IamIdentity") or {}).get("Arn"))
+    containers = (pkg.get("InferenceSpecification") or {}).get("Containers") or []
+    urls = [str(c.get("ModelDataUrl") or "") for c in containers]
+    shared = shared_prefix(home)
+    problems: list = []
+    unread: list = []
+    if not digest:
+        problems.append("no sha256:<hash> in its description")
+    else:
+        if meta.get("sha256") != digest:
+            problems.append(f"its metadata names sha256 {short_hash(meta.get('sha256'))}")
+        if not shared:
+            unread.append("its model data, the deployment project unread")
+        elif urls != [f"s3://{PROJECT_BUCKETS[env]}/{shared}{ML_COPIES}{digest}/model.tar.gz"]:
+            problems.append(
+                "its model data is not register's copy under app-ml/models/sha256/: "
+                + (", ".join(urls) or "none")
+            )
+    role = f"{PROJECT_ROLE_PREFIX}{home[1]}_" if home[1] else PROJECT_ROLE_PREFIX
+    if creator == "-":
+        unread.append("who registered it, no CreatedBy identity")
+    elif not creator.startswith(role):
+        problems.append(f"registered by {creator}, not the deployment project's role")
+    if status != PENDING:
+        if setter == "-":
+            unread.append(f"who set it {status}, no LastModifiedBy identity")
+        elif setter != approver:
+            problems.append(f"{status} by {setter}, not {approver}")
+    detail = (
+        f"{status}, sha256 {short_hash(digest)}, trained by {meta.get('training_job', '-')}, "
+        f"registered by {creator}" + (f", set {status} by {setter}" if status != PENDING else "")
+    )
+    if problems:
+        return ("fail", what, "; ".join(problems) + f" ({detail}; Stage 17 decision 16 (b)).")
+    if unread:
+        return ("note", what, f"{detail}; unread: {'; '.join(unread)}.")
+    return ("ok", what, detail)
+
+
+def or10_verdicts(env: str, got: dict, home: tuple, runs: dict, now: datetime) -> list:
+    """OR-10's lines for app-ml in one target, as (verb, subject, detail) (Stage 17 step 9.9)."""
+    lines: list = []
+    approver = REGISTRY_APPROVERS[env]
+    record = got["variables"]
+    if record["state"] == "bad":
+        lines.append(
+            (
+                "fail",
+                f"{env}: {record['name']}",
+                "no JSON object: a chain's machine starts the workflows with it.",
+            )
+        )
+    elif record["state"] != "read":
+        lines.append(
+            (
+                "note",
+                f"{env}: {record['name']}",
+                f"{record['state']} - the deploy writes it; the jobs are held to the lint's "
+                "settings alone.",
+            )
+        )
+
+    newest: dict = {}  # a job's task, its name without the timestamp -> the newest job's name
+    for kind, desc, _tags in got["jobs"]:
+        name = job_view(kind, desc)["name"]
+        newest.setdefault(name.rsplit("-", 1)[0], name)
+    for kind, desc, tags in got["jobs"]:
+        lines.append(ml_job_line(env, kind, desc, tags, got, home, newest))
+    for kind in got["jobs_unread"]:
+        lines.append(
+            (
+                "note",
+                f"{env}: app-ml {kind} jobs",
+                f"list-{kind}-jobs did not answer (section 16).",
+            )
+        )
+    if not got["jobs"] and not got["jobs_unread"]:
+        lines.append(
+            ("note", f"{env}: app-ml jobs", "none - the score chain's run creates them (9.7).")
+        )
+
+    what = f"{env}: training jobs {ML_NAMES}*"
+    if got["training"] is None:
+        lines.append(("note", what, "list-training-jobs did not answer (section 16)."))
+    elif not got["training"]:
+        lines.append(("ok", what, "none"))
+    for name, status, created in got["training"] or []:
+        lines.append(
+            (
+                "fail",
+                f"{env}: training job {name}",
+                f"{status}, created {created[:19]}: app-ml-train trains in the dev project alone "
+                "(9.2), and a target trains nothing.",
+            )
+        )
+
+    what = f"{env}: models {ML_NAMES}*"
+    if got["models"] is None:
+        lines.append(("note", what, "list-models did not answer (section 16)."))
+    elif not got["models"]:
+        lines.append(("ok", what, "none"))
+    for name, created in got["models"] or []:
+        when = parse_time(created)
+        age = now - when if when else None
+        sub = f"{env}: model {name}"
+        if age is None:
+            lines.append(("note", sub, f"created {created}, of unread age."))
+        elif age > MODEL_MAX_AGE:
+            lines.append(
+                (
+                    "fail",
+                    sub,
+                    f"{hours_text(age)} old: a failed run's model no run has followed - the next "
+                    "run of its workflow deletes it (9.9).",
+                )
+            )
+        else:
+            lines.append(
+                (
+                    "note",
+                    sub,
+                    f"{hours_text(age)} old: a run in progress, or a failed one whose model the "
+                    "next run deletes.",
+                )
+            )
+
+    endpoint_run = runs.get(chain_name(env, APP_ML, "endpoint")) or {}
+    what = f"{env}: endpoints"
+    if got["endpoints"] is None:
+        lines.append(("note", what, "list-endpoints did not answer (section 16)."))
+    elif not got["endpoints"]:
+        lines.append(("ok", what, "none"))
+    served = f"{ML_NAMES}endpoint-{home[1]}" if home[1] else ""
+    for name, status, created in got["endpoints"] or []:
+        sub = f"{env}: endpoint {name}"
+        if name == served and endpoint_run.get("status") in CHAIN_RUNNING:
+            lines.append(
+                (
+                    "note",
+                    sub,
+                    f"{status} since {created[:19]}, while {endpoint_run['execution']} runs: the "
+                    "endpoint workflow deletes it before its run ends (9.8).",
+                )
+            )
+        else:
+            lines.append(
+                (
+                    "fail",
+                    sub,
+                    f"{status} since {created[:19]}, and no endpoint run in progress: an endpoint "
+                    "bills while it stands, and no statement refuses one (9.8).",
+                )
+            )
+
+    group = f"awsds-{env}-model-{APP_ML}"
+    what = f"{env}: model package group {group}"
+    if got["group"] is None:
+        lines.append(("note", what, "list-model-package-groups did not answer (section 16)."))
+    elif not got["group"]:
+        lines.append(
+            (
+                "fail",
+                what,
+                "absent - <env>/sagemaker/registry.tf declares it, and register proposes in it "
+                "(9.2).",
+            )
+        )
+    elif got["versions"] is None:
+        lines.append(("note", what, "its versions unread (section 16)."))
+    elif not got["versions"]:
+        lines.append(
+            ("note", what, "no version - register proposes one at a release's deploy (9.7).")
+        )
+    by_hash: dict = {}
+    for pkg in got["versions"] or []:
+        lines.append(ml_version_line(env, pkg, home, approver))
+        m = ML_HASH.search(str(pkg.get("ModelPackageDescription") or ""))
+        if m:
+            by_hash.setdefault(m.group(1), []).append(str(pkg.get("ModelPackageVersion", "?")))
+    for digest, numbers in by_hash.items():
+        if len(numbers) > 1:
+            lines.append(
+                (
+                    "fail",
+                    what,
+                    f"versions {', '.join(numbers)} carry sha256 {short_hash(digest)}: register "
+                    "proposes one version per archive.",
+                )
+            )
+
+    what = f"{env}: shared/{ML_BUNDLE}"
+    bundle, model = got["bundle"], got["model"]
+    if not shared_prefix(home):
+        lines.append(("note", what, "the deployment project unread - nothing to list."))
+    elif bundle is None:
+        lines.append(("note", what, "the listing did not answer (section 16)."))
+    elif "model.json" not in bundle:
+        held = ", ".join(sorted(bundle)) or "nothing"
+        lines.append(
+            (
+                "note",
+                what,
+                f"no model.json (holds {held}) - a release's deploy writes the bundle's model "
+                "(9.7).",
+            )
+        )
+    elif model == "unread":
+        lines.append(("note", what, "model.json unread (section 16)."))
+    elif model == "bad":
+        lines.append(
+            ("fail", what, "model.json is no JSON object: register and resolve refuse it.")
+        )
+    elif "model.tar.gz" not in bundle:
+        lines.append(("fail", what, "model.json without model.tar.gz beside it."))
+    elif got["digest"] is None:
+        lines.append(("note", what, "model.tar.gz unread (section 16)."))
+    else:
+        size, modified = bundle["model.tar.gz"]
+        problems = []
+        if got["digest"] != model.get("sha256"):
+            problems.append(
+                f"the archive hashes to {short_hash(got['digest'])}, model.json names "
+                f"{short_hash(model.get('sha256'))}"
+            )
+        if size != str(model.get("size_bytes")):
+            problems.append(
+                f"the archive holds {size} bytes, model.json names {model.get('size_bytes', '-')}"
+            )
+        detail = (
+            f"sha256 {short_hash(got['digest'])}, {size} bytes, trained by "
+            f"{model.get('training_job', '-')}, AUC {model.get('auc', '-')}, written "
+            f"{modified[:19]}"
+        )
+        if problems:
+            lines.append(("fail", what, "; ".join(problems) + f" ({detail})."))
+        else:
+            lines.append(("ok", what, f"the archive's hash is model.json's: {detail}"))
+        digest, carrying = ml_release(got)
+        sub = f"{env}: the version of the release deployed"
+        if carrying is None:
+            lines.append(("note", sub, "the registry unread - see the group's line."))
+        elif not carrying:
+            lines.append(
+                (
+                    "note",
+                    sub,
+                    f"none carries sha256:{short_hash(digest)} - register proposes it at the "
+                    "deploy (9.7).",
+                )
+            )
+        elif len(carrying) > 1:
+            lines.append(
+                ("note", sub, f"{len(carrying)} versions carry it - see the group's line.")
+            )
+        else:
+            number = carrying[0].get("ModelPackageVersion", "?")
+            status = str(carrying[0].get("ModelApprovalStatus") or "-")
+            if status == "Approved":
+                lines.append(("ok", sub, f"version {number} Approved: the score chain serves it"))
+            elif status == PENDING:
+                lines.append(
+                    (
+                        "note",
+                        sub,
+                        f"version {number} {PENDING}: the gate holds, and resolve refuses it until "
+                        f"{approver} approves it (9.2).",
+                    )
+                )
+            else:
+                lines.append(
+                    (
+                        "note",
+                        sub,
+                        f"version {number} {status}: resolve serves an Approved version alone, so "
+                        "the release's model is not served.",
+                    )
+                )
+
+    def excuse(workflow: str, r: dict) -> str:
+        """Why a serving chain's failed execution is the gate holding, "" when it is not."""
+        if workflow not in ML_SERVING:
+            return ""
+        digest, carrying = ml_release(got)
+        if not digest or carrying is None:
+            return (
+                "the release's version unread, and resolve refuses one not Approved (9.2): the "
+                "gate or a fault, which this reading cannot tell apart."
+            )
+        if not carrying:
+            return (
+                f"no version carries the deployed sha256 {short_hash(digest)}: resolve has none "
+                "to serve (9.2)."
+            )
+        pkg = carrying[0]
+        status = str(pkg.get("ModelApprovalStatus") or "-")
+        if status != "Approved":
+            return (
+                f"the release's version {pkg.get('ModelPackageVersion', '?')} is {status}, "
+                "which resolve refuses (9.2)."
+            )
+        start, approved = parse_time(r["start"]), parse_time(pkg.get("LastModifiedTime"))
+        if start and approved and start < approved:
+            when = str(pkg.get("LastModifiedTime"))[:19]
+            return f"started before the release's version was approved at {when} (9.2)."
+        return ""
+
+    return lines + chain_verdicts(env, APP_ML, runs, excuse)
+
+
+def report_hash_reading(got: dict, home: tuple) -> dict | None:
+    """The version the last triage report names, read against the released definition: None when
+    no report was read, else ``id``, ``version``, ``reported`` (the report's hash), ``carried`` and
+    ``source`` (the hash the version carries and where it was read), ``status`` (the version's,
+    "(absent)" when it is gone, None when unread), ``written`` (the report's LastModified) and
+    ``released`` (read_app_genai's ``archive``)."""
+    name = appgenai.TRIAGE_REPORT[0]
+    report = parse_report(got["reports"].get(name))
+    if report is None:
+        return None
+    g = report.get("guardrail") if isinstance(report.get("guardrail"), dict) else {}
+    rid, version = str(g.get("id") or ""), str(g.get("version") or "")
+    project = home[1]
+    mine = [
+        x
+        for x in got["guardrails"] or []
+        if project and x["name"] == appgenai.guardrail_name(project)
+    ]
+    tags = got["app_tags"] or {}
+    status, description = got["report_version"] or (None, "")
+    carried, source = "", ""
+    if (
+        mine
+        and mine[0]["id"] == rid
+        and tags.get(appgenai.VERSION_TAG) == version
+        and tags.get(appgenai.HASH_TAG)
+    ):
+        carried, source = tags[appgenai.HASH_TAG], "the guardrail's tags"
+    elif re.fullmatch(r"[0-9a-f]{64}", description or ""):
+        carried, source = description, "GetGuardrail's description"
+    return {
+        "id": rid,
+        "version": version,
+        "reported": str(g.get("sha256") or ""),
+        "carried": carried,
+        "source": source,
+        "status": status,
+        "written": (got["outbox"] or {}).get(name, ("", "-"))[1],
+        "released": got["archive"],
+    }
+
+
+def triage_line(what: str, report: dict, written: str) -> tuple:
+    """The triage report read as ./aws/sandbox-ml.py's ML-11 reads it in the dev project."""
+    guard = report.get("guardrail") if isinstance(report.get("guardrail"), dict) else {}
+    failures = [flat(f) for f in report.get("failures") or []]
+    detail = (
+        f"accuracy {report.get('accuracy', '-')} against {report.get('min_accuracy', '-')}; "
+        f"{report.get('answers', '-')} answers to {report.get('messages', '-')} messages, "
+        f"{report.get('let_through', '-')} let through, {report.get('blocked', '-')} blocked; "
+        f"guardrail {guard.get('id', '-')} version {guard.get('version', '-')}; model "
+        f"{str(report.get('model') or '-').rsplit('/', 1)[-1]}; written {written}"
+    )
+    passed = report.get("passed")
+    if passed is True:
+        return ("ok", what, f"passed: {detail}")
+    if failures and all(f.startswith("accuracy ") for f in failures):
+        return (
+            "note",
+            what,
+            f"{failures[0]}: the model's quality, reported and never checked ({detail}).",
+        )
+    if passed is False:
+        listed = "; ".join(failures[:5]) or "no failure listed"
+        return ("fail", what, f"not passed: {listed} ({detail}).")
+    return ("fail", what, f"no verdict in the report ({detail}).")
+
+
+def probe_line(what: str, report: dict, written: str) -> tuple:
+    """The probe's report: Staging's boundary refuses a model call that names no guardrail."""
+    outcome, expected = report.get("outcome", "-"), report.get("expected", "-")
+    error = f", {report['error']}" if report.get("error") else ""
+    detail = f"outcome {outcome}, expected {expected}{error}; written {written}"
+    if outcome == "answered":
+        return (
+            "fail",
+            what,
+            f"{detail}: a model call with no guardrail answered, which the boundary refuses "
+            "(decision 22 (a)).",
+        )
+    if report.get("passed") is True and outcome == "refused":
+        return ("ok", what, f"passed: {detail}")
+    if report.get("passed") is False:
+        return ("fail", what, f"not passed: {detail}.")
+    return ("fail", what, f"no verdict in the report ({detail}).")
+
+
+def enforced_line(env: str, got: dict, account: list) -> list:
+    """The account-level configuration against Stage 17 decision 27 (a): one configuration, naming
+    a READY published version of the account's guardrail, COMPREHENSIVE for the system prompt and
+    the messages, on every model."""
+    lines: list = []
+    what = f"{env}: the account-level guardrail configuration"
+    name = appgenai.account_guardrail_name(env)
+    configs = got["enforced"]
+    if configs is None:
+        return [("note", what, "ListEnforcedGuardrailsConfiguration did not answer (section 16).")]
+    if not configs:
+        return [
+            (
+                "fail",
+                what,
+                "empty - decision 27 (a) enforces the account's guardrail on every invocation of "
+                "the account, applied 2026-11-23.",
+            )
+        ]
+    if got["guardrails"] is None:
+        return [
+            (
+                "note",
+                what,
+                f"{len(configs)} configuration(s); the guardrails unread, so which names {name} "
+                "is not known.",
+            )
+        ]
+    account_id = account[0]["id"] if account else ""
+    ours = [c for c in configs if account_id and str(c.get("guardrailId")) == account_id]
+    for c in configs:
+        if c not in ours:
+            lines.append(
+                (
+                    "fail",
+                    f"{env}: enforced configuration {c.get('configId', '-')}",
+                    f"names guardrail {c.get('guardrailId', '-')} version "
+                    f"{c.get('guardrailVersion', '-')}: decision 27 (a) enforces {name} alone.",
+                )
+            )
+    if not ours:
+        if account_id:
+            lines.append(("fail", what, f"no configuration names {name} ({account_id})."))
+        return lines
+    if len(ours) > 1:
+        lines.append(
+            ("fail", what, f"{len(ours)} configurations name {name}: decision 27 (a) is one.")
+        )
+        return lines
+    c = ours[0]
+    problems: list = []
+    unread: list = []
+    version = str(c.get("guardrailVersion") or "")
+    status = got["enforced_status"].get((account_id, version))
+    if not version.isdigit():
+        problems.append(f"version {version or 'none'}, not a published one")
+    elif status is None:
+        unread.append(f"version {version}'s status")
+    elif status != "READY":
+        problems.append(f"version {version} is {status}")
+    guarding = c.get("selectiveContentGuarding")
+    modes = []
+    for part in ("system", "messages"):
+        mode = (guarding or {}).get(part)
+        modes.append(f"{part} {mode or '-'}")
+        if mode is None:
+            unread.append(f"{part}'s guarding, absent from the answer")
+        elif mode != "COMPREHENSIVE":
+            problems.append(f"{part} {mode}, not COMPREHENSIVE")
+    enforcement = c.get("modelEnforcement")
+    models = "every model"
+    if enforcement is not None:
+        included = [str(m) for m in enforcement.get("includedModels") or []]
+        excluded = [str(m) for m in enforcement.get("excludedModels") or []]
+        models = ", ".join(included) or "-"
+        models += f" but {', '.join(excluded)}" if excluded else ""
+        if included != ["ALL"] or excluded:
+            problems.append(f"models {models}: not every invocation")
+    detail = (
+        f"{c.get('configId', '-')}: {name} version {version or '-'}, {', '.join(modes)}, "
+        f"{models}, owner {c.get('owner', '-')}, input tags {c.get('inputTags', '-')}"
+    )
+    if problems:
+        lines.append(("fail", what, "; ".join(problems) + f" ({detail}; decision 27 (a))."))
+    elif unread:
+        lines.append(("note", what, f"{detail}; unread: {'; '.join(unread)}."))
+    else:
+        lines.append(("ok", what, detail))
+    return lines
+
+
+def or11_verdicts(env: str, got: dict, home: tuple, runs: dict) -> list:
+    """OR-11's lines for app-genai in one target, as (verb, subject, detail) (Stage 17 step
+    10.9)."""
+    lines: list = []
+    project = home[1]
+    app_name = appgenai.guardrail_name(project) if project else ""
+    account_name = appgenai.account_guardrail_name(env)
+    guardrails = got["guardrails"]
+    mine = [g for g in guardrails or [] if app_name and g["name"] == app_name]
+    account = [g for g in guardrails or [] if g["name"] == account_name]
+    report = parse_report(got["reports"].get(appgenai.TRIAGE_REPORT[0])) or {}
+    reported = report.get("guardrail") if isinstance(report.get("guardrail"), dict) else {}
+
+    if guardrails is None:
+        lines.append(("note", f"{env}: guardrails", "ListGuardrails did not answer (section 16)."))
+    else:
+        what = f"{env}: guardrail {app_name or appgenai.GUARDRAIL_PREFIX + '<project id>'}"
+        if not project:
+            lines.append(("note", what, "the deployment project unread - its name is not known."))
+        elif not mine:
+            if reported.get("name") == app_name:
+                lines.append(
+                    (
+                        "fail",
+                        what,
+                        f"absent, and the last triage report names it ({reported.get('id', '-')} "
+                        f"version {reported.get('version', '-')}): a guardrail a run kept is gone.",
+                    )
+                )
+            else:
+                lines.append(
+                    (
+                        "note",
+                        what,
+                        "absent - app-genai-triage's guardrail task creates it at its first run "
+                        "(10.6).",
+                    )
+                )
+        elif len(mine) > 1:
+            lines.append(("fail", what, f"{len(mine)} guardrails of the name; the task wants one."))
+        else:
+            g, tags = mine[0], got["app_tags"]
+            if tags is None:
+                lines.append(("note", what, f"{g['status']}; its tags unread (section 16)."))
+            elif tags.get(PROJECT_TAG) != project:
+                lines.append(
+                    (
+                        "fail",
+                        what,
+                        f"{g['status']}; tag {tags.get(PROJECT_TAG) or 'none'} - the project role "
+                        "keeps a guardrail of its own project alone, by that tag.",
+                    )
+                )
+            elif g["status"] == "FAILED":
+                lines.append(("fail", what, "FAILED - read GetGuardrail's failureRecommendations."))
+            elif g["status"] != "READY":
+                lines.append(("note", what, f"{g['status']} - read again when it settles."))
+            else:
+                lines.append(
+                    ("ok", what, f"READY, id {g['id']}, tagged with the deployment project")
+                )
+        what = f"{env}: guardrail {account_name}"
+        if not account:
+            lines.append(
+                (
+                    "fail",
+                    what,
+                    "absent - <env>/studio/genai.tf declares it, and the account-level "
+                    "configuration enforces it (decision 27 (a)).",
+                )
+            )
+        elif account[0]["status"] == "READY":
+            lines.append(("ok", what, f"READY, id {account[0]['id']}"))
+        elif account[0]["status"] == "FAILED":
+            lines.append(("fail", what, "FAILED - read GetGuardrail's failureRecommendations."))
+        else:
+            lines.append(("note", what, f"{account[0]['status']} - read again when it settles."))
+        for g in guardrails:
+            if g["name"] in (app_name, account_name):
+                continue
+            sub = f"{env}: guardrail {g['name']}"
+            if not project and g["name"].startswith(appgenai.GUARDRAIL_PREFIX):
+                lines.append(
+                    (
+                        "note",
+                        sub,
+                        f"{g['status']}, id {g['id']}: the deployment project unread, so "
+                        "whether it is the application's is not known.",
+                    )
+                )
+            else:
+                lines.append(
+                    (
+                        "fail",
+                        sub,
+                        f"{g['status']}, id {g['id']}: no release explains it - a target holds the "
+                        "application's guardrail and the account's alone (decision 24 (b)).",
+                    )
+                )
+
+    reading = report_hash_reading(got, home)
+    what = f"{env}: the version the last triage report names"
+    if reading is not None:
+        ref = f"{reading['id'] or '-'} version {reading['version'] or '-'}"
+        released = reading["released"]
+        if not (reading["id"] and reading["version"]):
+            lines.append(("note", what, "the report names no guardrail version."))
+        elif reading["status"] == "(absent)":
+            lines.append(("note", what, f"{ref} is gone - read again after the next run."))
+        elif not reading["carried"]:
+            state = "unread (section 16)" if reading["status"] is None else "no hash"
+            lines.append(
+                (
+                    "note",
+                    what,
+                    f"{ref}: {state} in the guardrail's tags or the version's description.",
+                )
+            )
+        elif reading["reported"] and reading["carried"] != reading["reported"]:
+            lines.append(
+                (
+                    "fail",
+                    what,
+                    f"{ref} carries {short_hash(reading['carried'])} by {reading['source']}, the "
+                    f"report names {short_hash(reading['reported'])}: the version is not the "
+                    "definition the run kept.",
+                )
+            )
+        else:
+            ref += f" carries {short_hash(reading['carried'])} by {reading['source']}"
+            if got["code"] is None:
+                lines.append(
+                    ("note", what, f"{ref}; the archive's listing did not answer (section 16).")
+                )
+            elif released is None:
+                lines.append(
+                    (
+                        "note",
+                        what,
+                        f"{ref}; no {appgenai.ARCHIVE_NAME} under shared/{appgenai.CODE_PREFIX}: "
+                        "the released definition is not read.",
+                    )
+                )
+            elif released[2] is None:
+                lines.append(("note", what, f"{ref}; the released archive unread (section 16)."))
+            elif released[2] == "":
+                lines.append(
+                    (
+                        "note",
+                        what,
+                        f"{ref}; the released archive carries no {appgenai.ARCHIVE_DEFINITION}.",
+                    )
+                )
+            elif released[2] == reading["carried"]:
+                lines.append(("ok", what, f"{ref}, the released definition's"))
+            else:
+                deployed, written = parse_time(released[1]), parse_time(reading["written"])
+                mismatch = (
+                    f"{ref}; the definition in {released[0]}, written {released[1][:19]}, hashes "
+                    f"to {short_hash(released[2])}"
+                )
+                if deployed and written and deployed <= written:
+                    lines.append(
+                        (
+                            "fail",
+                            what,
+                            f"{mismatch}, before the report of {reading['written'][:19]}: the "
+                            "run's guardrail is not the release's (decision 24 (b)).",
+                        )
+                    )
+                else:
+                    lines.append(
+                        (
+                            "note",
+                            what,
+                            f"{mismatch}, after the report of {reading['written'][:19]}: the next "
+                            "run publishes it.",
+                        )
+                    )
+
+    lines += enforced_line(env, got, account)
+
+    what = f"{env}: inference profile {appgenai.profile_name(env)}"
+    profiles = got["profiles"]
+    profile = profiles[0] if profiles and len(profiles) == 1 else None
+    expected = appgenai.model_arn(appgenai.MODEL, context.REGION)
+    if profiles is None:
+        lines.append(("note", what, "ListInferenceProfiles did not answer (section 16)."))
+    elif not profiles:
+        lines.append(
+            ("fail", what, "absent - <env>/studio/genai.tf declares it, and MODEL_ID names it.")
+        )
+    elif profile is None:
+        lines.append(("fail", what, f"{len(profiles)} profiles of the name; MODEL_ID names one."))
+    else:
+        arns = sorted({str(m.get("modelArn") or "") for m in profile.get("models") or []})
+        pid = profile.get("inferenceProfileId", "-")
+        if arns == [expected]:
+            lines.append(
+                (
+                    "ok",
+                    what,
+                    f"{profile.get('status', '-')}, id {pid}; {appgenai.MODEL} in "
+                    f"{context.REGION} alone (decision 23 (a))",
+                )
+            )
+        else:
+            listed = ", ".join(f"{a.rsplit('/', 1)[-1]} in {arn_region(a)}" for a in arns)
+            lines.append(
+                (
+                    "fail",
+                    what,
+                    f"{listed or 'no model'} - decision 23 (a) keeps {appgenai.MODEL} inside "
+                    f"{context.REGION}.",
+                )
+            )
+    record = got["variables"]
+    sub = f"{env}: app-genai's MODEL_ID"
+    if record["state"] == "bad":
+        lines.append(("fail", sub, f"{record['name']} is no JSON object."))
+    elif record["state"] != "read":
+        lines.append(("note", sub, f"{record['name']} {record['state']} - the deploy writes it."))
+    elif profile is not None:
+        model_id = record["values"].get("MODEL_ID", "")
+        if model_id == profile.get("inferenceProfileArn"):
+            lines.append(("ok", sub, f"the profile {profile.get('inferenceProfileId', '-')}"))
+        else:
+            lines.append(
+                (
+                    "fail",
+                    sub,
+                    f"{model_id or 'absent'}, not the profile "
+                    f"{profile.get('inferenceProfileArn')}: the triage calls another model or "
+                    "none.",
+                )
+            )
+
+    for region, mode in sorted(got["retention"].items()):
+        sub = f"{env}: retention mode in {region}"
+        if mode is None:
+            lines.append(("note", sub, "unread (section 16)."))
+        elif mode != "none":
+            lines.append(
+                (
+                    "fail",
+                    sub,
+                    f"{mode} - 10.5 declared none in each Region a call can be served in, and a "
+                    "call served here runs under the model's default (INV-18).",
+                )
+            )
+        elif got["regions_read"]:
+            lines.append(("ok", sub, "none, a Region the profile's model is served in"))
+        else:
+            lines.append(
+                ("note", sub, "none; the profile unread, so its other Regions are not known.")
+            )
+
+    def excuse(workflow: str, r: dict) -> str:
+        """Why a triage chain's failed execution is the model's quality, "" when it is not."""
+        name = appgenai.TRIAGE_REPORT[0]
+        written = parse_time((got["outbox"] or {}).get(name, ("", ""))[1])
+        start = parse_time(r["start"])
+        failures = [flat(f) for f in report.get("failures") or []]
+        if (
+            workflow == "triage"
+            and written
+            and start
+            and written >= start
+            and failures
+            and all(f.startswith("accuracy ") for f in failures)
+        ):
+            return (
+                f"its report fails on {failures[0]} alone: the model's quality, reported and "
+                "never checked."
+            )
+        return ""
+
+    lines += chain_verdicts(env, APP_GENAI, runs, excuse)
+
+    reports = [appgenai.TRIAGE_REPORT]
+    if "probe" in APP_CHAINS[env][APP_GENAI]:
+        reports.append(appgenai.PROBE_REPORT)
+    for name, workflow in reports:
+        what = f"{env}: shared/{appgenai.OUTBOX}{name}"
+        if not shared_prefix(home):
+            lines.append(("note", what, "the deployment project unread - nothing to list."))
+        elif got["outbox"] is None:
+            lines.append(("note", what, "the outbox listing did not answer (section 16)."))
+        elif name not in got["outbox"]:
+            lines.append(("note", what, f"absent - {workflow}'s run writes it (10.6)."))
+        else:
+            text = got["reports"].get(name)
+            written = got["outbox"][name][1][:19]
+            parsed = parse_report(text)
+            if text is None:
+                lines.append(("note", what, "unread (section 16)."))
+            elif parsed is None:
+                lines.append(("fail", what, f"written {written}, and no JSON object."))
+            elif name == appgenai.PROBE_REPORT[0]:
+                lines.append(probe_line(what, parsed, written))
+            else:
+                lines.append(triage_line(what, parsed, written))
     return lines
 
 
@@ -793,6 +2408,41 @@ def main(argv: list) -> int:
     for env, p in measured:
         note(f"measuring {p} (the chain layer) ...")
         chains[env] = read_chain_layer(cli_for(p), env, all_rules.get(env, {}))
+
+    # ------------------ app-ml and app-genai in each target (Stage 17 steps 9.9 and 10.9)
+    # Every workflow the CLI deploys into a target runs as the deployment project's role, whose
+    # tags name the project and its domain: the home of both applications' objects.
+    homes: dict = {}  # env -> (domain id, project id), ("", "") when no workflow's role was read
+    chain_runs: dict = {}  # env -> read_last_executions()
+    ml_got: dict = {}  # env -> read_app_ml()
+    genai_got: dict = {}  # env -> read_app_genai()
+    for env, p in measured:
+        cli = cli_for(p)
+        note(f"measuring {p} (app-ml and app-genai) ...")
+        found = [
+            project_home(proj_roles[env].get(d["role"].rsplit("/", 1)[-1]))
+            for d in workflows[env].values()
+            if d["cli"]
+        ]
+        homes[env] = next((h for h in found if h[0] and h[1]), ("", ""))
+        names = [chain_name(env, app, w) for app, ws in APP_CHAINS[env].items() for w in ws]
+        chain_runs[env] = read_last_executions(cli, chains[env], names)
+        ml_got[env] = read_app_ml(cli, env, homes[env])
+        genai_got[env] = read_app_genai(
+            cli,
+            env,
+            homes[env],
+            lambda region, p=p: AwsCli(profile=p, region=region, errors=errors, echo_profile=True),
+        )
+    # The checkout's definition, printed beside the released one: a release carries the definition
+    # of its tag, which the checkout may have moved past.
+    try:
+        checkout = json.loads(
+            (ctx.repo_root / appgenai.CHECKOUT_DEFINITION).read_text(encoding="utf-8")
+        )
+        checkout_hash = appgenai.definition_hash(checkout) if isinstance(checkout, dict) else ""
+    except (OSError, ValueError):
+        checkout_hash = ""
 
     # ----------------- provisioned MWAA environments - the absence reading (every account)
     env_rows: list = []  # (profile, environment name)
@@ -1006,7 +2656,7 @@ def main(argv: list) -> int:
             if not role:
                 checks.fail("OR-3", what, "no RoleArn.")
             elif info is None:
-                checks.note("OR-3", what, f"{role} - get-role did not answer (section 14).")
+                checks.note("OR-3", what, f"{role} - get-role did not answer (section 16).")
             elif not (project and role.startswith(f"{PROJECT_ROLE_PREFIX}{project}_")):
                 checks.fail(
                     "OR-3",
@@ -1024,7 +2674,7 @@ def main(argv: list) -> int:
                 checks.fail("OR-3", what, f"{role}: its trust does not name {WF_PRINCIPAL}.")
             elif info["attached"] is None:
                 checks.note(
-                    "OR-3", what, f"{role}: its managed policies were not listed (section 14)."
+                    "OR-3", what, f"{role}: its managed policies were not listed (section 16)."
                 )
             elif missing := [x for x in PROJECT_ROLE_POLICIES[env] if x not in info["attached"]]:
                 checks.fail(
@@ -1042,7 +2692,7 @@ def main(argv: list) -> int:
     for env, roles in release_t_roles.items():
         if roles is None:
             checks.note(
-                "OR-3", f"{env}: release T's roles", "list-roles did not answer (section 14)."
+                "OR-3", f"{env}: release T's roles", "list-roles did not answer (section 16)."
             )
         for role in roles or []:
             checks.fail(
@@ -1068,7 +2718,7 @@ def main(argv: list) -> int:
                 checks.fail(
                     "OR-3",
                     what,
-                    "the subnets or their route tables did not answer - see section 14.",
+                    "the subnets or their route tables did not answer - see section 16.",
                 )
             elif net["defaults"]:
                 routes = ", ".join(f"{s} -> {t}" for s, t in net["defaults"])
@@ -1285,6 +2935,24 @@ def main(argv: list) -> int:
                     "OR-9", f"{env}: chain {machine}", f"schedule {schedule}, failure rule ENABLED"
                 )
 
+    # OR-10: app-ml in each target (Stage 17 step 9.9): its scoring jobs against the stage's
+    # variables, the lint's settings and the project tag; no training job, no model it leaves
+    # older than a day and no endpoint outside an endpoint run; the registry's versions, the
+    # deployed model and the version carrying it; the chains' last executions. Released in both
+    # targets on 2026-11-23 (R2), so a reading its release has not produced yet is a note.
+    now = datetime.now(timezone.utc)
+    for env, got in ml_got.items():
+        for verb, subject, detail in or10_verdicts(env, got, homes[env], chain_runs[env], now):
+            getattr(checks, verb)("OR-10", subject, detail)
+
+    # OR-11: app-genai in each target (Stage 17 step 10.9): its guardrail and the version the last
+    # triage report names against the released definition, no other guardrail but the account's,
+    # the account-level configuration against decision 27 (a), the profile and MODEL_ID, the
+    # retention mode in each Region of the profile, the chains' last executions and the reports.
+    for env, got in genai_got.items():
+        for verb, subject, detail in or11_verdicts(env, got, homes[env], chain_runs[env]):
+            getattr(checks, verb)("OR-11", subject, detail)
+
     # ---------------------------------------------------------------------- the report
     wf_table = [
         (env, name, d["status"], d["trigger"], d["cron"], d["encryption"], d["versions"])
@@ -1345,9 +3013,11 @@ SECTIONS
   9. The service-linked role, and the definitions
  10. The registry record: who proposed, who approved (Stage 17 decision 16 (b))
  11. The blueprint configurations in each Sandbox
- 12. CHECKS
- 13. The accounts nothing here is measuring
- 14. Calls that failed
+ 12. app-ml in the targets (OR-10)
+ 13. app-genai in the targets (OR-11)
+ 14. CHECKS
+ 15. The accounts nothing here is measuring
+ 16. Calls that failed
 
 HOW TO READ THIS FILE
   - The workflows are the CI/CD CLI's, created in each account's deployment project
@@ -1355,6 +3025,8 @@ HOW TO READ THIS FILE
     A workflow outside that contract is release T's or a hand's (OR-1).
   - A provisioned MWAA environment must not appear at rest (OR-6). A group under
     /aws/mwaa-serverless/ with no retention fails OR-2, expected while EXC-25 stands.
+  - OR-10 and OR-11 read what Stage 17's two applications leave in each target. A
+    reading a release or a run has not produced yet is a note, never a pass.
   - This is a control-plane reading. Whether a chain's schedule fires unattended or
     a failure rule notifies is behavioural, the stage's own proofs (Lesson 20).
 
@@ -1547,7 +3219,7 @@ here.""")
         unread = [f"{env}: {' and '.join(names)}" for env, names in reg_unread.items() if names]
         if unread:
             rep.line(
-                f"{'; '.join(unread)} not read to the last page (section 14): an absence here "
+                f"{'; '.join(unread)} not read to the last page (section 16): an absence here "
                 "proves nothing."
             )
         elif not reg_events:
@@ -1576,8 +3248,242 @@ and a Workflows row here would be the category-3 blueprint, which ./aws/studio.p
 US-3 refuses. What OR-6 refuses is its consequence - a fee-bearing environment in
 any account.""")
 
+        def chain_rows(app: str) -> list:
+            """The newest execution of each of an application's chains, a row per chain."""
+            rows = ["ENV\tCHAIN\tNEWEST EXECUTION\tSTATUS\tSTARTED\tSTOPPED"]
+            for env, runs in chain_runs.items():
+                for workflow in APP_CHAINS[env][app]:
+                    name = chain_name(env, app, workflow)
+                    r = runs.get(name) or {"state": "unread"}
+                    if r["state"] == "read":
+                        row = (r["execution"], r["status"], r["start"][:19], r["stop"][:19])
+                    else:
+                        row = (f"({r['state']})", "-", "-", "-")
+                    rows.append("\t".join(map(cell, (env, name, *row))))
+            return rows
+
         # ==============================================================================
-        rep.h1("12. CHECKS")
+        rep.h1("12. app-ml in the targets (OR-10)")
+        if not ml_got:
+            rep.line("Neither target measured.")
+        for env, got in ml_got.items():
+            record = got["variables"]
+            written = f", written {record['written'][:19]}" if record["written"] else ""
+            rep.line(
+                f"{env}: the deployment project {homes[env][1] or '(unread)'}; "
+                f"{record['name']} {record['state']}{written}"
+            )
+        rows = []
+        for env, got in ml_got.items():
+            for kind, desc, _tags in got["jobs"]:
+                v = job_view(kind, desc)
+                rows.append((env, v["name"], kind, v["status"], v["itype"], v["created"][:19]))
+            for name, status, created in got["training"] or []:
+                rows.append((env, name, "training", status, "-", created[:19]))
+        rep.line()
+        if rows:
+            rep.tabulate(
+                ["ENV\tJOB\tKIND\tSTATUS\tINSTANCE\tCREATED"]
+                + ["\t".join(map(cell, r)) for r in rows]
+            )
+        else:
+            rep.line("No job of app-ml read.")
+        rows = []
+        for env, got in ml_got.items():
+            for name, created in got["models"] or []:
+                rows.append((env, "model", name, "-", created[:19]))
+            for name, status, created in got["endpoints"] or []:
+                rows.append((env, "endpoint", name, status, created[:19]))
+        rep.line()
+        if rows:
+            rep.tabulate(
+                ["ENV\tOBJECT\tNAME\tSTATUS\tCREATED"] + ["\t".join(map(cell, r)) for r in rows]
+            )
+        else:
+            rep.line(f"No model named {ML_NAMES}* and no endpoint read.")
+        rows = []
+        for env, got in ml_got.items():
+            for pkg in got["versions"] or []:
+                m = ML_HASH.search(str(pkg.get("ModelPackageDescription") or ""))
+                status = str(pkg.get("ModelApprovalStatus") or "(unread)")
+                creator = ((pkg.get("CreatedBy") or {}).get("IamIdentity") or {}).get("Arn")
+                setter = ((pkg.get("LastModifiedBy") or {}).get("IamIdentity") or {}).get("Arn")
+                rows.append(
+                    (
+                        env,
+                        "/".join(str(pkg.get("ModelPackageArn") or "-").split("/")[-2:]),
+                        status,
+                        short_hash(m.group(1) if m else ""),
+                        principal_name(creator),
+                        principal_name(setter) if status not in (PENDING, "(unread)") else "-",
+                        str(pkg.get("CreationTime") or "-")[:19],
+                    )
+                )
+        rep.line()
+        if rows:
+            rep.tabulate(
+                ["ENV\tVERSION\tSTATUS\tSHA256\tREGISTERED BY\tSTATUS SET BY\tCREATED"]
+                + ["\t".join(map(cell, r)) for r in rows]
+            )
+        else:
+            rep.line("No registry version read.")
+        rows = []
+        for env, got in ml_got.items():
+            for key, (size, modified) in sorted((got["bundle"] or {}).items()):
+                rows.append((env, f"shared/{ML_BUNDLE}{key}", size, modified[:19]))
+        rep.line()
+        if rows:
+            rep.tabulate(
+                ["ENV\tOBJECT\tBYTES\tLAST MODIFIED"] + ["\t".join(map(cell, r)) for r in rows]
+            )
+        else:
+            rep.line(f"Nothing read under shared/{ML_BUNDLE}.")
+        if chain_runs:
+            rep.line()
+            rep.tabulate(chain_rows(APP_ML))
+        rep.text("""
+app-ml runs in a target as the deployment project's role, its workflows started by
+the chains. A deploy writes the release's model under shared/app-ml/bundle/model/;
+register proposes it PendingManualApproval in awsds-<env>-model-app-ml, with the
+archive's hash in the version's description and a copy under app-ml/models/sha256/;
+the deploy role approves it, and score's resolve serves an Approved version alone
+(Stage 17 decision 16 (b), step 9.2). OR-10 holds each scoring job to the record
+of the last deploy's variables, /datascience/<env>/applications/app-ml/stage-variables,
+except for a value a deploy changed after the job. A training job, a model named
+app-ml-* older than a day and an endpoint outside an endpoint run fail it. A chain
+fails it on its newest execution, unless that execution is the gate holding: a
+score or endpoint run that failed before the release's version was Approved.""")
+
+        # ==============================================================================
+        rep.h1("13. app-genai in the targets (OR-11)")
+        rows = []
+        for env, got in genai_got.items():
+            for g in got["guardrails"] or []:
+                rows.append((env, g["name"], g["id"], g["status"], g["updated"][:19]))
+        if rows:
+            rep.tabulate(
+                ["ENV\tGUARDRAIL\tID\tSTATUS\tDRAFT UPDATED"]
+                + ["\t".join(map(cell, r)) for r in rows]
+            )
+        else:
+            rep.line("No guardrail read.")
+        rows = []
+        for env, got in genai_got.items():
+            reading = report_hash_reading(got, homes[env])
+            if reading is None:
+                continue
+            released = reading["released"]
+            rows.append(
+                (
+                    env,
+                    reading["id"],
+                    reading["version"],
+                    short_hash(reading["carried"]),
+                    reading["source"],
+                    short_hash(reading["reported"]),
+                    short_hash(released[2]) if released else "-",
+                    short_hash(checkout_hash),
+                )
+            )
+        rep.line()
+        if rows:
+            rep.tabulate(
+                ["ENV\tGUARDRAIL\tVERSION\tCARRIES\tREAD FROM\tREPORT\tRELEASED\tCHECKOUT"]
+                + ["\t".join(map(cell, r)) for r in rows]
+            )
+        else:
+            rep.line("No triage report read, so no version to read against the release.")
+        rows = []
+        for env, got in genai_got.items():
+            for c in got["enforced"] or []:
+                guarding = c.get("selectiveContentGuarding") or {}
+                enforcement = c.get("modelEnforcement")
+                models = "every model"
+                if enforcement is not None:
+                    models = ",".join(map(str, enforcement.get("includedModels") or [])) or "-"
+                rows.append(
+                    (
+                        env,
+                        c.get("configId"),
+                        c.get("guardrailId"),
+                        c.get("guardrailVersion"),
+                        guarding.get("system"),
+                        guarding.get("messages"),
+                        models,
+                        c.get("owner"),
+                        c.get("inputTags"),
+                    )
+                )
+        rep.line()
+        if rows:
+            rep.tabulate(
+                [
+                    "ENV\tCONFIGURATION\tGUARDRAIL\tVERSION\tSYSTEM\tMESSAGES\tMODELS\tOWNER"
+                    "\tINPUT TAGS"
+                ]
+                + ["\t".join(map(cell, r)) for r in rows]
+            )
+        else:
+            rep.line("No account-level guardrail configuration read.")
+        rows = []
+        for env, got in genai_got.items():
+            for prof in got["profiles"] or []:
+                arns = sorted({str(m.get("modelArn") or "") for m in prof.get("models") or []})
+                models = ", ".join(f"{a.rsplit('/', 1)[-1]} in {arn_region(a)}" for a in arns)
+                rows.append(
+                    (
+                        env,
+                        prof.get("inferenceProfileName"),
+                        prof.get("inferenceProfileId"),
+                        prof.get("status"),
+                        models,
+                    )
+                )
+            for region, mode in sorted(got["retention"].items()):
+                rows.append((env, "retention mode", region, mode or "(unread)", "-"))
+        rep.line()
+        if rows:
+            rep.tabulate(
+                ["ENV\tNAME\tID OR REGION\tSTATUS\tMODELS"]
+                + ["\t".join(map(cell, r)) for r in rows]
+            )
+        if chain_runs:
+            rep.line()
+            rep.tabulate(chain_rows(APP_GENAI))
+        rows = []
+        for env, got in genai_got.items():
+            for name, _workflow in (appgenai.TRIAGE_REPORT, appgenai.PROBE_REPORT):
+                if name not in (got["outbox"] or {}):
+                    continue
+                size, modified = got["outbox"][name]
+                report = parse_report(got["reports"].get(name))
+                passed = "(unread)" if report is None else report.get("passed", "-")
+                rows.append((env, f"shared/{appgenai.OUTBOX}{name}", size, modified[:19], passed))
+        rep.line()
+        if rows:
+            rep.tabulate(
+                ["ENV\tREPORT\tBYTES\tLAST MODIFIED\tPASSED"]
+                + ["\t".join(map(cell, r)) for r in rows]
+            )
+        else:
+            rep.line(f"No report read under shared/{appgenai.OUTBOX}.")
+        rep.text("""
+app-genai calls Nova Lite through the account's application inference profile,
+awsds-<env>-app-genai, under two guardrails: the one its guardrail task keeps,
+app-genai-<project id>, and the account's own, which the account-level
+configuration enforces on every invocation (Stage 17 decisions 23 (a), 24 (b) and
+27 (a)). The task publishes a version when the definition's SHA-256 changes and
+records the hash in the guardrail's tags. OR-11 reads the version the last triage
+report names against the definition inside the released archive,
+shared/app-genai/code/app-genai.zip; the checkout column is the definition this
+tree carries, for information. Any other guardrail of the account fails it. The
+retention mode is read in each Region the profile's model is served in. A triage
+run that failed on its accuracy alone is a note: the model's quality is reported,
+never checked. The probe runs in Staging alone, and passes when the boundary
+refuses a call that names no guardrail.""")
+
+        # ==============================================================================
+        rep.h1("14. CHECKS")
         rep.checks_table(checks)
         n_fail = checks.n_fail()
         rep.line()
@@ -1604,20 +3510,35 @@ What the checks are, and where each comes from:
   OR-9  the chain layer: the group, the machines' log group with retention, the
         chain roles (one service each, no managed policy, no job or data
         action), one machine at least, each machine's schedule and failure rule
-        (steps 3.4-3.7)""")
+        (steps 3.4-3.7)
+  OR-10 app-ml in each target: its scoring jobs against the stage's variables,
+        the lint's settings and the project tag; no training job; no model
+        app-ml-* older than a day; no endpoint outside an endpoint run; each
+        registry version's hash, copy, registrar and status setter; the deployed
+        model against model.json and the version carrying it; the chains' newest
+        executions (Stage 17 step 9.9)
+  OR-11 app-genai in each target: its guardrail by name and tag; the version the
+        last triage report names against the released definition; no guardrail
+        but it and the account's; the account-level configuration against
+        decision 27 (a); the profile and its model, and MODEL_ID; the retention
+        mode in each Region of the profile; the chains' newest executions; the
+        triage report and, in Staging, the probe's (Stage 17 step 10.9)""")
 
         # ==============================================================================
-        rep.h1("13. The accounts nothing here is measuring")
-        rep.text("""Read this BEFORE reading section 12 as a pass.
+        rep.h1("15. The accounts nothing here is measuring")
+        rep.text("""Read this BEFORE reading section 14 as a pass.
 
   - Sandbox's workflows bill task-hours there and are not read here;
     ./aws/sandbox-orchestration.py reads them. OR-6 still reads Sandbox.
+  - app-ml's and app-genai's dev projects are Sandbox's: ./aws/sandbox-ml.py
+    reads them (ML-10, ML-11). The boundary's Bedrock exception in each target
+    is ./aws/deploytargets.py's DT-14.
   - A Sandbox vended after unit 1 has no profile until one is added (D35).
   - GitLab's objects (the lint job, the approval manual job) live behind
     gitlab.awsds.internal - the stage log records them.""")
 
         # ==============================================================================
-        rep.h1("14. Calls that failed")
+        rep.h1("16. Calls that failed")
         failed_calls_epilogue(rep, errors)
         rep.line()
         rep.line("Regenerate with:  ./aws/orchestration.py")
@@ -1626,10 +3547,10 @@ What the checks are, and where each comes from:
     n_fail = checks.n_fail()
     note("")
     if errors:
-        note(f"wrote {out_label} (some calls FAILED - see section 14)")
+        note(f"wrote {out_label} (some calls FAILED - see section 16)")
         return 1
     if n_fail > 0:
-        note(f"wrote {out_label} ({n_fail} CHECK(S) FAILED - see section 12)")
+        note(f"wrote {out_label} ({n_fail} CHECK(S) FAILED - see section 14)")
         return 2
     note(f"wrote {out_label} (all checks passed)")
     return 0

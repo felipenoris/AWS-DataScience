@@ -21,7 +21,9 @@ reads:    s3api get-bucket-*, kms list-aliases/get-key-policy/list-grants,
           athena get-work-group, logs describe-log-groups,
           sagemaker list-model-package-groups /
           get-model-package-group-policy, iam get-role/list-role-policies/
-          get-role-policy, lakeformation get-data-lake-settings/list-permissions,
+          get-role-policy/list-policies/get-policy-version, bedrock
+          list-inference-profiles/list-guardrails, lakeformation
+          get-data-lake-settings/list-permissions,
           glue get-databases/get-tables, ram get-resource-share-invitations,
           events list-rules, cloudtrail lookup-events, sso-admin (reads only),
           resourcegroupstaggingapi get-resources, secretsmanager list-secrets (names and
@@ -67,7 +69,7 @@ import datetime as _dt
 import json
 import sys
 
-from awslib import cmdline, context, profiles
+from awslib import appgenai, cmdline, context, profiles
 from awslib.awscli import AwsCli, ErrorLog, head2
 from awslib.report import Checks, Report, failed_calls_epilogue, note
 
@@ -171,6 +173,8 @@ BOUNDARY_NAME = {
     PROD_PROFILE: "awsds-prod-project-boundary",
     STAGING_PROFILE: "awsds-staging-project-boundary",
 }
+# The env token each target's resource names carry, as in awsds-prod-app-genai.
+ENV_TOKEN = {PROD_PROFILE: "prod", STAGING_PROFILE: "staging"}
 FENCE_SIDS = (
     "DenyTheAccountsOwnBuckets",
     "DenyCustomerKeysButTheProjectKey",
@@ -183,8 +187,9 @@ FENCE_ASSUME_SIDS = ("DenyAssumingAnyRole", "DenyAssumingAnyRoleButTheNamedOnes"
 # Production, which the load takes (Stage 19 decision 16 (b)); every Redshift service in Staging,
 # which holds no warehouse. A service joins this list in the commit after the apply that adds it to
 # fence.tf, so DT-14 is not red while that apply is owed (Lesson 50), and leaves it in the commit that
-# takes it out of fence.tf. Bedrock left with Stage 17 decision 22 (a): the boundary admits the
-# application's model call in its place (TM-36), and 10.9 teaches DT-14 to read that exception.
+# takes it out of fence.tf. Bedrock left with Stage 17 decision 22 (a): the ceiling's NotAction
+# keeps bedrock:* out and the exception's statements admit app-genai's calls by name (TM-36), which
+# DT-14 reads with awslib/appgenai.py.
 FENCED_GENERATIVE = ("bedrock-agentcore", "agent-registry", "codewhisperer", "q")
 FENCED_SERVICES = {
     PROD_PROFILE: (*FENCED_GENERATIVE, "redshift-data", "sqlworkbench"),
@@ -709,6 +714,39 @@ def main(argv: list) -> int:
                         for action in _as_list(s.get("Action"))
                     }
                 )
+                got["boundary_statements"] = statements
+                # The two ARNs of the Bedrock exception the service mints, read by name: None
+                # where the call failed or found none, and DT-14 then matches the ARN's shape.
+                env = ENV_TOKEN[p]
+                for key, args in (
+                    (
+                        "genai_profile_arn",
+                        (
+                            "list-inference-profiles",
+                            "--type-equals",
+                            "APPLICATION",
+                            "--query",
+                            "inferenceProfileSummaries[?inferenceProfileName=="
+                            f"'{appgenai.profile_name(env)}'].inferenceProfileArn | [0]",
+                        ),
+                    ),
+                    (
+                        "account_guardrail_arn",
+                        (
+                            "list-guardrails",
+                            "--query",
+                            "guardrails[?name=="
+                            f"'{appgenai.account_guardrail_name(env)}'].arn | [0]",
+                        ),
+                    ),
+                ):
+                    # JSON, not text: the CLI applies a text query to each page of a listing.
+                    res = cli.run("bedrock", *args, "--output", "json")
+                    try:
+                        arn = json.loads(res.stdout or "null") if res.ok else None
+                    except ValueError:
+                        arn = None
+                    got[key] = arn if isinstance(arn, str) and arn.startswith("arn:") else None
         elif res.ok:
             got["boundary_sids"] = None  # no boundary: the slice is not applied here
         res = cli.run("s3api", "list-buckets", "--query", "Buckets[].Name", "--output", "json")
@@ -1845,6 +1883,18 @@ def main(argv: list) -> int:
                         )
                     else:
                         checks.ok("DT-14", services, ", ".join(got["boundary_services"]))
+        # The Bedrock exception in the same boundary (Stage 17 decision 22 (a), TM-36): applied in
+        # both targets on 2026-11-23, its knowledge base half on 2026-12-04.
+        if got.get("boundary_statements") is not None:
+            for verb, subject, detail in appgenai.exception_verdicts(
+                got["boundary_statements"],
+                context.REGION,
+                account_of[p],
+                ENV_TOKEN[p],
+                got.get("genai_profile_arn"),
+                got.get("account_guardrail_arn"),
+            ):
+                getattr(checks, verb)("DT-14", f"{p} the Bedrock exception: {subject}", detail)
 
     # ---------------------------------------------------------------------- the report
     with open(out_path, "w", encoding="utf-8") as stream:
@@ -2146,6 +2196,29 @@ and the SCP battery's Stage 9 rows measure each deny (scp-battery.md).""")
                     )
                     denied = ", ".join(got.get("boundary_services", [])) or "(none)"
                     rows.append(f"{p}\tthe services the fence denies\t{denied}")
+                    statements = got.get("boundary_statements") or []
+                    ceiling = next(
+                        (s for s in statements if s.get("Sid") == appgenai.CEILING_SID), {}
+                    )
+                    element = "NotAction" if "NotAction" in ceiling else "Action"
+                    shape = ", ".join(_as_list(ceiling.get(element))) or "(none)"
+                    rows.append(f"{p}\tthe ceiling's {element}\t{shape}")
+                    sids = [s.get("Sid") for s in statements]
+                    present = [s for s in appgenai.EXCEPTION_SIDS if s in sids]
+                    rows.append(
+                        f"{p}\tthe Bedrock exception, {len(present)} of "
+                        f"{len(appgenai.EXCEPTION_SIDS)} statements\t"
+                        f"{', '.join(present) or '(none)'}"
+                    )
+                    others = "; ".join(appgenai.other_bedrock_allows(statements)) or "none"
+                    rows.append(f"{p}\tBedrock allows beside the exception\t{others}")
+                    env = ENV_TOKEN[p]
+                    for name, key in (
+                        (appgenai.profile_name(env), "genai_profile_arn"),
+                        (appgenai.account_guardrail_name(env), "account_guardrail_arn"),
+                    ):
+                        arn = got.get(key)
+                        rows.append(f"{p}\t{name}\t{arn.rsplit('/', 1)[-1] if arn else '(unread)'}")
                 if "open_grants" in got:
                     value = "; ".join(got["open_grants"]) or "none"
                     rows.append(
@@ -2162,8 +2235,16 @@ catalog, and select the rest by tag (TM-30). The rows above are what the role's
 containment rests on in this account, read from the resources' side; the trust
 policies are studio.py's US-12, in every account that holds a project role.
 Stage 19 decision 21 (b) denies the same reach in the roles' D13 boundary, which
-binds whatever version of AWS's policies they carry: the last row is its
-statements, and the account's buckets are read against the one that names them.""")
+binds whatever version of AWS's policies they carry: the fence rows are its
+statements, and the account's buckets are read against the one that names them.
+Stage 17 decision 22 (a) keeps bedrock:* out of the same boundary's ceiling and
+allows app-genai's calls back by name (TM-36): the model call on the profile under
+a published guardrail of the account, the guardrail calls, a deny over the
+account's guardrail, and the knowledge base calls with the embeddings model for
+its service role alone. DT-14 holds each statement to boundary.tf's actions,
+resources and conditions, and fails on any other Bedrock allow. The rows named
+awsds-<env>-app-genai and awsds-<env>-account-guardrail are the ids the service
+minted for the profile and the guardrail the statements name.""")
 
         # ==============================================================================
         rep.h1("12. CHECKS")
@@ -2203,7 +2284,11 @@ What the checks are, and where each comes from:
          principal on raw or curated (Stage 19, TM-30); and the D13
          boundary's fence, with every bucket of the account named in it but the
          projects bucket and the services the account's fence.tf names, the
-         warehouse's doors among them (decisions 21 (b) and 16 (b))""")
+         warehouse's doors among them (decisions 21 (b) and 16 (b)); and the same
+         boundary's Bedrock exception: bedrock:* outside the ceiling's allow, the
+         model call, guardrail and knowledge base statements with their resources
+         and conditions, the deny over the account's guardrail, and no other
+         Bedrock allow (Stage 17 decision 22 (a), TM-36)""")
 
         # ==============================================================================
         rep.h1("13. The accounts nothing here is measuring")
