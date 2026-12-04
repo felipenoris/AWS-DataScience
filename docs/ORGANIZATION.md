@@ -123,8 +123,8 @@ wrong account as easily as none.
   experimentation is private to it (its own account, its own people), and that isolation stops at the
   graduation boundary: past it there is one shared Staging and one shared Production, and whatever
   separation is required there is carried by Lake Formation grants and per-pipeline execution roles, not
-  by an account boundary. Vending a unit's account is
-  [Stage 14](plan/stages/stage-14-sandbox-vending.md).
+  by an account boundary. No stage vends a second unit's account; one would be vended like any
+  account (D34).
 
 - **Target of the `experimentation` project profile** ([D26](plan/decisions/D26-unified-studio.md)). The
   SageMaker Unified Studio domain lives in Data Governance; the compute does not. When a data scientist
@@ -856,9 +856,8 @@ does. That seam is what lets a joiner or a leaver be a directory edit rather tha
 | `sso-group-dev-env-stewards` | [Dev Env Steward](#dev-env-steward-user) | a handful | `DevEnvStewardAccess` on Production and Sandbox |
 
 **A per-unit group is planned and not created yet:** `sso-group-data-scientists-<bu>`, one per business
-unit, covering that unit's `Sandbox` and nothing else (D35,
-[Stage 14](plan/stages/stage-14-sandbox-vending.md)). `Sandbox` is one account per business unit and N is
-1, so what exists today is the *naming*, which makes the second unit an addition rather than a refactor.
+unit, covering that unit's `Sandbox` and nothing else (D35). `Sandbox` is one account per business unit and N
+is 1, so what exists today is the *naming*, which makes the second unit an addition rather than a refactor.
 `Staging` and `Production`, past the graduation boundary, are one each, permanently, and keep one group
 each.
 

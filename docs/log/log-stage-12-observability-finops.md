@@ -2003,3 +2003,55 @@ Times UTC; those from 23:53 to 23:59:07 fall on 2026-12-03.*
 - **[Claude] `US-13`**, `./aws/studio.py awsds-infra-data awsds-infra-sandbox-1` at 00:31: the pin and the six
   blueprint domains read `awsds-sandbox-dev-env` v13 for JupyterLab and Code Editor, *"0 check(s) FAILED"*;
   the row of projects lists five `ACTIVE`, `eighth-experimentation` left out.
+
+## 2026-12-04 — Step 11 read back, the proxy log's old events given up, and 11.3.3: the state keys scheduled for deletion
+
+*Claude in the session "Redução de chaves KMS", branch `claude/kms-keys-reduction-a4c5ce` (pull request #455), as
+the infrastructure user with `InfrastructureAccess` through the five `awsds-infra-*` profiles. Times UTC.*
+
+- **[Claude] Step 11 read back** at about 15:00, before 11.3.3: 11.1, 11.2.1 to 11.2.3, 11.3.1, 11.3.2 and 11.4 as
+  the stage file records them, 11.3.3 owed. Cost Explorer's daily `us-west-2-KMS-Keys` line: Production 0.2333
+  USD on 2026-11-29 and 30, 0.2258 on 2026-12-01 and 02, 0.1935 on 2026-12-03; Data Governance 0.1, then 0.0968
+  on 2026-12-01, 0.0941 on 2026-12-02 and 0.0645 on 2026-12-03. A key pending deletion bills nothing.
+- **[Claude] The worktree condition**: three worktrees lack pull request #421 and hold no live session,
+  `agent-a8b3c0b11855e748a` (12 initialised slices, last commit 2026-11-17), `stage-17-log-reads-c5d8e8` and
+  `stage-17-passo-0` (none initialised). Every other worktree holds #421. Slices initialised before 2026-12-02
+  still cache the old `kms_key_id`, 28 of them in the project folder; `scripts/slices.py` re-initialises
+  them with `-reconfigure`, and a bare `terraform` does not.
+- **[user] The proxy log's events written before 11.1 given up**, answering this session's report that a
+  `CancelKeyDeletion` on `aad4b356-…` was the user's to decide (`SUP-498`): *"podemos excluir os logs antigos,
+  se esse for o problema. Não preciso recuperar esta informação."* No cancellation: the key is deleted on
+  2027-01-01 23:31:28 UTC. Nothing is deleted by hand either: `/awsds/prod/proxy` keeps a 365-day retention,
+  which expires the old events, and held 5,806,583 stored bytes at 15:57, old and new together.
+- **[Claude] The code**, 11.3.3's [Claude] half: commit `bfb015e3`, `deploy-role` without `UseTheStateKey` and
+  its alias lookup, tagged `deploy-role-v0.6.0` and pushed before the callers (Recipe B); commit `40bfafd0`,
+  the four callers on the tag, `deploy-anchors.tf` without `DecryptTheRegistryState`, the five bootstraps
+  without the key, the alias and the outputs `state_kms_key_arn` and `state_kms_alias`, and the comments and
+  instruments that named the key, `./aws/tf-backends.py`'s `BK-2` and `BK-8` failing any key but `aws/s3`.
+- **[Claude] The plans**, saved outside the repository: `staging/foundation/` *"Plan: 0 to add, 1 to change,
+  0 to destroy."*, `UseTheStateKey` out of `awsds-deploy-staging:state`; `production/foundation/` 2 to change,
+  the same out of `awsds-deploy-prod:state` and `DecryptTheRegistryState` out of
+  `awsds-prod-runner-deploy:registry-state`; `sandbox/foundation/` and `sandbox/workflows/` *"No changes."*,
+  so neither was applied; each bootstrap *"Plan: 0 to add, 0 to change, 2 to destroy."*, the key and its
+  alias. The nine peer sessions were told before the first apply.
+- **[Claude] The callers' applies**: `staging/foundation/` at 15:38:06, *"Apply complete! Resources: 0 added, 1
+  changed, 0 destroyed."*, re-planned `No changes`. The auto-mode classifier refused `production/foundation/`'s
+  (*Destructive or Unwanted Actions*). **[user]** *"Autorizo agora"*, answering a question that named
+  `production/foundation/`, the five bootstraps, the branch and the keys' deletion. `production/foundation/`
+  at 15:45:12, *"0 added, 2 changed, 0 destroyed"*, re-planned `No changes`.
+- **[Claude] The bootstraps**, each after a sweep of its bucket's current objects by `head-object`, no `.tflock`
+  in any: Staging swept at 15:46:03, 9 objects under `aws/s3` `3ab33a00-…`, applied 15:46:12; Identity 15:46:25,
+  3 under `6ac0fc08-…`, applied 15:46:33; Data Governance 15:46:41, 4 under `de72e02d-…`, applied 15:46:50;
+  Sandbox 15:47:13, 19 under `4abcdfd6-…`, applied 15:47:22; Production 15:47:55, 22 under `45fbf4c2-…` and
+  `production/pki/terraform.tfstate` under D36's `88132f6d-…`, applied 15:48:04. Each *"Apply complete!
+  Resources: 0 added, 0 changed, 2 destroyed."*
+- **[Claude] The readings**: `describe-key` reads `PendingDeletion` on the five, deleted on 2027-01-03, Staging's
+  `dcdb325b-…` at 15:46:11, Identity's `c1e4329c-…` at 15:46:33, Data Governance's `b769c567-…` at 15:46:49,
+  Sandbox's `8d629e4a-…` at 15:47:21 and Production's `1b5ddc35-…` at 15:48:04. `list-aliases` holds no
+  `tfstate` alias but `alias/awsds-prod-tfstate-pki`. Each bootstrap's own state reads `aws:kms` under its
+  account's `aws/s3`, written 15:46:13 to 15:48:05, and the five re-planned `No changes`. `./aws/tf-backends.py`:
+  *"0 check(s) FAILED"*, `BK-2` and `BK-8` pass on the five buckets and `BK-7` in Production; its exit 1 is
+  section 6, the persona profiles signed out. The inventory: nine customer managed keys `Enabled`, each
+  `KeyRotationEnabled` `False` (`awsds-data-data`, `awsds-sandbox-data` and `-project`, `awsds-staging-data` and
+  `-project`, `awsds-prod-data`, `-project`, `-registry` and `-tfstate-pki`), 9.00 USD a month, and eight
+  `PendingDeletion`.

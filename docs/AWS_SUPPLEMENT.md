@@ -353,9 +353,9 @@ entry is still true is the reading.
 - `SUP-017` **`sso-admin list-account-assignments-for-principal` answers from the Identity Center delegated
   administrator**, where its API reference says the action *"must be called from the management account"*
   (measured 2026-10-18 as `InfrastructureAccess` in Identity, Stage 14: the shared data-scientist group's
-  three assignments). One call per principal replaces the walk over every permission set and account that
-  `./aws/list-identities.py` makes, and `./aws/vending.py` `VN-6` rests on it: the day the page is enforced,
-  that check fails on a refused call, never on an empty list. Where: `log-stage-14-sandbox-vending.md`,
+  three assignments). One call per principal could replace the walk over every permission set and account
+  that `./aws/list-identities.py` makes; a check resting on it fails on a refused call the day the page is
+  enforced, never on an empty list. Where: `log-stage-14-sandbox-vending.md`,
   2026-10-18.
 
 - `SUP-515` **The Identity Center delegated administrator cannot remove a member account's assignment of a

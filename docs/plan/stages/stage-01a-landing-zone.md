@@ -30,8 +30,8 @@ was requested on 2026-08-08 (Service Quotas → AWS Organizations → "Maximum n
 quota filed from `us-east-1`); `aws/cloudshell/management-quotas.sh` still read the applied value 10 and the
 request `CASE_OPENED` on 2026-08-15 (`SUP-023`), and `Staging` was deferred. Quota headroom is a standing
 item: D34 item 4 keeps slack for a retried provisioning, and a closed account, `Policy Canary` included,
-holds its slot for 90 days. Under D35 the recurring consumer is one slot per business unit. Stage 14 is
-blocked on the quota, and [`waiting-on-the-user.md`](../waiting-on-the-user.md) tracks it.
+holds its slot for 90 days. Under D35 a second business unit takes one slot,
+and no stage plans one.
 
 **What the deferral leaves owed.** Nothing, since 2026-09-05: no `Staging` vend followed, because
 [Stage 6b](stage-06b-development-becomes-staging.md) made the account by renaming `Development` (2026-09-06).

@@ -38,7 +38,7 @@ provider "awscc" {
 # The alias keys are static while D35 says sandboxes multiply, because Terraform cannot for_each
 # a provider. Unit 2 adds an alias here by hand, the same seam data-governance/data/ carries.
 # AWS's own answer for the account-agnostic case is an account pool
-# (`datazone create-account-pool`, CLI-only), noted for Stage 14 and not adopted at N=1.
+# (`datazone create-account-pool`, CLI-only), noted for a second unit and not adopted at N=1.
 
 provider "aws" {
   alias   = "sandbox"

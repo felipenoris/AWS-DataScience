@@ -15,7 +15,7 @@
 #   exits:    0 the report was produced | 1 a call failed
 #
 # Why this exists, and it is one number: `Maximum number of accounts`, measured 10 during
-# Stage 1c step 7.0 against the 15 that were requested, on which Stage 14's vending is held.
+# Stage 1c step 7.0 against the 15 that were requested, on which D38's revision trigger waits.
 # "Has the increase landed" is a question somebody asks every few weeks, and it should not
 # require remembering which console page shows it.
 #
@@ -241,8 +241,9 @@ if [ -n "${CAP_LINE:-}" ]; then
   printf 'includes the suspended account at the root that is not ours (docs/AWS_STATE.md EXC-01),\n'
   printf 'so it is one higher than the accounts this project owns.\n'
   printf '\n'
-  printf 'WHAT IS WAITING ON IT: Stage 14, the vend of a second Sandbox (one slot per business\n'
-  printf 'unit, D35). Staging needs no slot: Stage 6b made it by renaming Development.\n'
+  printf 'WHAT IS WAITING ON IT: the revision trigger of D38 - a slot that frees moves\n'
+  printf 'VPC-Networking and VPC-SharedServices to a shared platform account. No stage vends a\n'
+  printf 'second Sandbox (D35), and Staging needs no slot: Stage 6b made it by renaming Development.\n'
 else
   printf '(no quota whose name matches "number of accounts" - see section 4 for the full list,\n'
   printf 'and section 6 if the call failed. A rename is the likely cause, and it is why the\n'
@@ -294,7 +295,8 @@ printf '        --service-code organizations \\\n'
 printf '        --quota-code %s \\\n' "${CAP_CODE:-<resolve from section 2>}"
 printf '        --desired-value 15\n\n'
 printf 'Run it in CloudShell on Management as `AWS Control Tower Admin`, and record the\n'
-printf 'request id in docs/log/log-stage-14-sandbox-vending.md, the stage the quota holds.\n'
+printf 'request id in the log of the stage that asks for it; the first request, of 2026-08-08,\n'
+printf 'is in docs/log/log-stage-01a-landing-zone.md.\n'
 
 # ======================================================================================
 h1 "6. Calls that failed"

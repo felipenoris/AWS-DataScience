@@ -122,7 +122,7 @@ vended: [Stage 6b](stage-06b-development-becomes-staging.md) renamed Development
 
 **3.3 — `sandbox/bootstrap/` is per business unit (D35), and N is 1.** Nothing in a bootstrap slice
 names *the* sandbox: names arrive as variables (2.6), and the per-unit naming is
-[Stage 14](stage-14-sandbox-vending.md)'s.
+[open question 10](../open-questions.md)'s.
 
 **3.4 — `production/pki/` keeps its state under its own key (D36).** D36 puts the CA's root private key
 in a state file, so "who can read Production state" and "who can mint a certificate for any internal

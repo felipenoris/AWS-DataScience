@@ -163,8 +163,8 @@ lake's five buckets under `alias/awsds-data-data` in Data Governance; `alias/aws
 the sandbox lake (Stage 16), and carried the derived zone until D19's 2026-08-26 revision removed it;
 `alias/awsds-dev-data` was destroyed with `development/data/` at Stage 6b step 2.4, and Stage 9 creates
 Staging's (`alias/awsds-staging-data`) and Production's (`alias/awsds-prod-data`, that stage's re-read).
-The `tfstate` keys (Stage 2; Stage 12 decision due 6 gives the state buckets the AWS managed key
-`aws/s3` in their place), the PKI key (D36)
+The state buckets' AWS managed key `aws/s3` (Stage 12 decision due 6, in place of Stage 2's `tfstate`
+keys since 2026-12-04), the PKI key (D36)
 and each Interactive account's project CMK (`alias/awsds-<env>-project`, Stage 6 — the SMUS projects
 bucket `awsds-<env>-smus-projects` and the blueprint-provisioned volumes sit under it since 2026-08-22;
 its key policy carries the documented SMUS statement set and is
@@ -432,7 +432,7 @@ database holds the drop-box crawler's inferred tables is fixed at Stage 5a pass 
 
 ### `businessunit`
 
-Reserved. No values while N=1; when the second business unit arrives (D35, Stage 14), its values join
+Reserved. No values while N=1; when the second business unit arrives (D35), its values join
 the ontology and carry per-unit segregation — settled 2026-08-17: no separate `unit` key, and decoupled
 from encryption, which is per account (§Encryption).
 

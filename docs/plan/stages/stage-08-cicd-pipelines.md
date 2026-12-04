@@ -15,7 +15,7 @@ each attaches the image once with no version number (decision 18). The targets, 
 the trust-policy ARNs are enumerated from the authored map in `scripts/tfhygiene/backend.py`, so a vend adds
 one map entry (Lesson 14). The promotion chain is untouched by N (D21, D35): one tag, one Staging leg, one
 gate. `CI-6`'s image-parity check prints `note` ("N = 1, parity trivially true") until
-[Stage 14](stage-14-sandbox-vending.md) vends a second unit.
+a second unit exists (D35).
 
 ---
 

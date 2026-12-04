@@ -28,18 +28,18 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 #
 #   Before a bootstrap slice's first apply: "is anything already there". A bucket that already
 #   exists under the name the slice is about to claim turns the first apply into either a
-#   BucketAlreadyOwnedByYou or - worse, if somebody else owns the name - a create that fails
-#   after the KMS key was made.
+#   BucketAlreadyOwnedByYou or - worse, if somebody else owns the name - a create that fails.
 #
 #   After it: "did every bootstrapped account get the same treatment". That is otherwise
 #   one `terraform plan` per account, each in its own directory with its own profile.
 #
-# Stage 2 step 3.4's two keys are visible here and nowhere else. "The PKI key" is two
+# Stage 2 step 3.4's pki state key is visible here and nowhere else. "The PKI key" is two
 # different objects: the key that encrypts the production/pki/ state file, and whatever key
 # the CA itself uses. Only the first belongs to Stage 2, and it cannot be created by the pki/
 # slice, because a backend is configured at `init` - before the slice has ever applied. So
-# production/bootstrap/ creates two keys, and Production is the one account whose alias list
-# should read two rather than one. Section 4 is where that is either true or not.
+# production/bootstrap/ creates it, the one key a bootstrap slice holds since Stage 12 step 11.3
+# moved every other state object to aws/s3. BK-7 and section 4 are where that is either true or
+# not.
 #
 # Bucket names are discovered, never assumed. The convention is awsds-<env>-tfstate
 # (docs/plan/conventions.md; Identity's token is `org`). The script lists what is there and
@@ -111,8 +111,7 @@ def main(argv: list) -> int:
 
     def alias_of(profile: str, key: str) -> str:
         """Resolve a KMS key ARN or id back to its alias, so the table says
-        `alias/awsds-prod-tfstate` rather than a uuid. Step 3.4's split is expressed in
-        aliases."""
+        `alias/awsds-prod-tfstate-pki` rather than a uuid."""
         if not key:
             return "-"
         if key.startswith("alias/"):
@@ -310,11 +309,11 @@ def main(argv: list) -> int:
             if sse == "aws:kms" and key == "aws/s3":
                 checks.ok("BK-2", f"SSE-KMS on {b}", "key aws/s3, the AWS managed key")
             elif sse == "aws:kms":
-                checks.note(
+                checks.fail(
                     "BK-2",
                     f"SSE-KMS on {b}",
-                    f"the default names {key}. Expected until Stage 12 step 11.3's "
-                    "bootstrap apply in this account; the key bills USD 1.00 a month.",
+                    f"the default names {key}. Every state bucket's default is aws/s3 since "
+                    "Stage 12 step 11.3, and a customer managed key bills USD 1.00 a month.",
                 )
             elif sse == "AES256":
                 checks.fail(
@@ -325,13 +324,6 @@ def main(argv: list) -> int:
                 )
             else:
                 checks.fail("BK-2", f"SSE-KMS on {b}", sse)
-            if key == "(no alias)":
-                checks.note(
-                    "BK-2",
-                    f"SSE-KMS on {b}",
-                    "the key has no alias, so nothing in a report can name it. "
-                    "Aliases are free; add one.",
-                )
             if bpa == "4/4":
                 checks.ok("BK-3", f"block public access on {b}", "4/4")
             else:
@@ -351,23 +343,14 @@ def main(argv: list) -> int:
                     "letting checkov add it, because a policy the linter wrote is "
                     "a policy nobody read.",
                 )
-            # The bootstrap apply that makes aws/s3 the default brings the deny with it, so the
-            # default is what tells "not applied yet" from a deny removed.
             if readers.endswith("role patterns"):
                 checks.ok("BK-8", f"objects closed to all but the state roles on {b}", readers)
-            elif key == "aws/s3":
+            else:
                 checks.fail(
                     "BK-8",
                     f"objects closed to all but the state roles on {b}",
                     f"{readers} - aws/s3's policy admits every principal of the account "
                     "through S3, so without the deny only IAM decides who reads the state.",
-                )
-            else:
-                checks.note(
-                    "BK-8",
-                    f"objects closed to all but the state roles on {b}",
-                    f"{readers}. Expected until Stage 12 step 11.3's bootstrap apply in "
-                    "this account, which brings the deny with aws/s3.",
                 )
             if ", noncurrent" in lc:
                 checks.ok("BK-5", f"noncurrent-version lifecycle on {b}", lc)
@@ -388,7 +371,7 @@ def main(argv: list) -> int:
                     "or cleaned up.",
                 )
 
-    # BK-7: the two-key split of Stage 2 step 3.4, which only Production should show.
+    # BK-7: Stage 2 step 3.4's pki state key, which only Production holds.
     for c in live:
         if "prod" not in c.profile:
             continue
@@ -400,8 +383,8 @@ def main(argv: list) -> int:
                 "BK-7",
                 f"the pki STATE key exists in {c.profile}",
                 "no alias matching 'pki'. production/pki/ keeps its state in the "
-                "Production bucket under its own key (D36), not the account state "
-                "key, so this is a regression or a profile that cannot list aliases.",
+                "Production bucket under its own key (D36), not aws/s3, so this is a "
+                "regression or a profile that cannot list aliases.",
             )
 
     # --------------------------------------------------------------------------- the report
@@ -418,7 +401,7 @@ SECTIONS
   1. Which accounts were measured, and as whom
   2. The state buckets found, side by side
   3. The checks
-  4. The KMS aliases, and Stage 2 step 3.4`s two keys
+  4. The KMS aliases, and the pki state key
   5. The accounts nothing here is measuring
   6. Calls that failed
 
@@ -431,9 +414,9 @@ HOW TO READ THIS FILE
     exists to expose - the same rule account-bpa.py carries.
   - BUCKET NAMES ARE DISCOVERED, matching on `tfstate`. A state bucket named
     something else still shows up here; one named nothing at all does not exist.
-  - THE KEY COLUMN NAMES AN ALIAS. `aws/s3` is the AWS managed key, the default since
-    Stage 12 decision due 6. `(no alias)` means the bucket is encrypted under a key
-    nothing can refer to by name, which makes every later report unreadable.
+  - THE KEY COLUMN NAMES AN ALIAS. `aws/s3` is the AWS managed key, every state
+    bucket's default since Stage 12 step 11.3. Any other key fails BK-2, and
+    `(no alias)` is a key nothing can refer to by name.
   - READERS is the bucket policy's deny on aws:PrincipalArn, with the number of role
     patterns it exempts. aws/s3 decides no reader, so this column does.""")
 
@@ -486,14 +469,14 @@ visible rather than absent:
         rep.line(f"{checks.n_fail()} check(s) FAILED.")
 
         # ==============================================================================
-        rep.h1("4. The KMS aliases, and Stage 2 step 3.4's two keys")
+        rep.h1("4. The KMS aliases, and the pki state key")
 
-        rep.text("""Every awsds-* alias of each account, the data and project keys included. Of the state
-keys, alias/awsds-prod-tfstate-pki stays: it encrypts production/pki/`s state alone,
+        rep.text("""Every awsds-* alias of each account, the data and project keys included. The one
+state key is alias/awsds-prod-tfstate-pki: it encrypts production/pki/`s state alone,
 because D36 puts the CA root private key in that state file, and one key for both would
 make "who can read Production state" and "who can mint a certificate for any internal
-name" the same permission. Each alias/awsds-<env>-tfstate leaves at Stage 12 step 11.3,
-once no current object is encrypted under it.
+name" the same permission. Every other state object is under aws/s3, and each account`s
+alias/awsds-<env>-tfstate left at Stage 12 step 11.3.3.
 
 """)
 
@@ -516,7 +499,7 @@ once no current object is encrypted under it.
   - `Policy Canary` deliberately gets NO state bucket either (D29, docs/plan/architecture
     §3): an account whose point is to stay empty. Its profile authenticates, so it
     appears in section 1 with no bucket - and that is the correct reading, not a gap.
-  - Every Sandbox beyond the first has no profile until Stage 14 vends it (D35).
+  - A Sandbox vended after the first has no profile until one is added (D35).
 
 The expected shape is one state bucket per bootstrapped account: awsds-sandbox-tfstate,
 awsds-staging-tfstate, awsds-data-tfstate, awsds-prod-tfstate and awsds-org-tfstate

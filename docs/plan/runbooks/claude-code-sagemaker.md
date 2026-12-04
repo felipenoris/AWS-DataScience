@@ -23,7 +23,7 @@ through the VPC endpoint — which is what every section below was written to pr
 In Staging and Production M1 is `us-west-2` alone, declared 2026-11-23 for Stage 17 10.5's in-Region model.
 **§I is built**: the grant applied 2026-09-11, the endpoint pair and its policy
 2026-09-12, and the settings file shipped in the house image since `default-v0.4.0` (image version 4,
-2026-09-12), unchanged in versions 11 and 12, `default-v0.10.0` and `default-v0.10.1`. **§U is exercised**: the first session ran on
+2026-09-12), unchanged in versions 11 to 13, `default-v0.10.0`, `default-v0.10.1` and `default-v0.11.0`. **§U is exercised**: the first session ran on
 settings edited by hand inside the container, and a session the same evening on the image's own pins
 read the picker as §I declares it.
 

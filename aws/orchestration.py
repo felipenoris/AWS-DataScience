@@ -1612,7 +1612,7 @@ What the checks are, and where each comes from:
 
   - Sandbox's workflows bill task-hours there and are not read here;
     ./aws/sandbox-orchestration.py reads them. OR-6 still reads Sandbox.
-  - Every Sandbox beyond unit 1 has no profile until Stage 14 (D35).
+  - A Sandbox vended after unit 1 has no profile until one is added (D35).
   - GitLab's objects (the lint job, the approval manual job) live behind
     gitlab.awsds.internal - the stage log records them.""")
 

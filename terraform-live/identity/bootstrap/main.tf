@@ -13,45 +13,6 @@ data "aws_caller_identity" "current" {}
 
 data "aws_partition" "current" {}
 
-# ------------------------------------------------------------------- the former state key
-#
-# No state object is written under this key any more: the bucket's default is the AWS managed key
-# aws/s3 (below, Stage 12 decision due 6), and the backend names no key (scripts/tfhygiene/
-# backend.py). The key stays while objects written under it remain, and leaves once Stage 12 step
-# 11.3 has rewritten every one of them. It bills USD 1.00 a month until then.
-
-resource "aws_kms_key" "tfstate" {
-  # checkov:skip=CKV_AWS_7:automatic rotation off by Stage 12 decision due 5; docs/plan/runbooks/kms-rotation.md rotates by hand
-  description = "Terraform state encryption - ${var.env}"
-
-  enable_key_rotation     = false
-  deletion_window_in_days = 30
-
-  # Delegates to the account's IAM, the policy the key was created with; written out because checkov
-  # requires it.
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid       = "EnableIamPolicyDelegationInThisAccount"
-        Effect    = "Allow"
-        Principal = { AWS = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root" }
-        Action    = "kms:*"
-        Resource  = "*"
-      }
-    ]
-  })
-
-  tags = {
-    Name = "awsds-${var.env}-tfstate"
-  }
-}
-
-resource "aws_kms_alias" "tfstate" {
-  name          = "alias/awsds-${var.env}-tfstate"
-  target_key_id = aws_kms_key.tfstate.key_id
-}
-
 # ------------------------------------------------------------------------- the state bucket
 
 # The checkov suppressions. A state bucket trips each of them by construction, and each reason is
@@ -149,9 +110,9 @@ resource "aws_s3_bucket_public_access_block" "tfstate" {
 # set, which applies every slice; the deploy roles, which read the keys their state_read_keys name;
 # and the deploy runner's role, which reads production/registry/'s state (Stage 8 decision 14).
 # Every other principal is refused the objects whatever its IAM allows, AWSAdministratorAccess and
-# the Control Tower roles included. The list is CloudTrail's: from 2026-10-26 to 2026-12-02 the
-# Decrypt events on Staging's state key name InfrastructureAccess and awsds-deploy-staging alone
-# (Stage 12 step 11.3 reads the other accounts). The deny names object actions only, so the
+# the Control Tower roles included. The list is CloudTrail's: every Decrypt and GenerateDataKey on
+# a state key in the history read on 2026-12-02, in every account, came through S3 as one of these
+# principals (Stage 12 decision due 6). The deny names object actions only, so the
 # bucket's configuration, this policy included, stays with whoever IAM allows to change it
 # (Lesson 18).
 resource "aws_s3_bucket_policy" "tfstate" {

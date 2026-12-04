@@ -21,8 +21,8 @@
 # nowhere else.
 #
 # The state file ends up holding the organization's account roster, including the e-mail address
-# on each account. The Identity state bucket is SSE-KMS under an account-local key whose policy
-# is the read control (bootstrap/), and nothing in this folder ever prints an account attribute
+# on each account. The Identity state bucket's policy is the read control, denying the objects to
+# all but the state roles (bootstrap/), and nothing in this folder ever prints an account attribute
 # to stdout.
 
 data "aws_partition" "current" {}
@@ -105,8 +105,9 @@ data "aws_organizations_organization" "this" {}
 # account's data/ state from the Identity account. The profile is in the config because a
 # same-account read inherits AWS_PROFILE from the command line and this one cannot; it rides in
 # the generated tfvars, since a profile literal never sits in a .tf file, and one sign-in covers
-# every profile on the `awsds` sso-session. The state object is SSE-KMS, so the read also needs
-# kms:Decrypt on that account's state key, which its InfrastructureAccess holds.
+# every profile on the `awsds` sso-session. The state object is under that account's AWS managed key
+# aws/s3, whose policy admits that account's principals alone, so the read runs as its
+# InfrastructureAccess.
 #
 # There is no consumer_data read and no workgroup or derived-bucket ARN: the derived zone is the
 # SMUS project path and the persona's query surface is a SMUS project (D19).

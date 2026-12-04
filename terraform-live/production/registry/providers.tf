@@ -39,7 +39,7 @@ provider "aws" {
 # (Stage 8 step 3.0), so its alias reads its profile from `app_consumers`. The alias keys are
 # static while D35 says sandboxes multiply. Terraform cannot for_each a provider, so unit 2 adds an
 # alias here by hand - the same seam
-# data-governance/data/ carries, and this file joins Stage 14's edit list by construction.
+# data-governance/data/ carries, and this file joins a second unit's edit list by construction.
 
 provider "aws" {
   alias   = "sandbox"

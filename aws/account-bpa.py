@@ -27,7 +27,8 @@ reads:    s3control:GetPublicAccessBlock and sts:GetCallerIdentity. This script 
 #
 # It is read at every vend (D34, D35). A new account lands with BPA unset and inherits the root
 # deny the moment it enters a governed OU; from then on only the carved-out InfrastructureAccess
-# role can set it (Stage 1c decision 7). Stage 14 owes a step for this, checked with this script.
+# role can set it (Stage 1c decision 7). D34's post-vend baseline owes the call (item 3), checked
+# with this script.
 #
 # This script deviates from aws/INDEX.md's "one profile per script", as AZs.py does: the
 # subject is a per-account setting compared across accounts, so a single-profile version
@@ -38,7 +39,7 @@ reads:    s3control:GetPublicAccessBlock and sts:GetCallerIdentity. This script 
 #     (guiding principle 1; docs/ORGANIZATION.md). They are invisible here. Run this script
 #     with `-` inside CloudShell in each of them, as `AWS Control Tower Admin`, and record
 #     the three answers by hand - section 4 prints the exact command.
-#   - Every Sandbox beyond the first has no profile until Stage 14 gives it one. Absent, not
+#   - A Sandbox vended after the first has no profile until one is added. Absent, not
 #     reassuring.
 #   - EXC-01, the suspended `Sandbox` at the organization root, is not this project's and
 #     cannot be acted on. It has no profile and belongs in no list here.
@@ -212,8 +213,8 @@ answer in docs/log/log-stage-01c-preventive-policies.md by hand - a CloudShell r
 cannot write into this snapshot.
 
 ALSO NOT HERE, and neither is a gap:
-  - Every Sandbox beyond the first - no profile until Stage 14 vends it one, which
-    is the stage that owes a BPA step of its own.
+  - A Sandbox vended after the first - no profile until one is added, and its BPA
+    is D34's post-vend baseline, item 3.
   - EXC-01, the SUSPENDED `Sandbox` at the organization root - not this project
     account, runs nothing, cannot be acted on. Do not add it to any list.""")
 

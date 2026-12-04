@@ -6,11 +6,13 @@
 
 **Amended 2026-09-06.** The chain is measurably `N Sandboxes → one Staging → one Production`, and the cardinality argument moved one step with it: what is *institutional* past the graduation boundary is no longer "one shared Development account" but one set of engineering **repositories** plus one Staging. The per-unit/institutional split is unchanged; only the object on the institutional side is.
 
+**Amended 2026-12-04 (user):** [Stage 14](../stages/stage-14-sandbox-vending.md), the automated vending flow, is removed from the plan. N stays 1 and no stage vends a second unit; one would be vended on D34's console flow, like a structural account. What this decision already shaped for a second unit stays: the `10.16.0.0/13` supernet, the ordinal tokens and the `Sandboxes` OU.
+
 **In one line:** The account population has a cardinality property the map did not have, and its boundary is exactly D21's graduation boundary — experimentation multiplies per business unit, the engineering chain that follows it does not.
 
 **Related decisions:** [D17](D17-interactive-vs-runtime.md), [D18](D18-data-scientist-access.md), [D20](D20-staging-account.md), [D21](D21-development-account.md), [D23](D23-ou-structure.md), [D24](D24-shared-filesystem.md), [D26](D26-unified-studio.md), [D34](D34-account-vending.md)
 
-**Referenced by stages:** [Stage 1b](../stages/stage-01b-identity-and-controls.md), [Stage 1c](../stages/stage-01c-preventive-policies.md), [Stage 1d](../stages/stage-01d-org-wide-enablement.md), [Stage 2](../stages/stage-02-terraform-foundation.md), [Stage 3](../stages/stage-03-networking.md), [Stage 4](../stages/stage-04-vpn.md), [Stage 6](../stages/stage-06a-unified-studio.md), [Stage 14](../stages/stage-14-sandbox-vending.md)
+**Referenced by stages:** [Stage 1b](../stages/stage-01b-identity-and-controls.md), [Stage 1c](../stages/stage-01c-preventive-policies.md), [Stage 1d](../stages/stage-01d-org-wide-enablement.md), [Stage 2](../stages/stage-02-terraform-foundation.md), [Stage 3](../stages/stage-03-networking.md), [Stage 4](../stages/stage-04-vpn.md), [Stage 6](../stages/stage-06a-unified-studio.md)
 
 ---
 
