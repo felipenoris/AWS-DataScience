@@ -95,9 +95,8 @@ Development *account* has only two residual jobs — cost attribution (benefit 3
 instead, and being a runtime target for data Sandbox does not hold, which is the data test again. Neither
 holds a whole account on its own, and **Sandbox → Staging becomes defensible even with N > 1**.
 
-Rebuilding the funnel later is not expensive because of the *account*: Account Factory vends it, and
-[Stage 14](../stages/stage-14-sandbox-vending.md) is the machinery for exactly that. It is expensive because
-of **repository structure and habit** — N units that each grew their own layout, CI configuration and
+Rebuilding the funnel later is not expensive because of the *account*: Account Factory vends it. It is expensive
+because of **repository structure and habit** — N units that each grew their own layout, CI configuration and
 Terraform tree are N divergent structures to merge. The irreversibility is structural and social, not
 technical, which says where to spend the care if the branch is ever taken.
 

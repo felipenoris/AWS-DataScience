@@ -6,7 +6,7 @@
 
 **Related decisions:** [D4](D04-vpn-wireguard.md), [D5](D05-sagemaker-egress.md), [D6](D06-dlp-approach.md), [D9](D09-az-count.md), [D11](D11-lab-lifecycle.md), [D12](D12-budget-ceiling.md), [D14](D14-supply-chain-account.md), [D15](D15-tls-internal.md), [D35](D35-sandbox-cardinality.md)
 
-**Referenced by stages:** [Stage 6c](../stages/stage-06c-networking-hub.md) (builds it), [Stage 7](../stages/stage-07-gitlab-runners-ecr.md), [Stage 8](../stages/stage-08-cicd-pipelines.md), [Stage 10](../stages/stage-10-orchestration-promotion.md), [Stage 11](../stages/stage-11-dlp.md), [Stage 13](../stages/stage-13-public-web-tier.md), [Stage 14](../stages/stage-14-sandbox-vending.md)
+**Referenced by stages:** [Stage 6c](../stages/stage-06c-networking-hub.md) (builds it), [Stage 7](../stages/stage-07-gitlab-runners-ecr.md), [Stage 8](../stages/stage-08-cicd-pipelines.md), [Stage 10](../stages/stage-10-orchestration-promotion.md), [Stage 11](../stages/stage-11-dlp.md), [Stage 13](../stages/stage-13-public-web-tier.md)
 
 **Closes:** open question 23, in all five of its parts.
 
@@ -269,8 +269,7 @@ consequences, both nearly missed in the first draft:
 
 The proxy's allow-list contents (Stage 6c writes the first version, Stage 11 owns the policy); TLS
 interception (rejected today: it would add a fourth trust surface and a CA in every image — D36's trigger);
-and whether a second business unit changes the topology (D35's question, answered at Stage 14 with N in
-hand).
+and whether a second business unit changes the topology (D35's question, answered with N in hand).
 
 ---
 

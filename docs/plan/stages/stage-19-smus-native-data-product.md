@@ -2942,7 +2942,7 @@ orchestration module's workflow resources return from git.
   session, never written there.
 - Change the Data OU's denies, the root baseline's `datazone:CreateDomain` deny or any SCP statement
   but `DenyDataZoneEntirely` and the subscription deny 4.1 adds beside it.
-- Vend an account or decide the per-unit grant shape (D35, Stage 14).
+- Vend an account or decide the per-unit grant shape (D35).
 
 ## What concerns the other sessions
 

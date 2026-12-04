@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Scope** | The customer managed keys this estate creates, whose automatic rotation is off by [Stage 12](../stages/stage-12-observability-finops.md) decision due 5 (2026-12-02), and the two ways to rotate one by hand: a rotation on demand, new key material under the same key (§R), and a replacement, a new key and the old one deleted once nothing needs it (§M). §X deletes a key, §V reads the state, §U lists what no sitting has measured. Written from AWS's documentation and the code; no procedure here has run |
+| **Scope** | The customer managed keys this estate creates, whose automatic rotation is off by [Stage 12](../stages/stage-12-observability-finops.md) decision due 5 (2026-12-02), and the two ways to rotate one by hand: a rotation on demand, new key material under the same key (§R), and a replacement, a new key and the old one deleted once nothing needs it (§M). §X deletes a key, §V reads the state, §U lists what no sitting has measured. Written from AWS's documentation and the code; §M1 and §X ran in Stage 12 step 11, and no other procedure here has |
 | **Operator** | The **infrastructure user**, permission set **`InfrastructureAccess`**, the `awsds-infra-*` profile of the key's account (`aws/AWS-CLI.md`). Everything but §V is a write, run on the user's authorization |
 | **The rules** | A rotation re-encrypts nothing: what a key encrypted stays readable only through that key. A deleted key takes every ciphertext still under it, with no undo after the waiting period. Rotation is a Terraform attribute (`kms-key`'s `enable_key_rotation`, a literal in the bootstrap slices), so it is turned on or off in code, never by CLI |
 
@@ -13,7 +13,7 @@ Each key's alias is `alias/awsds-<env>-<component>`, where `<env>` is `backend.p
 
 | Key | Account, slice | What it encrypts | §R today |
 |---|---|---|---|
-| `awsds-<env>-tfstate`, one per account | every account's `bootstrap/` | the state objects written before [Stage 12](../stages/stage-12-observability-finops.md) step 11.3, and their noncurrent versions; the bucket's default becomes `aws/s3` there, with the current objects rewritten (Staging 2026-12-02, Identity and Data Governance 2026-12-03), and each key leaves at 11.3.3 | yes |
+| `awsds-<env>-tfstate`, one per account | every account's `bootstrap/` until [Stage 12](../stages/stage-12-observability-finops.md) step 11.3.3 | the state versions written before step 11.3's rewrite, noncurrent since and given up: `PendingDeletion` since 11.3.3's applies on 2026-12-04, deleted 2027-01-03 from 15:46:11 to 15:48:04 UTC | no |
 | `awsds-prod-tfstate-pki` | Production, `bootstrap/` (`pki-key.tf`) | `production/pki/`'s state (D36) | yes |
 | `awsds-data-data` | Data Governance, `data/` | the lake buckets, Glue's security configuration (crawler logs, bookmarks) | yes |
 | `awsds-sandbox-data` | Sandbox, `data/` (`consumer-data`) | the sandbox lake, the warehouse namespace | no |
@@ -28,21 +28,24 @@ Each key's alias is `alias/awsds-<env>-<component>`, where `<env>` is `backend.p
 `InfrastructureAccess` carries `AdministratorAccess`. The three keys `consumer-data` makes (D31) list their
 administration actions, and `kms:RotateKeyOnDemand` is not among them.
 
-Stage 12 decision due 6 removes eight of the seventeen: the five state keys, the proxy log's, GitLab's and
-`awsds-data-project`. The state buckets then encrypt under the AWS managed key `aws/s3`, which AWS
-rotates and no procedure here touches, and their bucket policy names the state's readers.
+Stage 12 decision due 6 removed eight of the seventeen, each `PendingDeletion` by 2026-12-04: the five
+state keys, the proxy log's, GitLab's and `awsds-data-project`. Nine remain. The state buckets encrypt
+under the AWS managed key `aws/s3`, which AWS rotates and no procedure here touches, and their bucket
+policy names the state's readers.
 
 ## D. The rotation's state
 
 Stage 12 decision due 5 turns automatic rotation off on every key: `kms-key` `v0.2.0`'s `enable_key_rotation`
-defaults to `false`, and the six bootstrap keys set it. Fourteen keys read `False` since 2026-12-02.
-`awsds-staging-data` and `awsds-prod-data` read `True` until their slices' applies after R3, their first
-rotation due 2027-10-22 (`docs/AWS_STATE.md` §C). `awsds-data-project` read `True` until Stage 6f's 11.12
-scheduled its deletion on 2026-12-02.
+defaults to `false`, and `pki-key.tf` sets it on the one bootstrap key. Fourteen keys read `False` since
+2026-12-02, and `awsds-staging-data` and `awsds-prod-data` since R3's applies of their slices at 23:44 UTC on
+2026-12-03; the nine enabled keys read `False` on 2026-12-04. `awsds-data-project` read `True` until Stage
+6f's 11.12 scheduled its deletion on 2026-12-02.
 
 - **The fee.** A key bills 1.00 USD a month, prorated by the hour. Each of its first two rotations,
   automatic or on demand, adds 1.00, and later rotations add nothing, so a key never bills more than 3.00.
-  A key pending deletion bills nothing.
+  A key pending deletion bills nothing: Cost Explorer, read 2026-12-04, has Production's
+  `us-west-2-KMS-Keys` line at 0.2258 USD a day on 2026-12-02 and 0.1935 on 2026-12-03, the day after the
+  proxy log's key was scheduled, and Data Governance's at 0.0968 on 2026-12-01 and 0.0645 on 2026-12-03.
 - **Turning it back on** is `enable_key_rotation = true` in the key's slice, applied. The next rotation is
   dated from that enable date, every 365 days unless `rotation_period_in_days` says otherwise (90 to
   2560).
@@ -107,7 +110,7 @@ own (§U).
 
 Since Stage 12 step 11.3.1 the backend names a key for `production/pki/` alone, `alias/awsds-prod-tfstate-pki`;
 every other state object takes the bucket's default, `aws/s3`, and a replacement concerns D36's key. Step
-11.3 is this section run for the five account keys, the new key being `aws/s3`.
+11.3 ran this section for the five account keys from 2026-12-02 to 2026-12-04, the new key being `aws/s3`.
 
 - Step 4 copies each state object onto itself under the new key, a new version with the same content:
   `aws s3 cp s3://awsds-<env>-tfstate/<key> s3://awsds-<env>-tfstate/<key> --sse aws:kms --sse-kms-key-id <new key ARN>`.
@@ -119,7 +122,8 @@ every other state object takes the bucket's default, `aws/s3`, and a replacement
   `.tflock` object, and after the bootstrap's apply, whose own state write lands under the old key
   (`SUP-494`).
 - The noncurrent versions stay under the old key for `state_noncurrent_version_days`, 90 days. The old key
-  is deleted after them, or the state's history before the copy is given up.
+  is deleted after them, or the state's history before the copy is given up. Step 11.3.3 gave it up on
+  2026-12-04: a key pending deletion refuses every call, so those versions are unreadable since its apply.
 
 ### M2. The data keys
 
@@ -212,7 +216,8 @@ done
 - No key in this estate has rotated, automatically or on demand (`list-key-rotations`, read 2026-12-02);
   the first automatic rotation was due 2027-08-15.
 - No deletion of a key has completed: `awsds-prod-proxy-log` and `awsds-data-project` are pending until
-  2027-01-01. §M1's rewrite ran in Staging, Identity and Data Governance (Stage 12 step 11.3.2). The
+  2027-01-01, `awsds-prod-gitlab` and the five state keys until 2027-01-03. §M1's rewrite ran in the five
+  accounts (Stage 12 step 11.3.2). The
   Terraform shape of §M's alias switch, the warehouse
   namespaces' path (§M2), the blueprint resources' path (§M3) and GitLab's volume swap (§M5) are read from
   the documentation and the code only.

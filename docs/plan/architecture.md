@@ -49,8 +49,8 @@ AWS Organization (Management account - console only)                        [P]
 │   │   └── Sandbox account  <- experimentation: the unit of work is a notebook.
 │   │       │                   One per business unit (D35) - the only account
 │   │       │                   in this tree that multiplies; N is 1 today, and
-│   │       │                   this subtree is what Stage 14 vends from a
-│   │       │                   unit name. Everything else is structural
+│   │       │                   no stage vends a second unit. Everything
+│   │       │                   else is structural
 │   │       ├── VPC, subnets, IGW, security groups, private DNS zone        [P]
 │   │       ├── blueprint target (D26): the experimentation project's
 │   │       │     environments are provisioned here by the domain in
@@ -196,7 +196,7 @@ worth doing on its own merits:
 independently per account. Stage 1b step 6 measured the mapping across every account that has a profile
 and found it **identical** — `us-west-2a` → `usw2-az2`, `b` → `az1`, `c` → `az3`, `d` → `az4`, so the names
 are not even in ID order. Index-based placement would work today and is still forbidden: the measurement
-speaks only for accounts that exist, D35 and Stage 14 multiply Sandboxes, and each new account is assigned
+speaks only for accounts that exist, D35 multiplies Sandboxes, and each new account is assigned
 its own mapping at vend time. **The failure is silent**: two peered subnets land in different datacenters,
 nothing errors, and the only symptom is cross-AZ transfer at USD 0.01/GB each way on the peerings. A rule
 that holds only while the account set is frozen is not a rule (Lesson 5). Run `./aws/AZs.py` after each vend
@@ -445,7 +445,7 @@ A mental model, not a status. Every old habit contradicts some part of it.
     to every other one.
   - **`Sandboxes` carries none, by design**: it groups the per-unit Sandbox accounts (D35) and inherits
     `Interactive`. Depth is therefore 2, which any OU enumeration has to be written against (D34).
-    **The rule** (D37), which governs Stage 14 as much as Stage 1c: nothing is attached or enabled on
+    **The rule** (D37), which governs any vend into `Sandboxes` as much as Stage 1c: nothing is attached or enabled on
     `Sandboxes` — no SCP, no RCP, no tag policy, no Control Tower control — unless it is a configuration
     that differs from `Interactive`'s. Sameness is expressed by inheriting, never by copying. Stage 1c 7.6
     measured the SCP half (`sagemaker:CreateNotebookInstance` denied in `awsds-infra-sandbox-1` by

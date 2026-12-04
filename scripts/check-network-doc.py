@@ -14,7 +14,7 @@
 #   A. Every /16 in backend.CIDRS appears in the document, plus the WireGuard client range.
 #   B. For every account with a foundation/ slice on disk, every per-tier subnet CIDR appears,
 #      recomputed from the `cidrsubnet` calls in terraform-modules/vpc/main.tf. An account with an
-#      allocation and no foundation/ (a Stage 14 vend before its slices exist) is checked by rule A
+#      allocation and no foundation/ (a vended unit before its slices exist) is checked by rule A
 #      alone: its subnets do not exist.
 #   C. Every network-bearing slice is named as `<account>/<slice>`. A slice is network-bearing when
 #      it declares a resource that holds an address, carries traffic or filters it; when it calls
@@ -165,7 +165,7 @@ def main() -> int:
     print("== the per-tier subnets, recomputed from terraform-modules/vpc/main.tf ==")
     for (account, slice_name), cidr in sorted(backend.VPC_CIDRS.items()):
         # A slice whose folder does not exist yet is checked by rule A alone: its subnets are not
-        # cut anywhere. Stage 14 puts a vended Sandbox unit in this state.
+        # cut anywhere, as for a vended Sandbox unit before its slices exist.
         if not (LIVE / account / slice_name).is_dir():
             print(
                 f"  {account}/{slice_name}: no slice on disk - its subnets do not exist, rule A only"

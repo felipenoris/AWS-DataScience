@@ -347,7 +347,7 @@ deny list, which must not catch any of the three.
   caller is a principal **outside `awsds-sandbox-project-boundary`**, and every other interactive
   call in this account is inside it. Buying "which projects is a list we write" with "the model is
   invoked from outside D13" is the wrong trade while there is one project. **(c) is recorded as the
-  shape to adopt at Stage 14**, when per-business-unit vending makes *which projects* stop being
+  shape to adopt at a second business unit** (D35), when *which projects* stops being
   trivial — and it carries one thing to measure first, which (b) does not have to ask at all:
   whether a same-account `sts:AssumeRole` needs an identity grant on the calling role or the trust
   policy alone suffices.

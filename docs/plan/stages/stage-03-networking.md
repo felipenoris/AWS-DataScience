@@ -76,8 +76,8 @@ subnets, no IGW, a 90-day flow log, and an S3 gateway endpoint on the default fu
 - **0.3** Account Factory creates no VPC since 2026-08-16, set by the user in the same sitting: in the
   Network configuration, *Internet-accessible subnet* off, *Maximum number of private subnets* 0, and every
   checkbox under *Regions for VPC creation* cleared; the CIDR field's default is cleared if the form rejects
-  it (*"the CIDR is not valid"*). It governs every vend, every Stage 14 Sandbox included. No account has
-  been vended since, so the setting is unproven until Stage 14's first vend reads the new account's VPCs.
+  it (*"the CIDR is not valid"*). It governs every vend. No account has been vended
+  since, so the setting is unproven until the next vend reads the new account's VPCs.
 - **0.4** The re-read the same day found no VPC in any measured account.
 
 ### `foundation/` — layer `[P]`, free at rest, never destroyed
@@ -119,7 +119,8 @@ Every value chosen here is `[P]`, changed only by rebuilding a VPC somebody is w
   module already builds a slice's generated files (Stage 2 step 2.6), and a second table would be a second
   vocabulary. Entries are authored, never computed: the rule is the lowest free `/16` in the supernet, so
   unit 2 is `10.16.0.0/16`, and a CIDR computed at vend time is a `[P]` value that can move on a rebuild.
-  [Stage 14](stage-14-sandbox-vending.md) reads the table, which is why it is tracked Python. The `sandbox`
+  `./scripts/gen-tfvars.py`, `./scripts/check-network-doc.py` and `./aws/networking.py` read the table,
+  which is why it is tracked Python. The `sandbox`
   row is an allocation, not a final name (open question 10), and the duplicate-`/16` check is born with
   N=2. Since 6c the table is keyed by account and slice.
 - **1.4** Three subnet tiers in two AZs (D9): public, private, and an isolated tier with no route out,

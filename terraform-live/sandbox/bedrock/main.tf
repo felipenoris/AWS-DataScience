@@ -18,8 +18,8 @@
 # puts "which projects" in a value we write instead of in where an attachment landed, and it gives
 # cost attribution a dedicated principal. It was refused on one line: the caller would then be a
 # principal OUTSIDE awsds-sandbox-project-boundary, and every other interactive call in this
-# account is inside it. It is recorded as the shape to adopt at Stage 14, when "which projects"
-# stops being a trivial question.
+# account is inside it. It is recorded as the shape to adopt at a second business unit (D35), when
+# "which projects" stops being a trivial question.
 #
 # WHAT CAN TAKE THIS AWAY. The role is the service's, not ours. A blueprint reconciliation may
 # detach a policy nobody in the SMUS control plane knows about - INT-15's open half - and the

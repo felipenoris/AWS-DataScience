@@ -46,7 +46,7 @@ exits:    0 every measured account matches the document | 1 a call failed or a v
 #     answers by hand. `Management` is the one that matters: it is exempt from SCPs and RCPs,
 #     but AWS documents no such exemption for declarative policies, so a root attach is
 #     expected to reach it. That expectation is unmeasured until someone runs this there.
-#   - Every Sandbox beyond the first has no profile until Stage 14.
+#   - A Sandbox vended after the first has no profile until one is added.
 #   - EXC-01, the suspended `Sandbox` at the organization root, is not this project's.
 
 from __future__ import annotations
@@ -239,8 +239,8 @@ reach Management - the first time in this project that a root-attached document
 does - and the only way to find out is to read it there. Record the answer in
 docs/log/log-stage-01c-preventive-policies.md.
 
-Also absent, and none is a gap: every Sandbox beyond the first (no profile until
-Stage 14), and EXC-01, the suspended `Sandbox` that is not this project account.""")
+Also absent, and none is a gap: a Sandbox vended after the first (no profile until
+one is added), and EXC-01, the suspended `Sandbox` that is not this project account.""")
 
         rep.h1("5. Calls that failed")
         if errors:

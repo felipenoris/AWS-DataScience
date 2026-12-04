@@ -36,7 +36,7 @@ locals {
 
 module "deploy_role_test" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move
-  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/deploy-role?ref=deploy-role-v0.5.0"
+  source = "git::git@github.com:felipenoris/AWS-DataScience.git//terraform-modules/deploy-role?ref=deploy-role-v0.6.0"
 
   name            = var.deploy_role_name
   description     = "The bundle of an application's release (Stage 19 decision 19 (c)) - assumed only by the deploy runner's role; reads the dev project and its catalog with the CI/CD CLI, deploys nothing and applies no slice"

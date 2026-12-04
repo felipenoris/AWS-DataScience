@@ -659,7 +659,7 @@ Read the account map with the question *"how many of these will exist in five ye
 | Class | Accounts | Cardinality | How it is created |
 |---|---|---|---|
 | **Structural** | Management, Log Archive, Audit, Identity, Policy Canary, Data Governance, **Staging**, Production | **one, always** | manually, from the console, by the owner named in §3 |
-| **Multiplied** | **Sandbox** | **one per business unit** | automated, in Terraform — Stage 14 |
+| **Multiplied** | **Sandbox** | **one per business unit** | manually, like a structural account: no stage automates a second unit (§7) |
 
 The boundary is **the graduation boundary of D21**: in Sandbox the unit of work is a notebook and the
 account is for experimentation; past it the unit of work is a pipeline and the promotion chain begins.
@@ -776,9 +776,9 @@ Two properties already work in this flow's favour: SCPs attach to the **OU**, so
 whole policy set simply by being placed correctly (D23), and Lake Formation cross-account **v3** can grant
 to an OU or to a list, so there is no mechanical ceiling on the number of consumer accounts.
 
-### 7. Where automation goes
+### 7. The vending ladder
 
-Automation goes where the multiplication is. Vending is not a choice between "keep doing it by hand" and
+Vending is not a choice between "keep doing it by hand" and
 "adopt a whole product": there are three rungs, and naming only the outer two lets the status quo win by
 forfeit (D34).
 
@@ -788,13 +788,10 @@ forfeit (D34).
 | 2. **The middle** | `aws_servicecatalog_provisioned_product` against the **Account Factory product**, with `AccountEmail`, `AccountName`, `ManagedOrganizationalUnit` and the SSO fields as provisioning parameters | one Terraform slice; a principal **in Management** whose rights reach past Service Catalog, which reopens the ownership question; and `prevent_destroy`, because terminating that resource **unenrolls the account** without closing it, leaving it running outside every OU policy set |
 | 3. **AFT** (Account Factory for Terraform) | the full product: its own management account, pipelines, per-account customization repositories | a dedicated account slot plus metered services |
 
-**Rung 2 is what Stage 14 uses**, for the Sandbox class only. The account is still created *by Account
-Factory*, so Control Tower enrolment, guardrails and baseline are untouched; what changes is who fills in
-the form. The goal of that stage is that adding a business unit is a merge request whose single input is
-the unit's name.
-
-The structural accounts stay on rung 1 indefinitely: automating a form filled in once per structural
-account would be code written to be run once per account and read every time it is changed.
+**Every account is on rung 1**, the Sandbox class included: no stage automates a second business unit
+(D35), and automating a form filled in once per account would be code written to be run once and read
+every time it is changed. Rung 2 would keep the account being created *by Account Factory*, so Control
+Tower enrolment, guardrails and baseline would stay untouched; what it changes is who fills in the form.
 
 **When this is revisited.** Account creation becoming frequent enough that the post-vend baseline is run from
 memory rather than read, or a second human joining — at which point the ladder is walked from rung 1, not

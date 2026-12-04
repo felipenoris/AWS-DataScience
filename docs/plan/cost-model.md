@@ -41,7 +41,7 @@ exists on 2026-10-18 at the measured rates, so it is arithmetic over readings ra
 
 | Item | Invoice line | Aug | Sep | Oct 1-17 | A month, today's set | Note |
 |---|---|---|---|---|---|---|
-| KMS customer-managed keys | `us-west-2-KMS-Keys` | 5.34 | 11.13 | 6.12 | ~11 | 1.00 per key version-month; September by account: Production 3.80, Sandbox 2.99, Data Governance 1.99, Staging 1.34, Identity 1.00. Automatic rotation is off on 14 keys since 2026-12-02 and on the other three at their slices' next applies (Stage 12 decision due 5), so a key bills one version until a rotation by hand adds one (`docs/PRICING.md` §2) |
+| KMS customer-managed keys | `us-west-2-KMS-Keys` | 5.34 | 11.13 | 6.12 | 9.00 | 1.00 per key version-month; September by account: Production 3.80, Sandbox 2.99, Data Governance 1.99, Staging 1.34, Identity 1.00. Automatic rotation is off on every key since 2026-12-03 (Stage 12 decision due 5), so a key bills one version until a rotation by hand adds one (`docs/PRICING.md` §2). Nine keys since 2026-12-04 (decision due 6), a key pending deletion billing nothing |
 | EBS, the `[D]` hosts | `USW2-EBS:VolumeUsage.gp3` | 1.15 | 1.38 | 1.98 | 6.24 | 0.08/GB-month over GitLab's 62 GiB and the hub's 16 GiB, billed stopped or running. October holds GitLab from 2026-10-12; August, the buildbox and the Sandbox VPN host. GitLab holds 32 GiB since 2026-11-10 (Stage 12 step 5.3), the set's month 3.84 |
 | SageMaker space volumes | `USW2-Studio:VolumeUsage.gp3` | 0.56 | 5.37 | 3.62 | 3.58 | 0.112/GB-month with every app stopped: 32 GB on 2026-10-18 and 368 GB on 2026-10-15 (`AWS/Usage` `studio/total_volume_size_in_gb`), so the row is whatever spaces exist |
 | Public IPv4, idle | `USW2-PublicIPv4:IdleAddress` | 0.76 | 3.79 | 1.72 | ~3.1 | the WireGuard Elastic IP while its host is stopped, 0.005/h; September also paid the proxy's address until 6g decision 1 released it |
@@ -141,15 +141,16 @@ The levers, in the order the bill ranks them:
 
 Every row above is written for one Sandbox, and `Sandbox` is the one account that multiplies. A unit brings
 **one account** (free at rest, but one slot against the organization quota), **one AWS Config recorder**,
-**three KMS CMKs** at ~USD 1.00 each (the `tfstate` key, the D31 account data key, and the project CMK
-`alias/awsds-<env>-project` that the unit's `sagemaker/` slice creates), and, dominating the hourly side,
+**two KMS CMKs** at ~USD 1.00 each (the D31 account data key and the project CMK
+`alias/awsds-<env>-project` that the unit's `sagemaker/` slice creates; its state is under `aws/s3`, which
+bills no monthly fee), and, dominating the hourly side,
 **one full set of interface VPC endpoints**: 11, at 0.010 per endpoint-hour, so USD 0.11 per hour that unit
-is working, plus its own Config cycles. A unit is roughly **+USD 3.5-5.5 on the floor** and **+~USD 0.16 per
+is working, plus its own Config cycles. A unit is roughly **+USD 2.5-4.5 on the floor** and **+~USD 0.16 per
 active hour** (endpoints plus one `ml.t3.medium` app), against a ceiling the bill already passes.
 
 Those figures are not measured: they are the measured rates in `docs/PRICING.md` re-summed for one more
-account. The per-unit total is measured at [Stage 14](stages/stage-14-sandbox-vending.md), before the first
-vended unit rather than after it (Lesson 6). Watch the endpoint row there: it decides whether **centralized
+account. The per-unit total is measured in [`docs/PRICING.md`](../PRICING.md) §3, *A Sandbox unit*, from
+the hand-built unit's counts of 2026-10-18 (Lesson 6). Watch the endpoint row there: it decides whether **centralized
 interface endpoints shared by RAM** stop being the institutional answer
 (`docs/plan/institutional-delta.md`) and become the arithmetic one.
 

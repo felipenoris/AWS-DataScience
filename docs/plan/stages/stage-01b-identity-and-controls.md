@@ -48,7 +48,7 @@ steps 9 to 11 are [Stage 1d](stage-01d-org-wide-enablement.md)'s. 5.1 is the one
   `sso-group-governance-managers`, `sso-group-dev-env-stewards`. The per-business-unit group is deferred
   (D35): at N = 1 only `sso-group-data-scientists` exists, a second unit adds
   `sso-group-data-scientists-<bu>` covering that unit's Sandbox alone, and
-  [Stage 14](stage-14-sandbox-vending.md) owns the naming.
+  [open question 10](../open-questions.md) holds the naming.
 - MFA is required at every sign-in and at registration, `AWS Control Tower Admin` included, whose MFA
   (1a step 3) is a standing control.
 - No project persona joins or repurposes a Control Tower group. Those groups arrive with their assignments
@@ -434,7 +434,7 @@ The numbering is the landing zone's: decisions 1, 5 and 6 are made in
 - Step 1's delegation widens the Identity account's blast radius, and 8.3's alarm is the only control above
   the membership path.
 - Nothing here is torn down between sessions: everything 1b creates is `[P]` (D11). Account e-mails cannot
-  be reused after an account is closed (Stage 14 step 6), which is why D11 keeps accounts in the persistent
+  be reused after an account is closed (D34 item 4), which is why D11 keeps accounts in the persistent
   layer.
 
 ## Verifications to answer while executing

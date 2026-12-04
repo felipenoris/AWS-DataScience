@@ -17,8 +17,8 @@ module dependency.
 ## A module is written once a caller exists
 
 Writing a module before a caller exists is guessing at an interface, which
-[`docs/plan/conventions.md`](../docs/plan/conventions.md) refuses to do for the unwritten `sandbox-unit`
-module. `bootstrap/` consumes none by rule (step 2.3).
+[`docs/plan/conventions.md`](../docs/plan/conventions.md) refuses to do for a second Sandbox unit's
+slices. `bootstrap/` consumes none by rule (step 2.3).
 
 ## Modules are consumed by git tag, never by branch
 

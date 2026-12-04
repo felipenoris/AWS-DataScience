@@ -105,7 +105,7 @@ resource "aws_route" "return" {
 #
 # A provider cannot be iterated, so these are written once per peer instead of for_each'd over the
 # matrix like everything above. `peers.tf` carries the same constraint and the same shape, and this
-# file joins Stage 14's edit list by construction.
+# file joins a second unit's edit list by construction.
 #
 # Acceptance is Production's own act: a spoke can request reach into the hub and cannot grant
 # itself any. The requester half sits in the spoke's own slice and leaves the connection

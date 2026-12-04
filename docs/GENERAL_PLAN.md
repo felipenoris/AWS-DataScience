@@ -127,7 +127,7 @@ The route, by subject:
 | The workbench | [6a](plan/stages/stage-06a-unified-studio.md) Unified Studio, as executed · [6d](plan/stages/stage-06d-unified-studio-remainder.md) Unified Studio, the remainder · [6e](plan/stages/stage-06e-claude-code-bedrock.md) Claude Code on Bedrock · [6i](plan/stages/stage-06i-sandbox-orchestration.md) Sandbox orchestration · [17](plan/stages/stage-17-sandbox-machine-learning.md) machine learning in Sandbox, and its applications promoted |
 | The supply chain and the promotion | [7](plan/stages/stage-07-gitlab-runners-ecr.md) GitLab, runners, ECR · [8](plan/stages/stage-08-cicd-pipelines.md) the pipelines · [9](plan/stages/stage-09-deployment-targets.md) the deployment targets · [10](plan/stages/stage-10-orchestration-promotion.md) orchestration and promotion · [18](plan/stages/stage-18-staging-deployment-project.md) a deployment project in Staging |
 | Protection and operations | [11](plan/stages/stage-11-dlp.md) data protection · [12](plan/stages/stage-12-observability-finops.md) observability and FinOps · [15](plan/stages/stage-15-guardduty.md) GuardDuty org-wide |
-| The public tier and vending | [13](plan/stages/stage-13-public-web-tier.md) the public web tier · [14](plan/stages/stage-14-sandbox-vending.md) Sandbox vending |
+| The public tier | [13](plan/stages/stage-13-public-web-tier.md) the public web tier |
 
 ---
 

@@ -32,8 +32,8 @@ provider "aws" {
 # Lesson 3 warns about.
 #
 # The alias keys are static while D35 says consumers multiply, because Terraform cannot for_each
-# a provider. Unit 2 adds an alias here by hand - the same seam Stage 14's sandbox-unit module
-# owns on the consumer side; this file is on that stage's edit list by construction.
+# a provider. Unit 2 adds an alias here by hand, and this file is on a second unit's edit list by
+# construction.
 
 provider "aws" {
   alias   = "sandbox"
