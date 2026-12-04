@@ -6967,3 +6967,19 @@ stage's log.*
   in each, and the 12 versions in Staging and 15 in Production recoverable.
   Left of 9.11's leftovers, the user's: the two `_train` log groups, the 18 objects under the outputs buckets'
   `models/app-etl/`, and the workflow `app_etl_app_etl_dev_app_etl_train`.
+
+## 2026-12-04 — The 7.4b flow app's environment deleted after it failed an *Update project*
+
+*Claude's hand, on the user's word in a side chat of Stage 21's pass 8 session, "Apague o flow app", as the
+infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`. Times UTC.*
+
+- **[user] The failure**: *Update project* in `eighth-experimentation`, run for Stage 21's 8.9, failed on the
+  environment `5er1gtql9ewbgw` (`AmazonBedrockFlow`, blueprint `aikbw1fj3myki8`, created 2026-11-22 for
+  7.4b): *"Stack creation failed with Parameters: [flowDefinitionS3KeyName, flowDefinitionS3BucketName] must
+  have values"*. The environment read `UPDATE_FAILED` at 00:45:57, both parameters empty in its
+  `userParameters`, and the portal opened no menu of the project.
+- **[Claude] The deletion**: `datazone delete-environment` at 00:52:58. By 00:53:35 `get-environment` read
+  `ResourceNotFoundException`, the stack `DataZone-Env-5er1gtql9ewbgw` did not exist, and `iam get-role` on
+  `AmazonBedrockFlowServiceRole-5er1gtql9ewbgw` read `NoSuchEntity`. `EXC-27` stays, since it is judged by the
+  role's shape; this instance of it is gone.
+- **[Claude] Recorded**: `bedrock-generative-ai.md` §X and `EXC-27`'s row, pull request #435.
