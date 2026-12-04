@@ -1,4 +1,4 @@
-# Names and ARNs the three files of this slice share.
+# Names and ARNs the slice's files share.
 
 locals {
   partition  = data.aws_partition.current.partition

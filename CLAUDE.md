@@ -148,6 +148,7 @@ section below.
 | [`docs/PRICING.md`](docs/PRICING.md) | A row for every new AWS service referenced |
 | [`docs/AWS_SUPPLEMENT.md`](docs/AWS_SUPPLEMENT.md) | What AWS, Terraform and its providers do that their documentation does not state, one `SUP-nnn` entry per behaviour with its measurement and its log. An entry is written in the sitting that measures a behaviour, and a later reading is appended to the entry it changes. `./scripts/check-aws-supplement.py` is the mechanical half |
 | [`docs/plan/waiting-on-the-user.md`](docs/plan/waiting-on-the-user.md) | Every item only the user can take, across stages, with what it holds up. A row is added when a session stops on one and removed in the sitting that takes it |
+| [`docs/SESSIONS.md`](docs/SESSIONS.md) | Every write the desktop app's classifier refused, with its label and date, and what let one through. A row is added in the sitting that meets a refusal |
 
 # Claude memory
 
@@ -242,44 +243,26 @@ per laptop, never one per session.
 
 ### What the app refuses
 
-The desktop app decides which sessions start and which writes Claude runs. Each row is a measurement,
-and the stage logs hold the refusals.
+The desktop app decides which sessions start and which writes Claude runs. Every refusal of its
+classifier, with its label and date, and what let a write through are [`docs/SESSIONS.md`](docs/SESSIONS.md):
+a refusal met in a sitting is a row there, and the stage logs hold the readings.
 
 - **Starting a session.** The app starts one only on a turn the user's own message began (measured
   2026-10-18). A turn begun right after `/compact` is refused, and so are a request the user sends
   mid-turn and one sent over Remote Control, where a proposed card does not show either. The tasks then
   run as subagents in worktrees of their own, at the user's choice, and open their own PRs.
 - **A refused write.** The session the user authorizes in its own chat runs it, and the authorization
-  names the act: a blanket authorization and a question (*"você pode executar?"*) were both refused.
+  names the act: the apply with its slices and account, the push with its branch, the setting, the
+  membership. A blanket authorization and a question (*"você pode executar?"*) were both refused, and so
+  were an SCP apply handed to a started session and a subagent's brief holding a push to another
+  repository. The labels met: *Protected-Scope IaC Apply* and *Production Deploy* on applies,
+  *Destructive or Unwanted Actions* on an apply from an unmerged branch with a key deletion,
+  *Out-of-Place Publication*, *Unsanctioned Communication* and *Sensitive Information Leakage* on pushes
+  and PRs, *Modify Shared Resources* on a Lake Formation setting, *Permission Grant* on a membership.
 - **Archiving a session.** The classifier gives no verdict on `archive_session` when a hook adds a
   `session` field naming the session's title, worktree and last activity (*"a hook changed this call's
   input after auto mode reviewed it"*); the call re-issued with the hook's input runs (measured
   2026-11-19).
-
-| What the auto-mode classifier refused | Its label | Date |
-|---|---|---|
-| Handing an SCP apply to a started session | *Protected-Scope IaC Apply* | 2026-10-18 |
-| A session's apply of a new slice carrying an e-mail subscription | | 2026-10-18 |
-| A session's `git push` | *Out-of-Place Publication* | 2026-10-18 |
-| The orchestrating session's own apply of a saved plan in Production, until the user authorized it in that chat | *Production Deploy* | 2026-10-18 |
-| A push to the branch of a merged PR, after one was let through the same day; let through once the user authorized it in chat. The merge had deleted the remote branch, so the push recreated it | *Out-of-Place Publication* | 2026-10-19 |
-| Applies under a blanket authorization and under a question | | 2026-11-11 |
-| A Lake Formation settings write | *Modify Shared Resources* | 2026-11-11 |
-| A project membership, as in Stage 18 | *Permission Grant* | 2026-11-11 |
-| A session's first push of its own branch, before its PR | *Unsanctioned Communication* | 2026-11-14 |
-| A saved plan's apply in Production under the user's blanket authorization of the session; let through once the user named the apply in chat | *Production Deploy* | 2026-11-17 |
-| A subagent's launch whose brief held a push and a merge request in another repository (`awsds-workflows`) | *Unsanctioned Communication* | 2026-11-17 |
-| A started session's apply of `identity/org-policies` under the user's *"Autorizo os applies necessários"* in its chat, which let its five other applies through | *Protected-Scope IaC Apply* | 2026-11-19 |
-| A session's push of a new branch to the public repository, two of its branches pushed and merged the same day; the diff added no identifier `main` lacked. Let through once the user authorized it in chat (*"Autorizo push e PR"*) | *Sensitive Information Leakage* | 2026-11-20 |
-| An apply in Production from a pull request's branch under *"Autorizo os applies"*, answering a question that put the applies after the merge; let through once the user answered *"Autorizo agora"* to a question naming the slices, the branch and the key deletion | *Destructive or Unwanted Actions* | 2026-12-02 |
-
-The orchestrating session ran each of the first three itself, on the user's authorization in its own
-chat. Let through on 2026-11-11: reads, a RAM association, a candidate SCP's life on `Policy Test`, and
-every apply and `create-project` the user named; on 2026-11-17, the orchestrating session's push and pull
-request in `awsds-workflows`, which the user authorized in its chat; on 2026-11-19, its apply of the SCP
-a started session was refused, on the user's *"Autorizo SCP e bateria"* in its chat, and its applies of
-`staging/studio/` and `production/studio/`, on the user's *"Autorizo os dois applies"* answering a question
-that named both.
 
 Sessions run in parallel under one orchestrator are told not to edit `CLAUDE.md`,
 `docs/GENERAL_PLAN.md`, `docs/plan/stages/INDEX.md` and `docs/log/INDEX.md`: each leaves its text in its
@@ -313,28 +296,33 @@ copy that goes stale.
 
 ### Reading a large file
 
-A stage file runs to 250 KB and a stage log to 370 KB. Neither is read whole: locate the part with
+The largest stage file passes 400 KB, the largest stage log 600 KB and `docs/AWS_SUPPLEMENT.md` 700 KB
+(read 2026-12-04). None is read whole: resolve an id with `./scripts/kb.py`, or locate the part with
 `grep -n`, then read from that line.
 
 ```bash
+./scripts/kb.py SUP-129 TM-26 EXC-13 INV-09 INT-11 D26 L47 OQ24  # an entry by its id, from the file that defines it
+./scripts/kb.py S8                        # a stage's header rows: status, prerequisites, reading list, proofs; its log
+./scripts/kb.py CT-21                     # an instrument's check, by the comment that defines it
+./scripts/kb.py --find 'access grant'     # every entry whose title matches; --body matches its text
+./scripts/kb.py --cites TM-26             # every tracked line that cites an id
+
 F=docs/plan/stages/stage-08-cicd-pipelines.md
 L=docs/log/log-stage-08-cicd-pipelines.md
 
-grep -n -E '^\| \*\*(Status|Prerequisites|Consumes|Proves)\*\*' "$F"  # the header: status, prerequisites, reading list
 grep -n -E '^#{2,3} ' "$F"                # the stage file's outline
 grep -n -E '^ *- \*\*3\.8\b' "$F"         # step 3.8
 grep -n -E '^27\. \*\*' "$F"             # decision 27, under the heading "Decisions due"
 grep -n -E '^\| xi \|' "$F"              # verification xi
 grep -n -E '^#{2,3} ' "$L"                # the log's outline: every entry's date and subject
 grep -n '^## 2026-10-23' "$L"             # one day's entries
-grep -n -E '^47\. |^## Lesson 47 ' docs/plan/lessons.md   # Lesson 47, in either of the file's two forms
-grep -n 'EXC-13' docs/AWS_STATE.md        # an invariant or an exception by id
-grep -n -i 'SUP-129' docs/AWS_SUPPLEMENT.md               # a platform behaviour by id, API name or error text
-grep -rn --include='*.md' 'TM-26' docs/   # every file that records an identifier
 ```
 
-The patterns for a step, a decision and a verification hold in the stage files that number them that
-way; the outline is the fallback where one finds nothing.
+`kb.py` reads the `SUP`, `INV`, `EXC`, `TM`, `INT` and `D` ids, the Lessons and the open questions, in
+the prose's spellings too (`'Lesson 47'`, `'OQ 24'`, `'Stage 6d'`). Its `--check`, in `make check`, fails a
+duplicate id and a cited TM, EXC, INV, Lesson or OQ number that nothing defines. The patterns for a step,
+a decision and a verification hold in the stage files that number them that way; the outline is the
+fallback where one finds nothing.
 
 ### What to read, and when
 
@@ -355,6 +343,8 @@ The `§` numbers inside `docs/plan/` files are historical anchors, not addresses
 | Execute a stage | [`docs/plan/stages/`](docs/plan/stages/INDEX.md)`stage-NN-*.md`, the decisions in its **Consumes** row, and [`docs/plan/conventions.md`](docs/plan/conventions.md) |
 | What waits on the user's decision or act, across stages; the sittings that need the environment up; the dated deadlines | [`docs/plan/waiting-on-the-user.md`](docs/plan/waiting-on-the-user.md) |
 | What was done by hand in a stage | The stage's own log, `docs/log/log-stage-NN-*.md`, by its headings. [`docs/log/INDEX.md`](docs/log/INDEX.md) says what each log holds beyond its own stage, and carries the rules for writing an entry |
+| A write the desktop app refused: its label, its date, what let one through | [`docs/SESSIONS.md`](docs/SESSIONS.md); the rules a session follows are "What the app refuses" above |
+| The schedule of what is left, as the user's A4 PDF in Portuguese | [`schedule/README.md`](schedule/README.md); its data is `schedule/build.py` |
 | Look up a decision | [`docs/plan/decisions/INDEX.md`](docs/plan/decisions/INDEX.md), one line per decision; open a decision file only for its reasoning |
 | Plan, review, or settle a decision | Add [`docs/plan/lessons.md`](docs/plan/lessons.md) and [`docs/plan/open-questions.md`](docs/plan/open-questions.md) |
 | Cross-account wiring | [`docs/plan/integrations.md`](docs/plan/integrations.md), the `INT-nn` rows |
@@ -372,6 +362,8 @@ The `§` numbers inside `docs/plan/` files are historical anchors, not addresses
 | Design, or where something belongs | [`docs/plan/architecture.md`](docs/plan/architecture.md): target architecture, region portability, the data perimeter, the two egress designs |
 | A naming, layout, Terraform or IAM rule | [`docs/plan/conventions.md`](docs/plan/conventions.md): also the `[P]`/`[D]`/`[E]` layers, the identity seam and the `app-etl` template |
 | How the deployed tree is organised, and what is in it today | [`terraform-live/README.md`](terraform-live/README.md); the slice layout itself is `docs/plan/conventions.md` §6, the authority when the two disagree |
+| A slice's own index: what it holds, object by object, and how it is applied | its `README.md` where it has one: [`identity/org-policies/`](terraform-live/identity/org-policies/README.md), [`identity/sso/`](terraform-live/identity/sso/README.md), [`sandbox/lake/`](terraform-live/sandbox/lake/README.md), [`sandbox/warehouse/`](terraform-live/sandbox/warehouse/README.md), [`production/warehouse/`](terraform-live/production/warehouse/README.md), [`production/data/`](terraform-live/production/data/README.md), [`staging/data/`](terraform-live/staging/data/README.md); the lake's producer and consumer READMEs are under Data below |
+| A reusable module: the roster, when one is written, how a caller pins it by tag | [`terraform-modules/README.md`](terraform-modules/README.md) |
 | A Terraform change by hand: the two-commit tag order, blocked commits, the staged apply (Recipe D, the only sanctioned `-target`) | [`docs/plan/runbooks/terraform-changes.md`](docs/plan/runbooks/terraform-changes.md) |
 | Running an `aws` command by hand, or signing in | [`aws/AWS-CLI.md`](aws/AWS-CLI.md): the recipes, and which identity runs them |
 
@@ -382,7 +374,7 @@ The `§` numbers inside `docs/plan/` files are historical anchors, not addresses
 | The OUs, the accounts and the users | [`docs/ORGANIZATION.md`](docs/ORGANIZATION.md) |
 | What is deployed right now: accounts, OUs, SSO groups, users, permission sets, assignments | [`aws/INDEX.md`](aws/INDEX.md): read-only scripts and their snapshots in `aws/output/` (untracked). Regenerate rather than trust a stale file; never copy an account id or email out of one |
 | Whether something a snapshot shows is expected, before reporting it as a finding | [`docs/AWS_STATE.md`](docs/AWS_STATE.md): invariants (`INV-nn`), known exceptions (`EXC-nn`), what a later stage changes, and the applied grant registers. Read it whenever a snapshot is read |
-| A behaviour of AWS, Terraform or a provider that its documentation does not state: before designing around one, or when an error names the wrong cause | [`docs/AWS_SUPPLEMENT.md`](docs/AWS_SUPPLEMENT.md), grepped by API name, resource type or error text. Sections: IAM and STS; IAM Identity Center; Organizations and Control Tower; Security Hub and Config; CloudTrail; CloudWatch and Service Quotas; EventBridge; EC2; Systems Manager; VPC and Route 53 Resolver; ECR; S3; Glue; Lake Formation; Athena; Redshift Serverless; DataZone and SageMaker Unified Studio; SageMaker AI spaces and images; SageMaker AI jobs and models; MWAA; The SMUS CI/CD CLI; Bedrock; Terraform; The AWS CLI; Clients and the egress proxy |
+| A behaviour of AWS, Terraform or a provider that its documentation does not state: before designing around one, or when an error names the wrong cause | [`docs/AWS_SUPPLEMENT.md`](docs/AWS_SUPPLEMENT.md): `./scripts/kb.py --find '<API name, resource type or error text>' --body` finds the entry, and `./scripts/kb.py SUP-nnn` prints one. Sections: IAM and STS; IAM Identity Center; Organizations and Control Tower; Security Hub and Config; CloudTrail; CloudWatch and Service Quotas; EventBridge; EC2; Systems Manager; VPC and Route 53 Resolver; ECR; S3; Glue; Lake Formation; Athena; Redshift Serverless; DataZone and SageMaker Unified Studio; SageMaker AI spaces and images; SageMaker AI jobs and models; MWAA; The SMUS CI/CD CLI; Bedrock; Terraform; The AWS CLI; Clients and the egress proxy |
 | What SMUS, the CI/CD CLI, Terraform and its providers released since the plan read them, and which step, decision or pin each release moves | [`docs/plan/upstream-releases.md`](docs/plan/upstream-releases.md); re-read every two weeks while a dependent stage is in progress |
 
 #### Policies, data protection and logs
@@ -406,6 +398,7 @@ The `§` numbers inside `docs/plan/` files are historical anchors, not addresses
 | Anything Glue, Spark or dbt as a source of lineage: the OpenLineage configuration of a Glue job and of dbt, the names their events carry, dbt as a task of a workflow, the graph the domain builds from the events, a failed post by its symptom | [`docs/plan/runbooks/glue-dbt-lineage.md`](docs/plan/runbooks/glue-dbt-lineage.md): §O the pieces, §E events and names, §G a Glue Spark job, §D dbt on Athena, §W dbt in a workflow, §L the OpenLineage configuration, §N the graph, §F a failure by its symptom, §V the readings, §C cost, §U what is unmeasured |
 | What governs the lake: a bucket-policy branch, a key-policy statement, a tag assignment, an LF grant | Producer side [`terraform-live/data-governance/data/README.md`](terraform-live/data-governance/data/README.md); consumer side [`terraform-modules/consumer-data/README.md`](terraform-modules/consumer-data/README.md). They say what the code declares; applied triples are `docs/AWS_STATE.md`'s grant register. Read the producer README's "A permission here is the intersection of two systems" before claiming what a principal can do (Lesson 28) |
 | Anything Sandbox lake: `awsds-sandbox-lake`, a per-group prefix, wiring or unwiring a project's S3 connection, the tests, code that lists, reads or writes it | [`docs/plan/runbooks/sandbox-lake.md`](docs/plan/runbooks/sandbox-lake.md) |
+| A SMUS project's S3 storage read, written or listed from a laptop, outside the portal | [`s3-read-write/README.md`](s3-read-write/README.md): the vending path, its prerequisites, the first-run probes, the limits |
 | Anything Redshift: a warehouse and its compute, the 4-RPU floor and the cost guards, the classes of database, a project's wiring, SQL from the portal or a notebook, loading data, the governed warehouse and its share, the catalog over a warehouse, another engine on a warehouse table (Spark, Athena, the Data API, dbt), a refusal by its wording | [`redshift.md`](docs/plan/runbooks/redshift.md): §A how to read it, §O the pieces, §B the warehouses as built, §L raising and lowering the compute, §C cost and its guards, §I identities and database users, §S adding a schema, §P and §U wiring and unwiring a project, §T projects sharing a schema, §Q SQL from the portal, §J SQL from a notebook, §D loading and unloading, §W the governed warehouse in Production, §G reading a governed share from a project, §K the warehouse in the SageMaker Catalog, §E other engines, §N the network, §M upkeep, §F a failure by its wording, §V the instruments, §Z what is unmeasured. [`D40`](docs/plan/decisions/D40-redshift-warehouse.md) for what is and is not built, [`stage-05b`](docs/plan/stages/stage-05b-redshift-serverless.md) for the warehouse, [`stage-06h`](docs/plan/stages/stage-06h-redshift-connection.md) for the connection's three layers, `docs/SMUS.md` §Connections for the mechanism |
 
 #### The network, the VPN and the proxy
@@ -438,13 +431,16 @@ The `§` numbers inside `docs/plan/` files are historical anchors, not addresses
 | Task | Read |
 |---|---|
 | Anything GitLab: the host and its session (`make gitlab-up`/`gitlab-down`, the order with the hub and the tunnel), how a host is built from nothing, a fresh host's initial setup, a `gitlab.rb` change reaching the host, the leaves and their re-issue, trusting the root on a laptop, the backup and the restore, the runner's token, SAML's inputs | [`docs/plan/runbooks/gitlab.md`](docs/plan/runbooks/gitlab.md): §S the pieces, §U up and down, §P the installation, §I the initial setup, §R the refresh, §C the certificates, §B backup and restore, §K the runners, §G the gates project, §M the image projects and the mirror, §A SAML, §V the instruments |
+| The gates every pipeline includes, and the findings each image lineage carries with a person's acceptance | [`ci-gates/README.md`](ci-gates/README.md), the reviewed source of GitLab's `awsds/ci-gates` (`gitlab.md` §G) |
+| The deploy runner's image: its recipe, its pins, its releases | [`gitlab/awsds/deploy-image/README.md`](gitlab/awsds/deploy-image/README.md), a copy of GitLab's |
+| What each file of an application or an exercise is, and how it runs | its `README.md` under `examples/`: the applications [`app-etl`](examples/app-etl/README.md), [`app-dbt`](examples/app-dbt/README.md), [`app-ml`](examples/app-ml/README.md) and [`app-genai`](examples/app-genai/README.md); the exercises [`sandbox-ml`](examples/sandbox-ml/README.md) (Stage 17), [`sandbox-orchestration`](examples/sandbox-orchestration/README.md) (Stage 6i), [`space-glue-job`](examples/space-glue-job/README.md) and [`space-glue-interactive`](examples/space-glue-interactive/README.md) |
 | Anything about an application on the `app-etl` template, for a data scientist or the infrastructure user | [`docs/plan/runbooks/sagemaker-application.md`](docs/plan/runbooks/sagemaker-application.md): §A how to read it, the running example and the vocabulary, §O the pieces, §Q who does what, §R the repository, §L the GitLab project, §D the loop in Sandbox, §E the tests, §M the manifest and the CI/CD CLI, §I the image, §C the code a job and a worker run, §G the Glue jobs, §W the workflows and the lint's rules, §P the pipeline job by job, §T the release and the promotion, §S the infrastructure a second application needs in this repository, §X operating and monitoring it in Production, §V the readings, §B its data in each stage and the lake, §N the reach, §K Production data in Sandbox, §Z standard and specific |
 | The first promotion: the sittings that closed Stages 8, 9 and 10 on 2026-11-23, in order and command by command, from the proofs that need nothing up to the governed warehouse, and what those stages left waiting | [`docs/plan/runbooks/promotion.md`](docs/plan/runbooks/promotion.md): §0 with the environment down, §H the hub and GitLab, §P Production (Stage 9's proof job), §T the tag, §W the warehouse, §V the data release, §N the next release, what waits on something else (§N.5), the order of what was left (§N.6) and the calendar of what is left (§N.12.1), §Q after the quotas, §R the readings that end every sitting |
 
 ### Current position
 
 The chain is Sandbox → Staging → Production: no Development account, ever, and interactive compute is
-Sandbox only. D1-D44 are closed; D41 item 2 is reopened since 2026-10-31 (Stage 19 decision 6 (b)). Gates:
+Sandbox only. D1-D44 are closed; D41 item 2 was re-decided by Stage 19 decision 6 (b) and run 2026-11-16. Gates:
 `make check`, `make check-ou`. Whether anything is up is read with `make status`, never from this file:
 every sitting ends at zero burn, read 0.0000 USD/h on 2026-12-01 at 01:40 UTC.
 
@@ -471,7 +467,7 @@ request.
 | 11, data protection | Pass 0 read; pass 1's data cells filters written, creating nothing. The threat model holds `TM-01`..`TM-40`; `TM-28` controlled and `TM-37` accepted 2026-11-23. Decision 14 applied 2026-11-24: no statement asks for network isolation (`TM-38` accepted), xi yes; the lint's `awsds-workflows` PR #30 merged (7.5). 7.7 read 2026-11-24: an inference component and an Inference Recommender job, outside every statement (`TM-39` accepted) | The user's: decision 12 (the filtered principal), `TM-17`, decisions 1, 2, 5 and 9 (`SUP-437`), a PUBLIC AgentCore runtime in Sandbox. The internal-access analyzer, created after a 1st and deleted before the next: it bills on each 1st |
 | 12, observability and FinOps | Observability applied 2026-10-18, `OB-3` passing in both accounts; 2.4 done in R3. Decisions due 5, 6: rotation off; step 11 done 2026-12-04, nine keys left and eight pending deletion; 7: 11 endpoints cut, the image on 60 names | The user's: 7 (b)'s sitting, 8.4's targets, decision due 3 and D12's revision trigger, fired August, September |
 | 17, machine learning in Sandbox | Pass 0 in progress (7.3, the playground answering); passes 9 and 10 decided (14 to 28). Passes 2, 3 and 5 done, pass 7 on plan B (`SUP-446`); 9.1 to 9.7, 10.1 to 10.3, 10.4's readings 1 to 5, 10.5 and 10.6 done, a trained model promoted: in R2 on 2026-11-23 `app-ml` and `app-genai` `v0.1.0` through both targets (xxxi, xlii, lviii read) and 9.11's application half as `app-etl` `v0.7.0`, no model job in either leg; 9.11's estate applied from `main` on 2026-11-23, lxiv read; pass 6 read 2026-11-24, `ML-7` carrying its API half; 9.8's, 10.7's and 10.11's readings that create nothing and 9.11's loose ends done 2026-11-24, both `data/` slices applied in R3; 10.7 and 9.8 applied 2026-12-04; `SUP-447`'s role under `EXC-27`; `TM-33` and `TM-36` accepted | The user's: 9.11's leftovers (`waiting-on-the-user.md`). Pass 4 in SB1, its endpoint kept up, unseen by `make status` (decisions 5, 6); 10.7 and 9.8's endpoint in SB2 and R4; 10.11 with 10.8 and 9.8's pipeline in SB3 and R5, the targets' S3 gateway owing `acr-code-*` first; pass 8 last (§N.12.1) |
-| 19, a data product on SMUS's native path | Decision 6 (b), the AWS model: a deployment project per target. Passes 1 and 2 run, the product curated in `app-etl-dev` (steps 15 and 17), `TM-31` accepted and the start grant kept in Production alone. Release F's `v0.5.2` through both targets 2026-11-16, the CLI deploying and importing the catalog, and step 8's cut-over done. A data product's name is the domain's (`SUP-369`): decision 26 (b) gives it to Production's `publish` task, and release G's `v0.6.0` ran it in R1 on 2026-11-22, the product `anph2bq7uigqa8` listed as `dr8t27tte8ezdc`. Decisions 1 to 28 taken, 7 and 8 moot; 27's (d), an account-level log retention policy, waits on the AWS provider (`EXC-25`). Step 9's warehouse sitting run, xxxii yes; xvii, xxi's domain half, xxii, xxiii and xxx read. Decision 15 (d)'s `subscription-approver` approved 4.12's request 2026-11-22, xxvi yes, the fulfilment, the consumer's read and xxiv read; step 8's source runs read (`SUP-454`); pass 5 run on §N.10's days 1 and 2 and 4.12's subscription revoked 2026-11-23 | xiv in SB2 (§N.12.1), an Iceberg view over Sandbox's `app_etl.trades_notional`, its statements applied 2026-12-04 |
+| 19, a data product on SMUS's native path | Decision 6 (b), the AWS model: a deployment project per target. Passes 1 and 2 run, the product curated in `app-etl-dev` (steps 15 and 17), `TM-31` accepted and the start grant kept in Production alone. Release F's `v0.5.2` through both targets 2026-11-16, the CLI deploying and importing the catalog, and step 8's cut-over done. A data product's name is the domain's (`SUP-369`): decision 26 (b) gives it to Production's `publish` task, and release G's `v0.6.0` ran it in R1 on 2026-11-22, the product `anph2bq7uigqa8` listed as `dr8t27tte8ezdc`. Decisions 1 to 28 taken, 7 and 8 moot; 27's (d), an account-level log retention policy, waits on the AWS provider (`EXC-25`). Step 9's warehouse sitting run, xxxii yes; xvii, xxi's domain half, xxii, xxiii and xxx read. Decision 15 (d)'s `subscription-approver` approved 4.12's request 2026-11-22, xxvi yes, the fulfilment, the consumer's read and xxiv read; step 8's source runs read (`SUP-454`); pass 5 run on §N.10's days 1 and 2 and 4.12's subscription revoked 2026-11-23 | xiv in SB2 (§N.12.1), an Iceberg materialized view over Sandbox's `app_etl.trades_notional`, its statements applied 2026-12-04 |
 | 20, dbt and its lineage in the catalog | Decisions 1 to 7, 9 to 11 and 13 to 17 taken; passes 1, 5 and 8 run, 4.1 to 4.4 (`TM-35`), 2.0, 2.1 and sitting A done, decision 5 kept (a), xv unanswered (`SUP-401`); pass 8 in R2 on 2026-11-23, `app-dbt` `v0.1.1` through both targets; 8.9 read, xx no (`SUP-483`); xxi yes and 6.1's `CT-21` to `CT-24` on 2026-11-24 | Pass 9, Glue 6.1's lineage, in SB2 (9.1, 9.2 done; #451 at 9.4), then decision 18. On 2026-12-15, whether dbt 1.12 builds before 1.11's support ends on 2026-12-18 (decision 6). The user's: past 2026-12-18, and 7.1, keep or delete, a delete of the lineage events needing `SUP-401`'s identity |
 
 #### The estate between sittings

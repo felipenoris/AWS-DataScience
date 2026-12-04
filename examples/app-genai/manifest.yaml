@@ -18,8 +18,8 @@
 # `<env>/studio/` slice, with a placeholder for the other stages' names. Each `{env.VAR}` a workflow names is a stage variable of
 # every stage: the CLI writes it into the deployed definition as a parameter and fills it on a run it
 # starts, and a chain's machine fills it from the record the leg keeps of the last deploy.
-# EXPECT_UNGUARDED is the outcome app-genai-probe expects: `answered` in `dev` until the deny of an
-# unguarded call is applied in Sandbox (Stage 17 step 10.4), `refused` in the targets, where the
+# EXPECT_UNGUARDED is the outcome app-genai-probe expects: `answered` in `dev`, where Sandbox's deny of
+# an unguarded call is off outside Stage 17 step 10.4's readings, `refused` in the targets, where the
 # boundary asks every invocation for a published guardrail; no workflow reads it in `prod`.
 applicationName: app-genai
 

@@ -46,10 +46,10 @@ commit 2  consumer-data (calls it)  ->  tag consumer-data-vX.Y.Z  ->  push
 commit 3  the slices (call that)
 ```
 
-One rung can be a **relative path** rather than a tag: `sagemaker-prereqs` calls `kms-key` and `iam-role`
-by tag, and calls `sagemaker-denies` by `../sagemaker-denies`. Terraform's git getter clones the whole
-repository and resolves a submodule inside that clone, so the pin on the shared document is
-`sagemaker-prereqs`'s own tag, and a change to the denies is a new tag at this level too.
+One rung can be a **relative path** rather than a tag: `sagemaker-prereqs` calls `kms-key`, `iam-role`
+and `s3-bucket` by tag, and calls `sagemaker-denies` by `../sagemaker-denies`. Terraform's git getter
+clones the whole repository and resolves a submodule inside that clone, so the pin on the shared
+document is `sagemaker-prereqs`'s own tag, and a change to the denies is a new tag at this level too.
 `identity/sso/` and `identity/org-policies/` call `sagemaker-denies` by tag, like any other caller.
 
 Stage 8's `deploy-role` nests the same way: it calls `iam-role` by `../iam-role`, so its own tag pins the

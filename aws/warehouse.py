@@ -5,7 +5,7 @@ needs:    a live SSO session, the only prerequisite:
 
               aws sso login --sso-session awsds
 
-run:      ./aws/warehouse.py                        # every profiled account
+run:      ./aws/warehouse.py                        # awsds-infra-sandbox-1 and awsds-infra-prod
           ./aws/warehouse.py awsds-infra-sandbox-1  # one of them
           ./aws/warehouse.py --sql                  # also WH-6, WH-12 and WH-14, through SQL
 writes:   aws/output/warehouse.txt   (untracked - see .gitignore)

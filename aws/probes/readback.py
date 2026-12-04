@@ -4,9 +4,9 @@
     readback.py <policy-dir> <profile>
 
 Run by scp-battery.py before any probe fires: is the thing about to be measured the thing in
-the repository? Every amendment here is uploaded by hand into a console, and a battery run
-against the previous content passes, proving the old ceiling. Reads only; needs the Identity
-profile, where Organizations reads answer.
+the repository? An amendment here reaches AWS only by an apply of identity/org-policies/, and a
+battery run against the previous content passes, proving the old ceiling. Reads only; needs the
+Identity profile, where Organizations reads answer.
 
 It compares entries in order and the total action count, not the whole document: the rendered
 copy carries substituted ids the template still holds as placeholders, so a byte comparison
@@ -155,8 +155,8 @@ def run(policy_dir, profile):
 
     if drift:
         print()
-        print("     ^ the probes below measure what is ATTACHED. Upload first, or read every")
-        print("       result as a statement about the older content.")
+        print("     ^ the probes below measure what is ATTACHED. Apply identity/org-policies/")
+        print("       first, or read every result as a statement about the older content.")
     return 0
 
 

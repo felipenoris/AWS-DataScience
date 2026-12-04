@@ -52,10 +52,9 @@ data "aws_vpc" "staging" {
   }
 }
 
-# Sandbox sources, per 6.3's table: the public tier (the WireGuard instance SNATs the laptop there
-# - omit it and the tunnel comes up while GitLab stays unreachable) and the private tier (Studio
-# apps), which is where INT-09 rides since 6c step 3.1. Staging contributes no subnet: it kept the
-# apex association and lost the peering, so it has no route to source.
+# Sandbox sources, per 6.3's table: the public tier and the private tier (Studio apps), which is
+# where INT-09 rides since 6c step 3.1. Staging contributes no subnet: it kept the apex association
+# and lost the peering, so it has no route to source.
 data "aws_subnets" "sandbox_public" {
   provider = aws.sandbox
 

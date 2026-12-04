@@ -9,7 +9,7 @@
 # this role pushes by itself, so the control moves to who can run a job on it (GitLab's protected
 # refs and project locks) and to the immutable tags.
 #
-# What it may do, and no more (6.1): push to the three image repositories, pull any image in this
+# What it may do, and no more (6.1): push to the image repositories, pull any image in this
 # registry including through the pull-through cache prefixes, read its own registration token and
 # the published CA root, and open the Session Manager channel. No deploy permission: the deploy
 # runner and its roles are Stage 8's, kept apart so this role never accumulates them.

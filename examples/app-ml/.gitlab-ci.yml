@@ -178,7 +178,7 @@ build-task-code:
 # model/ folder (SUP-374). Nothing is deployed and nothing runs in Sandbox: the release's first run is
 # Staging's leg. The job runs on the deploy runner, which holds the CLI, as awsds-deploy-sandbox-test,
 # the profile the runner's AWS config carries: `bundle` resolves the project its stage names, and the
-# role is a member of that project and of app-etl's. A project the role cannot read does not stop the
+# role is a member of each application's `dev` project. A project the role cannot read does not stop the
 # CLI, which logs "Failed to get project connections" and zips the files, so the job fails on that line.
 # The CLI lists the connection's whole location before it reads the item and goes on when the listing
 # is refused, which it is for a role that may list app-ml/models/latest/ alone.

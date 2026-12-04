@@ -34,9 +34,9 @@ Unified Studio portal hosted in Data Governance. Using the service is not signin
 
 **Cardinality cuts across all three groups** ([D35](plan/decisions/D35-sandbox-cardinality.md)): every
 account is structural — exactly one, forever — except `Sandbox`, which is one per business unit. The
-[Sandbox section](#sandbox-account) carries what follows from that, including where vending is
-automated. A stage writing "*the* Sandbox account" is writing a singleton assumption that has to be paid
-for later.
+[Sandbox section](#sandbox-account) carries what follows from that, including how a second unit's
+account would be vended. A stage writing "*the* Sandbox account" is writing a singleton assumption that
+has to be paid for later.
 
 In the table, `What it is` says what the account is for and `Policy set the OU carries` says what the OU
 constrains: two different questions, which is how an account can be high blast radius and carry a light
@@ -53,7 +53,7 @@ paths, region portability, the data perimeter and the two egress designs are in
 | Policy Canary | Policy Test | Platform | **Deliberately empty, and disposable** — the account a candidate SCP or RCP is exercised against before it reaches anything real (D29). Holds an administrator principal and nothing else | **None of this project's** — the OU holds *candidate* policies under test (D29). It carries the Control Tower controls every governed OU has (the `us-west-2` ceiling and the two root-user controls, 1c step 7.7), so a candidate is measured against the same floor as everything else |
 | Sandbox | Interactive → **Sandboxes** | Lifecycle (before the chain: its origin, not its first link) | **Experimentation** — the unit of work is a notebook, and this is the **only** account where a human runs code (D17). Target of the unified domain's `experimentation` project blueprints (D26): interactive compute running unreviewed code against real, shared data, which makes it **the highest-risk account rather than the lowest** (`README.md` §3). Nothing here survives; nothing promotes from here. **One account per business unit (D35)** — the only non-structural row — grouped in a nested OU that carries no policy set of its own (D37) | Interactive compute allowed: `Sandboxes` carries no set of its own, so what reaches this account is the organization-root set plus `Interactive`'s narrow denies ([below](#the-policy-set-each-ou-carries)). Infrastructure change is held off the data scientist by `DataScientistAccess`, an *identity* policy |
 | Data Governance | Data | **Ownership** | The **state and governance of data**: the governed lake (S3 + Iceberg), the Glue catalog, Lake Formation, classification, the ingestion drop-box, the Glue Crawlers on raw and drop-box (D27), and the **SageMaker Unified Studio domain** with its catalog, project profiles, blueprints and account associations (D22, D26). **A registry, not a runtime** — no VPC, no user compute, no interactive sign-in; every environment reaches it through cross-account shares, and the portal it hosts is used by people who can never administer the account | No user compute; catalog maintenance excepted by name; deletion denied |
-| Staging | Workloads | Lifecycle | **Deployment target**, written only by the pipeline: receives the built artifact in its deployment project `deploy-staging`, where no space runs (since 2026-11-11, D20 as amended 2026-11-17), and runs the integration tests; it reads the governed lake in place, read-only (D20 as amended 2026-10-22), and its egress is raised and destroyed around each promotion (Stage 8 decision 27). No Model Registry of its own, no GitLab, no copy of the lake. Data scientists: read-only. Was `Development` until [Stage 6b](plan/stages/stage-06b-development-becomes-staging.md) renamed it (2026-09-06) | No interactive compute; no human control plane |
+| Staging | Workloads | Lifecycle | **Deployment target**, written only by the pipeline: receives the built artifact in its deployment project `deploy-staging`, where no space runs (since 2026-11-11, D20 as amended 2026-11-17), and runs the integration tests; it reads the governed lake in place, read-only (D20 as amended 2026-10-22), and its egress is raised and destroyed around each promotion (Stage 8 decision 27). No Model Registry of its own but a group for an application whose trained model is promoted (D20 as amended 2026-11-17), no GitLab, no copy of the lake. Data scientists: read-only. Was `Development` until [Stage 6b](plan/stages/stage-06b-development-becomes-staging.md) renamed it (2026-09-06) | No interactive compute; no human control plane |
 | Production | Workloads | Lifecycle (end of the chain) | Deployment target **plus** the **software supply chain** (GitLab, runners, ECR, CodeArtifact — D14), the production SageMaker runtime including the **Model Registry**, the **orchestration** layer ([D7](plan/decisions/D07-orchestration.md)), the deployment project `deploy-production` (since 2026-11-11), and the lake's **producer** — its job execution role holds the lake's governed write, the only path by which a lake table is written; the project role loads the governed warehouse since 2026-11-16 (Stage 19 decision 16 (b)). Also the **network platform** ([Stage 6c](plan/stages/stage-06c-networking-hub.md)): three VPCs, the estate's only internet gateway, the proxy and the VPN endpoint (D38, a quota-forced compromise with a trigger to move it out) | Same as Staging |
 
 ### The policy set each OU carries
@@ -145,7 +145,8 @@ wrong account as easily as none.
   It receives the release the pipeline promotes, deployed by the CI/CD CLI into its deployment project
   `deploy-staging` (associated since 2026-11-11, no space, D20 as amended 2026-11-17), and runs the
   integration tests against it; its egress is raised before the tag and destroyed after (Stage 8 decision
-  27). No Model Registry of its own, no GitLab. Only the pipeline writes here, which its
+  27). No Model Registry of its own but a group for an application whose trained model is promoted
+  (D20 as amended 2026-11-17), no GitLab. Only the pipeline writes here, which its
   `Workloads` policy set enforces: no interactive compute, no human control plane.
 
 - **The account was `Development` until 2026-09-06**, when

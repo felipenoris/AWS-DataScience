@@ -1,8 +1,8 @@
-# Stage 9 decision 12 (a), taken 2026-10-22 - the network every pipeline-submitted job in this account
-# runs in: one security group and one Glue network connection, both [P], in VPC-Workloads's private tier.
-# The application slice declares its Glue job on glue_connection_name and Stage 10's render gives a
-# processing job's VpcConfig this group, so neither is re-created at each deploy; the warehouse's 5439
-# rule (step 9.1) names the group, a reference an [E] group would break at every teardown.
+# Stage 9 decision 12 (a), taken 2026-10-22 - the network release T's jobs in this account ran in and
+# the producer proof runs in: one security group and one Glue network connection, both [P], in
+# VPC-Workloads's private tier. A deployed application's jobs run in its deployment project's network
+# (Stage 19 item 31); the warehouse's 5439 rule (step 9.1) names the group, a reference an [E] group
+# would break at every teardown.
 #
 # A Glue job with this connection runs in the VPC: its S3 calls arrive through the gateway endpoint
 # the lake and the outputs bucket trust, and its API calls through the interface endpoints of the

@@ -21,12 +21,12 @@ output "dynamodb_gateway_endpoint_id" {
 }
 
 output "public_subnet_ids" {
-  description = "Public subnets by zone id - nothing lands here today; design A's NAT does (step 7)."
+  description = "Public subnets by zone id - nothing lands here."
   value       = module.vpc.public_subnet_ids
 }
 
 output "private_subnet_ids" {
-  description = "Private subnets by zone id - Studio apps (Stage 6)."
+  description = "Private subnets by zone id - the interface endpoints, the job network and the deployment project (egress/, sagemaker/, studio/)."
   value       = module.vpc.private_subnet_ids
 }
 
@@ -41,7 +41,7 @@ output "public_route_table_id" {
 }
 
 output "private_route_table_ids" {
-  description = "Where egress/ inserts design A's default route (steps 2.2, 7, 10)."
+  description = "Where the peering route to the hub lands (peering-to-hub.tf); egress/ inserts no route (D38)."
   value       = module.vpc.private_route_table_ids
 }
 

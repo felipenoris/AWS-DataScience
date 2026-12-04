@@ -74,9 +74,10 @@ variable "project_roles" {
 # ------------------------------------------------------------------------------ the scoped set
 #
 # Stage 6e's scoped models, as `model id => us. inference profile id`. THIS IS ONE LIST WITH FOUR
-# CONSUMERS (the stage's step 3): this map, the endpoint policy of step 4, the managed-settings
-# pins of 5.2, and the retention deny of 7.5 which must not catch any of them. They drift apart
-# the moment one is edited alone.
+# CONSUMERS (the stage's step 3): this map, the Interactive OU's
+# DenyBedrockInvocationOutsideTheScopedModels (decision 15), the managed-settings pins of 5.2, and
+# the retention deny of 7.5 which must not catch any of them. They drift apart the moment one is
+# edited alone. The endpoint policy of step 4 scopes actions and names no model (4.4).
 #
 # Every entry needs BOTH ARNs the grant builds from it: authorization is evaluated against the
 # inference profile AND against each foundation model the profile routes to. A grant naming only

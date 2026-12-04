@@ -3,12 +3,12 @@
 # the build runner alone. Its role, instance profile and token container are production/foundation/'s
 # anchors: a trust policy keeps a role's unique id, so the role outlives this host.
 #
-# GitLab's half makes it the deploy runner: a protected project runner of awsds/app-etl and
-# awsds/dev-env, tag `awsds-deploy`, no untagged jobs (runbook K). This half: its jobs run the deploy
-# image by digest and no other image, and every job carries an AWS configuration whose profiles are the
-# deploy roles, each assumed with the instance's credentials two hops away (hop limit 2), and the
-# runner's own role. No credential is written down, and nothing is exported into a job's shell
-# (Lesson 25).
+# GitLab's half makes it the deploy runner: a protected project runner of awsds/app-etl, linked to
+# awsds/dev-env and the other application projects, tag `awsds-deploy`, no untagged jobs (runbook K).
+# This half: its jobs run the deploy image by digest and no other image, and every job carries an AWS
+# configuration whose profiles are the deploy roles, each assumed with the instance's credentials two
+# hops away (hop limit 2), and the runner's own role. No credential is written down, and nothing is
+# exported into a job's shell (Lesson 25).
 
 locals {
   deploy_runner_name = "awsds-${var.env}-runner-deploy"

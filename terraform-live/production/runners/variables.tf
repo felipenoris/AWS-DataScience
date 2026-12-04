@@ -146,7 +146,7 @@ variable "deploy_image_digest" {
 }
 
 variable "deploy_runner_instance_type" {
-  description = "The deploy runner's size (Stage 8 decision 4): t3a.small, 2 GiB, 0.0188 USD/h (docs/PRICING.md 8). x86_64, the deploy image's architecture; its jobs run terraform and tests, never an image build."
+  description = "The deploy runner's size (Stage 8 decision 4): t3a.small, 2 GiB, 0.0188 USD/h (docs/PRICING.md 8). x86_64, the deploy image's architecture; its jobs bundle, deploy and test, never build an image."
   type        = string
   default     = "t3a.small"
 

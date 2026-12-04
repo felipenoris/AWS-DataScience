@@ -21,12 +21,12 @@ output "dynamodb_gateway_endpoint_id" {
 }
 
 output "public_subnet_ids" {
-  description = "Public subnets by zone id - design A's NAT lands here (step 7); GitLab does not (it is private, Stage 7)."
+  description = "Public subnets by zone id - the WireGuard host and the proxy (production/vpn/, production/proxy/)."
   value       = module.vpc.public_subnet_ids
 }
 
 output "private_subnet_ids" {
-  description = "Private subnets by zone id - GitLab, runners, jobs (Stage 7-9)."
+  description = "Private subnets by zone id - no host sits in them; the hub's hosts are in the public tier."
   value       = module.vpc.private_subnet_ids
 }
 
@@ -41,7 +41,7 @@ output "public_route_table_id" {
 }
 
 output "private_route_table_ids" {
-  description = "Where egress/ inserts design A's default route, and where step 6.3's return routes land (pass 2)."
+  description = "Where the return routes to the peered VPCs land, as in the public tier's table (peerings.tf); no slice inserts a default route (D38)."
   value       = module.vpc.private_route_table_ids
 }
 

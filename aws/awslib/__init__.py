@@ -7,6 +7,13 @@
     cidr       IPv4 CIDR overlap, needed by the networking scripts
     policydoc  what plays the part of a ``Sid`` in each of the four policy types
     cmdline    the command line: ``-h``/``--help`` and an unknown option exit before any call
+    flowrole   EXC-27: the role a Bedrock IDE flow environment creates, judged by its shape
+    bedrockscope
+               the Bedrock scope, read out of the SCP that declares it
+    inferenceprofiles
+               Bedrock inference profiles by type, and what an application profile copies
+    devenvrecipe
+               the house image's recipe, read from this repository's copy under ``gitlab/``
 
 Nothing imported from here creates, updates or deletes anything in AWS. The one write this
 package performs is the report file under ``aws/output/``, which is untracked.

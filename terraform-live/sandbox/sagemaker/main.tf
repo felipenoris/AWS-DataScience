@@ -1,10 +1,10 @@
 # The blueprint PREREQUISITES for this account (Stage 6 step 2.1), layer [P].
 #
 # This slice is thin, the same argument sandbox/data/ makes: everything in it is the same design in
-# both Interactive accounts - and in every business unit's Sandbox once D35's N passes 1 - so the
-# design lives in terraform-modules/sagemaker-prereqs/ and what changes per account is which
-# account. A setting that lives here instead of in the module will differ between accounts by
-# accident (Lesson 14).
+# every account that calls the module (staging/studio/ and production/studio/ too) - and in every
+# business unit's Sandbox once D35's N passes 1 - so the design lives in
+# terraform-modules/sagemaker-prereqs/ and what changes per account is which account. A setting
+# that lives here instead of in the module will differ between accounts by accident (Lesson 14).
 #
 # A project environment is not here and will never be. DataZone owns those, and a Terraform resource
 # for one would fight the blueprint (conventions §6). The running apps a project leaves behind are
