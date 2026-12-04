@@ -200,10 +200,11 @@ locals {
   # firewalled: endpoints paid for hourly, answering on families the allow-list did not carry, hence
   # NXDOMAIN. The user added both families (6d step 8.8, 2026-09-09).
   #
-  # Matching here is the firewall's, not NO_PROXY's: an entry matches a name exactly, and `*.x`
-  # matches every nesting level beneath `x` and never `x` itself. A service whose own name is
-  # wildcarded (`*.dkr.ecr...`) is genuinely covered only by a wildcard entry, since an exact entry
-  # would match the base and none of the names actually queried.
+  # Matching here is the firewall's as this module reads it, not NO_PROXY's: an exact entry covers
+  # that name alone, and `*.x` covers every name beneath `x` at any depth. No AWS page states either
+  # (SUP-075; dns-firewall.tf's header). A service whose own name is wildcarded (`*.dkr.ecr...`) is
+  # covered only by a wildcard entry, since an exact entry would match the base and none of the names
+  # actually queried.
   #
   # The trailing dot is stripped on the allow-list side: `EXC-04`'s repair one file over writes every
   # entry as an FQDN, `amazonaws.com.`, because that is how Route 53 canonicalises them, while
