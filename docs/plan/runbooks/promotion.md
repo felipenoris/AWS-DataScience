@@ -1132,8 +1132,8 @@ file's row pointing at the bullet that holds it.
   2026-11-15 were on release T's workflows.
 - **No step provokes them yet**: Stage 8 xxvii's retry (an apply that creates a role and its host
   together); Stage 9 vi's cancel (no table past 10 GB), ix's `VPC-Workloads` branch and off-endpoint
-  refusal, xv's deploy- and execution-role halves, xxiii's managed workgroup size and the `CreateCluster`
-  half of `DenyRedshiftProvisionedClusters`, xxvii's cancel (no statement past 300 s) and xxviii's commit
+  refusal, xv's deploy- and execution-role halves, xxiii's `CreateCluster` half of
+  `DenyRedshiftProvisionedClusters` (its managed workgroup read at 128 RPU on 2026-12-04, Stage 21 8.15), xxvii's cancel (no statement past 300 s) and xxviii's commit
   without `glue:UpdateTable`; Stage 10 xviii and xxviii's inbox marker (no task writes one). A workflow runs
   as its deployment project's role since Stage 19 item 31, which left no `awsds-<env>-wf-*` role in any
   slice, so xv's execution-role half and Stage 10 xviii read the project role.
@@ -1292,8 +1292,8 @@ is N.12.1's.
     seven slices change, `staging/sagemaker/` reads `No changes`. The hand acts ran the same evening on the
     user's words: version 1, both retired workflows and their files, and Staging's `models/`. After the merge, a
     session from `main` applied the seven slices on the user's words, 22:37 to 23:39 UTC, and re-planned each
-    `No changes`, `staging/sagemaker/` included (lxiv's third half, Stage 17's log); `work/train/` is deleted after
-    `app-etl`'s next release.
+    `No changes`, `staging/sagemaker/` included (lxiv's third half, Stage 17's log); `work/train/` was deleted in
+    both targets on 2026-12-03 after R3's `app-etl` `v0.7.1`, its three files kept as versions (Stage 17's log).
 12. **The stages' close**, done 2026-11-23 on the user's word (*"Sim, siga"*; the logs of Stages 8, 9 and
     10): Stages 8, 9 and 10 closed as Stage 4 did, each Status row opening with *Done* and each moved row
     pointing at its new home. On the same day's cards the user made Stage 8 xxviii's trust clause and 2.5's

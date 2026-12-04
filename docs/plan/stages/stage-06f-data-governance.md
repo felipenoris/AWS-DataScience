@@ -332,7 +332,9 @@ The same-account half of INT-23, and the reading open question 24 owed, taken at
 - **4.1 [Claude] Read whether a published Glue asset shows its LF-Tags.** If it does not, `classification`
   and `layer` need a glossary or a required metadata form in the catalog.
 - **4.2 [user] Create the glossary or the form**, and [Claude] reads which project owns it: glossaries are
-  *"owned by the project that creates them"* and visible to the whole domain.
+  *"owned by the project that creates them"* and visible to the whole domain. **Done 2026-11-10 by Stage 19
+  decision 4**: the form `classification`, owned by `eighth-experimentation`, whose members alone edit it
+  ([`catalog.md`](../runbooks/catalog.md) §M, `SUP-344`).
 - **4.3 [user] Add the Governance Manager user to the owner project and approve a request as that user.**
   [Claude] reads which policy the approval was evaluated against: `GovernanceManagerAccess`, or the domain
   execution role of 0.5. A V2 domain admits the user as an owner or a contributor alone, either acting as
@@ -432,11 +434,14 @@ The same-account half of INT-23, and the reading open question 24 owed, taken at
 - **7.1 [Claude] Revise `GOVERNANCE.md` §"The development cycle of a data product" against decision 1**:
   a project listing is an experiment with an owner project; the authoritative product is a governed
   table that Production's pipeline writes and the governance side publishes under decision 1; Production
-  stays unassociated.
+  stays unassociated. **Read 2026-12-04, nothing left to revise**: the section carries D42's outcome, the lake
+  read through TBAC alone, and Production's product listed by its release's `publish` task in
+  `deploy-production` ([Stage 19](stage-19-smus-native-data-product.md) decisions 6 (b) and 26 (b)).
 - **7.2 [Claude] If decision 1 publishes the lake, write the publish act into Stage 8 or 9**: the role in
   `Data Governance` that runs the data source or the listing change after a deploy, and its `datazone:`
   allow. Decision 1 publishes the lake (2026-10-26); in the pilot the Governance Manager publishes by
   hand in the portal (11.6), and this step is written once step 11's readings say what a run needs.
+  **Moot since 2026-12-02**: the pilot's rollback (11.12) reverted D42, and nothing publishes the lake.
 - **7.3 Decision due 4.** Taken 2026-10-27: no standing association (Decisions due).
 
 ### 8. Redshift in the institutional pattern
@@ -761,13 +766,13 @@ Staging (its 3.3 and 7.2); the lake account's own readings are 11.4 and 11.9.
 |---|---|---|
 | i | Does a fulfilled subscription grant the subscriber project role, a conditioned `IAMPrincipals` entry, or both, and which role writes it? **Answered in one account 2026-11-22 (2.2)**: a conditioned `IAMPrincipals` entry alone, written by the owner project's role in an `AWSDataZone-Subscriptions` session, and the link with its `DESCRIBE` by the subscriber's role, as across accounts (Stage 18 7.2) | 2.2 |
 | ii | Does a direct Share write the same grant, and does the trail show any approver? Read on another product by [Stage 19](stage-19-smus-native-data-product.md) pass 2 on 2026-11-14: the same grant as a subscription's, and no approver, the request the owner's and accepted at creation (`SUP-362`). 2.5's own Share is not made | 2.5 |
-| iii | Does revocation remove the grant, and does a credential issued before it survive? | 2.4 |
-| iv | Does one approval of a data product fulfil every item? | 2.6 |
-| v | Does a Glue data source accept a resource link, can a Glue table be published unmanaged, and what would a subscription need in `Data Governance`? | 3.1, 3.3 |
-| vi | Does a published asset show its LF-Tags? | 4.1 |
+| iii | Does revocation remove the grant, and does a credential issued before it survive? **Answered 2026-11-22 (2.4): yes, and none survived to be read.** The portal sent `retainPermissions` `false`; the owner's role revoked the grant 39 s later and the consumer's deleted the link at 49 s, and the query then read `TABLE_NOT_FOUND`. The one credential vended had served one Athena query. Read again 2026-12-04 from the CLI (10.2): `revoke-subscription --no-retain-permissions` left no grant and no table in the consumer's database 34 s after the call | 2.4 |
+| iv | Does one approval of a data product fulfil every item? **Moot (2.6, 2026-11-22)**: `my-data-product` held one item, no project holds a product of several, and the product was deleted 2026-12-04 (10.2) | 2.6 |
+| v | Does a Glue data source accept a resource link, can a Glue table be published unmanaged, and what would a subscription need in `Data Governance`? **Answered 2026-09-18 (3.1) and 2026-10-26 (11.5, 11.9)**: a source takes any database typed by name, and its creation grants the environment's role reads on every table there and tags the database; a Glue table is a managed type, so unmanaged needs a custom asset type; the subscription needed the publishing project's role to hold `DESCRIBE` and `SELECT` with the grant option on the table. 3.3 not run, decision due 1 having taken (b) | 3.1, 3.3 |
+| vi | Does a published asset show its LF-Tags? **No, on both kinds of table**: a project table on 2026-09-18 (4.1), and `curated.trades` on 2026-10-26 (11.6), its listing's `lakeFormationDetails` empty though the table carries `classification=internal` (the log) | 4.1 |
 | vii | Which policy decides an approval made in the portal? **Answered 2026-10-26 (11.8)**: the domain execution role's, `awsds-data-studio-domain-execution` in a session named after the approver, under DataZone's ownership check; the approver's permission set made no call. Read again 2026-11-22 (4.3), the same role in the Governance Manager's session on `test-experimentation`'s request | 4.3, 11.8 |
-| viii | Where does AI metadata generation run, and what does it send? | 5.1 |
-| ix | What do the publish-time lineage nodes link? | 6.1 |
+| viii | Where does AI metadata generation run, and what does it send? **Read 2026-10-18 from AWS's pages (5.1)**: on Bedrock models the service chooses, names and descriptions in `us-west-2`; it sends the asset's metadata and, by AWS's launch post, no rows. Whether it follows 6e's retention mode is on no page, and nothing here has generated | 5.1 |
+| ix | What do the publish-time lineage nodes link? **Answered 2026-10-18 (6.1)**: the asset to its listing, column by column, and nothing outside the catalog | 6.1 |
 | x | Does the publishing project's first environment change any Lake Formation setting `data/` declares, and does it grant anything on `raw` or `curated`? **Answered 2026-10-26: no and no.** No `PutDataLakeSettings`, the seats being declared; its grants reach `default` and the project's `dev/` alone, under the project's condition | 11.4 |
 | xi | Does a Glue data source over `curated` write a Lake Formation grant at its creation, and on which tables? **Answered 2026-10-26: no.** The portal's *Publish to Catalog* created the source and the asset with no Lake Formation call in the trail | 11.6 |
 | xii | Which role writes the fulfilment from the lake, and what does it add to the lake's RAM shares and Data Catalog resource policy? **Answered 2026-10-26**: the publishing project's role, in `AWSDataZone-Subscriptions` sessions; a `LakeFormation-V5-*` share of the whole catalog to Sandbox, and per-resource policies on `catalog`, `database/*` and `table/*/*`, the account's policy staying absent | 11.9 |
