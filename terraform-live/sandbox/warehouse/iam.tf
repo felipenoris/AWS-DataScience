@@ -187,9 +187,9 @@ resource "aws_iam_role" "project_access" {
   # `RedshiftDbUser` decides the database user, which is why the value is the project role's name
   # rather than something new. AWS: the tag "determines the federated database user within the
   # databases". No page read on 2026-09-21 said whether the platform uses it verbatim or prefixed;
-  # the trail of 2026-10-10 settled it (6h step 1.4): Redshift prefixes it, so the database user is
-  # `IAMR:datazone_usr_role_<project>_<env>`, which is also what a direct IAM session from JupyterLab
-  # would resolve to.
+  # `sys_query_history` joined to `pg_user` settled it on 2026-10-10 (6h step 1.4): Redshift
+  # prefixes it, so the database user is `IAMR:datazone_usr_role_<project>_<env>`, which is also
+  # what a direct IAM session from JupyterLab would resolve to.
   #
   # `RedshiftDbRoles` is deliberately absent. It would map a database role at first sign-in and save
   # the GRANT, but AWS: "In a case where you pass a role name that doesn't exist in the database,

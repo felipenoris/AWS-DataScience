@@ -16,8 +16,9 @@ The steps are 9, 10, 11 and 12, the landing zone's numbering ([Stage 1a](stage-0
 they are independent of each other. Each is organization-level and manual, outside Terraform, and nothing
 here is torn down between sessions. Log Archive and Audit hold no CLI profile, since the infrastructure
 user has no assignment there (`docs/ORGANIZATION.md`): what this stage read or wrote in them, and in
-Management, ran in CloudShell as `AWS Control Tower Admin` → `AWSAdministratorAccess`, and the rest from
-the laptop through Stage 1b step 5's profiles.
+Management, ran in CloudShell as `AWS Control Tower Admin` → `AWSAdministratorAccess`, step 9's write
+through `AWSControlTowerExecution` assumed from Management (9.6), and the rest from the laptop through
+Stage 1b step 5's profiles.
 
 ## Steps
 
@@ -242,8 +243,8 @@ itself, so the ceiling constrains the service that manages the landing zone. The
 statement, read with `describe-policy` from Identity, exempts four Control Tower roles and exempts
 `config:*`, `access-analyzer:*`, `iam:*`, `kms:*` and `organizations:*` entirely (`SUP-024`), so the Config
 aggregator and `awsds-org-external-access` in Audit are untouched in any Region. It does not exempt
-`guardduty`, `securityhub` or `macie2`: GuardDuty (Stage 15), Security Hub (Stage 5a) and Macie (Stage 11),
-each delegated to Audit, run in `us-west-2` or are denied. A reading binds to the `Sid`, never to a document
+`guardduty`, `securityhub` or `macie2`: Security Hub, delegated to Audit since Stage 5a, and GuardDuty
+(Stage 15) and Macie (Stage 11), each to be delegated there, run in `us-west-2` or are denied. A reading binds to the `Sid`, never to a document
 id or name (`SUP-021`).
 
 #### 12.2 — Measuring accounts the battery cannot reach

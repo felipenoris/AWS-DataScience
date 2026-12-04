@@ -21,9 +21,9 @@ exits:    0 the report was produced | 1 a call failed unexpectedly | 2 a check F
 # administrator (Stage 1b step 1). SCPs, RCPs, tag policies and declarative policies do not: they
 # are AWS Organizations objects, and reaching them needs a resource-based delegation policy on the
 # organization (organizations:PutResourcePolicy), written from Management at Stage 2 step 5.1.
-# INT-20 records the plausible failure as "the delegation works and still cannot touch a root
-# attachment" - which, with six of Stage 1c's ten documents on the root, costs most of
-# terraform-live/identity/org-policies/ rather than a corner of it.
+# INT-20 asked whether the delegation reaches a root attachment, where six of Stage 1c's ten
+# documents sit; Stage 2 step 5.0's write from awsds-infra-identity answered yes on 2026-08-15
+# (Stage 2 verification vi), so terraform-live/identity/org-policies/ holds all ten.
 #
 # Organizations reads already answer from the Identity account with no policy delegation at all,
 # measured 2026-08-12/13 (Stage 1c verification (x)): a delegated administrator for any service may

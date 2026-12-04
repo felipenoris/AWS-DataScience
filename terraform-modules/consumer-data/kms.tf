@@ -86,9 +86,9 @@ module "data_key" {
       },
       ],
       # No persona statement: the persona reaches the sandbox lake only through vended,
-      # prefix-scoped access-role credentials (Stage 16 SS-G), and a Decrypt here would be a
-      # KMS-layer path around that vending door. The derived zone's AllowDataScientistUseViaS3
-      # (D31) left with the zone on 2026-08-26.
+      # prefix-scoped access-role credentials (Stage 16's S3 Access Grants), and a Decrypt here
+      # would be a KMS-layer path around that vending door. The derived zone's
+      # AllowDataScientistUseViaS3 (D31) left with the zone on 2026-08-26.
       #
       # The extension point takes whole statements rather than principals (Stage 16 pass 2.2):
       # each reader carries its own ViaService pin and action set, and folding one into another's

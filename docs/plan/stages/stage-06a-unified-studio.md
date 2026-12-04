@@ -230,16 +230,17 @@ included.
   endpoint policy written there must not catch the SQL actions. The 2026-04 PrivateLink release moved the
   client's path to a session, not where it runs (`SUP-117`). The Spark workgroup each project receives
   exists and is inert because of this SCP (finding C).
-- **1.7** INT-16's portal half, read by the user on 2026-08-22, the first day the surface existed
-  (findings 12 and 13). The reading 6c repeats: open the portal with the tunnel down as a data scientist,
-  then contrast a console call the permission set's deny refuses. In the evening the whole surface answered
-  identically on and off VPN: the project provisions, the space starts and JupyterLab is usable with the
-  tunnel down, because `VpcOnly` governs the app's traffic and not the user's ingress through the Studio
-  front end. Fallback (i)'s documented candidate is AWS's `DenyUserAccessFromUnauthorizedVPCs` on the
-  domain execution role, with three conditions (`StringNotEquals aws:SourceVpc`,
-  `BoolIfExists aws:ViaAWSService=false`, and `StringLike aws:userid = *:user-*`, which confines it to portal users and
-  spares the catalog service running on the same role), re-keyed on `aws:SourceIp`; the choice went to 6c
-  (verification vii).
+- **1.7** INT-16's portal half, read by the user on 2026-08-22, the first day the surface existed: the
+  portal opened with the tunnel down for a data scientist, while the console refused the persona's
+  `logs:DescribeLogGroups` under `DenyControlPlaneOffVpn` (findings 12 and 13). In the evening the whole
+  surface answered identically on and off VPN: the project provisions, the space starts and JupyterLab is
+  usable with the tunnel down, because `VpcOnly` governs the app's traffic and not the user's ingress
+  through the Studio front end. Fallback (i)'s documented candidate, read 2026-08-16 and its third
+  condition 2026-08-19, was AWS's `DenyUserAccessFromUnauthorizedVPCs` on the domain execution role, with
+  three conditions (`StringNotEquals aws:SourceVpc`, `BoolIfExists aws:ViaAWSService=false`, and
+  `StringLike aws:userid = *:user-*`, which confines it to portal users and spares the catalog service
+  running on the same role), re-keyed on `aws:SourceIp`. 6c step 6.6 found that AWS's statement, verbatim,
+  denies the portal outright, and the user chose recorded acceptance there on 2026-09-07 (verification vii).
 
 ### 2. The project roles — prerequisites, the D13 boundary, INT-15
 
@@ -277,11 +278,11 @@ delivered from a slice this repository owns, and measured whether it holds.
 
   | The attempt's error | Cause | Fix | Behaviour |
   |---|---|---|---|
-  | `Caller is not authorized to create environment using blueprintId <Tooling's>` | the API call emits no `CREATE_ENVIRONMENT_FROM_BLUEPRINT` grant, where the console's enable flow does | `sagemaker-prereqs-v0.3.0`'s `grants.tf`: one grant per configuration (`for_each`), entity `<member-account>:<blueprint-id>`, principal every root-unit project as `CONTRIBUTOR`, copied from `aws-samples/sample-automate-sagemaker-unified-studio-using-iac`; 22/22 configurations carry one grant | `SUP-154` |
-  | `Manage Access Role Arn for environment blueprint id <Tooling's> not defined`, on deploy and on delete | v0.2.x passed `null` for `Tooling`'s manage-access role | `v0.3.1`: the role on every configuration. An existing configuration is immutable through `awscc` (`NotUpdatableException`), so a user-authorized full-object `put-environment-blueprint-configuration` per member reconciled it, then `No changes` | `SUP-153` |
-  | `Invalid S3 path provided null` | no pass had provisioned the wizard's "S3 bucket for projects" | `v0.3.2`: `awsds-<env>-smus-projects` per member (house `s3-bucket` module, SSE under the project CMK, its first consumer), and `S3Location` + `KmsKeyArn` on `Tooling` alone, reconciled by a second Put pair. The name is free: the managed provisioning policy reaches content by the `*/dzd*/<project>/` path | `SUP-153` |
-  | `Failed to remove EMR EKS IAM roles…` and `Could not resolve KMS key…` | both service-role trusts pinned to the member account; the project CMK's policy reached neither the `datazone` service principal nor the domain execution role | `v0.3.3`: the trusts to the domain account, the key policy rebuilt, inputs `domain_account_id` and `domain_execution_role_arn` | `SUP-164` |
-  | `Parameter 'lifecycleManagement' must be one of AllowedValues` (CloudFormation) | the profile locked `"true"` against the template's enum | `ENABLED`, and the two required parameters as placeholders (1.5) | `SUP-155` |
+  | `Caller is not authorized to create environment using blueprintId <Tooling's>` | the API call emits no `CREATE_ENVIRONMENT_FROM_BLUEPRINT` grant, where the console's enable flow does | `sagemaker-prereqs-v0.3.0`'s `grants.tf`: one grant per configuration (`for_each`), entity `<member-account>:<blueprint-id>`, principal every root-unit project as `CONTRIBUTOR`, copied from `aws-samples/sample-automate-sagemaker-unified-studio-using-iac`; `11 added` in each member, re-plan `No changes`, and 22/22 configurations carry one grant | `SUP-154` |
+  | `Manage Access Role Arn for environment blueprint id <Tooling's> not defined`, on deploy and on delete | v0.2.x passed `null` for `Tooling`'s manage-access role | `v0.3.1`: the role on every configuration. An existing configuration is immutable through `awscc` (`NotUpdatableException`), so a user-authorized full-object `put-environment-blueprint-configuration` per member reconciled it, read back field by field with the manage-access role the only change, then `No changes` | `SUP-153` |
+  | `Invalid S3 path provided null` | no pass had provisioned the wizard's "S3 bucket for projects" | `v0.3.2`: `awsds-<env>-smus-projects` per member (house `s3-bucket` module, SSE under the project CMK, its first consumer), and `S3Location` + `KmsKeyArn` on `Tooling` alone: `6 added` per member and the predicted `NotUpdatableException` on `Tooling`, reconciled by a second Put pair, read back with those two fields the only change, re-plan `No changes`. The name is free: the managed provisioning policy reaches content by the `*/dzd*/<project>/` path | `SUP-153` |
+  | `Failed to remove EMR EKS IAM roles…` and `Could not resolve KMS key…` | both service-role trusts pinned to the member account; the project CMK's policy reached neither the `datazone` service principal nor the domain execution role | `v0.3.3`: the trusts to the domain account, the key policy rebuilt, inputs `domain_account_id` and `domain_execution_role_arn`; `3 changed` per member in place, no `awscc` resource and no Put, the trusts and the key policy's nine Sids read back, re-plan `No changes` | `SUP-164` |
+  | `Parameter 'lifecycleManagement' must be one of AllowedValues` (CloudFormation) | the profile locked `"true"` against the template's enum | `ENABLED`, and the two required parameters as placeholders (1.5); `2 changed` in place as `awsds-infra-data`, the grants untouched, `ENABLED` and the placeholders read back, re-plan `No changes` | `SUP-155` |
 
   The fifth attempt, `fifth-experimentation`, was created end to end: the project `ACTIVE` at 20:58 UTC as
   the data-scientist identity, the `Tooling` environment `ACTIVE`, its stack `CREATE_COMPLETE` in about four
@@ -335,14 +336,16 @@ delivered from a slice this repository owns, and measured whether it holds.
 A VPC-only domain constrains Studio itself, not the jobs a notebook launches through the API with their
 own network configuration, and one `ml.p4` parameter costs about USD 30/hour.
 
-- **3.1** The shared fragment in `identity/sso/` (the statements now live in
-  `terraform-modules/sagemaker-denies/`), applied 2026-08-21 to the six persona sets in one diff (Lesson 14),
-  two Sids contracted with `US-9`: `DenySageMakerJobsOffVpc`, denying job and app creation when
-  `sagemaker:VpcSubnets`/`sagemaker:VpcSecurityGroupIds` are null and requiring `sagemaker:NetworkIsolation`,
-  `sagemaker:InterContainerTrafficEncryption` and `sagemaker:VolumeKmsKey` where the workload carries them;
-  and `DenySageMakerInstanceCeiling`, an allow-list on `sagemaker:InstanceTypes`, a key that covers
-  `CreateApp`, `CreateSpace`, `UpdateSpace` and `CreateTrainingJob`: the only control that stops an
-  oversized instance inside its first hour. Both are mirrored in 2.1's boundary: the persona set governs
+- **3.1** The shared fragment, `terraform-modules/sagemaker-denies/` composed in `identity/sso/`, applied
+  2026-08-21 to the six persona sets in one diff (Lesson 14). Two of `sagemaker-denies-v0.1.0`'s five Sids
+  are contracted with `US-9`: `DenySageMakerJobsOffVpc`, denying job and app creation when
+  `sagemaker:VpcSubnets`/`sagemaker:VpcSecurityGroupIds` are null; and `DenySageMakerInstanceCeiling`, an
+  allow-list on `sagemaker:InstanceTypes`, a key that covers `CreateApp`, `CreateSpace`, `UpdateSpace` and
+  `CreateTrainingJob`: the only control that stops an oversized instance inside its first hour. The other
+  three required `sagemaker:NetworkIsolation`, `sagemaker:InterContainerTrafficEncryption` and
+  `sagemaker:VolumeKmsKey` where the workload carries them, one statement each, since conditions inside one
+  statement are ANDed; no statement asks for network isolation since Stage 20 decision 13 and Stage 11
+  decision 14 (`sagemaker-denies-v0.4.0`). 2.1's boundary composes the same module: the persona set governs
   humans, the boundary the project roles the blueprint writes.
 - **3.2** The remote-IDE channel is scoped rather than denied (open question 14), by AWS's documented SMUS
   policy: `sagemaker:StartSession` on `space/*` conditioned on
@@ -362,13 +365,14 @@ Each ran on the date it names. The half still owed when this file was cut went t
 [6c](stage-06c-networking-hub.md) (egress) and [6d](stage-06d-unified-studio-remainder.md) (Studio).
 
 - **4.1** Design A's Route 53 Resolver DNS Firewall in both Interactive `egress/` slices: a domain
-  allow-list, default deny, the block action logged; applied in Sandbox on 2026-08-22 and 2026-08-23 at
-  `vpc-egress-v0.3.0`, after which each slice declares its own list (the module default is empty, so a
-  caller that declares nothing gets the catch-all alone). The firewall evaluates the whole CNAME chain and
-  its query log blames the queried name (`SUP-077`), and every package ecosystem serves its artifacts from
-  a shared CDN whose namespaces are self-service: under the default `INSPECT_REDIRECTION_DOMAIN`, design A
-  had no path for pip downloads, cargo, rustup, CRAN, apt or ECR Public, while conda, Julia through its
-  regional server (`JULIA_PKG_SERVER`), uv/ruff, DuckDB extensions and the PyPI index worked.
+  allow-list, default deny, the block action logged; applied in Sandbox on 2026-08-22 at
+  `vpc-egress-v0.2.1` and on 2026-08-23 at `vpc-egress-v0.3.0`, after which each slice declares its own
+  list (the module default is empty, so a caller that declares nothing gets the catch-all alone). The
+  firewall evaluates the whole CNAME chain and its query log blames the queried name (`SUP-077`), and every
+  package ecosystem serves its artifacts from a shared CDN whose namespaces are self-service: under the
+  default `INSPECT_REDIRECTION_DOMAIN`, design A had no path for pip downloads, cargo, rustup, CRAN, apt or
+  ECR Public, while conda, Julia through its regional server (`JULIA_PKG_SERVER`), uv/ruff, DuckDB
+  extensions and the PyPI index worked.
   `vpc-egress-v0.4.0` (2026-08-23) made `FirewallDomainRedirectionAction` an input, both slices passing
   `TRUST_REDIRECTION_DOMAIN` (`EXC-05`); it was applied in no account by 2026-08-29. The estate also
   blocked its own control plane: `datazone.<region>.api.aws` was refused 52 times in one session before it

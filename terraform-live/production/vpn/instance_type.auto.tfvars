@@ -25,8 +25,8 @@
 #                     `sudo growpart /dev/nvme0n1 1 && sudo xfs_growfs -d /`, confirmed with
 #                     `lsblk && df -h /` (both - they are what can disagree).
 #
-# APPLY EITHER WITH NO FLAG IN ANY DIRECTION - the `.auto.` in the name is what makes Terraform
-# load the file by itself:
+# Apply either with no -var or -var-file flag, in any direction: the `.auto.` in the name is what
+# makes Terraform load the file by itself:
 #
 #   AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn apply -input=false
 #

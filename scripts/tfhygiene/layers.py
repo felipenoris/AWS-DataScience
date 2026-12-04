@@ -101,7 +101,7 @@ RANKS = {
     # discipline as `vpn` and `pki`: the order is the part that gets got wrong once, so it is
     # written down before anything consumes it.
     #
-    #   networking  production/networking/, D38's hub - the estate's only internet gateway, the
+    #   networking  production/networking/, D38's hub - the only IGW that serves a host, the
     #               proxy's VPC and the WireGuard endpoint's after Stage 6c step 4. It ranks 21
     #               rather than 20 because `production/foundation/` (VPC-SharedServices) is the
     #               peering accepter for every spoke and must exist first.
@@ -357,12 +357,13 @@ SLICES = [
     Slice("sandbox", "foundation", PERSISTENT, "VPC 3x2, gw endpoints, sandbox.awsds.internal"),
     Slice("staging", "foundation", PERSISTENT, "VPC 3x2, gateway endpoints, no zone (4.2)"),
     Slice("production", "foundation", PERSISTENT, "VPC 3x2, gw endpoints, the apex + Pages zones"),
-    # Stage 6c step 1.2 - D38's hub. The only VPC in the estate whose public tier routes to an
-    # internet gateway; every other one is private by that route's absence. Free at rest like
+    # Stage 6c step 1.2 - D38's hub, the only VPC whose internet gateway serves a host: every other
+    # public tier but VPC-Workloads' routes to a gateway with no host behind it (docs/NETWORK.md
+    # §4). Free at rest like
     # every other foundation-shaped slice: the metered things (the proxy, the VPN host) are
     # [D]/[E] slices of their own that live inside it.
     Slice(
-        "production", "networking", PERSISTENT, "VPC-Networking 3x2: the estate's only IGW route"
+        "production", "networking", PERSISTENT, "VPC-Networking 3x2: the only IGW serving a host"
     ),
     # Stage 6c step 1.3 - the production runtime's VPC, private by the absence of the IGW route
     # rather than by lacking a gateway. Its interface endpoints are the [E] slice

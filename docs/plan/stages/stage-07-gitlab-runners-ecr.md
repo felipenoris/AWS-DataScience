@@ -24,7 +24,7 @@ to the internet but the explicit proxy. There is no NAT anywhere, and this VPC's
 | Slice | What | Layer |
 |---|---|---|
 | `production/pki/` (new) | the CA root, its own KMS key, two leaves; the certificates published from one source, the leaf keys in Secrets Manager (2) | `[P]` |
-| `production/foundation/` (amended) | GitLab's anchors: the objects and backup buckets under their own key, the `gitlab-secrets.json` and runner-token containers (1.1) | `[P]` |
+| `production/foundation/` (amended) | GitLab's anchors: the objects and backup buckets, under `alias/awsds-prod-registry` since Stage 12 step 11.2.1 (`alias/awsds-prod-gitlab` before), the `gitlab-secrets.json` and runner-token containers (1.1) | `[P]` |
 | `production/registry/` (5.b) | the pull-through cache, `awsds-prod-ecr-app-etl`, the consumer map cut to Sandbox (decision 7); 5.a was applied at 6a | `[P]` |
 | `production/tooling/` (new) | the GitLab host, its data volume, the DLM snapshot policy, the role, the rendered `gitlab.rb` as an S3 object, the two DNS records (1.2-1.4) | `[D]`, stopped between sessions |
 | `production/runners/` (new) | the build runner and its role, the buildbox's successor (6) | `[E]` |
@@ -71,7 +71,9 @@ cheap is the absence of same-account coupling: **(1)** the registries in their o
 **(2)** every consumer enumerated in the account map (`REGISTRY_CONSUMERS` in
 `scripts/tfhygiene/backend.py`), even while the accounts share nothing but an id; **(3)** `tooling/` and
 `runners/` read `foundation/` only through `terraform_remote_state` outputs that would survive a move,
-`registry/` reads none, and `registry/` has its own KMS key, never the account default (`registry/kms.tf`);
+`registry/` reads none, and `registry/` has its own KMS key, never the account default (`registry/kms.tf`).
+The one coupling is GitLab's: its buckets, data volume and snapshots are under that key since Stage 12 step
+11.2, read by alias in `foundation/`, so a GitLab moved without the registry re-encrypts them;
 **(4)** `10.60.0.0/16` is reserved for the `shared` account. GitLab's own state (repositories, EBS, the
 private name, the certificate) stays sticky: its move is a restore and a repoint, the path 8.2 rehearsed.
 
@@ -89,7 +91,8 @@ backup every session is the fragile path (conventions §5.1 rule 2); what must s
 - **1.1** GitLab's `[P]` anchors in `production/foundation/` (`gitlab-anchors.tf`), applied 2026-10-12: the
   object-storage bucket `awsds-prod-gitlab-objects` (one bucket, a prefix per object type, GitLab's
   consolidated form), the backup bucket `awsds-prod-gitlab-backup` (versioned; current versions expire at 30
-  days, noncurrent at 7), both under `alias/awsds-prod-gitlab`, and two secret containers,
+  days, noncurrent at 7), both under `alias/awsds-prod-gitlab` until Stage 12 step 11.2.1 moved them to
+  `alias/awsds-prod-registry` (2026-12-02), and two secret containers,
   `awsds-prod-gitlab-secrets` and `awsds-prod-runner-token`, with no value resource, so no value enters
   Terraform state, and a `GetSecretValue` deny carved for the consuming role and `InfrastructureAccess`.
   They sit in `foundation/` because 8.2's rehearsal destroys `tooling/` and every session destroys
@@ -263,7 +266,8 @@ spoke's compute does.
 ### 5. Finish the registries — `production/registry/` `[P]`, 5.b only (D14, INT-02)
 
 Under design B the pull-through cache is how a public image reaches a private build without the proxy. The
-slice was applied in two halves; everything in it is `[P]` and free at rest except stored bytes.
+slice was applied in two halves; everything in it is `[P]`, and free at rest but for its key (USD 1.00 a
+month) and the stored bytes.
 
 - **5.a** The first half was applied at 6a pass 0 on 2026-08-21, as `awsds-infra-prod`, because Stage 6
   step 5.0 pushed into it: the `base` and `dev-env` repositories (5.1), CodeArtifact (5.3), the slice's KMS key and the

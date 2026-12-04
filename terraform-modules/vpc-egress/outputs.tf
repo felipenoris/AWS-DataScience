@@ -8,6 +8,6 @@ output "interface_endpoint_ids" {
   value       = { for s, ep in aws_vpc_endpoint.interface : s => ep.id }
 }
 
-# No NAT output: this module creates no NAT (5.1). The address the internet sees for this estate is
-# the proxy's, a [P] output of `production/networking/` that survives `make down` and can therefore
-# be named by a condition (D38).
+# No NAT output: this module creates no NAT (5.1). The estate reaches the internet through the hub's
+# proxy, whose public address is its instance's own and new at every start (6g decision 1), so no
+# condition names it (D38).

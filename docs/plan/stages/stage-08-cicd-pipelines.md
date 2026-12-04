@@ -194,10 +194,10 @@ registry and the step 5 gates before any deploy credential exists. The chain sta
   `awsds-<env>-app-*-job`, because a key policy naming an `[E]` role keeps a unique id the next session's role
   does not carry. Decision 21 retired the slice and both Sandbox halves on 2026-10-16 (the bucket emptied by
   hand, `force_destroy` being false; `sandbox/data/` `0 added, 1 changed, 6 destroyed`; the code left in PR
-  #145). What stays in `layers.py`: the rank after `egress`, and refusal 8, a pipeline profile applies no slice
-  in an Interactive account, so a deploy role's profile meets refusal 8 on every Sandbox `[E]` slice and
-  refusal 1 on every `[P]` one (read 2026-10-18 with `DRY=1` and the policy simulator). Refusal 7, which kept
-  `make up` off every application and orchestration slice, left with them at Stage 19 item 31. Since Stage 19
+  #145). What stays in `layers.py` is refusal 8: a pipeline profile applies no slice in an Interactive
+  account, so a deploy role's profile meets refusal 8 on every Sandbox `[E]` slice and refusal 1 on every
+  `[P]` one (read 2026-10-18 with `DRY=1` and the policy simulator). The slice's rank 58 entry and refusal 7,
+  which kept `make up` off every application and orchestration slice, left with them at Stage 19 item 31. Since Stage 19
   decision 19 (c) the supply chain's one write path into Sandbox is the dev-env release's API calls (1.6,
   INT-18).
 - **2.5** `app-etl` as a SageMaker application (D41, 2026-10-15), written 2026-10-16 and first run on `v0.2.0`
@@ -231,9 +231,9 @@ registry and the step 5 gates before any deploy credential exists. The chain sta
   deploy spends one of a workflow's 50 versions (`SUP-266`, verification xxiii) and deletes nothing the bundle
   lacks (`SUP-348`, verification xxvi). The image is built on the tag alone, so a change of the lock first
   runs in Staging's leg. Up to `v0.4.6` the job `test-deploy` also deployed and ran the release in Sandbox's
-  `test` project (`deploy --targets test --skip-validation --no-events`, the run followed with `trailLogs`,
-  since the bootstrap action `wait` crashes CLI 1.0.9, and the run of the workflow the CLI's *"Workflow
-  triggered"* line names, MR !9), after emptying the project's prefix and checking Sandbox's endpoints
+  `test` project (`deploy --targets test --skip-validation --no-events`, the run followed with `trailLogs`
+  in place of the bootstrap action `wait`, whose crash on CLI 1.0.9 no log records, and the run of the
+  workflow the CLI's *"Workflow triggered"* line names, MR !9), after emptying the project's prefix and checking Sandbox's endpoints
   (verification xxiv). The job role in Staging and Production, taken by the user 2026-10-22, was Stage 9's
   `awsds-<env>-job-exec`: the role that writes governed data stays out of the pipeline's hands, its grants name
   a role that outlives a session, and the name was wired already. Since release F every template workflow runs
@@ -312,12 +312,12 @@ Release T's form, a Terraform apply of the application and orchestration slices 
   the governed table at one snapshot, the one `--SOURCE_SNAPSHOT` names or else the table's current one
   (`VERSION AS OF <id>`), and records it beside its CSV, which the processing job's summary and the run's
   report carry as `source`; written in the template (PR #269), first run on `v0.4.7`'s legs on 2026-11-15.
-  Option B, a pin carried from Staging to Production by id (Stage 9 4.4's reproducible test), waits until it
+  Option B, a pin carried from Staging to Production by id (Stage 9 step 4's reproducible test), waits until it
   is a requirement. Stage 9 3.4's approval half is a manual job of this pipeline on the deploy runner.
 - **3.4** Staging's teardown, retired by decision 27 (2026-10-24): the pipeline destroys nothing in Staging,
   as in Production, and the user's `make down ENV=staging` takes the account down after the leg. When it ran
-  (`make down ENV=staging PROFILE=awsds-deploy-staging AUTO=1` in `after_script`), the `[D]` hook
-  `down-studio-apps.py` stopped it at the mirror's `0236a99d`, signing in with a profile the runner lacks;
+  (`make down ENV=staging PROFILE=awsds-deploy-staging AUTO=1` in `after_script`), step 8.6's Studio apps
+  hook, `down-studio-apps.py`, stopped it at the mirror's `0236a99d`, signing in with a profile the runner lacks;
   since `c60ad8d6` a deploy profile's `down` skips the hook, refusal 8 confining a deploy profile to the
   Workloads accounts, where `DenyInteractiveSageMakerSurface` refuses `CreateDomain` and `CreateApp`
   (verification xii). With `--profile` naming a deploy role, `slices.py`'s `prepare()` passes `--pipeline` to
@@ -432,9 +432,12 @@ instance profile and these roles, never an SSO profile or a stored key.
   applied 2026-10-13 (deploy image `v0.1.0`, `sha256:1b1a5830…a53a`; runner #3, first boot 3 min 31 s).
   Hardened 2026-10-16 (PR #147): each runner template retries the CA root's read, the wait doubling from 2 s
   to 32 s for five minutes, since an instance created in the same apply as its role can meet `NoCredentials`
-  on its first call (`SUP-066`); the build and test instances `depends_on` their role's module, since the
-  instance profile names the role alone; the user data stays under EC2's 16 KB (10,717 bytes for the deploy
-  runner); the `gitlab-runner` release and the AMI follow decisions 24 and 25.
+  on its first call (`SUP-066`). Read offline on a stand-in `aws` with the sleeps simulated: no failure reads
+  once, three failures read at the fourth try after 14 s, and a failure that never ends stops at the
+  fourteenth try, 318 s in. The build and test instances `depends_on` their role's module, since the
+  instance profile names the role alone. The user data stays under EC2's 16 KB: it grew from 7,354 to 8,390
+  bytes (build), 7,347 to 8,379 (test) and 9,717 to 10,717 (deploy). The `gitlab-runner` release and the AMI
+  follow decisions 24 and 25.
 - **4.4** `make up` and `make down` take `ONLY=` and `PROFILE=`, passed to `slices.py --only` and
   `--profile`; every command of the run, the `[D]` hook's included, runs as the profile named, and a deploy
   role's profile meets refusal 8 in an Interactive account and refusal 10 in a deployment target. The
@@ -839,7 +842,8 @@ Each was decided during the stage and written into the log with its recommendati
     parameter's `insecure_value`: a host keeps its image, a release replaces no running runner, and each `make
     gitlab-up` takes the newest, so an `[E]` host ages at most one session; a plan that creates or replaces a
     runner prints the id, the first plan after the change still marking it once from the prior state.
-    Rejected: (a) a pin by image name through `data "aws_ami"`, kept as the fallback for a release that breaks
+    Rejected: (a) a pin by image name through `data "aws_ami"`, which stops resolving 90 days after the
+    image's creation unless `include_deprecated` is set, kept as the fallback for a release that breaks
     the boot (a pin by the parameter's version does not exist, `SUP-072`); (c) accept and document, so a
     change to one runner replaces all three. `production/tooling/` holds its `[D]` host with `ignore_changes =
     [ami, user_data]`.
@@ -901,7 +905,7 @@ Each was decided during the stage and written into the log with its recommendati
 | ix | Does a deliberately broken version stop at 3.3 with Production untouched? **Yes, 2026-10-25**, on `v0.4.5`'s pipeline #87: a `GOVERNED_COLUMNS` naming a column `curated.trades` lacks passed the earlier jobs, `staging-test` failed at the Glue job's *"lake.curated.trades lacks book"*, and `staging-model` and every Production job were skipped ([`promotion.md`](../runbooks/promotion.md) §V) | 3.3 |
 | x | Does 5.2 stop a known-vulnerable dependency, and does a failed export fail the job rather than pass it? **Yes to both**: offline on 2026-10-13 a pinned `requests==2.19.0` blocked and a project with no lock failed at the export; on 2026-10-14 the house lock failed on 73 findings with a fixed version (`awsds/dev-env` pipeline #2); and an audit of 0 of 452 packages fails since `gates-v0.3.0` | 5.2 |
 | xi | Does the by-hand path produce the same result as the pipeline's (3.8)? **Yes, 2026-10-24**: pipeline #68's leg created the 21 orchestration resources the by-hand apply of 2026-10-23 created, and #71's chain `SUCCEEDED` in 15 min, as 3.8's third execution did; the one difference was the workflow's tag-on-create, a grant the by-hand identity held | 3.8 |
-| xii | Is the Staging burn zero after a failed promotion, does 3.4's `after_script` hold? **Yes at the mirror's `c714c47d`, 2026-10-24**: on pipeline #77 (job 413), after `staging-test` failed, the destroys read *"31 destroyed"*, *"2 destroyed"* and *"16 destroyed"* as `awsds-deploy-staging` and `./aws/egress.py` read 0.000 USD/h; at `0236a99d` the `[D]` hook had stopped the teardown on #68 and #71. Decision 27 removed the control and its object: the burn after a failed promotion is the user's `make down ENV=staging` | 3.4 |
+| xii | Is the Staging burn zero after a failed promotion, does 3.4's `after_script` hold? **Yes at the mirror's `c714c47d`, 2026-10-24**: on pipeline #77 (job 413), after `staging-test` failed, the destroys read *"31 destroyed"*, *"2 destroyed"* and *"16 destroyed"* as `awsds-deploy-staging` and `./aws/egress.py` read 0.000 USD/h; at `0236a99d` step 8.6's Studio apps hook had stopped the teardown on #68 and #71. Decision 27 removed the control and its object: the burn after a failed promotion is the user's `make down ENV=staging` | 3.4 |
 | xiii | Does every gate job carry the proxy variables, and does a job with them removed fail rather than hang? **Yes, 2026-10-14**, pipeline #13: `gate-without-proxy` failed in 45 s, exit 2, on uv's *"Request failed after 3 retries in 44.5s"* | 5.2 |
 | xiv | Does the workflow lint reject each of its rule violations? **Yes for every rule it carries**: 40 deliberate violations at `3c1708e` (2026-10-18), each exit 1 under its rule; at `ff25eae` (2026-10-24) the new rules (rule (6)'s five keys under `glue`, an `include` glob under `manifest`, `lint-plan` on fabricated plans); at `d856982c` (2026-10-25) 61 in all, `treino`'s seven refusals among them, every control passing. No rule carries (d)'s `VersionId` or (h)'s comparison with the release's manifest, and the ceilings of (e) and (f) bite only under `--image-repository` and `--instance-type`, which the template's line passes | 5.6 |
 | xv | With the proxy stopped, does 3.1's own check fail the job in seconds? **Yes on `v0.4.8`, 2026-11-15**: `staging-check` of #120 failed in 25 s on *"FATAL: no answer through the proxy"*, exit 1, and passed 70 s after the proxy started (*"the proxy answers (404)"*). Through `v0.4.6` the check read `sts.us-west-2.amazonaws.com`, which the runner reaches through VPC-SharedServices' endpoint, so a stopped proxy passed it; it reads the SageMaker API since 2026-10-28 | 3.1 |

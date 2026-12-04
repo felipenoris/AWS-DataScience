@@ -12,9 +12,9 @@
 # The host's private key is not a variable of this slice at all (Stage 4 decision 4). It lives in
 # networking/'s [P] Secrets Manager secret, enrolled by the user (6c step 4.3) and fetched by the
 # instance at first boot, so it crosses neither tfvars nor state nor user data. Keys are
-# generated on a laptop and never by Terraform (steps 4.1, 4.3): a tls_private_key resource would
-# put the key in state and make it something Terraform rotates on its own schedule. README.md
-# beside this file has the roster's shape and the enrollment command.
+# generated on a laptop and never by Terraform (Stage 4 steps 4.1 and 4.3): a tls_private_key
+# resource would put the key in state and make it something Terraform rotates on its own schedule.
+# README.md beside this file has the roster's shape and the enrollment command.
 
 variable "region" {
   description = "AWS region for this slice. No default: see the note above."
