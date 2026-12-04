@@ -5,6 +5,11 @@ Blueprint for using AWS as a Data Science infrastructure provider.
 - `CLAUDE.md` — the working rules, the routing map and the current position. Size-budgeted (75 KB for the
   file and 12 KB for its Current position, enforced by `scripts/check-plan-refs.py`), so narrative that
   grows lives in `docs/plan/`.
+- `AGENTS.md` — the entry point of an AI agent that reads the repository as a knowledge base on AWS, from
+  another project or in a chat: what each kind of record proves, how to find one with `scripts/kb.py`, an
+  index by service across the supplement, the runbooks, the Terraform tree and the `aws/` instruments, and
+  the rules for answering from them. It states no fact of its own, and `scripts/check-agents-index.py`
+  holds its links, its anchors and its coverage in `make check`.
 - `docs/` — the documentation tree, and the only place documentation lives: the plan core, `docs/plan/`,
   `docs/log/`, and the reference files named below. Everything outside it is code, configuration, or the
   working rules themselves.
