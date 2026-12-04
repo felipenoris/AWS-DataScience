@@ -21,7 +21,7 @@ variable "region" {
 }
 
 variable "env" {
-  description = "The <env> name token of docs/plan/conventions.md - what goes into a resource name. Not the Environment tag value, which is spelled differently for three of the six."
+  description = "The <env> name token of docs/plan/conventions.md - what goes into a resource name. Not the Environment tag value, which spells dev and prod as development and production."
   type        = string
   nullable    = false
 
