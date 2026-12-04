@@ -3160,6 +3160,33 @@ Each reading is in the log of the stage that owns it.
   `app-etl` (9 files), `app-ml` (6) and `app-genai` (3) with each pipeline's options; `app-dbt` carries the
   pin already.
 
+#### N.12.6 What was read and built with nothing up on 2026-12-04
+
+Each reading but the instruments' is in the log of the stage that owns it.
+
+- **The instruments**, from 15:20 to 15:25 UTC, every check as `AWS_STATE.md` expects with everything down:
+  `studio`, `remote-ide`, `warehouse`, `catalog`, `cicd`, `deploytargets`, `orchestration`, `devenv`,
+  `egress`, `vpn`, `datalake`, `sandbox-orchestration`, `sandbox-ml`, `bedrock-scope` and `bedrock-usage`.
+  `DE-2` fails while `sandbox/egress/` is down; `OR-2`'s 15 fails are `EXC-25`'s; the `awsds-ctadmin-orgfull-*`
+  and `awsds-deploy-prod` profiles fail with no sign-in on their sessions. `ML-8` passes, the flow's role
+  gone with its environment (Stage 17's log). `US-15` notes Sandbox's five log groups of deleted Tooling
+  environments (`SUP-174`) and the flow `Q9HHV1YRRX` with its alias `TSTALIASID`: the tagging API still
+  listed both at 15:28:07, 14 h 35 min after `DeleteFlow` at 00:53:18, while `GetFlow` read
+  `ResourceNotFoundException` and `ListFlows` nothing. `make status` read 0.0000 USD/h at 15:20 UTC. The
+  Amazon Linux parameter reads `ami-0fd83bac0b1385118`, released 2026-11-27 and the runners' image on
+  2026-12-03 (Stage 12's log), so Stage 8 xxvii's plan half waits on the next release.
+- **Stage 20's pass 9**: 9.1's baseline from 15:18:02 to 15:18:56 UTC, the project role's simulation
+  `implicitDeny` for both Glue lineage actions and the catalog's graph empty for the table; 9.2's tars at
+  15:19:10 under `$HOME/tmp/stage20-9/`, from `d9bbcc20`, and the grant as
+  [pull request #451](https://github.com/felipenoris/AWS-DataScience/pull/451), planned `0 to add, 1 to
+  change, 0 to destroy` and unmerged until 9.4. With 9.1 and 9.2 done the pass rides SB2 under N.12.1's
+  rule; N.12.1's SB2 and SB3 rows say so once pull request #450, which edits them, is merged.
+- **Stage 19's xiv**: the access role's simulations and Lake Formation's grants read, and its Glue
+  statements planned in `sandbox/warehouse/` at 15:16:47 UTC, *"Plan: 0 to add, 1 to change, 0 to
+  destroy."*; the sitting's step 1 gains `DATA_LOCATION_ACCESS` on the view's location, named to the access
+  role; `eighth-experimentation` reads `ACTIVE`. The statements are [pull request #453](https://github.com/felipenoris/AWS-DataScience/pull/453);
+  their apply from `main`, on the user's word, comes before SB2.
+
 ## Q. After the quotas: Stage 10's pass 3
 
 The quotas are above zero since 2026-10-24 (§0.2), and pass 3 is the data release's (§V steps 3, 6 and 7).
