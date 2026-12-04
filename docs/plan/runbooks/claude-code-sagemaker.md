@@ -790,6 +790,7 @@ The caller narrows the runtime door on the action axis and leaves the control pl
 ```hcl
 endpoint_action_scopes = {
   "bedrock-runtime" = [
+    "bedrock:ApplyGuardrail",
     "bedrock:InvokeModel",
     "bedrock:InvokeModelWithResponseStream",
   ]
@@ -822,6 +823,10 @@ endpoint alone. Read back from the applied endpoint on 2026-09-12:
   ]
 }
 ```
+
+The list gained `bedrock:ApplyGuardrail` on 2026-12-04 with #476, its one entry for a single caller:
+`app-genai`'s `triage` calls that API itself from `v0.2.0` ([Stage 17](../stages/stage-17-sandbox-machine-learning.md)
+step 10.7), and the endpoint takes it at the next raise of `bedrock-base`.
 
 **Scope a door whose purpose is unambiguous.** `bedrock-runtime` carries invocation and nothing else
 for any consumer, so an invoke list on it states a property of the service. `bedrock` is the control

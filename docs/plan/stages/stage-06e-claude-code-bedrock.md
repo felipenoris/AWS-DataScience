@@ -432,7 +432,9 @@ outside the data perimeter while looking exactly like one that is inside it.
   So `sandbox/egress/` scopes **`bedrock-runtime` only**, to the two invoke actions. That door
   carries invocation for every consumer, so the list is a statement about the service rather than
   about one caller, and a future runtime API does not silently acquire it. **`bedrock` keeps
-  `Action = "*"`** under the organization condition, like the other nineteen.
+  `Action = "*"`** under the organization condition, like the other nineteen. The list gained
+  `bedrock:ApplyGuardrail` on 2026-12-04 with #476, its one entry for a single caller: `app-genai`'s
+  `triage` calls that API itself from `v0.2.0` ([Stage 17](stage-17-sandbox-machine-learning.md) step 10.7).
 
   **What that gives up, stated rather than discovered later**: `PutAccountDataRetention` and
   `PutModelInvocationLoggingConfiguration` are control-plane calls and still traverse their

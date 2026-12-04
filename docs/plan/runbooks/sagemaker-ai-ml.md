@@ -499,7 +499,7 @@ a job leaves through an interface endpoint or does not leave.
 | `ecr.api`, `ecr.dkr`, `secretsmanager` | none since 2026-12-03: SageMaker pulls an image from AWS's side, and a space's Secrets Manager call times out until the house image drops the name, then leaves through the proxy as a public call ([`NETWORK.md`](../../NETWORK.md) §5) | none: `secretsmanager` left both sets on 2026-12-03, so a job that reads a secret fails |
 | `aws.sagemaker.<region>.mlflow`, the tracking calls | `GROUPS=mlflow`, for the sittings that train or track | none: no target tracks a run (decision 17 (a), as decision 21 (b) left it) |
 | `airflow-serverless`, the CLI's calls from a space | `GROUPS=mwaa` | none |
-| `bedrock`, `bedrock-runtime` | `GROUPS=bedrock-base`; the runtime endpoint's policy admits `InvokeModel` and `InvokeModelWithResponseStream` alone, and `app-genai`'s `triage` calls `ApplyGuardrail` through it from `v0.2.0`, owed to that list before its loop in `dev` (10.7) | `GROUPS=bedrock-base`, for the sittings that run `app-genai`, each endpoint narrowed to what the tasks call (10.5) |
+| `bedrock`, `bedrock-runtime` | `GROUPS=bedrock-base`; the runtime endpoint's policy admits `InvokeModel` and `InvokeModelWithResponseStream`, and `ApplyGuardrail` since #476 (2026-12-04), which `app-genai`'s `triage` calls through it from `v0.2.0` (10.7); the endpoint takes it at the raise before that loop in `dev` | `GROUPS=bedrock-base`, for the sittings that run `app-genai`, each endpoint narrowed to what the tasks call (10.5) |
 | `bedrock-agent`, `bedrock-agent-runtime` | `GROUPS=bedrock-agent` | `GROUPS=bedrock-agent`, for the sittings of the knowledge base increment, each endpoint narrowed to the tasks' calls (decision 25 (b), 10.7) |
 | `bedrock-agentcore`, `bedrock-agentcore-control`, with `ecr.api` and `ecr.dkr` | `GROUPS=bedrock-agentcore` once `sandbox/egress` pins `vpc-egress-v0.21.1`, cut 2026-12-04 with the group, for the agent increment's loop in `dev` (10.11, designed); `sandbox/egress` and both targets' slices pinned `vpc-egress-v0.20.0` on 2026-12-04 | the same group with the agent increment, `on.aws.` and `*.on.aws.` joined to each DNS Firewall list in the apply that names it, since `ecr.dkr` also answers under `on.aws` (10.11); the Region's catalog read 2026-11-24 and 2026-12-04 (verification lvii) |
 | Feature Store's runtime, `com.amazonaws.<region>.sagemaker.featurestore-runtime` (read 2026-11-24, 6.4) | none: no slice declares it | none |
@@ -1215,7 +1215,8 @@ reaches a `Retrieve`, an ingestion's embeddings, a flow or AgentCore; and whethe
 fills the key for a call that names none (verification l). Read in Sandbox on 2026-11-22 (step 10.4): a
 guarded call through an application inference profile carries the condition key on both passes
 (verification xxxvii, `SUP-463`), and no guarded call asked the caller for `bedrock:ApplyGuardrail`
-through an endpoint that admits the two invoke actions alone (verification xxxviii). `awscc` 1.106.0
+through an endpoint that admits the two invoke actions alone (verification xxxviii). That endpoint's list
+gained `bedrock:ApplyGuardrail` on 2026-12-04 with #476, for `triage`'s own call of that API (10.7). `awscc` 1.106.0
 carries the configuration but cannot name Nova Lite alone (`SUP-466`). Reading 6 is moot since 2026-12-04,
 the user's word, and verification l is answered from the targets' configuration on every model: each of
 Production's answers on 2026-11-23 named the account's guardrail beside the application's (xlii), and a

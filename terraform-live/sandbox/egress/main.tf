@@ -53,9 +53,13 @@ module "egress" {
   # for it; the second is Stage 11 step 5.6's question and has no control here yet.
   #
   # An action absent from a scoped list gets no response and no denial naming this policy, so an
-  # addition belongs with a measured refusal rather than with a guess.
+  # addition belongs with a measured refusal rather than with a guess. bedrock:ApplyGuardrail is the
+  # API app-genai's `triage` calls itself from v0.2.0 (Stage 17 step 10.7,
+  # examples/app-genai/code/app_genai_tasks/triage.py), so the action is the call's own rather than
+  # one a guarded invoke might ask of the caller (verification xxxviii).
   endpoint_action_scopes = {
     "bedrock-runtime" = [
+      "bedrock:ApplyGuardrail",
       "bedrock:InvokeModel",
       "bedrock:InvokeModelWithResponseStream",
     ]

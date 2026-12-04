@@ -7592,3 +7592,29 @@ no apply.*
   assessment billed under the same usage types as the request's guardrail, with no `ApplyGuardrail` in the
   trail (verification l's entry above); `SUP-365` read again on 6f 10.2's revocation; the timestamps' reading
   is `SUP-435`'s.
+
+## 2026-12-04 — The training rate and `clear`'s list calls read with nothing up
+
+*Claude's hand, in a session the orchestrating session started to review Stage 17's remaining sittings.
+Reads only, as the infrastructure user (`InfrastructureAccess`) through `awsds-infra-sandbox-1`,
+`awsds-infra-staging` and `awsds-infra-prod`, the SSO token valid to 22:04:00Z; nothing created, changed or
+deleted. No account id is written. Times UTC.*
+
+- **[Claude] The price list**, 21:20:45 to 21:20:48: `aws pricing get-products --service-code
+  AmazonSageMaker --region us-east-1`, one `usagetype` filter per type, the offer published
+  `2026-12-04T21:13:33Z` and each term effective `2026-12-01T00:00:00Z`:
+  - `USW2-Train:ml.m5.large`, *"$0.115 per Training ml.m5.large hour in US West (Oregon)"*, pass 9's
+    training size, which no entry had read;
+  - `USW2-Tsform:ml.m5.large`, *"$0.115 per BatchTransform Job ml.m5.large hour in US West (Oregon)"*;
+  - `USW2-Host:ml.m5.large`, *"$0.115 per Hosting ml.m5.large hour in US West (Oregon)"*.
+- **[Claude] `clear`'s list calls** (9.8): `iam simulate-principal-policy` on the deployment project roles
+  `datazone_usr_role_5ido8bej1zoeq8_d6nu5aphq1e974` (Staging) and
+  `datazone_usr_role_d7qcazihvr3s7k_59niwej9axztow` (Production), for `sagemaker:ListModels`,
+  `sagemaker:ListEndpoints` and `sagemaker:ListEndpointConfigs`:
+  - at 21:40:19, `aws:RequestedRegion` alone in the context: `implicitDeny` with no statement matched, the
+    three in both, the control `ListEndpoints` included;
+  - at 21:40:40, each of the role's non-empty tags added as `aws:PrincipalTag/<key>` (`SUP-008`): `allowed`,
+    the three in both, by `SageMakerStudioProjectRoleMachineLearningPolicy`.
+  A first attempt at 21:40:08 read `InvalidInput`, *"Invalid ARN provided in the request"*: zsh took `:r` in
+  `$acct:role` as a modifier (Lesson 84).
+- **[Claude] The records**: `docs/PRICING.md` §8's training row and 9.8's `ListModels`, in #476.
