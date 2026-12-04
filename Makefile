@@ -41,8 +41,9 @@
 # release keeps the GitLab server's major.minor), check-aws-supplement (docs/AWS_SUPPLEMENT.md's
 # ids are unique, every SUP-nnn cited elsewhere exists, and CLAUDE.md indexes its sections),
 # kb.py --check (each family's ids are unique, and every TM, EXC, INV, Lesson and OQ number cited
-# resolves) and check-agents-index (AGENTS.md's links and anchors resolve, and its index reaches
-# every section of the supplement and every Markdown file of the knowledge base).
+# resolves), check-agents-index (AGENTS.md's links and anchors resolve, and its index reaches
+# every section of the supplement and every Markdown file of the knowledge base) and check-gates
+# (this list and the local pre-commit hooks name the same scripts).
 
 SHELL := /bin/bash
 
@@ -241,6 +242,7 @@ check:
 	         "./scripts/check-aws-supplement.py" \
 	         "./scripts/kb.py --check" \
 	         "./scripts/check-agents-index.py" \
+	         "./scripts/check-gates.py" \
 	         "./scripts/check-identifiers.py" \
 	         "./scripts/check-provider-locks.py" \
 	         "./scripts/check-gitlab-ci.py" \

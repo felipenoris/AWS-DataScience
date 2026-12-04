@@ -249,9 +249,10 @@ classifier, with its label and date, and what let a write through are [`docs/SES
 a refusal met in a sitting is a row there, and the stage logs hold the readings.
 
 - **Starting a session.** The app starts one only on a turn the user's own message began (measured
-  2026-10-18). A turn begun right after `/compact` is refused, and so are a request the user sends
-  mid-turn and one sent over Remote Control, where a proposed card does not show either. The tasks then
-  run as subagents in worktrees of their own, at the user's choice, and open their own PRs.
+  2026-10-18). A turn begun right after `/compact` is refused, and so is a request sent over Remote
+  Control, where a proposed card does not show either. The tasks then run as subagents in worktrees of
+  their own, at the user's choice, and open their own PRs. A request the user sent mid-turn, refused on
+  2026-10-18, started five sessions on 2026-12-04.
 - **A refused write.** The session the user authorizes in its own chat runs it, and the authorization
   names the act: the apply with its slices and account, the push with its branch, the setting, the
   membership. A blanket authorization and a question (*"você pode executar?"*) were both refused, and so
@@ -328,9 +329,10 @@ fallback where one finds nothing.
 
 ### What to read, and when
 
-These tables are the only routing map; every other file points here rather than repeating it. Where new
-content goes is the write map in `docs/GENERAL_PLAN.md`, and the rule each maintained file obeys is the
-Upkeep table above.
+These tables are the only routing map by task; every other file points here rather than repeating it,
+and `AGENTS.md` indexes the same files by service for an agent outside the project. Where new content
+goes is the write map in `docs/GENERAL_PLAN.md`, and the rule each maintained file obeys is the Upkeep
+table above.
 
 Reference things by stable ID (`D26`, `INT-11`, `Stage 1c step 7`), never by section or row number.
 The `§` numbers inside `docs/plan/` files are historical anchors, not addresses.

@@ -41,7 +41,8 @@ content goes. Everything else lives in [`docs/plan/`](plan/) and is read on dema
 | **A new project requirement**, or a change to one | [`docs/plan/objectives.md`](plan/objectives.md) — the brief in the user's words, and the only copy of it |
 
 This is the **write** map. The **read** map — which file answers which question — is `CLAUDE.md`
-§"What to read, and when", and it is kept only there.
+§"What to read, and when", and it is kept only there; [`AGENTS.md`](../AGENTS.md) indexes the same files
+by service for an agent outside the project.
 
 ---
 
@@ -176,5 +177,6 @@ warehouse built by hand, never by blueprint), **D41** (the SageMaker application
 
 ## 5. Everything else
 
-**`CLAUDE.md` §"What to read, and when" is the only routing table.** It lists every file in this
-repository against the question that sends you to it.
+**`CLAUDE.md` §"What to read, and when" is the only routing table by task.** It lists every file in this
+repository against the question that sends you to it. `AGENTS.md` links the same files by service, for an
+agent that reads the repository as a knowledge base on AWS.

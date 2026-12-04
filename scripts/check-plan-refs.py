@@ -26,16 +26,21 @@ from repohygiene.markdown import (
     strip_mention_spans,
 )
 
-# Every prose file the plan owns, the root docs included.
+# Every prose file the plan owns, the root docs included. docs/AWS_SUPPLEMENT.md and
+# docs/REFERENCES.md are left out: their account counts are dated measurements and quoted vendor text.
 PROSE_FIXED = [
     "docs/GENERAL_PLAN.md",
     "CLAUDE.md",
+    "AGENTS.md",
     "README.md",
     "docs/ORGANIZATION.md",
     "docs/GLOSSARY.md",
     "docs/PRICING.md",
     "docs/AWS_STATE.md",
     "docs/NETWORK.md",
+    "docs/GOVERNANCE.md",
+    "docs/SMUS.md",
+    "docs/SESSIONS.md",
     "aws/INDEX.md",
 ]
 
