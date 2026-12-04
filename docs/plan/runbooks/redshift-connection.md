@@ -37,8 +37,9 @@ A second project is admitted by the wide tag (6h decision 8 (a), taken 2026-11-1
 workgroup, and only then does the map take a second entry. Every project role then reaches the compute
 under AWS's `ExistingRedshiftCompute`. The map's access roles gate the Data page and its `5439` rules the
 notebook, so on the Data API, which needs neither, layer 3's `GRANT` is the only per-project gate. The wide
-tag stands since decision 8 (a)'s window was answered on 2026-11-22: the map holds `eighth-experimentation`
-and `test-experimentation`, and a third project is one entry (§P step 3).
+tag stands since decision 8 (a)'s window was answered on 2026-11-22. The map holds `eighth-experimentation`,
+`test-experimentation`'s entry removed on 2026-12-04 ahead of the project's deletion (6f 10.2), and a
+second project is one entry (§P step 3).
 
 ---
 
