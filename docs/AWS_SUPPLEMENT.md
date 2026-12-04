@@ -6129,6 +6129,15 @@ entry is still true is the reading.
   `sagemaker:CreateModelPackageGroup` allowed to reach the "already exists" answer, since a refusal ends
   the task before `CreateModelPackage`. Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-16;
   Stage 17 step 9 and decision 16; `runbooks/sagemaker-ai-ml.md` §W.
+  **Measured on a worker 2026-11-22** (Stage 17 9.6, `app-ml-score`'s run `acnc3LIFhHsNGoe` in Sandbox,
+  `SUCCESS`): the `score` task, a `SageMakerTransformOperator` whose `config` carries no `Model` key and whose
+  `action_if_job_exists` is `fail`, created the transform job `app-ml-score-20261122T202107` at 20:21:10 on
+  the model a Python task had created at 20:20:24, and `cleanup`'s `SageMakerDeleteModelOperator` called
+  `DeleteModel` at 20:28:22. The log lists neither the read of the free name before the create nor the
+  operator's model reads, so those calls are still read in the code alone.
+  `SageMakerRegisterModelVersionOperator` has run on no worker: `app-ml-register`'s task is a Python task.
+  Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-22;
+  `examples/app-ml/workflows/app-ml-score.yaml`.
 
 - `SUP-373` **The Amazon provider's `BedrockInvokeModelOperator` sends `InvokeModel` with no guardrail
   and writes the prompt and the response to the task log, and its retrieval operators log their text
