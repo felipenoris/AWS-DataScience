@@ -2043,7 +2043,7 @@ and read the trail again afterwards for this entry. Times UTC.*
     section 7's close.
   - The user's free-trial readings after the sitting and the next day.
 
-## 2026-12-04 — 8.15's Redshift half read with nothing up, and section 6's documents for passes 2 to 4
+## 2026-12-04 — 8.15's Redshift half read with nothing up, and section 6's documents for passes 2 to 4 and 8
 
 *Claude's hand, in a session the orchestrating session started for 8.15 and section 7's close, after the merge of
 pull request #444; the user's reading pasted in this session's chat at about 14:43. Reads only, as the
@@ -2109,3 +2109,17 @@ token valid to 15:36:42. The documents carry no AWS call. Times UTC.*
 - **[Claude] What waits**: 8.15's bill from Cost Explorer on 2026-12-05 and the trial's next-day reading; pass 9
   in SB2 before 2026-12-19, after 9.1's readings and the user's decision on `eighth-experimentation`'s
   `UPDATE_FAILED`; then section 7.
+
+## 2026-12-04 — The session's hand-over: pull request #450, and what later sessions take
+
+*Claude's hand, in the same session, no AWS call; the user's word in this session's chat after 15:21 UTC.*
+
+- **[Claude] Pull request #450**, opened at 15:21, synced with `origin/main` at `d9bbcc20`, `make check` green:
+  this log's entries of 2026-12-04 after the sitting's, section 6's documents, decision 6 and pass 9.
+- **[user] The rest goes to other sessions**: *"Revise o PR com relação ao log da sessão e os itens que estamos
+  deixando em aberto para continuar em outra sessão."*
+- **[Claude] The figures 8.15's Cost Explorer half is checked against** (computed): the five Glue sessions of
+  the sitting read 5447.685 `DPUSeconds` (`SUP-368`), three of them failing at start with 60.0 each, so
+  Sandbox's Glue line for 2026-12-04 reads 1.5132 DPU-hours, 0.6658 USD at 0.44 per DPU-hour, if the failed
+  sessions bill, and 1.4632, 0.6438 USD, if they do not; Redshift has no line under the free trial. What is
+  left, and where each item is written: the stage file's `Status` row.
