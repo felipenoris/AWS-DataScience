@@ -2190,3 +2190,22 @@ corrects it.*
   pode verificar. Sobre as falhas identificadas nesta sessão, algo saiu fora do previsto pelo plano? Alguma
   funcionalidade foi perdida por conta da falha nos testes? Verifique se vale colocar algo no `AWS_SUPPLEMENT`
   considerando o trabalho feito nesta sessão e faça as alterações necessárias."*
+
+## 2026-12-04 — 8.12's refused log pushes counted to the sessions' end
+
+*Claude's hand, in the same session, read-only, as the infrastructure user in Sandbox (`awsds-infra-sandbox-1`,
+`InfrastructureAccess`) at 16:05:43 UTC, after the orchestrating session's count of 16:03:17, relayed by
+message, which this reading repeats. Times UTC.*
+
+- **[Claude] `GetDataAccess` from 01:40:00 to 02:20:00**, `lookup-events` in Sandbox: 256 events, each
+  `AccessDenied`, each the project role's (`datazone_usr_role_avhvbqn37ty7m8_…`, role session
+  `GlueJobRunnerSession`, user agent `ElasticMapReduce/1.0.0 emrfs/s3n`), each on the project's own path
+  `…/avhvbqn37ty7m8/dev/sys/glue/glue-spark-system-logs/<session>`.
+  - From 01:41:00 to 02:05:00, the sitting's window: 97 `READ` and 89 `WRITE`, 01:41:46 to 02:04:54, as the
+    sitting's entry reads.
+  - From 02:05:00 to 02:20:00: 35 `READ` and 35 `WRITE`, 02:05:09 to 02:13:39, each on `dc5db9d7`'s path.
+  - By the session the path names: `a643b0f4` 62 `READ` and 58 `WRITE`, 01:41:46 to 01:56:17; `dc5db9d7` 70
+    `READ` and 66 `WRITE`, 01:57:08 to 02:13:39.
+  - In all, 132 `READ` and 124 `WRITE`. The last, at 02:13:39, came 55 s after the `stop-session` of 02:12:44
+    and 18 s before the session's `CompletedOn`, 02:13:57.
+- **[Claude] Carried to** `SUP-519`, a later reading.

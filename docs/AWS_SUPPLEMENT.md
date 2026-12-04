@@ -4729,6 +4729,13 @@ entry is still true is the reading.
   therefore reaches the paths only in a space whose metadata file lacks the key, and a path in a connection's
   `GlueDefaultArgument` overrides the domain's value for every cell on that connection. Where:
   `log-stage-06d-unified-studio-remainder.md`, 2026-12-04.
+  Read again 2026-12-04 at 16:05 UTC with nothing up, the same `lookup-events` on `GetDataAccess` in Sandbox
+  carried to 02:20:00. The 97 `READ` and 89 `WRITE` above count a window that closed at 02:05:00, while the
+  second of the two sessions that opened, `dc5db9d7`, ran to its `stop-session` at 02:12:44. Every refusal in
+  the window is the project role's `AccessDenied`, under EMRFS's user agent, on the project's own
+  `dev/sys/glue/` path named after the session: 132 `READ` and 124 `WRITE` from 01:41:46 to 02:13:39, 62 and 58
+  for `a643b0f4` to 01:56:17 and 70 and 66 for `dc5db9d7` from 01:57:08, its last 55 s after the `stop-session`
+  and 18 s before its `CompletedOn` at 02:13:57. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-12-04.
 
 ### The Bedrock IDE
 
