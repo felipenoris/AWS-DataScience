@@ -29,8 +29,8 @@ module "egress" {
   # Single-AZ resources land in the first authored zone (D9); the maps stay keyed by zone id, so
   # this is a selection, not an anchor on list position.
   #
-  # Under D38 the estate has one internet exit - an explicit proxy in the hub - and no VPC carries a
-  # default route, so this slice writes no route table.
+  # Under D38 the estate has one internet exit - an explicit proxy in the hub - and no private tier
+  # carries a default route, so this slice writes no route table.
   endpoint_subnet_id         = data.terraform_remote_state.foundation.outputs.private_subnet_ids[var.zone_ids[0]]
   endpoint_security_group_id = data.terraform_remote_state.foundation.outputs.endpoints_security_group_id
 
@@ -100,8 +100,9 @@ module "egress" {
   #        regional. It was struck from step 5.2's list because no such endpoint service exists in
   #        this Region, only `qapps` and the `quicksight*` family.
   #
-  # With no default route anywhere, a service without an endpoint here has no path at all. Every name
-  # below was checked against the Region's own catalog on the day it was added -
+  # With no default route in a private tier, a service without an endpoint here is reached through
+  # the proxy, as a public call or a refusal (docs/NETWORK.md). Every name below was checked against
+  # the Region's own catalog on the day it was added -
   # `describe-vpc-endpoint-services`, 569 entries - which is what step 5.2's "measure rather than
   # copy" asks for.
   extra_services = [
@@ -160,8 +161,9 @@ module "egress" {
   dns_firewall_allow_domains = [
     # Every entry carries a trailing dot (`EXC-04`). Route 53 Resolver canonicalises a domain list as
     # FQDNs and returns `amazonaws.com.`; written without one, the provider compares two spellings of
-    # the same list and re-issues `UpdateFirewallDomains` on every apply, so `terraform plan` reads
-    # `0 to add, 2 to change` immediately after a successful apply.
+    # the same list and re-issues `UpdateFirewallDomains` on every apply, so a plan after a successful
+    # apply never reads `No changes` (`0 to add, 2 to change` with this list and the module's
+    # catch-all both bare).
     #
     # AWS's own namespaces. Every regional service endpoint lives under one of these and they cannot
     # be enumerated, so they are wildcards rather than names. The apex is listed beside each wildcard

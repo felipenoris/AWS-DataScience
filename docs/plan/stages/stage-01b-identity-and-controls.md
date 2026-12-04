@@ -65,8 +65,8 @@ steps 9 to 11 are [Stage 1d](stage-01d-org-wide-enablement.md)'s. 5.1 is the one
   `sso-group-infrastructure`. The approver groups split along release (lifecycle), data access (ownership)
   and runtime image (supply chain); one person in all of them could write a job that reads restricted data
   and approve its release, its data access and its runtime image alone, and nothing in AWS warns.
-- The infrastructure user joining its group on 2026-08-10 was the first membership edit, and it fired
-  8.3's alarm.
+- The four persona users joining their groups on 2026-08-10 were the first membership edits and fired
+  8.3's alarm; the infrastructure user joining `sso-group-infrastructure` fired it again.
 
 ### Step 3 — Create the administrator permission set, and specify the persona sets
 

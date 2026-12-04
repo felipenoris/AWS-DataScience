@@ -39,7 +39,7 @@ output "public_route_table_id" {
 }
 
 output "private_route_table_ids" {
-  description = "Private route tables, keyed by zone id - where egress/ inserts design A's default route (step 2.2) and step 6.3's peering routes land."
+  description = "Private route tables, keyed by zone id - where step 6.3's peering routes land; no private tier carries a default route (D38)."
   value       = { for k, rt in aws_route_table.private : k => rt.id }
 }
 

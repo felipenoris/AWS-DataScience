@@ -221,9 +221,10 @@ locals {
   #              is already up; (known after apply) on one being raised. Complete, and sometimes late.
   #
   # Neither replaces the other: dropping `declared` puts the whole guard behind an apply on every new
-  # VPC, dropping `served` puts the blind spot back. They are two preconditions on the resource below,
-  # each naming its own reading, so a failure says which half found it. The comparison is written once
-  # and mapped over both lists rather than copied (Lesson 33, and Lesson 51 for the half that bites).
+  # VPC, dropping `served` puts the blind spot back. They are two preconditions on the allow list in
+  # dns-firewall.tf, each naming its own reading, so a failure says which half found it. The
+  # comparison is written once and mapped over both lists rather than copied (Lesson 33, and Lesson
+  # 51 for the half that bites).
   dns_firewall_uncovered = {
     for reading, names in {
       declared = local.declared_private_dns_names

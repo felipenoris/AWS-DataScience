@@ -76,7 +76,8 @@ subnets, no IGW, a 90-day flow log, and an S3 gateway endpoint on the default fu
 - **0.3** Account Factory creates no VPC since 2026-08-16, set by the user in the same sitting: in the
   Network configuration, *Internet-accessible subnet* off, *Maximum number of private subnets* 0, and every
   checkbox under *Regions for VPC creation* cleared; the CIDR field's default is cleared if the form rejects
-  it (*"the CIDR is not valid"*). It governs every vend, every Stage 14 Sandbox included.
+  it (*"the CIDR is not valid"*). It governs every vend, every Stage 14 Sandbox included. No account has
+  been vended since, so the setting is unproven until Stage 14's first vend reads the new account's VPCs.
 - **0.4** The re-read the same day found no VPC in any measured account.
 
 ### `foundation/` — layer `[P]`, free at rest, never destroyed
@@ -305,7 +306,8 @@ not as an `AccessDenied` anyone reads.
   AL2023 serves its mirror list from the same regional repository bucket (the S3 dualstack hostname of
   `al2023-repos-<region>-de612dc2`), so the package path works through this list with no NAT; only a repo
   file referencing `cdn.amazonlinux.com` needs the internet. The bucket names came from documentation
-  (Lesson 23) and were measured by verification (iii).
+  (Lesson 23); verification (iii) measured the AL2023 metadata path alone (`dnf makecache`, 200 / 403), and
+  Stage 4 verification (i) the package downloads.
 - **9.4** `aws:ViaAWSService` does not rescue these: a `dnf` process on an instance is the instance's own
   credential fetching an object, not an AWS service calling on its behalf.
 - **9.5** The list is a module variable with a documented default (`s3_endpoint_allowed_bucket_names`),
@@ -387,7 +389,7 @@ sitting.
 | # | Question | Step |
 |---|---|---|
 | i | Does the `sagemaker.studio` endpoint use the non-standard `aws.sagemaker.<region>.studio` service name rather than the `com.amazonaws.*` form? **Yes**: the service catalog lists it in that form (`./aws/egress.py` §7, 2026-08-15), and the applied Sandbox and Development endpoints were `available` under it on 2026-08-16. 8.4's two CodeArtifact services exist in `us-west-2` | 8.3 |
-| ii | Is `lakeformation` called from the VPC in this project's flows, or only service-side? **From the VPC**: a Glue job on a project's VPC connection vends its credentials through it (`GetDataAccess`), read by [Stage 10](stage-10-orchestration-promotion.md) step 0.5 on 2026-10-23; 6d decision 11 kept the endpoint on 2026-10-24 | 8.2 |
+| ii | Is `lakeformation` called from the VPC in this project's flows, or only service-side? **From the VPC**: Stage 9 2.4's proof job, a Glue job inside Production's `VPC-Workloads`, vended its Lake Formation credentials through `production/workloads-egress/`'s endpoint (`GetDataAccess` carrying `vpcEndpointId`), read by [Stage 10](stage-10-orchestration-promotion.md) step 0.5 on 2026-10-23; a Glue job on a Sandbox project's VPC connection is the same engine, and 6d decision 11 kept Sandbox's endpoint on 2026-10-24 | 8.2 |
 | iii | Does the `dnf` path work through the gateway endpoint with no NAT route, is the 9.3 allow-list complete, and do the AMI's repo files use the default S3 mirrorlist rather than `cdn.amazonlinux.com`? **Yes, 2026-08-16**: `dnf makecache` succeeded from a tier with no default route, and the policy denied an equally public bucket it does not name (200 / 403). The package downloads were measured by Stage 4 verification (i) on 2026-08-17: the WireGuard host's user data installed through the gateway endpoint alone in 35 seconds | 9.3 |
 | iv | Does a second `apply` of `production/foundation/` add the accepters and authorizations without touching what pass 1 created? **Yes, 2026-08-16**: `32 added, 0 changed, 0 destroyed`, and a re-plan of all three slices read `No changes` | pass 2 |
 | v | Do the AZ mappings differ between accounts, so that peering traffic crosses AZs? **No.** The name→zone mappings are identical in every profiled account (open question 3, 2026-08-12; Sandbox and Production re-read 2026-10-17: `a` → `usw2-az2`, `b` → `az1`, `c` → `az3`, `d` → `az4`), and every VPC pins `usw2-az1`/`usw2-az2`, so a same-AZ path exists at both ends of both peerings. Placement, read 2026-10-17: GitLab, the WireGuard host and the proxy sit in `usw2-az1`, and both Sandbox SageMaker domains span `usw2-az1` and `usw2-az2`, so a space placed in `usw2-az2` reaches GitLab across AZs | 1.5 |

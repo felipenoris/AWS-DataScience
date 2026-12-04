@@ -534,8 +534,8 @@ account it contains rather than for the policy it carries:
 |---|---|---|
 | Security | Log Archive, Audit | Control Tower guardrails. **Foundational** — Control Tower owns it, and it will not accept an account it did not create there |
 | Identity | Identity | No user compute — `DenyUserCompute`, the same statement as `Data`'s and none of its neighbours (1c step 7.6): there is nothing to run in the identity plane, so a compromise of it cannot be turned into compute inside it. Whatever guardrails `Security` carries by being foundational are attached here explicitly (D23, below the table) |
-| Interactive | **No account directly**: only the nested `Sandboxes` OU, so its permissive half is measured through inheritance | Interactive compute **allowed**, minus one statement: no *classic* SageMaker notebook instance (1c step 7.6). The lightest set in the tree; why it is not heavier is below the table. What keeps the data scientist from changing infrastructure is `DataScientistAccess`, an *identity* policy, not this OU |
-| Interactive → Sandboxes | Sandbox, one per business unit (D35) | **None of its own, by rule** (D37): nothing is attached or enabled here unless it *differs* from `Interactive`, so what reaches a Sandbox is the organization-root set plus that one deny, inherited. It is a container for a *cardinality class*, not a policy boundary |
+| Interactive | **No account directly**: only the nested `Sandboxes` OU, so its permissive half is measured through inheritance | Interactive compute **allowed**, minus narrow surfaces: the *classic* SageMaker notebook instance (1c step 7.6), Athena's Spark sessions, Bedrock outside the scoped models and Regions, and AgentCore's built-in tools ([`POLICIES.md`](terraform-live/identity/org-policies/POLICIES.md)). The lightest set in the tree; why it is not heavier is below the table. What keeps the data scientist from changing infrastructure is `DataScientistAccess`, an *identity* policy, not this OU |
+| Interactive → Sandboxes | Sandbox, one per business unit (D35) | **None of its own, by rule** (D37): nothing is attached or enabled here unless it *differs* from `Interactive`, so what reaches a Sandbox is the organization-root set plus those denies, inherited. It is a container for a *cardinality class*, not a policy boundary |
 | Data | Data Governance | No *user* compute (the DataZone control plane and the catalog-maintenance role are carved out by name); deletion denied |
 | Workloads | Staging, Production | No interactive compute; no human control plane |
 | Policy Test | Policy Canary | **None of this project's** — this is the OU a *candidate* policy is attached to and exercised against, before it reaches anything real (D29). It does carry the Control Tower controls every governed OU has (the `us-west-2` ceiling and the two root-user controls, 1c step 7.7), so a candidate is measured against the same floor as everything else |
@@ -562,8 +562,10 @@ permission set and a permission set does not survive a mistake in itself. The li
 because it would have to exempt the identity that *builds* all the infrastructure in these accounts, and a
 standing exemption for the builder is the shape D30 proposed and had reverted. So `Interactive` is the OU
 where the organization-root ceiling is very nearly the whole ceiling — interactive compute is allowed
-because nothing denies it — **plus one statement**: no *classic* SageMaker notebook
-instance. That candidate needs no exemption at all: Unified Studio's notebooks and VS Code editors are
+because nothing denies it — **plus narrow denies**
+([`POLICIES.md`](terraform-live/identity/org-policies/POLICIES.md)): the *classic* SageMaker notebook
+instance, Athena's Spark sessions, Bedrock outside the scoped models and Regions, and AgentCore's built-in
+tools. The notebook deny needs no exemption at all: Unified Studio's notebooks and VS Code editors are
 **spaces and apps**, a different API surface, so the deny removes an ungoverned way in — one that bypasses
 the domain, the VPC-only app configuration and the `dev-env` image gate in a single call — without costing
 a feature the environment is for.
@@ -725,8 +727,9 @@ An account request is answered in this order (D34):
    prod), data ownership, and platform. If an existing placement fits — and "another sandbox" almost always
    means the nested `Sandboxes` OU — the account joins it and inherits SCP, RCP, tag policy and the region
    control for free. `Sandboxes` carries no set of its own by rule (D37) and `Interactive` above it carries
-   a single deny, so what a new Sandbox inherits is the **organization-root** set plus that one statement
-   and `Interactive`'s Control Tower controls. That ceiling is why placing the account correctly is enough.
+   narrow denies ([`POLICIES.md`](terraform-live/identity/org-policies/POLICIES.md)), so what a new
+   Sandbox inherits is the **organization-root** set plus those and `Interactive`'s Control Tower controls.
+   That ceiling is why placing the account correctly is enough.
 2. **If no policy set fits, the request is an OU decision, not an account decision** (D23: an OU earns its
    existence when two or more accounts need the same policy set). It then goes through the `Policy Canary`
    battery (D29) before being attached anywhere real.

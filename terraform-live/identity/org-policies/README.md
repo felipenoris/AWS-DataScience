@@ -155,7 +155,7 @@ them costs one OU rather than the organization.
 |---|---|---|
 | `awsds-org-scp-ou-workloads.json` | `Workloads` | the interactive SageMaker surface, and `datazone:*` outright |
 | `awsds-org-scp-ou-data.json` | `Data` | user compute, the catalog-maintenance carve-out, lake deletion |
-| `awsds-org-scp-ou-interactive.json` | `Interactive` | one statement — the classic notebook instance (decision 1) |
+| `awsds-org-scp-ou-interactive.json` | `Interactive` | the classic notebook instance (decision 1), Athena's Spark sessions, Bedrock outside the scoped models and Regions, AgentCore's built-in tools |
 | `awsds-org-scp-ou-identity.json` | `Identity` | user compute, and nothing else |
 
 **Four more documents sit on the organization root, and three of them are not SCPs** (step 7.8) — read

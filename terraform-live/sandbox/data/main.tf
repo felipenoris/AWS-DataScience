@@ -53,7 +53,8 @@ module "consumer_data" {
   #
   # Reach is an intersection (Lesson 28) and this is the half that lives in this slice. The other
   # half is sandbox/lake/'s inline policy on the same role; neither alone lets any object in
-  # awsds-sandbox-lake be read (Stage 16 step 2.3's baseline).
+  # awsds-sandbox-lake be read. That is the design, unmeasured: Stage 16 step 2.3 ran with both
+  # halves standing.
   #
   # The statement is necessary because this key's policy carries no delegate-to-IAM statement
   # (measured at step 0.3, 2026-08-26): root holds the administrative actions and none of the

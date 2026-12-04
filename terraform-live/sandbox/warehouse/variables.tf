@@ -220,7 +220,7 @@ variable "storage_alarm_usd" {
 # sandbox/bedrock/'s project_roles is, and for the same reason (Stage 6e decision 8).
 #
 # Empty is legal: a warehouse with no admitted project has no ingress rule, no project tag, no
-# access role and no attached policy, the "before" of 6h verification (vi).
+# access role and no attached policy.
 # ------------------------------------------------- the domain the admitted project belongs to
 #
 # Needed by one statement: the access role's trust policy pins the session tag

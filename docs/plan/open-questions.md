@@ -2,7 +2,7 @@
 
 Only things to find out by doing. A question that turns into a choice becomes a decision file, not a
 longer entry here. A question keeps its number, which other files cite as `OQ nn` or "open question
-nn", and an answered one is a line saying where it was answered.
+nn", and an answered one says where it was answered.
 
 ---
 
@@ -29,11 +29,13 @@ nn", and an answered one is a line saying where it was answered.
 4. **Layer assignments.** The `[P]`/`[D]`/`[E]` letters are cost judgements based on estimates. Read
    against the real bill on 2026-10-20 ([Stage 12](stages/stage-12-observability-finops.md) step 5.2,
    PR #211), no letter moves, and the choice is Stage 12's decision due 3, the user's.
-5. **CodeArtifact's ecosystem coverage.** Answered: Cargo is covered, the `crates` repository on
-   `public:crates-io` beside `pypi` (`terraform-live/production/registry/codeartifact.tf`), and the domain
-   is kept idle until a consumer exists (Stage 7 decision 6). Julia and R have no external connection: the
-   house image bakes Julia, R and Rust in, and the compute plane's list on the proxy carries PyPI's,
-   crates', Julia's and CRAN's names ([`architecture.md`](architecture.md), the egress designs).
+5. **CodeArtifact's ecosystem coverage.** Answered by the documentation: Cargo is covered, the `crates`
+   repository on `public:crates-io` beside `pypi` (`terraform-live/production/registry/codeartifact.tf`),
+   and the domain is kept idle until a consumer exists (Stage 7 decision 6). No `cargo` fetch through it
+   has run, as no `pip install` has (INT-02); its first consumer measures it. Julia and R have no
+   external connection: the house image bakes Julia, R and Rust in, and the compute plane's list on the
+   proxy carries PyPI's, crates', Julia's and CRAN's names ([`architecture.md`](architecture.md), the
+   egress designs).
 6. **Whether SageMaker Studio can block file download.** Narrowed 2026-08-16 and accepted as `TM-07`
    ([threat model](threat-model.md)): no product control exists, and AWS's official mitigation, a
    lifecycle configuration disabling the JupyterLab download extensions
@@ -123,13 +125,14 @@ the objectives.
     logout, 6d step 7.7's to measure. A second laptop channel, the Athena ODBC driver 2.2.0.1 or later
     (since 2026-09-11), is `TM-22`.
 15. **"As many instances as they like" is a cost statement before it is an access statement.** Each
-    JupyterLab or Code Editor space is an instance billed by the hour, and D11's "pay nothing while idle"
-    is a property of the design, not of the user's habits. Answered at Stage 6 by idle shutdown and an
-    instance-type list, the list reaching jobs alone since `sagemaker-denies-v0.2.0` (2026-09-07, the
-    user's decision for the remote-IDE floor). Since 2026-11-22 a member sets a space's idle timeout from
-    60 minutes to 365 days (the user's decision) in a project whose owner has run *Update project* since
-    (`app-etl-dev` alone on 2026-11-23, `SUP-380`), so `make down ENV=sandbox`'s app sweep is what bounds a
-    forgotten space. SMUS workflows are MWAA, so Stage 10's orchestrator and this feature are one surface.
+    JupyterLab or Code Editor space is an instance billed by the hour, and D11's "pay nothing while idle" is a
+    property of the design, not of the user's habits. Answered at Stage 6a by idle shutdown (steps 1.5 and
+    8.1, 2026-08-21) and an instance-type list (3.1), the list reaching jobs alone since
+    `sagemaker-denies-v0.2.0` (2026-09-07, the user's decision for the remote-IDE floor). Since 2026-11-22 a
+    member sets a space's idle timeout from 60 minutes to 365 days (the user's decision) in a project whose
+    owner has run *Update project* since (`app-etl-dev` alone on 2026-11-23, `SUP-380`), so
+    `make down ENV=sandbox`'s app sweep is what bounds a forgotten space. SMUS workflows are MWAA, so Stage
+    10's orchestrator and this feature are one surface.
 
 ## Questions raised during execution
 
@@ -180,13 +183,14 @@ the objectives.
     the sibling vending API, `lakeformation:GetDataAccess`, by name. With `datazone:CreateProjectMembership`
     in the same statement, the set could add itself to a project and ask its environment for credentials,
     and the vended session is a different principal the set's deny does not follow (Lesson 28 read
-    backwards). The domain association's RAM permission holds both `GetEnvironmentCredentials` and
-    `GetDomainExecutionRoleCredentials`, so the answer is an IAM statement, not a sharing one. No page
-    consulted says what the API requires of its caller or which role it returns (Lesson 30), so it is
-    settled by attempting it, [6d](stages/stage-06d-unified-studio-remainder.md) step 6.1's verification
-    xvii, the user's: (a) denied, closed; (b) it vends and the D13 boundary caps what the vended role
-    reads, so the wildcard is narrowed anyway; (c) it vends a principal that reads rows, so `Get*` becomes
-    an enumeration and every wildcard in the approver sets is audited.
+    backwards). It is INT-11's credential-vending axis: what a service hands a principal that the principal
+    could not ask for directly. The domain association's RAM permission holds both `GetEnvironmentCredentials`
+    and `GetDomainExecutionRoleCredentials`, so the answer is an IAM statement, not a sharing one. No page
+    consulted says what the API requires of its caller or which role it returns (Lesson 30), so it is settled
+    by attempting it, [6d](stages/stage-06d-unified-studio-remainder.md) step 6.1's verification xvii, the
+    user's: (a) denied, closed; (b) it vends and the D13 boundary caps what the vended role reads, so the
+    wildcard is narrowed anyway; (c) it vends a principal that reads rows, so `Get*` becomes an enumeration
+    and every wildcard in the approver sets is audited.
 
     **The membership is a door of its own.** DataZone hands an owner's or a contributor's portal session
     the project role (Stage 18 6.1), whose query editor reads the project's tables with no compute
@@ -245,8 +249,13 @@ the objectives.
     only instrument is a pull, `iam get-policy` (`DefaultVersionId`, `UpdateDate`) and
     `get-policy-version`, against a stored (version, document hash) pair, failing when it moves so that
     somebody reads the diff. Revisions land every few weeks and AWS's reference pages lag IAM by hours
-    (`SUP-005`, which carries every version read; the diffs are in
-    [`upstream-releases.md`](upstream-releases.md)). Pulled on 2026-11-14: the user role policy v77, the
+    (`SUP-005` carries the versions read; the diffs of v76, v47, v77, v48 and v85 are in
+    [`upstream-releases.md`](upstream-releases.md), v82's in Stage 6a's log of 2026-08-26, v45's in Stage
+    17's of 2026-10-17). The user role policy's v75 (2026-08-27) adds `glue:RefreshOAuth2Tokens` to two
+    Glue connection statements; the provisioning policy's v84 (2026-10-12) adds a
+    `DataZoneEnvironmentResources` statement (`datazone:*Connection`, `*DataSource`, `*SubscriptionTarget`
+    on `*`), `glue:UpdateDatabase` beside `DeleteDatabase`, `datazone.amazonaws.com` as a pass-role target
+    and `aws:cloudformation:*` tag keys on `EmrSCreate`. Pulled on 2026-11-14: the user role policy v77, the
     machine learning policy v48, the provisioning policy v85, the knowledge-base policy v9, with
     `GetS3GenAI`, `DomainS3BucketPermissions`, `DomainS3BucketKmsPermissions`, `S3AG*` and
     `ConsumerS3AGPermission` unchanged, so the claims above stand; every reading so far was a hand's pull.
@@ -276,17 +285,18 @@ the objectives.
       Sandbox, failing when the `InfrastructureAccess` seat is missing (an account with no administrator
       sees an empty catalog) or a seat is neither it nor a SMUS service role, and noting the SMUS seats;
       `DL-14` reads the registrations.
-    - **What the seats did**, from Sandbox's trail (2026-08-20 to 2026-10-17, the last 142 Lake Formation
-      and 2,062 Glue events re-read on 2026-10-17): the provisioning seat wrote the settings at the first
-      project, registered each project's `dev/` scope and deregistered deleted projects', granted and
-      revoked `DATA_LOCATION_ACCESS` on it and `DESCRIBE` on `default`, and created the projects'
+    - **What the seats did**, from Sandbox's trail (2026-08-20 to 2026-10-17, the 142 Lake Formation and
+      2,062 Glue events from 2026-09-12 re-read on 2026-10-17): the provisioning seat wrote the settings at
+      the first project, registered each project's `dev/` scope and deregistered deleted projects', granted
+      and revoked `DATA_LOCATION_ACCESS` on it and `DESCRIBE` on `default`, and created the projects'
       databases, each grant to `<account-id>:IAMPrincipals` and `arn:aws:identitystore:::user/*` under a
-      `context.datazone.projectId` condition or to the manage-access role ([`docs/SMUS.md`](../SMUS.md)
-      §S3 item 1b). Neither seat touched `raw` or `curated`. The manage-access seat made one call, refused
-      by its own identity policy, until `sagemaker-prereqs-v0.8.0` attached
+      `context.datazone.projectId` condition or to the manage-access role ([`docs/SMUS.md`](../SMUS.md) §S3
+      item 1b). Neither seat touched `raw` or `curated`. The manage-access seat made one call, refused by its
+      own identity policy, until `sagemaker-prereqs-v0.8.0` attached
       `AmazonDataZoneGlueManageAccessRolePolicy` v18 (applied in Sandbox 2026-10-20), whose `lakeformation:`
       grant and registration actions on `*` make it a working administrator. A subscription used no seat:
-      Stage 18 7.2's, across accounts, was fulfilled by each side's project role (2026-10-22).
+      Stage 18 7.2's, across accounts, was fulfilled by each side's project role (2026-10-22), and 6f 2.2's,
+      inside Sandbox, by the publishing project's role, the manage-access role making no call (2026-11-22).
 
     Open: whether a permission narrower than an administrator seat would carry what the trail shows, in
     Sandbox and both targets.
