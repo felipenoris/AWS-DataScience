@@ -2903,7 +2903,7 @@ to R5 the release sittings after R1 and R2.
 | 2026-12-01 | SB2: 10.7's loop in `app-genai-dev`, li's `dev` half; 9.8's endpoint in `app-ml-dev`; Stage 19 xiv, an Iceberg materialized view over Sandbox's `app_etl.trades_notional`; Stage 21's pass 8, its reads alone (decision 5 (b)); reading 6, if SB1 left it | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime`, `redshift` added for xiv and Stage 21's pass 8 | the applies of 2026-11-30; xiv's access-role pieces applied from `main` (Stage 19 §Verification xiv in SB2); the merge of Stage 21's 8.3 |
 | 2026-12-02 | R4: `app-genai` `v0.2.0` (10.7) and `app-ml` `v0.2.0` (9.8's endpoint, with Stage 9 xvii read in a target) through both targets; a GitLab backup by hand | R3's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent` | SB2's loops |
 | 2026-12-03 to 2026-12-06 | With nothing up: [Claude] Stage 17 10.11 and 9.8's ML pipeline written on the readings of 2026-11-24 (liii, liv and lvii; the project role for a pipeline, and a parameter inside `VpcConfig`): the agent's source and `build-agent-code`, the workflows, the `vpc-egress` tag with `bedrock-agentcore`, a `vpc` tag whose S3 gateway allow-list names the service's `acr-code-*` bucket (liii), the execution role, the service-linked role, the boundary's statements and the lint's rule that reads a definition file (lxi); [user] the threat-model amendment for the execution role and `TM-28`'s tools, then each apply by name | — | R4 |
-| 2026-12-07 | SB3: 10.11's loop in `app-genai-dev` (lv, lvi) with 10.8's harness, its export and its evaluation job; 9.8's ML pipeline in `app-ml-dev` | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,bedrock-agentcore` | the applies of 2026-12-06 |
+| 2026-12-07 | SB3: 10.11's loop in `app-genai-dev` (lv, lvi) with 10.8's harness, its export and its evaluation job; 9.8's ML pipeline in `app-ml-dev`; Stage 20's pass 9, Glue 6.1's lineage in `app-etl-dev`, unless SB2 carried it | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,bedrock-agentcore` | the applies of 2026-12-06; for pass 9, its baseline and its tars (9.1, 9.2) |
 | 2026-12-08 | R5: `app-genai` `v0.3.0` (10.11) and `app-ml` `v0.3.0` (9.8's ML pipeline) through both targets; a GitLab backup by hand | R3's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent,bedrock-agentcore` | SB3's loops |
 | 2026-12-09 | With nothing up: Stage 17's pass 8, the close; every stage whose items are done closes as Stages 8, 9 and 10 did (N.6 item 12) | — | R5 |
 | 2026-12-21 | The warehouse after the trial: the compute raised for an hour with no query (5b x's first half), then a query on `lab` (6h xii), then lowered | `make hub-up`, `make up ENV=sandbox GROUPS=redshift` | the trial's end on 2026-12-19 |
@@ -2917,7 +2917,10 @@ no step of pass 10, so each rides the sittings of a pass 10 increment: the endpo
 pipeline with 10.11. Stage 19 xiv needs a warehouse before 2026-12-19, so SB2 carries it: an Iceberg
 materialized view over Sandbox's `app_etl.trades_notional`, the user's choice of 2026-12-04, its order in
 Stage 19's §Verification xiv in SB2. Stage 21's pass 8 needs the warehouse before 2026-12-19 too, so SB2 carries it under
-its decision 5 (b), about 1 hour 50 minutes, its readings and code on the days before. The raise of 2026-12-21 exists for 5b x's first half and 6h xii alone; the user may make
+its decision 5 (b), about 1 hour 50 minutes, its readings and code on the days before. Stage 20's pass 9
+waits on no other stage's step and needs the `mwaa` group alone, about 1 hour 30 minutes: it rides SB2 when
+its pull request is merged and 9.1 and 9.2 are done before, and SB3 otherwise, its grant (9.4) applied in the
+sitting on the user's word. The raise of 2026-12-21 exists for 5b x's first half and 6h xii alone; the user may make
 both moot, and 5b x's second half, the storage alone, is read from Cost Explorer either way.
 
 The dates that bound the calendar: 2026-12-18, when dbt Core 1.11's critical support ends with `app-dbt`

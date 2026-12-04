@@ -161,6 +161,8 @@ the portal, as a member of a Sandbox project, and a difference goes into this fi
 | the filters page | [Approve with row and column filters](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/grant-access-with-filters.html) | 2026-10-27 |
 | the lineage pages | [the support matrix](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-support-matrix.html), [lineage support](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage-support.html), [OpenLineage](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage-what-is-openlineage.html), [capture from tools](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage-automate-capture-from-tools.html), [capture from data connections](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage-automate-capture-from-data-connections.html), [the `sourceIdentifier` attribute](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage-sourceIdentifier-attribute.html), [linking nodes](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage-linking-nodes.html), [permissions](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage-permissions.html), [authorization](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage-authorization.html), [the APIs](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage-apis.html), [troubleshooting](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-lineage-troubleshooting.html) | 2026-11-16 |
 | the graph page | [Visualizing data lineage in IdC mode](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-visualizing-data-lineage-idc-mode.html) | 2026-11-17 |
+| Glue's lineage pages | [Glue: data lineage in the Data Catalog](https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-what-is.html), [its support matrix](https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-support-matrix.html) | 2026-12-01; the four child pages the guide names, unread |
+| the Glue 6.1 migration page | [Glue: migrating to version 6.1](https://docs.aws.amazon.com/glue/latest/dg/migrating-version-61.html) | 2026-12-01 |
 
 [`REFERENCES.md`](../../REFERENCES.md) holds each with what it supported. dbt's, OpenLineage's and the
 MWAA Serverless guide's pages are named where §L uses them.
@@ -697,7 +699,7 @@ AWS's lineage pages (read 2026-11-16) describe five ways an event reaches the do
 |---|---|---|
 | The portal's own tools: a JupyterLab notebook on a Glue or EMR Serverless Spark session, a Visual ETL flow in Glue's compatibility mode, the query editor on Redshift | SageMaker Unified Studio, nothing configured | unmeasured |
 | A data source or a connection with *Import data lineage* | DataZone, on the source's run: a Glue source captures the crawlers that fed it, under 250 tables a run; a Redshift source parses the system tables' queries daily | the Lakehouse and IAM connections carry `glueLineageSyncEnabled` true from their creation (`SUP-207`) and no project runs a crawler; the Redshift connection's daily sync fails while the workgroup is down (`EXC-17`) |
-| An engine the producer configures | the engine's OpenLineage listener: Glue 5.0 and later, Spark DataFrames only; EMR Serverless 7.5, EMR on EC2 7.11, EMR on EKS 7.12 | measured: `app-etl`'s Glue job (Stage 18 7.1, Stage 19 v and xxi) |
+| An engine the producer configures | the engine's OpenLineage listener: Glue 5.0 and later, Spark DataFrames only; EMR Serverless 7.5, EMR on EC2 7.11, EMR on EKS 7.12 | measured: `app-etl`'s Glue job on 6.0 (Stage 18 7.1, Stage 19 v and xxi); 6.1's default is the Glue Data Catalog's own graph ([below](#the-glue-data-catalogs-lineage)) |
 | Any OpenLineage producer, through `PostLineageEvent` | the producer's client, through the `amazon_datazone_api` transport merged in OpenLineage 1.33.0 | dbt's door, measured on a worker and from a space on 2026-11-21 (Stage 20's sitting A) |
 | The catalog's own acts | DataZone: a node per asset (`amazon.datazone.asset/<id>`) and per listing | measured: the edges *Cataloged*, *Published* and *Access Requested* (Stage 19 v) |
 
@@ -764,6 +766,30 @@ page asks for (read 2026-10-19). Without it the job posted nothing, held the lis
 attempt and still succeeded (measured 2026-10-19, `SUP-097`). With it: 12 events and no graph, since no node
 was an asset (Stage 18 7.1, run B); 92 events and a graph once the table was an asset (Stage 19 v,
 2026-11-10 and 2026-11-14); 69 in Production and 46 in Staging (Stage 19 xxi, 2026-11-16).
+
+### The Glue Data Catalog's lineage
+
+Since 2026-11-29 the Glue Data Catalog keeps a lineage graph of its own, beside the domain's (Glue's lineage
+pages and the Glue 6.1 migration page, read 2026-12-01; [`upstream-releases.md`](../upstream-releases.md),
+the row of Glue 6.1). *"Every Glue 6.1 job automatically sends OpenLineage-based lineage events to the AWS
+Glue Data Catalog for each table write"*; EMR's `emr-spark-8.2.0` and later and SageMaker AI's training
+jobs, models, endpoints and feature groups are captured by default too, and any OpenLineage producer can
+post through the Glue transport or `PostLineageEvent`. A Data Catalog dataset resolves to its table's ARN,
+an event is an OpenLineage RunEvent, and a query that only reads is not captured. *"Job roles need the
+`glue:PostLineageEvent` permission"*, which no project policy read grants: the project role's managed
+policy grants `datazone:PostLineageEvent` alone. Glue's `GetLineageNode` reads the graph by a node's id or
+its `sourceIdentifier`, and Glue's model holds no operation that deletes an event. An optional read-only
+Iceberg table, `aws-catalog.lineage.events`, keeps each event as a row; the plan leaves it off.
+
+The migration page tells a job that posts to DataZone to clear its *"Generate lineage events"* setting
+and *"remove the Amazon DataZone properties (for example, `spark.openlineage.transport.domainId`)"*,
+*"because 6.1 emits lineage to the AWS Glue Data Catalog by default"*: the settings above, which
+`app-dbt`'s `load` task carries too. No page read says whether the catalog's graph reaches the SageMaker
+Catalog, nor relates it to a connection's `glueLineageSyncEnabled`, which DataZone's model scopes, on the
+Lakehouse connection, to *"tables managed by Glue crawlers"*. Every Glue job of the plan stays on 6.0
+until [Stage 20](../stages/stage-20-dbt-lineage.md)'s pass 9 reads both graphs after 6.1 runs of
+`app-etl`'s job, its settings kept and removed (verifications xxiii to xxvii), and its decision 18 is
+taken.
 
 ### The dbt case
 

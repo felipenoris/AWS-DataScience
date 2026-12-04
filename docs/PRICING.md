@@ -480,6 +480,7 @@ São Paulo as in Oregon.
 | Glue interactive sessions, before Glue 6.0 (USD/DPU-h; usage type `GlueInteractiveSession-DPU-Hour`, `AWSGlue` offer of 2026-11-08, read 2026-11-15). The session Stage 19's Spark read opened through `project.spark.fineGrained` is 5.0, up to 10 DPU, and averaged 2.8 under auto scaling; the bill charged its `DPUSeconds`, 0.9025 DPU-h and 0.3971 USD for 2026-11-14 (`SUP-368`) | 0.69 | 0.44 | 1.57 |
 | Glue Flex ETL, before Glue 6.0 (USD/DPU-h) | 0.45 | 0.29 | 1.55 |
 | Glue ETL and interactive sessions, **Glue 6.0 and later** (USD/DPU-h; usage types `ETL-DPU-Hour-Gen2` and `GlueInteractiveSession-DPU-Hour-Gen2`, `AWSGlue` offer of 2026-10-12, read 2026-10-18). `app-etl`'s job is 6.0 | 0.483 | **0.308** | 1.57 |
+| Glue ETL on Graviton workers, Glue 6.0 and later (USD/DPU-h; usage type `ETL-DPU-Hour-Graviton-Gen2`, `AWSGlue` offer of 2026-12-01, which holds no usage type for the Glue Data Catalog's lineage). A Glue 6.1 job runs on Graviton only when created without a `WorkerType`, and `app-etl`'s names `G.1X` ([Stage 20](plan/stages/stage-20-dbt-lineage.md) decision 18) | 0.435 | 0.277 | 1.57 |
 | Glue Flex ETL, Glue 6.0 and later (USD/DPU-h) | 0.315 | 0.203 | 1.55 |
 | Glue crawler (USD/DPU-h) | 0.69 | 0.44 | 1.57 |
 | Glue Iceberg compaction / optimization (USD/DPU-h) | 0.44 | 0.44 | **1.00** |
