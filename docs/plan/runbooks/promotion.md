@@ -1117,10 +1117,10 @@ file's row pointing at the bullet that holds it.
   to that project since Stage 19 decision 19 (c), so its count stands; the question passes to the `dev`
   project's workflows, a version per deploy from a space, and from release F to each deployment
   project's, a version per release.
-- **A blueprint reconciliation**: Stage 8 vii's third half, read in Sandbox's trail (`UpdateDomain`,
-  `UpdateStack`) at any sitting; read again 2026-10-26 with nothing up, none since 2026-10-11. 6d's log
-  records six *Update project* on 2026-11-22 (2.7 step 8), each updating the project's `Tooling` stack with
-  no resource event; whether the `EXC-26` domains' version-less attachment survived them is unread.
+- **A blueprint reconciliation**: Stage 8 vii's third half, answered 2026-12-04 (Stage 8's log): the
+  reconciliations' `UpdateDomain` on the three `EXC-26` `Tooling` domains, 2026-11-22 on `app-etl-dev`'s and
+  2026-11-24 on the other two, carried both app settings blocks with no `CustomImages`, and each domain
+  still reads the version-less entry on both app types (`SUP-168`).
 - **An Amazon Linux release while the runners are up**: Stage 8 xxvii's plan half, a plan of
   `production/runners/` after the release (decision 25 (b)). Runners created on the current image planned
   `No changes` on 2026-11-15 (Stage 19's log).

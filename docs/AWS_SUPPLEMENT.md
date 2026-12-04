@@ -3182,6 +3182,12 @@ entry is still true is the reading.
   `bedrock-agentcore.amazonaws.com` may also pass itself to it (`AllowPassRoleOnProjectRoles`), so it can be
   the execution role of a runtime its project creates. Where: `log-stage-17-sandbox-machine-learning.md`,
   2026-11-24.
+  **Read again 2026-12-04** (Stage 8 vii's third half): the *Update project* of 2026-11-24 sent `UpdateDomain`
+  through the stack to `eighth-experimentation`'s and `test-experimentation`'s `Tooling` domains at 01:48:31
+  and 01:48:39Z, the request shape of 2026-11-22, both app settings blocks with no `CustomImages`. At 18:16Z
+  all three `Tooling` domains read `awsds-sandbox-dev-env` with no `ImageVersionNumber` on JupyterLab and Code
+  Editor; the six of 2026-12-04, at 00:09 to 00:15Z, were the blueprint domains', none a `Tooling` one.
+  Where: `log-stage-08-cicd-pipelines.md`, 2026-12-04.
 
 - `SUP-169` **The `AmazonBedrockKnowledgeBase` blueprint's template creates its OpenSearch Serverless
   collection, Lambdas and roles only for an OpenSearch Serverless store, behind a network policy with
