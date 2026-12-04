@@ -2137,3 +2137,22 @@ token valid to 15:36:42. The documents carry no AWS call. Times UTC.*
 - **[Claude] The plan follows the reading**: 9.1 names it, pass 9 waits on 9.1's readings alone, and the
   waiting list's row on the project's `UPDATE_FAILED` is removed. Stage 19's xiv carries the same premise in
   its step 1, that stage's to correct.
+
+## 2026-12-04 — 8.9's two *Update project* in `eighth-experimentation`, missing from the sitting's entry
+
+*Claude's hand, in the same session, no AWS call. The two presses' times are the reading of the session that
+started this one, from Data Governance's trail as the infrastructure user (`awsds-infra-data`) at about
+15:35 UTC, relayed by message and not read again here; the rest is Stage 17's log and this log's entries above.*
+
+- **[Claude] The presses**: two portal `UpdateProject` calls on `eighth-experimentation`, each answered without
+  error.
+  - 00:42:11, run for 8.9: the redeploy failed on the flow app's environment `5er1gtql9ewbgw`, which read
+    `UPDATE_FAILED` at 00:45:57, and the portal then opened no menu of the project (Stage 17's log).
+  - 00:57:37, after the environment's deletion at 00:52:58 on the user's *"Apague o flow app"* (Stage 17's log,
+    pull request #435): the project read `SUCCESSFUL` with `lastUpdatedAt` 01:05:51 (this session's reading at
+    15:34:36).
+- **[Claude] What it adds to 8.9's record**: the user's read in an IAM session ran from 01:07:21, after the
+  second redeploy. xxii's 28 minutes after the grants is that read's first try, not a measured delay, and the
+  redeploy is a fourth change before it, besides the three `SUP-475` names (the seat, the access role's grants
+  and its Glue reads); which of the four the read needed is not separated. The stage file's `Status` row and
+  `SUP-475` carry it.

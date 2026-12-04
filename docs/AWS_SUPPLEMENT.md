@@ -2429,7 +2429,9 @@ entry is still true is the reading.
   The admin's `SELECT` by the same name failed at 00:54:31: *"ERROR: Current user is not authenticated with IAM
   credentials."*. Athena read the three rows through data lake access (`SUP-518`). All three changes preceded the
   first read, so which of them pass 4 lacked is not separated. Where: `log-stage-21-redshift-s3-data-products.md`,
-  2026-12-04.
+  2026-12-04. A fourth change preceded that read: the producer project's *Update project*, pressed at 00:57:37
+  after one at 00:42:11 had failed on a flow app's environment (`SUP-500`), its deployment `SUCCESSFUL` by
+  01:05:51; the four are not separated either. Where: the same log, its later entry of 2026-12-04.
 - `SUP-493` **The Redshift query editor's metadata reads call Glue as the project role and pass a federated
   catalog's Redshift name, `<database>@<catalog>`, as the catalog id, which Glue refuses as invalid** (read
   2026-12-01 from Sandbox's trail of 2026-11-23, Stage 21's 8.1). At 01:32:57, with `sandbox@stage21_warehouse`
