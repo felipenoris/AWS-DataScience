@@ -1230,7 +1230,7 @@ from `samples/`, `work/`, `outbox/` and `tables/`, and `models/` for an applicat
 `create-environment` (Stage 19 item 7, verification xix). In a target the boundary's fence denies the
 project role every other bucket of the account (`fence.tf`, Stage 19 decision 21 (b)). In Sandbox the
 sandbox lake and the sandbox warehouse are the group's and the project's stores
-([`sandbox-lake.md`](sandbox-lake.md), [`redshift-connection.md`](redshift-connection.md)). Nothing
+([`sandbox-lake.md`](sandbox-lake.md), [`redshift.md`](redshift.md)). Nothing
 promotes out of a project: the repository does (D21).
 
 **In Staging and Production**, the account's outputs bucket `awsds-<env>-outputs`, under the data key,
@@ -1297,7 +1297,7 @@ per theme by the infrastructure user through the Data API, and the load's user,
 `IAMR:user-project@d7qcazihvr3s7k`, holds the role since 2026-11-16; the table's DDL is the
 application's `warehouse/<table>.sql`, run by the manual job as the deploy role, its owner. A Sandbox project reads it through the datashare
 the lake account registers, with the project's access role holding the catalog read and the Lake
-Formation grant (`redshift-connection.md` §G); the compute bills per query-hour and a person raises it.
+Formation grant (`redshift.md` §G); the compute bills per query-hour and a person raises it.
 
 ---
 
@@ -1314,7 +1314,7 @@ for each kind of task in each stage; where one term is missing, the reach is abs
 | a processing job | as a training job when it sets `EnableNetworkIsolation: true`, as the template's jobs do; without it (Stage 20 decision 13, applied 2026-11-17) the container holds the project role's credentials and reaches what a worker task reaches: the VPC's endpoints and the proxy's allow-list (`TM-35`) | as a training job when isolated; without it, the project role's credentials, the VPC's interface endpoints and gateways, and a proxy that refuses the `Workloads` ranges every name (read 2026-11-11); no lake bucket, ever (D13) |
 | a Python or Bash task on the worker | the project role in the project's network: AWS through the VPC endpoints (DataZone among them, the template's `publish`), S3 through the gateway endpoint, no internet, no proxy | the project role in the project's network, the subnets, group and key `workflow.create` reads from the project (`SUP-285`): the interface endpoints of `workloads-egress/` (`egress/` in Staging), `datazone` among them, the S3 gateway; no internet, no proxy |
 | Athena | a person in the project's query editor, as the project role on the project's enforced workgroup: the project's tables; the lake's tables the project subscribed to, through their resource links (6f 11.10, 2026-10-26) | the persona through `awsds-prod-athena` on the lake's `public` and `internal` tables, from any network; Staging's persona set holds no Athena action; the product table's Athena read is unwritten (Stage 19 decision 24 (a)); no task in the template calls Athena |
-| Redshift | the sandbox warehouse through the project's connection, the Data page as the access role and a notebook through it (`redshift-connection.md` §J); the governed warehouse through the datashare alone, since Sandbox does not peer with `VPC-Workloads` | Production's project role over JDBC as `IAMR:user-project@d7qcazihvr3s7k`, the load's, its other doors fenced (`redshift-data`, `sqlworkbench`); the deploy role through the Data API for the DDL; the persona refused a session (`DenyMintingARedshiftDatabaseSession`); Staging's project role fenced off every Redshift service |
+| Redshift | the sandbox warehouse through the project's connection, the Data page as the access role and a notebook through it (`redshift.md` §J); the governed warehouse through the datashare alone, since Sandbox does not peer with `VPC-Workloads` | Production's project role over JDBC as `IAMR:user-project@d7qcazihvr3s7k`, the load's, its other doors fenced (`redshift-data`, `sqlworkbench`); the deploy role through the Data API for the DDL; the persona refused a session (`DenyMintingARedshiftDatabaseSession`); Staging's project role fenced off every Redshift service |
 | S3 | the project prefix; the sandbox lake through the project's S3 connection; the drop-box's `PutObject` as the persona from a laptop, never read back | the project's prefix of `awsds-<env>-smus-projects`, every other bucket of the account denied by the boundary's fence (`fence.tf`); no lake bucket; the release store read by the runner's own role |
 | GitLab | a space clones over the `Sandbox ↔ VPC-SharedServices` peering, `gitlab.awsds.internal` answered by the apex zone every VPC is associated with, with a persona's personal access token and git's credential helpers reset (INT-09, measured 2026-10-26; §D) | the deploy runner clones the mirror with the job token; no task reaches it |
 | the MWAA Serverless API | from a space, through the `mwaa` group's endpoint alone (`GROUPS=mwaa`, the names in `NO_PROXY`, §D step 4): the API's only name, under `.api.aws`, is refused by the compute plane's proxy; a task never calls it | the deploy runner's calls, the CLI's deploy among them, through the proxy's open build plane in `VPC-SharedServices`; the chain's machine through Step Functions' AWS SDK integration; a task never calls it |

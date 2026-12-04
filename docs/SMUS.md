@@ -1009,7 +1009,7 @@ reaches it as the project role, whose session carries a `RedshiftDbUser` SMUS se
 assume, so Redshift auto-creates `IAMR:user-<Identity Center user id>@<project id>`, holding nothing. A
 session tag overrides the role's own tag, and none is transitive, so a notebook that assumes the access
 role first lands on the per-project user ([6h](plan/stages/stage-06h-redshift-connection.md) decision 8a;
-the recipe is [`runbooks/redshift-connection.md`](plan/runbooks/redshift-connection.md) §J).
+the recipe is [`runbooks/redshift.md`](plan/runbooks/redshift.md) §J).
 `RedshiftDbRoles = datazone_env_<environment id>` rides the portal's session and not the space's, so it
 maps nothing on the notebook door.
 
@@ -1019,7 +1019,7 @@ workgroup billing **1.44 USD/hour** at 4 RPUs. The portal's form offers no toggl
 (measured 2026-09-21), and the connection the form wrote has the sync enabled; every run to 2026-11-18
 failed (§The catalog surface). Sandbox's connection has it off since 2026-11-19, by one `UpdateConnection`
 from Sandbox's `InfrastructureAccess` as a contributor, with the workgroup down (6h decision 3,
-`redshift-connection.md` §P step 4a).
+`redshift.md` §P step 4a).
 
 **`enable_trusted_identity_propagation` exists per connection**, not only per project profile, so open
 question 13's choice, recorded as a profile-level switch whose cost is that remote access stops working,

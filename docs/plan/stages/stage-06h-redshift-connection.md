@@ -78,7 +78,7 @@ It enters only if a sandbox schema ever has to be read from another namespace, w
 | the domain, one connection | the project's Redshift compute connection — portal or `awscc_datazone_connection` (decision 1) | `[P]` |
 | `identity/sso/` (possibly amended) | only if decision 4 gives a persona a direct query path; **the default is that it does not** | `[P]` |
 | `aws/warehouse.py` (extended) | `WH-9`, `WH-11`, `WH-12` and `WH-14` — the connection, the project role's reach, the database inventory with its grants, and whether a shared schema's tables are readable; the tag pair stays `WH-7`'s | — |
-| `runbooks/redshift-connection.md` (new) | the recurring procedure: adding a database, wiring a project, unwiring one | — |
+| `runbooks/redshift.md`, written as `redshift-connection.md` (new) | the recurring procedure: adding a database, wiring a project, unwiring one | — |
 
 **Contracts this stage fixes, as applied 2026-09-20:** the one sandbox **database** `sandbox` (the container —
 the class is the account plus this name, 5b 2.1), the first **schema** `lab` with a **1 TB** quota, its owner
@@ -86,7 +86,7 @@ the class is the account plus this name, 5b 2.1), the first **schema** `lab` wit
 spelling is **1.4's reading and not this file's claim**. **`lab` is this stage's exercise schema, not a
 business theme**: the requirement is that a schema is named after the data it holds, nothing holds data yet,
 and naming a theme would be inventing a business fact. The first real theme is the user's to name, and
-[`runbooks/redshift-connection.md`](../runbooks/redshift-connection.md) §S is the procedure.
+[`runbooks/redshift.md`](../runbooks/redshift.md) §S is the procedure.
 
 ```mermaid
 flowchart LR
@@ -114,7 +114,7 @@ flowchart LR
 
 **Step 1** is cited from [Stage 9](stage-09-deployment-targets.md) (9.3 does for `governed` what 1.1-1.5
 did for `sandbox` and `lab`, with a different writer and no connection) and **step 3** from
-`runbooks/redshift-connection.md`, `docs/NETWORK.md` and the `sandbox/warehouse/` code, where 3.3 is in a
+`runbooks/redshift.md`, `docs/NETWORK.md` and the `sandbox/warehouse/` code, where 3.3 is in a
 security group rule's description. The sequence is the passes below:
 
 | Pass | # | What | Applied as |
@@ -340,7 +340,7 @@ picks one.
   the portal's `GetCredentials` carry `dbName: dev` (read 2026-10-17), and `get-connection` reads
   `databaseName: dev` (2026-10-18). The `dev` confined nothing: the Query editor lists `dev`, `sandbox` and `warehouse` alike, and 3.4's write landed in `lab`. A session left on `dev` reads no governed share, for want of `TEMP` there (Stage 9 xxiv, 2026-10-26).
   Since 2026-11-19 the object names `sandbox` and its sync is off, by decision 3's `UpdateConnection`
-  ([§P](../runbooks/redshift-connection.md) step 4a).
+  ([§P](../runbooks/redshift.md) step 4a).
   **[user] Create the connection.** Measured at the form on 2026-09-21: the compute **did appear** in the
   dropdown, so layer 1 works; `Access role ARN` is mandatory and `AWS Secret` optional; there is **no
   `lineageSync` toggle**; and it is offered as database **`dev`**, while `lab` is in `sandbox` — a
@@ -483,7 +483,7 @@ refuses, and none of these has ever been measured on this surface. **Explanation
 - **6.1 — Done 2026-10-10**: §S adding a schema, §P wiring a project, §U unwiring one, §T two projects
   on one schema, §F where a failure comes from, §J SQL from a notebook, §V the instruments. §U is
   written and unexercised (verification x).
-  **[Claude] Write `runbooks/redshift-connection.md`**: the
+  **[Claude] Write `runbooks/redshift-connection.md`**, since 2026-12-04 `runbooks/redshift.md`: the
   recurring procedure, in the shape [`sandbox-lake.md`](../runbooks/sandbox-lake.md) takes for the S3
   connection — add a database, wire a project (the three layers, in order), unwire one, and what a failure at
   each layer looks like. **Unwiring is the half that gets forgotten**: a project removed from the map loses
@@ -660,9 +660,8 @@ done, 5 and 10 last, by the user's hand. Step 1's command reads `user_name` and 
    stops the step. `./aws/warehouse.py awsds-infra-sandbox-1` reads `WH-7` and `WH-11` fail from the merge
    to this step (read 2026-11-22), `WH-7` still fail between the two applies, and both pass after them.
 8. **5.2b, two projects on one schema.** **[user]** In `test-experimentation`'s JupyterLab, the direct
-   door of 3.3 ([`redshift-connection.md`](../runbooks/redshift-connection.md) §J, "The JupyterLab door,
-   from inside a space"), open since step 7's `5439` rule, the project role's own session on database
-   `sandbox`, `SELECT current_user`.
+   door of 3.3 ([`redshift.md`](../runbooks/redshift.md) §J, "The direct session and the Data API"), open
+   since step 7's `5439` rule, the project role's own session on database `sandbox`, `SELECT current_user`.
    **[Claude]** reads that database user in `SVV_USER_INFO`, never spelling it (Lesson 85), then
    **[Claude⚡]** on the user's word `q "GRANT ROLE sbx_lab_rw TO \"<that user>\""`. **[user]** Each project
    creates a table of one row in `lab`, `lab.b52_eighth` from the editor and `lab.b52_test` from the
@@ -780,7 +779,7 @@ judgement** (1 and 2, below). Each is decided during the stage and written into
    chamada"*; if the service refuses the change, the person keeps selecting `sandbox` in the editor.
    **Done 2026-11-19** by Claude, on the user's word in chat, *"Autorizo o updateconnection"*: one
    `UpdateConnection` at 02:22:20 UTC as Sandbox's `InfrastructureAccess`, a contributor of the project,
-   with the workgroup destroyed, passing every field the object had ([§P](../runbooks/redshift-connection.md)
+   with the workgroup destroyed, passing every field the object had ([§P](../runbooks/redshift.md)
    step 4a). The object reads `lineageSync.enabled: false`, its schedule and lineage job kept, and database
    `sandbox`, both JDBC URLs following; nothing else changed. The service refused neither the contributor
    (`SUP-157`) nor the absent workgroup (`SUP-387`). `WH-9` passes, and fails on an enabled sync or another
