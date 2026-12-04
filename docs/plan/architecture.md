@@ -74,8 +74,8 @@ AWS Organization (Management account - console only)                        [P]
 │       │     associations, SageMaker Catalog            <- D26            [P]
 │       │     A registry, not a runtime: blueprints provision compute
 │       │     into the Sandbox accounts and a deployment project each
-│       │     into Staging and Production; no project in this account
-│       │     (6f step 11.12)
+│       │     into Staging and Production; no project environment in
+│       │     this account (6f step 11.12)
 │       ├── Glue Crawlers (raw + drop-box) under the maintenance role,
 │       │     event-driven; Iceberg optimizers           <- D27            [P] cfg
 │       ├── ingestion drop-box prefix (PutObject-only, dated, D18)          [P]
@@ -475,7 +475,7 @@ A mental model, not a status. Every old habit contradicts some part of it.
 - **One unified domain, projects as the isolation unit (D26):** the DataZone V2 domain is registered in
   **Data Governance** because a domain is a registry of projects and data products — ownership axis, not
   lifecycle axis. **It holds no compute**: the `experimentation` project profile provisions into the
-  Sandboxes, and the domain account holds no project (6f step 11.12). Where a person's work runs is
+  Sandboxes, and the domain account holds no project environment (6f step 11.12). Where a person's work runs is
   therefore a property of the project, never of the URL they open. Lakehouse blueprint in its Glue/Athena
   form only, never the Redshift Serverless variant: the warehouse [D40](decisions/D40-redshift-warehouse.md)
   admits is **one namespace per account, written by Terraform**, reached through a *connection to an

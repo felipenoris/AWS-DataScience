@@ -1,5 +1,5 @@
 # Stage 9 step 1 - Production's data platform: the consumer-data call (the account data CMK, the LF
-# settings, the resource links and the persona's re-grants), and beside it what consumer-data-v0.6.0
+# settings, the resource links and the persona's re-grants), and beside it what consumer-data-v0.7.0
 # does not supply (buckets.tf, athena.tf, lakeformation.tf).
 #
 # The first apply is two, Recipe D (docs/plan/runbooks/terraform-changes.md): the LF settings alone

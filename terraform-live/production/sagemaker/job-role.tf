@@ -1,11 +1,11 @@
-# Stage 9 step 3.1 - awsds-prod-job-exec, the role every pipeline-submitted job in this account runs
-# as, and the job log groups it writes to.
+# Stage 9 step 3.1 - awsds-prod-job-exec, the role release T's jobs in this account ran as and Stage
+# 9's producer proof runs as, and the job log groups it writes to.
 #
 # The name is a contract: Stage 5a step 1.4's drop-box statement and key statement in
 # data-governance/data/ name it exactly, and ./aws/deploytargets.py DT-4 reads its trust and its S3
 # grants. The trust admits the two job services and nothing else, so no person assumes it (D27's
-# shape). iam:PassRole to it is granted in the passers' own slices (Stage 8's deploy roles, Stage 10's
-# execution roles), scoped by iam:PassedToService.
+# shape). No slice grants iam:PassRole to it: release F's jobs run as the deployment project's role
+# (Stage 19 item 31).
 #
 # A SageMaker job reads no governed data: under the Workloads OU's job settings (step 3.5) its
 # container has no network, and the platform stages inputs and outputs as this role, which holds no S3

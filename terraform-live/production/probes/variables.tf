@@ -45,7 +45,7 @@ variable "account_folder" {
 }
 
 variable "peer_cidrs" {
-  description = "Every source account's whole VPC range (scripts/tfhygiene/backend.py PROBE_PEERS), each admitted on the listener port. Two of them, and the second is the point: Sandbox is the peering the Deliverables measure and Development is INT-09, the integration this stage claims to prove - one target host answers both. Each range is kept whole deliberately: the permitted address and the forbidden one are both inside the peer, so this security group is constant across the pair and the route in the source account is the single variable the reading turns on."
+  description = "Every peered VPC's whole range (scripts/tfhygiene/backend.py probe_peer_cidrs(), from the peering matrix), each admitted on the listener port. Two of them: Sandbox's, which is both the peering the Deliverables measure and INT-09 since 6c step 3.1 re-homed it, and the hub VPC's. Each range is kept whole deliberately: the permitted address and the forbidden one are both inside the peer, so this security group is constant across the pair and the route in the source account is the single variable the reading turns on."
   type        = list(string)
   nullable    = false
 }

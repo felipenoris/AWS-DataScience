@@ -2,7 +2,7 @@
 app-dbt-probe:
   dag_id: app-dbt-probe
   tasks:
-    # What the plan assumes of the worker and nobody read, printed by shell commands and by a python3
+    # What the plan assumes of the worker, printed by shell commands and by a python3
     # script over the worker's own boto3, since the worker carries no aws client: the tools run-dbt.sh
     # calls, whether a script runs from the task's folder and from a mktemp folder, the glibc and the
     # distribution, the CPUs and the memory, the mounts, sys.path, the installed distributions, the

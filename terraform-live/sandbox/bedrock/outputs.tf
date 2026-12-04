@@ -33,7 +33,7 @@ output "account_guardrail" {
 }
 
 output "scoped_model_arns" {
-  description = "The resources the grant names, both groups. The endpoint policy of Stage 6e step 4 is written against the same two lists (one list, four consumers)."
+  description = "The resources the grant names, both groups. The Interactive OU's DenyBedrockInvocationOutsideTheScopedModels is written against the same two lists (Stage 6e decision 15); the endpoint policy of step 4 names no model (4.4)."
   value = {
     inference_profiles = sort(local.profile_arns)
     foundation_models  = sort(local.foundation_model_arns)

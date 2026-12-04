@@ -15,9 +15,8 @@
 
 # Scoped to the hub row. The filter names the peer slice because one account can request more
 # than one cross-account peering - Sandbox requests this one to VPC-Networking and the INT-09 one
-# to VPC-SharedServices, which `peering.tf` owns there by hand. On `!same_account` alone both
-# match and `one()` raises, instead of a second Terraform resource for a peering that already
-# exists in another file in the same state.
+# to VPC-SharedServices, both from its peerings.tf. On `!same_account` alone both match and `one()`
+# raises.
 locals {
   hub_peerings = [
     for pr in var.peerings : pr

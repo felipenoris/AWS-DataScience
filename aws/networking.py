@@ -39,8 +39,9 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 #   private-only, measured 2026-08-15 - docs/AWS_STATE.md C), which Stage 3 step 0 removes.
 #
 #   The Stage 3 readings that would otherwise be one console tab per account - validation 2
-#   (no route into 10.40.0.0/16), step 6.5 (10.90.0.0/24 in no route table), step 4.4 (the
-#   four zone associations), step 5 (a flow log per VPC), step 4.1 (both DNS attributes on).
+#   (no route into 10.40.0.0/16), step 6.5 (10.90.0.0/24 in no route table), step 5 (a flow
+#   log per VPC), step 4.1 (both DNS attributes on) - and 6c step 2.6's zone associations
+#   (INT-22's matrix), which replaced step 4.4's.
 #
 # The [P]-stability deliverable is a diff of two runs of this file. Stage 3's lifecycle
 # deliverable wants every foundation/ id byte-identical across a make down / make up.
@@ -79,9 +80,8 @@ from awslib.report import Checks, Report, note
 
 OUT_NAME = "networking.txt"
 
-# The profiles step 4.4's association checks resolve against. Profile names are the
-# convention aws/INDEX.md documents; if one is renamed, the check reports "cannot resolve"
-# rather than failing wrongly.
+# The profiles NT-1 names an account by: Data Governance (D22) and the canary (D29). Nothing
+# reads SBX_PROFILE and STAGING_PROFILE. Profile names are the convention aws/INDEX.md documents.
 SBX_PROFILE = "awsds-infra-sandbox-1"
 STAGING_PROFILE = "awsds-infra-staging"
 DATA_PROFILE = "awsds-infra-data"

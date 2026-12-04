@@ -6,7 +6,7 @@
 | **Operator** | Three hands, named at each step. The **data scientist**, in a Sandbox project and in GitLab, a Developer of the project; the **deployment manager** (`awsds/deployment-managers`, a Maintainer of the project, `DeploymentManagerAccess` in AWS), who merges, tags, admits a release at the gates and approves a model; the **infrastructure user** (`InfrastructureAccess`, the `awsds-infra-*` profiles), who writes the application's infrastructure, applies the `[P]` slices and raises and lowers the shared slices. The **Governance Manager** approves a governed table's tags (§B). Which hand each act needs is §Q |
 | **The rules** | **The repository is the deployable unit** (D41): the image carries the dependencies, the code is a job's input, the workflow is the activation, and a chain's state machine starts the workflow in each target. **The pipeline is the only writer of Staging and Production** (D17, D26): no project, no portal and no person deploys there, and no pipeline identity raises a shared slice (Stage 8 decision 27); a worker's rewrite of the code a deploy wrote is `TM-32`, open (Stage 19 decision 28). **Governed data is read through Lake Formation, never through S3** (D13): every project role carries `awsds-<env>-project-boundary`, a target's with the fence (Stage 19 decision 21 (b)), and release F's project roles hold no lake grant, the governed read being item 32 (Stage 19 decision 22 (a)). **A name is a contract**: the application's name reaches workflows, Glue jobs, prefixes, the stage-variables parameter, chains, repositories and instruments, each listed in §S |
 | **The picture around it** | Why the unit is an application and why a chain layer exists: [D41](../decisions/D41-sagemaker-application.md); the deployment project in each target, the CLI's deploy there and the catalog's import: [Stage 19](../stages/stage-19-smus-native-data-product.md), decision 6 (b); what crosses the gate: [D28](../decisions/D28-workflow-contract.md); the template itself: [`examples/app-etl/README.md`](../../../examples/app-etl/README.md); the sittings that ran the first promotion: [`promotion.md`](promotion.md); a workflow's tasks inside a project: [`serverless-workflows.md`](serverless-workflows.md); GitLab's own procedures: [`gitlab.md`](gitlab.md); the governance cycle of a data product: [`docs/GOVERNANCE.md`](../../GOVERNANCE.md); every acronym: [`docs/GLOSSARY.md`](../../GLOSSARY.md) |
-| **Written** | 2026-10-26, from the template at `v0.4.6` (promoted 2026-10-25, pipeline #102) and from the slices, scripts and stage records of Stages 8, 9 and 10. The targets' half read 2026-11-17 from the template at `v0.5.2` (release F, in Production since 2026-11-16, pipeline #129), `scripts/deploy-application.py` and the `<env>/studio/`, `<env>/foundation/` and `<env>/chains/` slices; where `main` carries release G's code (Stage 19 decision 26 (b), `v0.6.0`, in Production since 2026-11-22), the sentence says so. One application exists: every step here ran for `app-etl` unless it says otherwise, and no second application has released: R1 ran §L's steps 1 to 6 for `awsds/app-ml`, `awsds/app-genai` and `awsds/app-dbt` on 2026-11-22, and the rest of §S's checklist is read from the code and not measured (Lesson 37) |
+| **Written** | 2026-10-26, from the template at `v0.4.6` (promoted 2026-10-25, pipeline #102) and from the slices, scripts and stage records of Stages 8, 9 and 10. The targets' half read 2026-11-17 from the template at `v0.5.2` (release F, promoted 2026-11-16, pipeline #129), `scripts/deploy-application.py` and the `<env>/studio/`, `<env>/foundation/` and `<env>/chains/` slices; where `main` carries release G's code (Stage 19 decision 26 (b), `v0.6.0`, promoted 2026-11-22), the sentence says so. Every step here ran for `app-etl` unless it says otherwise: R1 ran §L's steps 1 to 6 for `awsds/app-ml`, `awsds/app-genai` and `awsds/app-dbt` on 2026-11-22, and R2 released the three through both targets on 2026-11-23 ([`promotion.md`](promotion.md) §N.11.2) |
 
 | Section | Audience | What it holds |
 |---|---|---|
@@ -79,7 +79,7 @@ estate gives it, with the section that develops it.
 | **a project** | a SageMaker Unified Studio project: a workspace with its own S3 prefix, its own IAM role, its own KMS key and its own network settings. In Sandbox a data scientist opens a notebook or a code editor in one (a *space*); Staging and Production each hold one deployment project, `deploy-staging` and `deploy-production`, which the pipeline deploys into (Stage 19 decision 6 (b)). §D, §O |
 | **the project role** | `datazone_usr_role_<project>_<env>`, the IAM role every call from a project runs as, in every stage: a notebook's, a workflow's, a job's. §D |
 | **the persona** | a person's AWS identity, an Identity Center permission set such as `DataScientistAccess` (Sandbox) or `DataScientistProdAccess` (Production), used from a laptop or the console. §Q |
-| **the deploy roles** | the IAM roles the pipeline's jobs assume, one per account and purpose: `awsds-deploy-sandbox-test`, a member of the `dev` project, which makes the bundle and writes nothing; `awsds-deploy-staging` and `awsds-deploy-prod`, each an owner of its account's deployment project, which run the CLI's deploy there. They read the states the leg's scripts need and write none (`deploy-role-v0.5.0`). Only the deploy runner can assume them. §L, §P |
+| **the deploy roles** | the IAM roles the pipeline's jobs assume, one per account and purpose: `awsds-deploy-sandbox-test`, a member of the `dev` project, which makes the bundle and writes nothing; `awsds-deploy-staging` and `awsds-deploy-prod`, each an owner of its account's deployment project, which run the CLI's deploy there. They read the states the leg's scripts need and write none (`deploy-role-v0.6.0`). Only the deploy runner can assume them. §L, §P |
 | **the job role** | `awsds-<env>-job-exec`, the role release T's Glue and SageMaker jobs ran as in Staging and Production. It keeps its Lake Formation grants, Production's write on `curated` alone, and Stage 9's producer proof runs as it; no template workflow does, since release F's jobs run as the project role. §G |
 | **the execution role** | the role a workflow and its tasks run as: the role of the project the workflow is deployed in, in every stage. No workflow has a role of its own; release T's `awsds-<env>-wf-<key>` retired at Stage 19 item 31. §W, §X |
 | **a permissions boundary** | an IAM ceiling attached to a role: whatever the role's policies allow, nothing beyond the boundary is granted. `awsds-<env>-project-boundary` caps every project role (D13); a target's carries the fence that closes the account's own buckets, keys, secrets and roles to the role (Stage 19 decision 21 (b)). §S |
@@ -104,8 +104,8 @@ way to Production, once per account and each time into a project, and the first 
 of those deployments along the three axes of §A: where, by what, as whom. The `dev` project is in the
 Sandbox account, where people work; Staging and Production are accounts where only the pipeline writes
 and only workflows run, each holding one deployment project that the CLI deploys into as it does into
-`dev` ([Stage 19](../stages/stage-19-smus-native-data-product.md) decision 6 (b); release G, `v0.6.0`,
-in Production since 2026-11-22). Every promotion crosses an account: there is no Sandbox `test` stage
+`dev` ([Stage 19](../stages/stage-19-smus-native-data-product.md) decision 6 (b); `app-etl` `v0.7.1`
+in Production since 2026-12-03). Every promotion crosses an account: there is no Sandbox `test` stage
 (decision 19 (c)), and the release's first run is Staging's leg.
 
 | Stage | Where it runs | Deployed by | Identity of the tasks | Data |
@@ -170,7 +170,7 @@ and its wording is the reading to keep.
 | declare a governed table and its tags in the register before the first write (§B) | proposes the schema and the classification in a merge request | | applies, inside `DL-5`'s bracket | approves the classification |
 | start a Production chain by hand, pause or resume a schedule (§X) | | | yes | |
 | read a Production run: the executions, the workflow runs, the task instances | no: a persona's start or read is refused (Stage 10 6.2) | the run status, the executions and the schedules (Stage 10 decision 11); no S3 object (D31) | yes | |
-| read the application's result in Production | the lake's `public` and `internal` tables through Athena, from any network (Stage 9 5.1, D39); the product table through a subscription to its listing (Stage 19 4.12, not run). The persona's S3 read names `awsds-prod-outputs/app-etl/outbox/` alone (`production/data/persona.tf`), which release F does not write: its result file is under `deploy-production`'s prefix of `awsds-prod-smus-projects` | | yes | |
+| read the application's result in Production | the lake's `public` and `internal` tables through Athena, from any network (Stage 9 5.1, D39); the product table through a subscription to its listing (Stage 19 4.12, run 2026-11-22 and revoked 2026-11-23). The persona's S3 read names `awsds-prod-outputs/app-etl/outbox/` alone (`production/data/persona.tf`), which release F does not write: its result file is under `deploy-production`'s prefix of `awsds-prod-smus-projects` | | yes | |
 | read Staging | the catalog, nothing writable (Stage 9 8.4) | | yes | |
 
 What no hand does: deploy into Staging or Production outside the pipeline, start a workflow in Production
@@ -333,8 +333,8 @@ is a control (the runners' half is [`gitlab.md`](gitlab.md) §K, the gates' §G,
    `test` project's four `TEST_PROJECT_*` were removed that day.
 
    The rest of what a job reads arrives otherwise: `IMAGE_REPO`, `AWSDS_WORKFLOWS`, `LINT_INSTANCE_TYPES`
-   and `LINT_ALGORITHM_REPOSITORIES` are the file's own; `JOB_IMAGE_URI`, `SCAN_DIGEST`, `BUNDLE_SHA256`,
-   `BUNDLE_OBJECT` and `MODEL_PACKAGE_ARN` are earlier jobs' dotenv reports; `ECR_REGISTRY`, the proxy
+   and `LINT_ALGORITHM_REPOSITORIES` are the file's own; `JOB_IMAGE_URI`, `SCAN_DIGEST`, `BUNDLE_SHA256`
+   and `BUNDLE_OBJECT` are earlier jobs' dotenv reports; `ECR_REGISTRY`, the proxy
    variables, the CA root at `/etc/gitlab-runner/certs/ca.crt` and the deploy profiles are the runners'.
 6. **The mirror's allowlist**: the infrastructure repository lives on GitHub, and GitLab holds a copy of
    it, `awsds/infrastructure`, because the promotion jobs run its scripts (`check-egress.py`,
@@ -357,7 +357,7 @@ is a control (the runners' half is [`gitlab.md`](gitlab.md) §K, the gates' §G,
 
 A data scientist works in a *space*, a JupyterLab or Code Editor instance inside the Sandbox project
 that is the manifest's `dev` stage, on the house image (`awsds-sandbox-dev-env` version 13, `default-v0.11.0`,
-every blueprint domain's pin since 2026-12-04; versions 11 and 12 stay until the next release's `retire`).
+every blueprint domain's pin since 2026-12-04; versions 11 and 12 stay, `retire` keeping the newest 10).
 The space's `~/shared/` folder is the project's `shared/` S3 prefix, its house environment carries the
 CI/CD CLI (Stage 8 decision 22), and every command it runs holds the project role's credentials. The
 loop below ran end to end from a space on 2026-10-26 ([`promotion.md`](promotion.md) §N.3, Stage 10
@@ -519,7 +519,7 @@ workflow's 50 versions (read 2026-10-26: `eighth-experimentation`'s `app-etl` at
 **Cost of the loop**: a worker task bills 0.088 USD per task-hour with a one-minute minimum, a processing
 task holds its worker for its whole job, and a Glue job bills its workers per DPU-hour; `app-etl`'s run of
 2026-10-26 took 11 min 34 s, the Glue job 66 s on two G.1X workers and the processing job 5 min 21 s on
-`ml.t3.medium`. Sandbox's `egress/` must be up for a run (eighteen endpoints, 0.180 USD/h, and 0.010 for
+`ml.t3.medium`. Sandbox's `egress/` must be up for a run (eleven endpoints, 0.110 USD/h, and 0.010 for
 the `mwaa` group's one), and the space itself bills while it runs (0.050 USD/h on `ml.t3.medium`, 0.100
 on `ml.t3.large`).
 
@@ -546,8 +546,7 @@ release runs under a target's grants.
 
 **What goes where.** A function is tested where its inputs are literals, so the template keeps every
 read and write behind a thin function and tests the function: `transform` over a frame, `report` over
-summaries, `training_sets` over rows, `model_quality` over a job description, `governed_query` and
-`missing_columns` over a column list. The I/O around them is tested with *doubles*: a stand-in module
+summaries, `governed_query` and `missing_columns` over a column list. The I/O around them is tested with *doubles*: a stand-in module
 placed in `sys.modules` under the real module's name (`boto3`, `pyspark.sql`, `awsglue.utils`), so the
 script's imports resolve without Spark or AWS and the test can read what the script asked of them:
 
@@ -607,8 +606,8 @@ manifest:
 | `content.catalog` | `enabled: true`, `connectionName: project.default_lakehouse`, `skipPublish: true`: `bundle` exports what the `dev` project owns in the catalog, the product's asset with its description, README and classification and any glossary term, and a deploy into a target imports it into that project and lists nothing; the workflow's `publish` task lists, where `PUBLISH_LISTING` is `"true"` (Stage 19 decisions 14, 18 (d) and 20 (b)). `product.json` declares what the export may carry and `scripts/check-catalog-export.py` fails a bundle that carries more or lacks the asset: at `v0.5.2` the asset `trades_notional` and the data product `trades-notional`; since release G's `v0.6.0`, the asset alone, since `publish` creates the data product in Production (decision 26 (b)). The lint's rule `manifest` admits the item from `awsds-workflows` `196acee` (2026-11-12) |
 | `content.workflows[]` | each workflow the CLI creates in a project: its `workflowName`, the file `workflows/<name>.yaml`; `connectionName: default.workflow_serverless`; `code: code/<name>.zip` when the workflow has a Python or Bash task. A workflow is created only in a stage whose bootstrap names it: `app-etl-warehouse` is in the list, and the `prod` stage alone creates it (Stage 19 decision 16 (b)) |
 | `stages.dev`, `stages.staging`, `stages.prod` | one stage per account, each a project and each naming the domain by `${DOMAIN_ID}` and `${DOMAIN_REGION}`: `dev` (`stage: DEV`), the Sandbox project `${DEV_PROJECT_NAME}`; `staging` (`STAGING`), `deploy-staging`; `prod` (`PROD`), `deploy-production`. `project.create` is never true, and there is no Sandbox `test` stage (Stage 19 decision 19 (c)) |
-| `stages.<s>.environment_variables` | the same names in every stage. `JOB_IMAGE_URI`, `SUBNET_AZ1`, `SUBNET_AZ2`, `PROJECT_SG`, `PROJECT_KEY_ARN`, `TRAINING_IMAGE_URI` and `ACCOUNT_ID` are each a `${VAR}` from the shell: in `dev` a space's exports (§D step 3); in a target, set by `deploy-application.py`, the network, key and account prefixed (`STAGING_*`, `PROD_*`) and read from the project, `JOB_IMAGE_URI` the release's image and `TRAINING_IMAGE_URI` the `<env>/sagemaker/` output. `PRODUCT_DATABASE` and `PUBLISH_LISTING` are literals: `app_etl`, the same name in every account's catalog, and `"true"` in `prod` alone, since Production alone lists a chain application's product (Stage 19 decision 20 (b)). `ACCOUNT_ID` is the account the Glue job's lineage names (decision 10). A workflow's `{env.VAR}` is one of these names, filled on a run the CLI starts and, in a target, by the chain's machine from the recorded variables. Every `${VAR}` of the file must be set and non-empty for any command, another stage's included (1.0.9's `find_missing_env_vars`, read in its code 2026-10-26) |
-| `stages.<s>.bootstrap.actions` | `workflow.create` per workflow, which resolves the YAML's `{proj.*}` and `{domain.*}`, writes the resolved copy at the same key and calls `CreateWorkflow`, or `UpdateWorkflow` for one that exists. `dev` and `staging` create `app-etl` and `app-etl-train` and run none: the developer starts a run with the CLI's `run` (not the bootstrap's `wait`, whose crash on 1.0.9 no log records), and Staging's leg starts the chains. `prod` also creates `app-etl-warehouse`, then runs `app-etl` with `trailLogs: true`, so a release ends with the product table written and listed (Stage 19 decision 14) |
+| `stages.<s>.environment_variables` | the same names in every stage. `JOB_IMAGE_URI`, `SUBNET_AZ1`, `SUBNET_AZ2`, `PROJECT_SG`, `PROJECT_KEY_ARN` and `ACCOUNT_ID` are each a `${VAR}` from the shell: in `dev` a space's exports (§D step 3); in a target, set by `deploy-application.py`, the network, key and account prefixed (`STAGING_*`, `PROD_*`) and read from the project, `JOB_IMAGE_URI` the release's image. `PRODUCT_DATABASE` and `PUBLISH_LISTING` are literals: `app_etl`, the same name in every account's catalog, and `"true"` in `prod` alone, since Production alone lists a chain application's product (Stage 19 decision 20 (b)). `ACCOUNT_ID` is the account the Glue job's lineage names (decision 10). A workflow's `{env.VAR}` is one of these names, filled on a run the CLI starts and, in a target, by the chain's machine from the recorded variables. Every `${VAR}` of the file must be set and non-empty for any command, another stage's included (1.0.9's `find_missing_env_vars`, read in its code 2026-10-26) |
+| `stages.<s>.bootstrap.actions` | `workflow.create` per workflow, which resolves the YAML's `{proj.*}` and `{domain.*}`, writes the resolved copy at the same key and calls `CreateWorkflow`, or `UpdateWorkflow` for one that exists. `dev` and `staging` create `app-etl` and run none: the developer starts a run with the CLI's `run` (not the bootstrap's `wait`, whose crash on 1.0.9 no log records), and Staging's leg starts the chains. `prod` also creates `app-etl-warehouse`, then runs `app-etl` with `trailLogs: true`, so a release ends with the product table written and listed (Stage 19 decision 14) |
 | `stages.<s>.deployment_configuration.storage[]` | where each content item lands: `connectionName: default.s3_shared`, `targetDirectory: <app>/<class>`; `samples` lands in `<app>/inbox`, the run's input. Every target directory sits under `<app>/`, since the project's root is shared between applications |
 
 **Three kinds of placeholder.** A workflow written for a project cannot carry the project's id, role or
@@ -748,7 +747,7 @@ account read, so each prints versions, counts, names and paths, never a value of
   wins over the zip's copy; the template needs none.
 - The callable receives its `op_kwargs` and the Airflow context, and returns its XCom, which the worker
   renders as JSON text in a later task's template: a task that reads another's XCom decodes it
-  (`training_job_name` in the template's `evaluate`), since indexing it as a dict failed in Staging on
+  (`training_job_name` in `app-ml`'s `evaluate`), since indexing it as a dict failed in Staging on
   2026-10-24. Every XCom push takes `kms:GenerateDataKey` on the workflow's key, which the execution
   role and the key policy carry.
 - The task runs as the project role in every stage, and reaches what the project's prefix and key
@@ -854,8 +853,8 @@ CI/CD CLI and the service share (dag-factory's). The file's first line is the ed
 then `<dag_id>: { dag_id, tasks: { <task>: { operator, dependencies, ... } } }`: a *DAG* is Airflow's
 name for a workflow, `dependencies` lists the tasks a task waits for, and each task's remaining keys
 are the arguments of its operator, the Airflow class that performs it. The operators the template
-runs, each measured: `GlueJobOperator`, `SageMakerProcessingOperator`, `SageMakerTrainingOperator`,
-`PythonOperator` and `S3CreateObjectOperator`; `S3KeySensor`, `S3DeleteObjectsOperator`,
+runs, each measured: `GlueJobOperator`, `SageMakerProcessingOperator`, `PythonOperator` and
+`S3CreateObjectOperator`; `S3KeySensor`, `S3DeleteObjectsOperator`,
 `S3CopyObjectOperator` and `BashOperator` ran in Stage 6i's project workflows. A value in double braces,
 `{{ ... }}`, is a Jinja template the service renders when a run is created, with a short list of
 variables (below).
@@ -929,10 +928,10 @@ reason beside it:
   reads.
 
 **Which workflows exist.** The manifest's `content.workflows` lists the workflows a stage may create,
-and each stage's bootstrap names the ones it creates: `<app>` and `<app>-train` in every stage,
+and each stage's bootstrap names the ones it creates: `<app>` in every stage,
 `<app>-warehouse` in `prod` alone (Stage 19 decision 16 (b)). The bundle carries every file of
 `workflows/`. A chain starts a workflow only where `<env>/chains/` names it: `applications` lists each
-application's workflows and `chains` each machine, Production's three and Staging's two.
+application's workflows and `chains` each machine, `app-etl`'s two in Production and one in Staging.
 
 ---
 
@@ -970,7 +969,7 @@ leg applies no Terraform (Stage 19 decision 6 (b)).
 | `staging-catalog` | `staging`, deploy runner | where `STAGING_CATALOG_PENDING` is `true`, `deploy-application.py staging --catalog-follow-up`: the project's source started and followed as the deploy role, the bundle's asset found in the project, the same bundle deployed again, failing on any failed item; otherwise it ends at once (Stage 19 decision 25) | nothing |
 | `production-check` | `gate`, deploy runner | `deploy-application.py production --check` as `awsds-deploy-prod`: `deploy-production`, its Tooling values and the deploy role's membership, so the gate is asked of nobody while the deploy behind it would stop | nothing |
 | `production-gate` | `gate`, build runner, manual, blocking; `resource_group: production` | admits the tag into Production, by a `deployment-managers` member; its `needs` name the Staging leg's jobs and `production-check` | nothing |
-| `production-deploy` | `production`, deploy runner, 90 min | `check-egress.py production workloads-egress`; the bundle read and checked; `deploy-application.py production` into `deploy-production`, as `staging-deploy` does: the `prod` stage's bootstrap creates the three workflows and runs `app-etl`, following its log to the run's end, so the deploy fails with the run (Stage 19 decision 14); `PROD_*` as a dotenv report | the manifest's `prod` stage |
+| `production-deploy` | `production`, deploy runner, 90 min | `check-egress.py production workloads-egress`; the bundle read and checked; `deploy-application.py production` into `deploy-production`, as `staging-deploy` does: the `prod` stage's bootstrap creates the two workflows and runs `app-etl`, following its log to the run's end, so the deploy fails with the run (Stage 19 decision 14); `PROD_*` as a dotenv report | the manifest's `prod` stage |
 | `production-catalog` | `production`, deploy runner, 90 min | where `PROD_CATALOG_PENDING` is `true`, `check-egress.py` and `deploy-application.py production --catalog-follow-up`, as `staging-catalog` does; the second bootstrap runs `app-etl` again, and its `publish` lists the asset's revision the second import wrote; otherwise it ends at once | nothing |
 | `production-warehouse-ddl` | `production`, manual, allowed to fail | `warehouse/<table>.sql` through the Data API as `awsds-deploy-prod` on `awsds-prod-warehouse`, database `governed`, each statement followed and cancelled past 300 s | only for an application that loads the warehouse |
 | `production-approve` | `production`, manual, blocking | `model-chain.py approve production --application <app> --sha256 <hash>` as `awsds-deploy-prod`: the one version of `awsds-prod-model-<app>` whose description carries the release's model hash, proposed `PendingManualApproval` by the application's task, approved by the deployment manager; the scoring chain serves it from then on | only for an application with a model, `app-ml`'s shape ([`sagemaker-ai-ml.md`](sagemaker-ai-ml.md) §R) |
@@ -1026,8 +1025,8 @@ version. A release that must not reach Production stops at the gate, and Staging
 pipeline destroys nothing there, and the project, its workflows and its product table stay, billing the
 table's storage (Stage 8 decision 27). Staging's leg is where a release first runs under a target's
 grants and network, on the sample, not real data, until item 32 brings the governed read (Stage 19
-decision 22 (a)). The release in Production is `v0.6.0`, release G's, since 2026-11-22
-(pipeline #138, `promotion.md` §N.8.5).
+decision 22 (a)). The release in Production is `v0.7.1`, since 2026-12-03 (R3, Stage 17's
+Status).
 
 ---
 
@@ -1039,11 +1038,11 @@ persona may read one image repository and one output prefix. A second applicatio
 names written into the same grants. It needs no slice of its own: the CLI deploys it into the deployment
 projects, and `<env>/chains/` holds every application's chains. Every slice below is `[P]`, applied by
 hand by the infrastructure user from a fresh plan (Recipe A of
-[`terraform-changes.md`](terraform-changes.md)), re-planned `No changes`. Every item below names
-`app-etl` today. Each is read from the code; no second application has been built, so the list is
-complete as far as the code says and unmeasured as a procedure. Stage 17's tables "What pass 9 builds"
-and "What pass 10 builds" apply it to an application with a model and to one that calls Bedrock, written
-and not built, and its step 9.5 orders `app-ml`'s applies by its own table. Release T's checklist, an
+[`terraform-changes.md`](terraform-changes.md)), re-planned `No changes`. Each item below is
+read from the code. Stage 17's tables "What pass 9 builds" and "What pass 10 builds" apply it to an
+application with a model and to one that calls Bedrock, and its step 9.5 orders `app-ml`'s applies by its
+own table; `app-ml`, `app-genai` and `app-dbt` released through both targets in R2 on 2026-11-23
+([`promotion.md`](promotion.md) §N.11.2). Release T's checklist, an
 application slice and an orchestration entry per application, retired at Stage 19 item 31. The order is
 the dependency order.
 
@@ -1055,11 +1054,11 @@ the dependency order.
 | `production/sagemaker/` | for an application with a model, `registry.tf`'s `model_families` gains `<app>` (the package group and its policy); `training-image.tf`, here and in `staging/sagemaker/`, stays unless the model trains on another algorithm image. The job role's `PullTheApplicationImage` names `app-etl`'s repository alone, and no application's job runs as it | `awsds-infra-prod` |
 | Sandbox, the application's `dev` project | `<app>-dev`, created by the data scientist from the `experimentation` profile in the portal, as `app-etl-dev` was (Stage 19 1.5): its `DataLake` environment, the product database by *Data → Create database* (1.5's step 12) and its source, and `awsds-deploy-sandbox-test`, the bundle's reader, a member. The role's name carries ids the creation mints, so every Sandbox slice that names the role is planned after it | the data scientist in the portal |
 | the deployment projects, `deploy-staging` and `deploy-production` | the application's product database, created in each before its first deploy as `app_etl` was: a `DataLake` environment by `datazone create-environment` with `--user-parameters name=glueDbName,value=<database>` (Stage 19 item 7, verification xix). The scripts know one deployment project per target (`DEPLOYMENT_PROJECT`, `scripts/tfhygiene/projects.py`), so a second application deploys beside `app-etl` | `awsds-infra-staging`, `awsds-infra-prod` |
-| `staging/studio/` and `production/studio/` | Staging's `staging-test.tf`: `product_databases` gains the database, the deploy role's Lake Formation `DESCRIBE` on it and its tables for the leg's `staging-test`, applied after the deployment project's environment creates the database, since a grant on an absent database fails the apply (Stage 20 8.4). Nothing else for an application whose tasks are Glue, processing and training jobs: `workflows.tf` gives the deployment project's role, every application's, `GetAGlueJobNoProjectHolds` and the processing and training pairs, and its publishing statements name the domain. Another task kind gains its pair in that shape, and another service its fence and boundary change: Stage 17's tables write the transform pair, the model's tag and the registry's calls, and `genai.tf` | `awsds-infra-staging`, `awsds-infra-prod` |
-| `staging/foundation/` and `production/foundation/` (with the alerts var-file; copies, `check-copies.py`) | `deploy-project.tf`'s `deployment_product_databases` gains the database, for the leg's read of the product table; for a model the pipeline's jobs register and serve, as `app-etl`'s, `apply-application.tf`'s `ReadTheTrainingJobs` (`training-job/<app>-train-*`) and `ServeTheModels` (`model/<app>-*`, `transform-job/<app>-*`), and Production's `deploy-anchors.tf`, `RegisterAndApproveTheModel` on `awsds-prod-model-<app>`; a model a task registers takes another shape (Stage 17 9.5). The stage-variables parameter and the chain statements already take every application (`applications/*`, `awsds-<env>-chain-*`) | `awsds-infra-staging`, `awsds-infra-prod` |
+| `staging/studio/` and `production/studio/` | Staging's `staging-test.tf`: `product_databases` gains the database, the deploy role's Lake Formation `DESCRIBE` on it and its tables for the leg's `staging-test`, applied after the deployment project's environment creates the database, since a grant on an absent database fails the apply (Stage 20 8.4). Nothing else for an application whose tasks are Glue and processing jobs: `workflows.tf` gives the deployment project's role, every application's, `GetAGlueJobNoProjectHolds` and the processing pair, and its publishing statements name the domain. Another task kind gains its pair in that shape, and another service its fence and boundary change: Stage 17's tables write the transform pair, the model's tag and the registry's calls, and `genai.tf` | `awsds-infra-staging`, `awsds-infra-prod` |
+| `staging/foundation/` and `production/foundation/` (with the alerts var-file; copies, `check-copies.py`) | `deploy-project.tf`'s `deployment_product_databases` gains the database, for the leg's read of the product table; for a model a task registers, as `app-ml`'s, the deploy role's `ApproveTheModelATaskRegisters` on `awsds-<env>-model-<app>` (Staging's `deploy-role.tf`, Production's `deploy-anchors.tf`; Stage 17 9.5). The stage-variables parameter and the chain statements already take every application (`applications/*`, `awsds-<env>-chain-*`) | `awsds-infra-staging`, `awsds-infra-prod` |
 | `staging/data/` and `production/data/` | nothing for the application's run, whose product database is the project's and whose deploy role holds no grant on the outputs bucket. `persona_read_prefixes` names `app-etl/outbox/` of the outputs bucket, which release F does not write (§Q), and a persona read under the projects bucket is unbuilt; a governed table is the register's (§B) | `awsds-infra-staging`, `awsds-infra-prod` |
 | `staging/chains/` and `production/chains/` | the application in `applications`, its workflows as the manifest names them (Staging's those the `staging` stage creates); a `chains` entry per chain (`definition_template`, `application`, `workflows`, `schedule_expression`, `schedule_enabled`) and `definitions/<key>.asl.json` per chain | `awsds-infra-staging`, `awsds-infra-prod` |
-| the scripts | `deploy-application.py` reads the application's name from its manifest, requires `--image-uri` only of a stage that reads `${JOB_IMAGE_URI}`, and reads `sagemaker/`'s and `studio/`'s states only for the names a stage reads; its `--self-check` and the hook `deploy-application-check` read every folder its `APPLICATIONS` names, which a new application joins in both; `model-chain.py`'s `register` and `transform` stay `app-etl`'s, and its `approve` takes another application by its name and the release's model hash; `aws/cicd.py`'s `APP_REPOS` lists the image repositories; `aws/catalog.py`'s `CHAIN_DEV_PROJECTS` names `app-etl-dev` by id | a pull request on the infrastructure repository |
+| the scripts | `deploy-application.py` reads the application's name from its manifest, requires `--image-uri` only of a stage that reads `${JOB_IMAGE_URI}`, and reads `sagemaker/`'s and `studio/`'s states only for the names a stage reads; its `--self-check` and the hook `deploy-application-check` read every folder its `APPLICATIONS` names, which a new application joins in both; `model-chain.py`'s `approve` takes an application by its name and the release's model hash; `aws/cicd.py`'s `APP_REPOS` lists the image repositories; `aws/catalog.py`'s `CHAIN_DEV_PROJECTS` names `app-etl-dev` by id | a pull request on the infrastructure repository |
 | `sandbox/workflows/`, and `sandbox/bedrock/` for an application that calls Bedrock | the `dev` project's role in `sandbox/workflows/`'s `project_roles`, and for an application that keeps its own guardrail in `sandbox/bedrock/`'s `application_roles` (Stage 17 10.4), each planned after the project exists: both slices read each listed role with `data "aws_iam_role"`, which fails at plan for a role that does not exist (Stage 17 9.5). For an application whose task registers a model, its entry in `model_applications`: its role, its group and its model prefix. `awsds-deploy-sandbox-test`, the bundle role, holds DataZone reads and the read of each `model_applications` prefix | `awsds-infra-sandbox-1` |
 | the mirror | `git push gitlab main` after the merge, before the first tag | the infrastructure user |
 | the register, `data-governance/data/` | only for an application that writes a governed table: §B | `awsds-infra-data`, inside `DL-5`'s bracket |
@@ -1119,7 +1118,7 @@ apply reverts, so the commit is the only durable way.
 
 **What must be up for a run**: the hub (`make hub-up`) for the `make up` check alone, since
 `VPC-Workloads` has no proxy path; `make up ENV=production ONLY=workloads-egress` for the eight interface
-endpoints (`sagemaker.api`, `glue`, `logs`, `kms`, `sts`, `secretsmanager`, `lakeformation`, and
+endpoints (`sagemaker.api`, `glue`, `logs`, `kms`, `sts`, `athena`, `lakeformation`, and
 `datazone` for the publishing task and the Glue job's lineage posts) and the DNS Firewall; `GROUPS=redshift` adds `redshift-serverless`, and `make up ENV=production
 ONLY=workloads-egress,warehouse-compute GROUPS=redshift` raises the compute, for a chain that loads the
 warehouse. A run that meets the endpoints down fails at the worker's first AWS call, and the failure rule
@@ -1309,7 +1308,7 @@ for each kind of task in each stage; where one term is missing, the reach is abs
 
 | From | In `dev` (Sandbox) | In Staging and Production |
 |---|---|---|
-| a Glue task | the project role on the project's two Glue network connections, under the project key; reads and writes the project's `shared/<app>/` and the product table in its database; the lake's tables only through a subscription fulfilled for the project, through their resource links in the project's `DataLake` database (`curated.trades` in `eighth-experimentation` since 6f 11.9, 2026-10-26), and `app-etl-dev` holds none | the project role on the project's two Glue network connections, under the project key, every other bucket of the account fenced off; reads and writes the project's `shared/<app>/` and `app_etl`; no lake grant until item 32 (Stage 19 decision 22 (a)); in Production, `app-etl-load-<project id>` connects to the warehouse over JDBC through the `redshift-serverless` endpoint as `IAMR:user-project@d7qcazihvr3s7k` |
+| a Glue task | the project role on the project's two Glue network connections, under the project key; reads and writes the project's `shared/<app>/` and the product table in its database; the lake's tables only through a subscription fulfilled for the project, through their resource links in the project's `DataLake` database (`curated.trades` in `eighth-experimentation` from 6f 11.9, 2026-10-26, until 11.12 revoked it on 2026-12-02), and `app-etl-dev` holds none | the project role on the project's two Glue network connections, under the project key, every other bucket of the account fenced off; reads and writes the project's `shared/<app>/` and `app_etl`; no lake grant until item 32 (Stage 19 decision 22 (a)); in Production, `app-etl-load-<project id>` connects to the warehouse over JDBC through the `redshift-serverless` endpoint as `IAMR:user-project@d7qcazihvr3s7k` |
 | a training job or a model | the project role, the project's subnets and group, network isolation when the request sets it, as `app-ml`'s do; without it (Stage 11 decision 14), what a processing job without it reaches, and a model's container holds the role's credentials for every caller of its endpoint (`TM-38`); the image pulled by SageMaker's side from Production's registry by digest; inputs and outputs staged by the platform from the project prefix | the project role, the project's subnets and group (`SUBNET_AZ1`, `SUBNET_AZ2`, `PROJECT_SG`), network isolation when the request sets it, the project key; without it, what a processing job without it reaches (`TM-38`); the image by the release's digest; inputs and outputs staged from the project prefix; no lake bucket, ever (D13) |
 | a processing job | as a training job when it sets `EnableNetworkIsolation: true`, as the template's jobs do; without it (Stage 20 decision 13, applied 2026-11-17) the container holds the project role's credentials and reaches what a worker task reaches: the VPC's endpoints and the proxy's allow-list (`TM-35`) | as a training job when isolated; without it, the project role's credentials, the VPC's interface endpoints and gateways, and a proxy that refuses the `Workloads` ranges every name (read 2026-11-11); no lake bucket, ever (D13) |
 | a Python or Bash task on the worker | the project role in the project's network: AWS through the VPC endpoints (DataZone among them, the template's `publish`), S3 through the gateway endpoint, no internet, no proxy | the project role in the project's network, the subnets, group and key `workflow.create` reads from the project (`SUP-285`): the interface endpoints of `workloads-egress/` (`egress/` in Staging), `datazone` among them, the S3 gateway; no internet, no proxy |
@@ -1332,9 +1331,9 @@ product lives in the lake, not in Production, and every account reads that one l
   lake account's tables through one TBAC share, `restricted` excluded, read in place: no copy of
   Production's data is made for development (Lesson 1). Today the share's local re-grants in Sandbox name
   the persona, whose set carries no Athena action since D19's revision; a project role holds what a
-  subscription fulfilled for its project (`eighth-experimentation`'s `SELECT` on `curated.trades` since 6f
-  11.9, 2026-10-26, read from the query editor at 11.10), so a governed lake row is read from Sandbox
-  through that subscription or through the warehouse's datashare. No application's job reads a governed
+  subscription fulfilled for its project (`eighth-experimentation`'s `SELECT` on `curated.trades` from 6f
+  11.9, 2026-10-26, read from the query editor at 11.10, until 11.12 revoked it on 2026-12-02), so a
+  governed lake row is read from Sandbox through the warehouse's datashare. No application's job reads a governed
   table in any stage since release F (Stage 19 decision 22 (a)): the governed read is item 32, measured
   first in `dev`.
 - **Production's outputs stay in Production.** Release F's result file and product table are in
@@ -1342,7 +1341,7 @@ product lives in the lake, not in Production, and every account reads that one l
   `app_etl`. The persona's S3 read names `app-etl/outbox/` of `awsds-prod-outputs` alone
   (`persona_read_prefixes`), a prefix release F does not write, and a read outside the named prefixes is
   refused by the bucket policy (`DenyThePersonaReadsOutsideTheNamedPrefixes`). A reader's road to the
-  product is a subscription to Production's listing, which Stage 19 4.12 measures after release G. A
+  product is a subscription to Production's listing, which Stage 19 4.12 measured on 2026-11-22. A
   result copied into a project or the sandbox lake is the data scientist's own copy, under the Sandbox
   perimeter, and its classification follows it; nothing in the design moves it for them.
 - **The application develops on synthetic data.** `samples/` drives the tests, the smoke build, a

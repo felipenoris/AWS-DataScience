@@ -30,7 +30,7 @@ to attempt. It is read, not probed.
 |---|---|
 | `scp-battery.py` | The driver: sessions, real-id resolution, classification, report, exit code. Runs on the repository's uv project like every other script (`#!/usr/bin/env -S uv run --quiet`) |
 | `probes.py` | The battery itself, as data: a list of `probe(...)` calls, no AWS in it. Amending the ceiling means editing this file and nothing else |
-| `readback.py` | Compares the SCPs *attached in the organization* against the documents in `terraform-live/identity/org-policies/policies/`, before any probe runs |
+| `readback.py` | Compares the policies of every type *attached in the organization* against the documents in `terraform-live/identity/org-policies/policies/`, before any probe runs |
 
 ## The battery is not read-only
 

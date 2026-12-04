@@ -19,7 +19,7 @@
 | the root CA, the two leaves, their keys in `awsds-prod-tls-gitlab` / `awsds-prod-tls-pages`, the certificates in `/datascience/prod/pki/*-pem` and `s3://awsds-prod-gitlab-objects/pki/` | `production/pki/` | `[P]`, never destroyed |
 | the build runner `awsds-prod-runner`, an `m8i.xlarge` | `VPC-SharedServices`, private tier, az1 | `[E]` `production/runners/`, on `make gitlab-up BUILD=1` alone |
 | the deploy runner `awsds-prod-runner-deploy` and the test runner `awsds-prod-runner-test`, two `t3a.small` | the same | `[E]` `production/runners/`; their token containers in `production/foundation/` |
-| the `secretsmanager` endpoint beside 6c's eleven, its thirteen less the SageMaker pair (Stage 7 decision 9) | `production/egress/` | `[E]` |
+| the `secretsmanager` endpoint beside the slice's core, `sts`, `logs`, `kms`, `ecr.api`, `ecr.dkr` and `glue`, and the Session Manager trio; no SageMaker endpoint (Stage 7 decision 9) | `production/egress/` | `[E]` |
 
 Everything reaches the internet through `proxy.awsds.internal:3128` and nothing else: there is no default route in the VPC (D38). Everything reaches AWS through the VPC's endpoints and the S3 gateway, which is what the bypass list says.
 
@@ -113,7 +113,7 @@ The hub is somebody else's dependency, so a GitLab session leaves it alone (Stag
    make status
    ```
 
-Stopped, GitLab bills its two volumes and its snapshots; running, `make status` prices the host and the runners (step 3). The whole hour, volumes included, is [`docs/PRICING.md`](../../PRICING.md)'s GitLab session: 0.1961 USD/h with `RUNNERS=0`, 0.2403 by default, 0.4590 with `BUILD=1`. The endpoints are `production/egress/`'s whole set, 12 at 0.010 USD/h each since Stage 7 decision 9 dropped the SageMaker pair; the module's data-plane three (`athena`, `glue`, `lakeformation`) stay, so a GitLab session carries them whether or not anything in the VPC calls them.
+Stopped, GitLab bills its two volumes and its snapshots; running, `make status` prices the host and the runners (step 3). The whole hour, volumes included, is [`docs/PRICING.md`](../../PRICING.md)'s GitLab session: 0.1747 USD/h with `RUNNERS=0`, 0.2189 by default, 0.4376 with `BUILD=1`. The endpoints are `production/egress/`'s whole set, 10 at 0.010 USD/h each since `athena` and `lakeformation` left on 2026-12-03, and none of SageMaker's since Stage 7 decision 9; `glue` stays, so a GitLab session carries it whether or not anything in the VPC calls it.
 
 **The first boot** of a fresh instance took nine minutes to `gitlab Reconfigured!` on 2026-10-12 and fourteen to the end of cloud-init, and 8 min 07 s to the end of cloud-init on 2026-10-26 (the readiness probe answering at once): the Omnibus package through the proxy (1.07 GB from Google's storage behind `packages.gitlab.com`), `gitlab-ctl reconfigure` (5 min), the readiness probe over loopback. Its log is `/var/log/awsds-gitlab-boot.log` on the host, readable with no SSM endpoint through the serial console:
 
@@ -380,7 +380,7 @@ Each runner is a project runner, never an instance runner (step 6.1), and an `[E
 
 ### The build runner
 
-The build runner is a **protected project runner** of `awsds/app-etl` (step 6.1). Any job on the host reads the instance role's credentials through the metadata service, and the role pushes to the three image repositories. An instance runner serves every project on the instance, including a self-registered account's while sign-up is open; a protected project runner serves only the protected branches and tags of the projects it is enabled in, so whoever can push an image is whoever can push a protected ref there.
+The build runner is a **protected project runner** of `awsds/app-etl` (step 6.1). Any job on the host reads the instance role's credentials through the metadata service, and the role pushes to every image repository of `production/registry/`. An instance runner serves every project on the instance, including a self-registered account's while sign-up is open; a protected project runner serves only the protected branches and tags of the projects it is enabled in, so whoever can push an image is whoever can push a protected ref there.
 
 1. **Create it in GitLab**, as the local administrator: `awsds/app-etl` → **Settings → CI/CD → Runners → Create project runner**: no tags, **Run untagged jobs** checked, description `awsds-prod-runner`, **Protected** checked. GitLab shows the authentication token (`glrt-…`) once.
 

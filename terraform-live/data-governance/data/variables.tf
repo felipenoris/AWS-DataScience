@@ -38,7 +38,7 @@ variable "consumers" {
 }
 
 variable "producers" {
-  description = "The account whose job role empties the drop-box (D25, INT-10) - production, resolved to an id by an aliased provider. The role itself (awsds-prod-job-exec) does not exist until Stage 9; the statements name it by ArnLike condition, which S3 does not validate - a nonexistent Principal ARN would reject the whole policy."
+  description = "The account whose job role empties the drop-box (D25, INT-10) - production, resolved to an id by an aliased provider. The role itself (awsds-prod-job-exec) is production/sagemaker/'s, from Stage 9 step 3.1; the statements name it by ArnLike condition, which S3 does not validate - a nonexistent Principal ARN would reject the whole policy."
   type        = map(object({ profile = string, env = string }))
   nullable    = false
 }

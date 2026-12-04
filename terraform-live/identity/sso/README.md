@@ -27,7 +27,7 @@ organization out of itself.
 | | Here | Not here |
 |---|---|---|
 | Entitlements | the **six persona sets**, written; **`InfrastructureAccess`**, imported; every group→account assignment | Control Tower's own sets — editing one is landing-zone drift |
-| Directory objects | — | the four **users** and five **groups**. They are people: their count grows with headcount, so they stay in the directory and arrive over SCIM in any real deployment (`docs/plan/conventions.md`, "The identity seam") |
+| Directory objects | — | the **users** and **groups**. They are people: their count grows with headcount, so they stay in the directory and arrive over SCIM in any real deployment (`docs/plan/conventions.md`, "The identity seam") |
 | Assignments | the enumerated group ones | the **Account Factory direct assignments** (D32) — re-created by Control Tower, so a property of a vended account rather than something to model; and `Policy Canary`'s, permanently (D29) |
 | Boundaries | — | **deferred by decision 4** — see below |
 

@@ -234,8 +234,9 @@ the objectives.
     attach nothing, the record including `SageMakerStudioProjectRoleMachineLearningPolicy`'s
     `datazone:*Compute*`, `CreateAsset*`, `List*` and `Search*` on `*`, the widest `datazone:` reach in the
     account (`SUP-176`). A custom Tooling blueprint (since 2026-10-09) would make a project role's policies
-    this repository's text; [Stage 18](stages/stage-18-staging-deployment-project.md) decision 1 weighs it,
-    and whether the Sandbox profiles move to one is part of this question.
+    this repository's text; [Stage 18](stages/stage-18-staging-deployment-project.md) decision 1 weighed it
+    and took AWS's `Tooling` (2026-10-19), and whether the Sandbox profiles move to one is part of this
+    question.
 22. **Nothing in this repository notices when AWS revises a managed policy this design leans on.** What a
     project role, and any credential vended from it, may do is AWS's text, revised on AWS's schedule:
     `SageMakerStudioProjectUserRolePolicy` (`DomainS3BucketPermissions`, the project's path in

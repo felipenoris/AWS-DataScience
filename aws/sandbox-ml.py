@@ -1626,7 +1626,7 @@ def main(argv: list) -> int:
             f"{who}: AddTags of {PROJECT_TAG} granted outside AWS's policies",
             "; ".join(grants) if grants else "none",
         )
-        # The boundary: its five statements and its ceiling against the exercise's types.
+        # The boundary: its statements and its ceiling against the exercise's types.
         if not p["boundary"]:
             checks.fail(
                 "ML-1",
@@ -1659,7 +1659,7 @@ def main(argv: list) -> int:
             checks.ok(
                 "ML-1",
                 f"{who}: D13 boundary",
-                f"{p['boundary'].rsplit('/', 1)[-1]}: the five statements; the exercise's "
+                f"{p['boundary'].rsplit('/', 1)[-1]}: the four statements; the exercise's "
                 f"types inside the ceiling, {CEILING_NEGATIVE} outside it",
             )
     for role, (name, status, value, _keys) in stacks.items():
