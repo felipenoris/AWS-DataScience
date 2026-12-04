@@ -2033,14 +2033,18 @@ entry is still true is the reading.
   cheap resolution is to look for the platform's own view before believing either. Where: `log-stage-06h`
   (2026-10-10), `runbooks/redshift-connection.md` §T, `WH-14`.
 
-- `SUP-459` **Redshift refuses a materialized view that names the auto-mounted `awsdatacatalog`** (measured
+- `SUP-459` **Redshift refuses a standard materialized view that names the auto-mounted `awsdatacatalog`** (measured
   2026-11-22 in Sandbox, Stage 19's 5.2). `CREATE MATERIALIZED VIEW lab.trades_hot_mv AS SELECT desk,
   count(*), sum(notional) FROM awsdatacatalog.glue_db_blerpkhn9nj7o0.trades_notional GROUP BY desk` answered
   *"The MV references an unsupported database: awsdatacatalog"* (SQLSTATE `0A000`) to a database user holding
   `USAGE ON DATABASE awsdatacatalog`, whose `SELECT` and `CREATE TABLE ... AS SELECT` over the same table
   succeeded within the minute. The table is a DataZone subscription's resource link to an Iceberg table in
   another account. Nothing reached the Glue Data Catalog. A view over an external schema mapped to the Glue
-  database is unmeasured. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-22.
+  database is unmeasured. Read again 2026-12-04 against Redshift's page on Iceberg materialized views: the
+  statement is a standard view, and the page documents `USING ICEBERG` with the view named
+  `awsdatacatalog.<database>.<view>`, its sources in the view's own account and Region, so this link to
+  another account's table is outside that form too; Stage 19 xiv measures it in SB2 on a Sandbox table.
+  Where: `log-stage-19-smus-native-data-product.md`, 2026-11-22 and 2026-12-04.
 
 ### The Data API
 
