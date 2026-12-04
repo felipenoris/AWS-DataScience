@@ -5250,3 +5250,32 @@ Times UTC.*
 - **[Claude] Left**: [pull request #453](https://github.com/felipenoris/AWS-DataScience/pull/453)'s merge, then the apply from `main` on the user's word naming it,
   before SB2 (Lesson 79); Stage 21's pass 9 plans the slice with these statements applied. In the sitting,
   step 1's grants with the location's.
+
+## 2026-12-04 — xiv's statements applied from `main`
+
+*Claude's hand, on the user's "Fiz o merge do #453. Autorizo o apply", answering a question that named
+`sandbox/warehouse/` from `main`. As the infrastructure user with `InfrastructureAccess` through
+`awsds-infra-sandbox-1` (Sandbox Account 1), with nothing up. §Verification xiv in SB2's "Before it" item 2.
+Times UTC.*
+
+- **[Claude] The merge**: [pull request #453](https://github.com/felipenoris/AWS-DataScience/pull/453) merged at 15:48:19 as
+  `ef619d68`, its slice identical to the branch's head `c081a65f`. The sessions holding Stage 21, the KMS
+  keys' reduction, the Redshift runbook and the plan's orchestration were told before the plan; the
+  orchestrating session's pull request #454 carries `promotion.md` §N.12.4's line on the apply.
+- **[Claude] The plan**, from `ef619d68` detached, after `init -reconfigure` on a generated `backend.hcl`,
+  from 15:51:15 to 15:51:27: *"Plan: 0 to add, 1 to change, 0 to destroy."*,
+  `aws_iam_policy.project_access_portal["avhvbqn37ty7m8"]` alone, the two statements added and no line
+  removed.
+- **[Claude] The apply** of that saved plan, from 15:51:37 to 15:51:47: *"Apply complete! Resources: 0
+  added, 1 changed, 0 destroyed."* `awsds-sandbox-warehouse-access-portal-avhvbqn37ty7m8` reads version
+  `v9`, updated 15:51:45, eleven statements with `ReadTheMaterializedViewsSources` and
+  `WriteTheMaterializedViewsTable` among them. The re-plan at 15:52:03: *"No changes. Your infrastructure
+  matches the configuration."*
+- **[Claude] The access role simulated** per resource with `aws:RequestedRegion`, at 15:52:42:
+  `glue:GetDatabase`, `GetDatabases`, `GetTable` and `GetTables` allowed on the catalog, `database/app_etl`
+  and `table/app_etl/trades_notional`, and `glue:CreateTable`, `UpdateTable` and `DeleteTable` allowed on
+  the catalog, `database/glue_db_blerpkhn9nj7o0` and `table/glue_db_blerpkhn9nj7o0/trades_by_desk`, each by
+  the portal policy. The negative controls read `implicitDeny`: `CreateTable` and `DeleteTable` on another
+  table of `glue_db_blerpkhn9nj7o0`, and `UpdateTable` and `DeleteTable` on `database/app_etl` and the
+  source table.
+- **[Claude] Left**: xiv in SB2, its step 1's Lake Formation grants first, on the user's word.
