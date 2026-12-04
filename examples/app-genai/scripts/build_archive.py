@@ -22,7 +22,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "app_genai_tasks"
 FILES = ("prompts/triage.md", "guardrail/definition.json")
-CALLABLES = ("ensure_guardrail", "triage_messages", "check_answers", "probe_unguarded")
+CALLABLES = (
+    "ensure_guardrail",
+    "ensure_knowledge_base",
+    "sync_knowledge_base",
+    "triage_messages",
+    "check_answers",
+    "probe_unguarded",
+)
 DATE = (1980, 1, 1, 0, 0, 0)
 
 CHECK = """

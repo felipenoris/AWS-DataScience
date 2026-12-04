@@ -2,7 +2,9 @@
 # sandbox/workflows/ attaches to every Sandbox project role, whose reasoning and measurements are
 # that slice's main.tf; the pair for the transform job and the tag of the model app-ml's tasks
 # create, with the registration of app-ml's model versions, which the role cannot approve (Stage 17
-# step 9.5); where project-roles.tf sets publishing_starts_the_source, the publishing task's start of
+# step 9.5); the tags of the endpoint configuration and the endpoint app-ml-endpoint creates, the two
+# statements sandbox/ml/ gives app-ml-dev's role (step 9.8, SUP-267); where project-roles.tf sets
+# publishing_starts_the_source, the publishing task's start of
 # the project's data source; and where it sets publishing_creates_the_data_product, the task's
 # creation and revision of the product's data product. In a deployment project the role is every
 # workflow's execution role and the role of the Glue, processing and transform jobs its operators
@@ -13,9 +15,11 @@
 # It is attached to the roles project-roles.tf names.
 
 locals {
-  processing_jobs = "arn:${data.aws_partition.current.partition}:sagemaker:${var.region}:${data.aws_caller_identity.current.account_id}:processing-job/*"
-  transform_jobs  = "arn:${data.aws_partition.current.partition}:sagemaker:${var.region}:${data.aws_caller_identity.current.account_id}:transform-job/*"
-  models          = "arn:${data.aws_partition.current.partition}:sagemaker:${var.region}:${data.aws_caller_identity.current.account_id}:model/*"
+  processing_jobs  = "arn:${data.aws_partition.current.partition}:sagemaker:${var.region}:${data.aws_caller_identity.current.account_id}:processing-job/*"
+  transform_jobs   = "arn:${data.aws_partition.current.partition}:sagemaker:${var.region}:${data.aws_caller_identity.current.account_id}:transform-job/*"
+  models           = "arn:${data.aws_partition.current.partition}:sagemaker:${var.region}:${data.aws_caller_identity.current.account_id}:model/*"
+  endpoints        = "arn:${data.aws_partition.current.partition}:sagemaker:${var.region}:${data.aws_caller_identity.current.account_id}:endpoint/*"
+  endpoint_configs = "arn:${data.aws_partition.current.partition}:sagemaker:${var.region}:${data.aws_caller_identity.current.account_id}:endpoint-config/*"
 
   # app-ml's package group in this account's registry (<env>/sagemaker/registry.tf) and its versions,
   # and every version of the account's registry.
@@ -33,7 +37,7 @@ locals {
     var.publishing_creates_the_data_product ? "creates or revises the product's data product" : "",
   ])
   workflows_description = join("", [
-    "sandbox/workflows/'s grant on a deployment project's role: a workflow's operators check a Glue, processing or transform job name before creating the job, a task tags a model with the caller's project and registers app-ml's model versions, which the role cannot approve",
+    "sandbox/workflows/'s grant on a deployment project's role: a workflow's operators check a Glue, processing or transform job name before creating the job, a task tags a model, an endpoint configuration and an endpoint with the caller's project and registers app-ml's model versions, which the role cannot approve",
     length(local.publishing_steps) > 0 ? ", and the publishing task ${join(" and ", local.publishing_steps)}" : "",
     ".",
   ])
@@ -141,6 +145,61 @@ data "aws_iam_policy_document" "workflows" {
     effect    = "Allow"
     actions   = ["sagemaker:AddTags"]
     resources = [local.models]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/AmazonDataZoneProject"
+      values   = ["$${aws:PrincipalTag/AmazonDataZoneProject}"]
+    }
+
+    condition {
+      test     = "StringEqualsIfExists"
+      variable = "aws:ResourceTag/AmazonDataZoneProject"
+      values   = ["$${aws:PrincipalTag/AmazonDataZoneProject}"]
+    }
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "aws:TagKeys"
+      values   = ["AmazonDataZoneProject"]
+    }
+  }
+
+  # app-ml-endpoint's create (Stage 17 step 9.8): SageMakerEndpointOperator's CreateEndpointConfig and
+  # CreateEndpoint carry the project's tag, and each is also authorized as sagemaker:AddTags, which the
+  # blueprint refuses for every AmazonDataZone* key (implicitDeny by simulation as each deployment
+  # project role, 2026-11-24, SUP-267). sandbox/ml/'s TagAnEndpointConfigWithTheCallersProject and
+  # TagAnEndpointWithTheCallersProject, the same conditions as the model's.
+  statement {
+    sid       = "TagAnEndpointConfigWithTheCallersProject"
+    effect    = "Allow"
+    actions   = ["sagemaker:AddTags"]
+    resources = [local.endpoint_configs]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/AmazonDataZoneProject"
+      values   = ["$${aws:PrincipalTag/AmazonDataZoneProject}"]
+    }
+
+    condition {
+      test     = "StringEqualsIfExists"
+      variable = "aws:ResourceTag/AmazonDataZoneProject"
+      values   = ["$${aws:PrincipalTag/AmazonDataZoneProject}"]
+    }
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "aws:TagKeys"
+      values   = ["AmazonDataZoneProject"]
+    }
+  }
+
+  statement {
+    sid       = "TagAnEndpointWithTheCallersProject"
+    effect    = "Allow"
+    actions   = ["sagemaker:AddTags"]
+    resources = [local.endpoints]
 
     condition {
       test     = "StringEquals"

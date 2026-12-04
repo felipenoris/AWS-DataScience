@@ -52,7 +52,7 @@ variable "account_folder" {
 # and `bedrock-base`, for app-genai's model calls and its `guardrail` task (Stage 17 step 10.6); the
 # Data API from the deploy runner takes no endpoint here.
 variable "optional_service_groups" {
-  description = "Optional endpoint families for this apply: redshift (the warehouse's API from a job inside VPC-Workloads, Stage 9 step 9), bedrock-base (app-genai's model calls and guardrail task, Stage 17 step 10.6), mwaa (reserved, empty), and the module's others. Empty by default. Set with `make up ENV=production GROUPS=redshift`; each endpoint is ~USD 0.010/h while the slice is up."
+  description = "Optional endpoint families for this apply: redshift (the warehouse's API from a job inside VPC-Workloads, Stage 9 step 9), bedrock-base (app-genai's model calls and guardrail task, Stage 17 step 10.6), bedrock-agent (its knowledge base, step 10.7, beside bedrock-base), sagemaker-runtime (app-ml's endpoint, step 9.8), and the module's others. Empty by default. Set with `make up ENV=production GROUPS=redshift`; each endpoint is ~USD 0.010/h while the slice is up."
   type        = list(string)
   default     = []
 }

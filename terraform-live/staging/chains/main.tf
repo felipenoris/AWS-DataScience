@@ -43,7 +43,7 @@ locals {
       workflows = ["app-etl"]
     }
     "app-ml" = {
-      workflows = ["app-ml-register", "app-ml-score"]
+      workflows = ["app-ml-register", "app-ml-score", "app-ml-endpoint"]
     }
     "app-dbt" = {
       workflows = ["app-dbt", "app-dbt-probe"]
@@ -76,6 +76,15 @@ locals {
       application         = "app-ml"
       workflows           = ["app-ml-score"]
       schedule_expression = "cron(30 8 * * ? *)"
+      schedule_enabled    = false
+    }
+    # The endpoint's run (Stage 17 step 9.8) serves the batch set the last app-ml-score run wrote, so
+    # its schedule follows score's.
+    "app-ml-endpoint" = {
+      definition_template = file("${path.module}/definitions/app-ml-endpoint.asl.json")
+      application         = "app-ml"
+      workflows           = ["app-ml-endpoint"]
+      schedule_expression = "cron(0 11 * * ? *)"
       schedule_enabled    = false
     }
     "app-dbt" = {

@@ -13,9 +13,10 @@
 #                         job; then the promotion, every step of it in another account: a manual gate
 #                         into Staging, Staging's egress and its deployment project read, the CI/CD CLI
 #                         deploying the bundle, the chain app-ml-register proposing the model, its version
-#                         approved, the chain app-ml-score serving it and checking its AUC; a manual gate,
-#                         and Production, where the deploy's bootstrap runs app-ml-register; then the
-#                         manual approval of the version that carries the release's hash
+#                         approved, the chain app-ml-score serving it and checking its AUC, the chain
+#                         app-ml-endpoint serving it from a real-time endpoint it creates and deletes; a
+#                         manual gate, and Production, where the deploy's bootstrap runs app-ml-register;
+#                         then the manual approval of the version that carries the release's hash
 #
 # Which runner takes which job (Stage 8 decision 11): every job extending .gates-uv carries tag
 # awsds-test, the test runner, whose jobs hold no AWS identity. build-image, the scan gate, store-bundle
@@ -142,11 +143,11 @@ scan-gate:
 # The workers' archives (D28 class 2b). app-ml-train's track task runs the MLflow client, so its archive
 # is awsds-workflows package-task over code/'s lock: the package and the client's closure as the worker's
 # wheels (CPython 3.12, x86_64 manylinux2014), without what the worker carries (Stage 17 step 9.4). The
-# archives of app-ml-register and app-ml-score need only the worker's boto3, so they are the package
-# alone, zipped as app-etl zips its module. `bundle` builds nothing, so the archives are built here, into
-# the folder the manifest includes. Each is imported on the worker's Python minor version: the package
-# from the zip, and the train archive extracted, as the worker extracts it, beside the boto3 and the
-# PyYAML the worker carries.
+# archives of app-ml-register, app-ml-score and app-ml-endpoint need only the worker's boto3, so they are
+# the package alone, zipped as app-etl zips its module. `bundle` builds nothing, so the archives are
+# built here, into the folder the manifest includes. Each is imported on the worker's Python minor
+# version: the package from the zip, and the train archive extracted, as the worker extracts it, beside
+# the boto3 and the PyYAML the worker carries.
 build-task-code:
   extends: .gates-uv
   stage: build
@@ -157,7 +158,7 @@ build-task-code:
       set -eu
       uvx --from "$AWSDS_WORKFLOWS" awsds-workflows package-task code code/app-ml-train.zip
       find code/app_ml_tasks -name __pycache__ -prune -exec rm -rf {} +
-      for workflow in app-ml-register app-ml-score; do
+      for workflow in app-ml-register app-ml-score app-ml-endpoint; do
         python3 -m zipfile -c "code/$workflow.zip" code/app_ml_tasks
         python3 -m zipfile -l "code/$workflow.zip"
         PYTHONPATH="code/$workflow.zip" python3 -c "import app_ml_tasks; print(app_ml_tasks.__file__)"
@@ -169,7 +170,7 @@ build-task-code:
       uv pip install --quiet --python /tmp/worker/bin/python boto3==1.43.1 botocore==1.43.1 pyyaml==6.0.2
       PYTHONPATH=/tmp/app-ml-train /tmp/worker/bin/python -c "import app_ml_tasks.track, mlflow, sagemaker_mlflow; print('mlflow', mlflow.__version__, 'from', mlflow.__file__)"
   artifacts:
-    paths: [code/app-ml-train.zip, code/app-ml-register.zip, code/app-ml-score.zip]
+    paths: [code/app-ml-train.zip, code/app-ml-register.zip, code/app-ml-score.zip, code/app-ml-endpoint.zip]
 
 # The release's bundle (Stage 19 decisions 18 (d) and 19 (c)): `bundle` zips the folders the manifest
 # includes, the tag's own files, failing on the warning it prints for a missing include, and reads the
@@ -357,9 +358,10 @@ staging-gate:
     - echo "$CI_COMMIT_TAG admitted to Staging by $GITLAB_USER_LOGIN"
 
 # Staging's [E] egress/, read before the leg writes and never raised: every shared slice is the user's
-# `make up` / `make down` (Stage 8 decision 27). Then the deployment project: its Tooling environment's
-# values, and the deploy role's membership of it, without which the CLI's deploy stops at the project's
-# connections.
+# `make up` / `make down` (Stage 8 decision 27). check-egress.py does not say which groups the slice was
+# raised with, so the job then asks EC2 for the endpoint of the group sagemaker-runtime, which
+# app-ml-endpoint's invoke task calls. Then the deployment project: its Tooling environment's values, and
+# the deploy role's membership of it, without which the CLI's deploy stops at the project's connections.
 staging-check:
   extends: .promotion
   stage: staging
@@ -371,6 +373,9 @@ staging-check:
       cd "$INFRA_DIR"
       export AWS_PROFILE=awsds-deploy-staging
       ./scripts/check-egress.py staging egress
+      count="$(aws ec2 describe-vpc-endpoints --filters "Name=service-name,Values=com.amazonaws.$DOMAIN_REGION.sagemaker.runtime" Name=vpc-endpoint-state,Values=available --query 'length(VpcEndpoints)' --output text)"
+      if [ "$count" = "0" ]; then echo "FATAL: no available sagemaker.runtime endpoint in Staging: the user raises staging/egress with GROUPS=sagemaker-runtime"; exit 1; fi
+      echo "the sagemaker.runtime endpoint is available"
       ./scripts/deploy-application.py staging --check
 
 # The bundle read as the runner's own role and checked before a file of it is read, then deployed into
@@ -405,7 +410,9 @@ staging-deploy:
 # awsds-staging-model-app-ml, PendingManualApproval; the leg approves the version that carries the
 # release's hash, as production-approve does in Production, so the path Production runs is tested here
 # first (scripts/model-chain.py approve); app-ml-score then serves that version, which it serves only
-# Approved, and checks its AUC over the holdout. The leg reads the score report as another principal. An
+# Approved, and checks its AUC over the holdout; app-ml-endpoint serves it from a real-time endpoint over
+# the batch set the score run wrote, deletes the endpoint and checks the predictions' AUC (Stage 17 step
+# 9.8). The leg reads both reports as another principal. An
 # execution's name carries the job's id: Step Functions refuses a name an ended execution of the machine
 # holds, so a retry names its executions anew.
 staging-test:
@@ -442,9 +449,14 @@ staging-test:
       aws s3 cp "${STAGING_SHARED_URI}app-ml/outbox/score-report.json" score-report.json --only-show-errors
       cat score-report.json
       grep -q "\"sha256\": \"$MODEL_SHA256\"" score-report.json || { echo "FATAL: the score report names another model than $MODEL_SHA256"; exit 1; }
+      run_chain app-ml-endpoint
+      echo "== the endpoint report, under the project's shared prefix"
+      aws s3 cp "${STAGING_SHARED_URI}app-ml/outbox/endpoint-report.json" endpoint-report.json --only-show-errors
+      cat endpoint-report.json
+      grep -q "\"sha256\": \"$MODEL_SHA256\"" endpoint-report.json || { echo "FATAL: the endpoint report names another model than $MODEL_SHA256"; exit 1; }
   artifacts:
     when: always
-    paths: [execution-*.json, history-*.json, score-report.json]
+    paths: [execution-*.json, history-*.json, score-report.json, endpoint-report.json]
     expire_in: 1 year
 
 # The pipeline destroys nothing in Staging, as in Production (Stage 8 decision 27). The project, its

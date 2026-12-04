@@ -2,8 +2,11 @@
 
 - `ensure_guardrail`, the `guardrail` task of app-genai-triage: the application's guardrail kept as
   `guardrail/definition.json` defines it, its published version returned (`guardrail`).
-- `triage_messages`, the `triage` task: each message of the sample sent to the model under that
-  version, the answers written (`triage`).
+- `ensure_knowledge_base`, the `knowledge_base` task: the application's knowledge base over the
+  documents of `docs/` and its data source, found or created (`knowledge_base`).
+- `sync_knowledge_base`, the `sync` task: one ingestion job run to its end (`sync`).
+- `triage_messages`, the `triage` task: each message of the sample assessed, its passages retrieved
+  and the message sent to the model under the guardrail's version, the answers written (`triage`).
 - `check_answers`, the `check` task: the answers held to the sample, the prompt's labels and the
   guardrail's trace, the report written (`check`).
 - `probe_unguarded`, the `unguarded` task of app-genai-probe: one request with no guardrail, its
@@ -19,7 +22,16 @@ names, identifiers and outcomes, never a message or an answer.
 
 from .check import check_answers
 from .guardrail import ensure_guardrail
+from .knowledge_base import ensure_knowledge_base
 from .probe import probe_unguarded
+from .sync import sync_knowledge_base
 from .triage import triage_messages
 
-__all__ = ["check_answers", "ensure_guardrail", "probe_unguarded", "triage_messages"]
+__all__ = [
+    "check_answers",
+    "ensure_guardrail",
+    "ensure_knowledge_base",
+    "probe_unguarded",
+    "sync_knowledge_base",
+    "triage_messages",
+]
