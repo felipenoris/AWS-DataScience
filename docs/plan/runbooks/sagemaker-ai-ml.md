@@ -113,7 +113,7 @@ while nothing runs.
 | Model artifact | an S3 object | `model.tar.gz` under the training job's output path | the training job. `app-ml`'s `publish` task copies a passing run's archive to `app-ml/models/latest/`, the release candidate, with `model.json` beside it (measured 2026-11-22) | the release's bundle carries it: the deploy writes it under `app-ml/bundle/model/`, and `register` copies it to a key that holds its SHA-256, the copy a version names (decision 21 (b), measured 2026-11-23). `app-etl`'s targets each trained their own until 2026-11-23 (measured) | its bytes |
 | SageMaker model | `CreateModel` | a record: an image and an artifact, or a model package, with a role and a `VpcConfig` | a notebook; `app-ml`'s `resolve` task, from the candidate's archive (measured 2026-11-22) | `app-ml`'s `resolve` task, from the approved version (measured 2026-11-23); for `app-etl`, until 2026-11-23, a pipeline job (`model-chain.py`, measured) | nothing |
 | Transform job | `CreateTransformJob` | batch inference: a model run over a file, an output line per input line | a notebook; `app-ml`'s `score` task (measured 2026-11-22) | `app-ml`'s `score` task (measured 2026-11-23); for `app-etl`, until 2026-11-23, a pipeline job (measured) | nothing |
-| Endpoint configuration and endpoint | `CreateEndpointConfig`, `CreateEndpoint`; `InvokeEndpoint` through `sagemaker.runtime` | a model held on instances, answering requests | a notebook or the portal, deleted in its sitting (decision 6); a run of `app-ml-endpoint` in `dev` (designed) | none stands (Stage 10 decision 4). One release after the first, a run of `app-ml-endpoint` creates one, invokes it and deletes it (decision 18 (b), designed) | 0.115 USD per hour on `ml.m5.large` (price measured 2026-10-12) |
+| Endpoint configuration and endpoint | `CreateEndpointConfig`, `CreateEndpoint`; `InvokeEndpoint` through `sagemaker.runtime` | a model held on instances, answering requests | a notebook or the portal, kept after its sitting until its member deletes it (decision 6); a run of `app-ml-endpoint` in `dev` (designed) | none stands (Stage 10 decision 4). One release after the first, a run of `app-ml-endpoint` creates one, invokes it and deletes it (decision 18 (b), designed) | 0.115 USD per hour on `ml.m5.large` (price measured 2026-10-12) |
 | Model package group and model package | `CreateModelPackageGroup`, `CreateModelPackage`, `UpdateModelPackage` | the Model Registry: a group per model family, each version with an approval status | the project's own group, from a notebook or the portal (pass 3); for `app-ml`, the group `app-ml-dev`, created once from the space, where `app-ml-register` proposes the candidate (measured 2026-11-22) | a group in each target, Terraform's: `awsds-staging-model-app-ml` and `awsds-prod-model-app-ml`. The version is the `register` task's, as the project role, and the approval is the account's deploy role's: `staging-test` in Staging, `production-approve` in Production (decision 16 (b), measured 2026-11-23). For `app-etl` the pipeline's `production-register` proposed the version, in Production alone, until its model half retired on 2026-11-23 (measured, §R) | nothing |
 | MLflow App | an environment of the `MLflowApp` blueprint | a serverless tracking service: experiments, runs, their artifacts in S3 | `ml-demo-mlflow`, created 2026-10-19; `app-ml-dev`'s, `app-ml-dev-mlflow`, created the same way on 2026-11-22 | none: a run is tracked where it trains, in `dev` (decision 17 (a), which decision 21 (b) left as the `dev` project's app alone) | no SKU in the offer read 2026-10-12; the artifacts' bytes |
 | ML pipeline | `CreatePipeline`, `UpdatePipeline`, `StartPipelineExecution` | a graph of SageMaker jobs, with its executions | a notebook or the visual editor (pass 5); one release after `app-ml`'s first, a run of `app-ml-pipeline` in `app-ml-dev` creates or updates one from a definition the bundle carries and starts an execution (decision 19 (b), designed) | none: the pipeline wraps the training, which runs in `dev` alone (decision 19's place, taken 2026-11-17) | nothing; each step bills as its job |
@@ -121,7 +121,7 @@ while nothing runs.
 | Application inference profile | `CreateInferenceProfile`, Bedrock's | the account's own name for one model, tagged, which a call invokes in place of the model | the provisioning role, at a project's first use of an enabled model (decision 13); the console, for the playground | each target's Terraform, `awsds-<env>-app-genai`, tagged with the deployment project (applied 2026-11-23, 10.5) | nothing expected, which the first bill reads (10.6) |
 | Guardrail and its version | `CreateGuardrail`, `UpdateGuardrail`, `CreateGuardrailVersion` | a filter on the content a call marks and on its answer, in numbered versions | the Bedrock IDE's page, for a draft (7.4); the application's, `app-genai-<project id>`, which its `guardrail` task creates and versions in `app-genai-dev` (measured 2026-11-22) | the application's, created and versioned by the same task at a run of the triage chain (decision 24 (b)); and the account's own, `awsds-<env>-account-guardrail`, Terraform's, enforced on every invocation of the account (decision 27 (a)); the account's applied and the application's created by a run on 2026-11-23 | nothing; its policies bill by the text unit assessed |
 | Prompt, flow, evaluation job | Bedrock | the other building blocks the Bedrock IDE creates | the Bedrock IDE (pass 7); an evaluation job over `app-genai`'s sample, in `dev` alone (10.8) | none: an application's prompt travels as a file of its bundle, and a flow and an evaluation promote nothing (decision 26 (a)) | nothing |
-| Knowledge base and its vector store | Bedrock, and the store's own service | documents embedded into vectors a model retrieves from | the Bedrock IDE (7.4a); `app-genai`'s tasks in `app-genai-dev`, one release after the first (designed) | none in the first release. One release later the application's tasks create the knowledge base and its data source, over a vector store and a service role each target's Terraform keeps (decision 25 (b), 10.7, designed) | the store's billing shape (decision 12; verification li) |
+| Knowledge base and its vector store | Bedrock, and the store's own service | documents embedded into vectors a model retrieves from | the Bedrock IDE (7.4a); `app-genai`'s tasks in `app-genai-dev`, one release after the first (designed) | none in the first release. One release later the application's tasks create the knowledge base and its data source, over a vector store and a service role each target's Terraform keeps, applied 2026-12-04 (decision 25 (b), 10.7, designed) | the store's billing shape (decision 12; verification li) |
 | Chat agent app, flow app | Bedrock | an agent or a flow with its prompts, guardrails and components | the Bedrock IDE (7.4b) | none: nothing is deployed from an app, and its export is moot since no app stands to export (Stage 17 decision 29 (b), 10.8) | nothing |
 | AgentCore runtime | `CreateAgentRuntime`, `UpdateAgentRuntime`, `InvokeAgentRuntime`, Amazon Bedrock AgentCore's | the application's own agent code, hosted by the service | the `deploy` task of `app-genai-agent` in `app-genai-dev` (10.11, designed); a harness is read there once and deleted (10.8) | the same task, in VPC mode under an execution role each target's Terraform declares, one release after the knowledge base's (decision 26 (a), designed) | unmeasured (verification lvi); a runtime stands between runs |
 
@@ -131,9 +131,9 @@ while nothing runs.
 |---|---|---|---|
 | The project | `app-ml-dev`, a Sandbox project of the `experimentation` profile | `deploy-staging` | `deploy-production` |
 | Deployed by | the data scientist, with the CLI's `bundle` and `deploy` from a space, as the project role | the pipeline's `staging-deploy`, as `awsds-deploy-staging` | `production-deploy`, as `awsds-deploy-prod`, after the gate |
-| Workflows | `app-ml-train`, `app-ml-register`, `app-ml-score` | `app-ml-register`, `app-ml-score` | the same two |
+| Workflows | `app-ml-train`, `app-ml-register`, `app-ml-score`, and `app-ml-endpoint` from `v0.2.0` | `app-ml-register`, `app-ml-score`, and `app-ml-endpoint` from `v0.2.0` | the same |
 | Tasks and jobs run as | the project role | the project role | the project role |
-| A workflow is started by | the CLI's `run` | the chains' state machines, started by `staging-test` | `app-ml-register` by the deploy's bootstrap; the scoring chain by the infrastructure user on the user's word, its schedule staying `DISABLED` between sittings |
+| A workflow is started by | the CLI's `run` | the chains' state machines, started by `staging-test` | `app-ml-register` by the deploy's bootstrap; the scoring chain, and from `v0.2.0` the endpoint chain after it, by the infrastructure user on the user's word, their schedules staying `DISABLED` between sittings |
 | The model is read from (`MODEL_PREFIX`) | `app-ml/models/latest`, where `publish` wrote it | `app-ml/bundle/model`, where the deploy wrote the bundle's | the same |
 | A version is proposed in (`MODEL_PACKAGE_GROUP`) | `app-ml-dev`, the project's own group | `awsds-staging-model-app-ml` | `awsds-prod-model-app-ml` |
 | A version is approved by | nobody: no gate reads the status there | `staging-test`, as `awsds-deploy-staging` | `production-approve`, a deployment manager's job, as `awsds-deploy-prod` |
@@ -152,6 +152,7 @@ creates that workflow: a target's part of a model is its registration, its appro
 | Deployed by | the data scientist, with the CLI from a space, as the project role | the pipeline's `staging-deploy`, as `awsds-deploy-staging` | `production-deploy`, as `awsds-deploy-prod`, after the gate |
 | The call runs as | the project role, from a worker | the project role | the project role |
 | `MODEL_ID` | the project's application inference profile of Nova Lite, created at the model's first use there | `awsds-staging-app-genai`, Terraform's | `awsds-prod-app-genai`, Terraform's |
+| `KB_ROLE_ARN` and `VECTOR_INDEX_ARN`, from `v0.2.0` | `sandbox/bedrock/`'s outputs, which the developer exports: the role `awsds-sandbox-app-genai-kb` and the index `app-genai-docs` of `datascience-sandbox-app-genai-vectors` | `awsds-staging-app-genai-kb` and the index `app-genai-docs` of `datascience-staging-app-genai-vectors`, from `staging/studio/`'s outputs | `awsds-prod-app-genai-kb` and the index of `datascience-prod-app-genai-vectors`, the same |
 | The application's guardrail | `app-genai-<project id>`, created and versioned by the `guardrail` task from the bundle's definition | the same, in `deploy-staging` | the same, in `deploy-production` |
 | The account's guardrail (decision 27 (a)) | none, but for one sitting of step 10.4, which declares one, measures it and removes it | `awsds-staging-account-guardrail`, Terraform's, enforced on every invocation of the account | `awsds-prod-account-guardrail`, the same |
 | What refuses a call that names no published guardrail | a deny on `app-genai-dev`'s role, off until step 10.4 turns it on | the boundary, whose ceiling admits no other invocation | the same |
@@ -436,8 +437,8 @@ carries no project tag, and `AddTags` allowed for that one key with the caller's
 | Transform job | applied 2026-11-19 (9.5) | applied 2026-11-17 (9.5) |
 | SageMaker model, the tag alone | applied 2026-11-19 (9.5) | applied 2026-11-17 (9.5) |
 | Model package, on the stage's group and its versions: `CreateModelPackage`, `ListModelPackages` and `DescribeModelPackage`, and never `UpdateModelPackage` | `CreateModelPackage` of a `PendingManualApproval` version in the application's own group, applied 2026-11-19; AWS's policy gives the list, the describe and the approval, the member's in the portal (9.5) | applied 2026-11-17 (9.5, decision 16 (b)) |
-| Endpoint configuration and endpoint | what 9.8's reading finds the role lacks, with the endpoint increment | the same |
-| ML pipeline and its executions | what 9.8's reading finds `app-ml-dev`'s role lacks, with the pipeline increment | none: the pipeline runs in the `dev` project alone |
+| Endpoint configuration and endpoint | none in this slice: the tag is `sandbox/ml/`'s statement (below), and `clear` lists where a describe of a free name is refused (9.8) | the tag half alone, `TagAnEndpointConfigWithTheCallersProject` and `TagAnEndpointWithTheCallersProject`, applied 2026-12-04: every other call of `app-ml-endpoint` read `allowed` by AWS's policy (9.8, read 2026-11-24) |
+| ML pipeline and its executions | none in this slice: as `app-ml-dev`'s role every call of `upsert`, `start` and `check` read `allowed`, the tag by `sandbox/ml/`'s statement (9.8, read 2026-11-24) | none: the pipeline runs in the `dev` project alone |
 
 A model package group is created once from a notebook, never by a workflow: `app-ml-dev`'s in its `dev`
 project (9.6) and 3.2's `ml-demo-xgboost` in the exercise's. Its tag is `sandbox/ml/`'s statement
@@ -498,9 +499,9 @@ a job leaves through an interface endpoint or does not leave.
 | `ecr.api`, `ecr.dkr`, `secretsmanager` | none since 2026-12-03: SageMaker pulls an image from AWS's side, and a space's Secrets Manager call times out until the house image drops the name, then leaves through the proxy as a public call ([`NETWORK.md`](../../NETWORK.md) §5) | none: `secretsmanager` left both sets on 2026-12-03, so a job that reads a secret fails |
 | `aws.sagemaker.<region>.mlflow`, the tracking calls | `GROUPS=mlflow`, for the sittings that train or track | none: no target tracks a run (decision 17 (a), as decision 21 (b) left it) |
 | `airflow-serverless`, the CLI's calls from a space | `GROUPS=mwaa` | none |
-| `bedrock`, `bedrock-runtime` | `GROUPS=bedrock-base`; the runtime endpoint's policy admits `InvokeModel` and `InvokeModelWithResponseStream` alone | `GROUPS=bedrock-base`, for the sittings that run `app-genai`, each endpoint narrowed to what the tasks call (10.5) |
+| `bedrock`, `bedrock-runtime` | `GROUPS=bedrock-base`; the runtime endpoint's policy admits `InvokeModel` and `InvokeModelWithResponseStream` alone, and `app-genai`'s `triage` calls `ApplyGuardrail` through it from `v0.2.0`, owed to that list before its loop in `dev` (10.7) | `GROUPS=bedrock-base`, for the sittings that run `app-genai`, each endpoint narrowed to what the tasks call (10.5) |
 | `bedrock-agent`, `bedrock-agent-runtime` | `GROUPS=bedrock-agent` | `GROUPS=bedrock-agent`, for the sittings of the knowledge base increment, each endpoint narrowed to the tasks' calls (decision 25 (b), 10.7) |
-| `bedrock-agentcore`, `bedrock-agentcore-control` | none: no `vpc-egress` tag holds a group for them; the agent increment's, for its loop in `dev` (10.11, designed) | none; the same group with the agent increment, once the Region's catalog is read for both names (verification lvii) |
+| `bedrock-agentcore`, `bedrock-agentcore-control`, with `ecr.api` and `ecr.dkr` | `GROUPS=bedrock-agentcore` once `sandbox/egress` pins `vpc-egress-v0.21.1`, cut 2026-12-04 with the group, for the agent increment's loop in `dev` (10.11, designed); `sandbox/egress` and both targets' slices pinned `vpc-egress-v0.20.0` on 2026-12-04 | the same group with the agent increment, `on.aws.` and `*.on.aws.` joined to each DNS Firewall list in the apply that names it, since `ecr.dkr` also answers under `on.aws` (10.11); the Region's catalog read 2026-11-24 and 2026-12-04 (verification lvii) |
 | Feature Store's runtime, `com.amazonaws.<region>.sagemaker.featurestore-runtime` (read 2026-11-24, 6.4) | none: no slice declares it | none |
 
 A call the portal makes for a person does not pass these endpoints: the playground's `ConverseStream`
@@ -600,7 +601,7 @@ Amazon provider, 9.38.0 on that page. The calls below were read in the provider'
 | `SageMakerTransformOperator` | `DescribeTransformJob` on the name; with a `Model` key, `DescribeModel` then `CreateModel`; a head of the input; `CreateTransformJob`; it polls; `DescribeTransformJob` and `DescribeModel` for its result | measured 2026-11-22 in `app-ml-dev` and 2026-11-23 in both targets: `app-ml-score`'s `score` task, with no `Model` key |
 | `SageMakerModelOperator` | `CreateModel`, `DescribeModel`, with no check of the name | read, not run, and unused: `resolve` creates the model with boto3, since no value passes into an operator's `config` |
 | `SageMakerDeleteModelOperator` | `DeleteModel` | measured 2026-11-22 in `app-ml-dev` and 2026-11-23 in both targets: `app-ml-score`'s `cleanup` task |
-| `SageMakerEndpointOperator` | `CreateModel` and `CreateEndpointConfig` when its `config` holds them, then `CreateEndpoint`, or `UpdateEndpoint` when the name exists, which drops the tags; then it waits for `InService` | read, not run. `app-ml-endpoint`'s `create` task, with no `Model` key (decision 18 (b), designed) |
+| `SageMakerEndpointOperator` | `CreateModel` and `CreateEndpointConfig` when its `config` holds them, then `CreateEndpoint`, or `UpdateEndpoint` when the name exists, which drops the tags; then it waits for `InService` | read, not run. `app-ml-endpoint`'s `create` task, with no `Model` key, which the lint's rule `endpoint` admits at `5ea7964` (decision 18 (b), designed) |
 | `SageMakerRegisterModelVersionOperator` | `CreateModelPackageGroup` first, with the package's description as the group's, then `CreateModelPackage` | read, not run, and refused by name since step 9.3's rule merged as `37cb5a6`: `app-ml`'s `register` is a Python task (decision 16 (b)) |
 | `SageMakerStartPipelineOperator` | `StartPipelineExecution` with `pipeline_params`, a templated field; with `wait_for_completion` it polls the execution | read, not run. `app-ml-pipeline`'s `start` task, in the `dev` project alone (decision 19 (b), designed) |
 | `SageMakerTuningOperator`, `SageMakerAutoMLOperator`, `SageMakerEndpointConfigOperator` | not read | not run; step 9.3's rule refuses the last by name |
@@ -704,11 +705,11 @@ crosses accounts asks:
 
 | Workflow | Where | Tasks | What it adds | Decision |
 |---|---|---|---|---|
-| `app-ml-endpoint` | the three environments | `clear`, `resolve`, `create`, `invoke`, `check`, `delete` | a real-time endpoint on `ml.m5.large` over the stage's model, the approved version in a target, created by one `SageMakerEndpointOperator` with no `Model` key, sent the batch set's lines with `InvokeEndpoint` and deleted before the run ends. `clear` first deletes what a failed run left, so the operator never takes its `UpdateEndpoint` path | 18 (b) |
+| `app-ml-endpoint` | the three environments | `clear`, `resolve`, `create`, `invoke`, `delete`, `check` | a real-time endpoint on `ml.m5.large` over the stage's model, the approved version in a target, created by one `SageMakerEndpointOperator` with no `Model` key, sent the batch set's lines with `InvokeEndpoint` and deleted before `check` holds the predictions to `MIN_AUC`. `clear` first deletes what a failed run left, so the operator never takes its `UpdateEndpoint` path, and a failure of `invoke` deletes the three itself | 18 (b) |
 | `app-ml-pipeline` | the `dev` project alone | `upsert`, `start`, `check` | a SageMaker pipeline `app-ml-{proj.id}`, created or updated from `pipeline/definition.json` in the worker's archive, whose two steps repeat `prepare`'s and `train`'s requests. `start` is `SageMakerStartPipelineOperator`, which passes the stage's values as pipeline parameters and waits for the execution; `check` writes the pipeline report. The pipeline publishes no candidate and registers nothing | 19 (b), placed in `dev` on 2026-11-17 |
 
 The service ignores `trigger_rule`, so a run of `app-ml-endpoint` that fails between the create and the
-delete leaves an endpoint that bills 0.115 USD per hour: the next run's `clear` deletes it, `OR-10`
+delete, other than in `invoke`, leaves an endpoint that bills 0.115 USD per hour: the next run's `clear` deletes it, `OR-10`
 fails on any endpoint, and the chain's sitting ends with a read of `ListEndpoints` (verification xxxv).
 A pipeline's definition is a second copy of two job requests, in a file the lint does not open: the
 application's test asserts each step's settings over the JSON, and a rule that reads a definition file
@@ -754,7 +755,7 @@ The rules behind that shape:
 
 | Release | What the application adds | What Terraform keeps | Decision |
 |---|---|---|---|
-| The knowledge base (10.7) | two Python tasks before `triage`: `knowledge_base` finds the knowledge base and its data source by their names and creates what is missing, and `sync` starts an ingestion job and waits for it. `triage` then calls `Retrieve` for each message and its own `Converse` with what it retrieved, never `RetrieveAndGenerate` | the vector store, an S3 Vectors index, and the knowledge base's service role, in each target's `genai.tf` | 25 (b) |
+| The knowledge base (10.7) | two Python tasks before `triage`: `knowledge_base` finds the knowledge base and its data source by their names and creates what is missing, and `sync` starts an ingestion job and waits for it. `triage` then applies the application's guardrail to each message with `ApplyGuardrail`, calls `Retrieve` with the text the guardrail leaves, masked where it masks and no call where it blocks, and sends its own `Converse` with the passages, never `RetrieveAndGenerate` | the vector store, an S3 Vectors index, the knowledge base's service role and the project role's policy, in each target's `genai.tf`, applied 2026-12-04 | 25 (b) |
 | The agent (10.11) | a workflow `app-genai-agent` of Python tasks, `guardrail`, `deploy`, `ask` and `check`: `deploy` creates or updates an AgentCore runtime from the archive the pipeline's `build-agent-code` built, in VPC mode, with the guardrail's ARN and version in its environment, and `ask` sends the sample's questions with `InvokeAgentRuntime` | the runtime's execution role, `awsds-<env>-app-genai-agent`, in each target's `genai.tf` | 26 (a) |
 
 **The lint** (`awsds-workflows`) reads a processing request (rule `job`) and a training request (rule
@@ -923,9 +924,9 @@ designed ([`sagemaker-application.md`](sagemaker-application.md) §P holds every
 |---|---|---|
 | Build | `test`, `build-image`, `scan-gate`, `build-task-code` | the unit tests and the lint; the application's image built and scanned; the workers' archives built, the MLflow client inside `app-ml-train`'s |
 | Bundle | `bundle`, `store-bundle`, `release` | the CLI bundles from `app-ml-dev` as `awsds-deploy-sandbox-test`, which reads the candidate's three files from the project; the guard checks them against the tag (§B); the bundle is stored in `awsds-prod-releases`, and the tag's GitLab release names its object, its sha256, the image, the model's SHA-256 and its training job |
-| Staging | `staging-gate` (manual), `staging-check`, `staging-deploy`, `staging-test` | a deployment manager admits the release; the deploy role checks the egress slice and the deployment project; the CLI deploys the bundle into `deploy-staging` and writes the model under `app-ml/bundle/model/`; `staging-test`, as `awsds-deploy-staging`, starts `awsds-staging-chain-app-ml-register`, approves in `awsds-staging-model-app-ml` the version that carries the release's hash, starts `awsds-staging-chain-app-ml-score` and reads the score report |
-| Production | `production-check`, `production-gate` (manual), `production-deploy` | the same check; a deployment manager admits the release; the CLI deploys the same bundle into `deploy-production`, and its bootstrap creates the two workflows and runs `app-ml-register`: the release's model proposed `PendingManualApproval` in `awsds-prod-model-app-ml`, as the project role |
-| The approval | a chain's start, `production-approve` (manual), a chain's start | the infrastructure user starts `awsds-prod-chain-app-ml-score`, expected `FAILED` at `resolve` while the version is pending, the reading that the gate holds; a deployment manager approves the version that carries the release's hash; the chain again, expected `SUCCEEDED`, serves that version (§R) |
+| Staging | `staging-gate` (manual), `staging-check`, `staging-deploy`, `staging-test` | a deployment manager admits the release; the deploy role checks the egress slice and the deployment project; the CLI deploys the bundle into `deploy-staging` and writes the model under `app-ml/bundle/model/`; `staging-test`, as `awsds-deploy-staging`, starts `awsds-staging-chain-app-ml-register`, approves in `awsds-staging-model-app-ml` the version that carries the release's hash, starts `awsds-staging-chain-app-ml-score` and reads the score report. From `v0.2.0` `staging-check` also asks EC2 for an available `sagemaker.runtime` endpoint, and `staging-test` then starts `awsds-staging-chain-app-ml-endpoint` and reads the endpoint report |
+| Production | `production-check`, `production-gate` (manual), `production-deploy` | the same check; a deployment manager admits the release; the CLI deploys the same bundle into `deploy-production`, and its bootstrap creates the two workflows, three from `v0.2.0`, and runs `app-ml-register`: the release's model proposed `PendingManualApproval` in `awsds-prod-model-app-ml`, as the project role |
+| The approval | a chain's start, `production-approve` (manual), a chain's start | the infrastructure user starts `awsds-prod-chain-app-ml-score`, expected `FAILED` at `resolve` while the version is pending, the reading that the gate holds; a deployment manager approves the version that carries the release's hash; the chain again, expected `SUCCEEDED`, serves that version (§R); from `v0.2.0` the endpoint chain follows it, on the user's word (9.8) |
 
 `app-ml`'s pipeline drops the template's `staging-catalog`, `production-catalog` and
 `production-warehouse-ddl`, since it publishes no data product, and `production-register`,
@@ -945,13 +946,14 @@ on the deployer's word (§W).
 | What proves it | the score report in the project's `shared/` | the score report `staging-test` reads: `registry` as the source, the release's hash, one prediction for each line and the AUC | the score report naming `registry`, the approved version's ARN and the hash Staging's report named |
 
 **What must be up.** The hub, GitLab and both targets' egress slices, with no `mlflow` group in either
-target: the user raises `staging/egress` before the tag and destroys it after (Stage 8 decision 27), and
+target and, from `v0.2.0`, the `sagemaker-runtime` group in both: the user raises `staging/egress` before the tag and destroys it after (Stage 8 decision 27), and
 `production/workloads-egress` is raised for the sitting. The pipeline raises and destroys no shared
 slice. The sitting, command by command, is [`promotion.md`](promotion.md) §N.8.4's for `app-etl`.
 
 **Who starts a chain.** In Staging, `staging-test`, as the deploy role. In Production the chains'
 schedules stay `DISABLED` between sittings and the deploy role starts none: `app-ml-register` is run by
-the deploy's bootstrap, and the infrastructure user starts the scoring chain on the user's word.
+the deploy's bootstrap, and the infrastructure user starts the scoring chain, and from `v0.2.0` the
+endpoint chain after it, on the user's word.
 
 **What a first release needs, once.** A second application adds its names to the estate before its first
 tag: the GitLab project, the image repository, the registry's family in Production and the group in
@@ -988,7 +990,7 @@ application has no image, and without the catalog, warehouse and model jobs.
 | What proves it | the triage report in the project's `shared/` | both reports, which `staging-test` reads, and both guardrails in the answers' trace | the triage report, both guardrails in the trace, and a trail with no Bedrock event from a project role beyond the model call and the `guardrail` task's |
 
 **What must be up** for this release: the hub, GitLab, and both targets' egress slices raised with the
-`bedrock-base` group and lowered at the sitting's end. **What a first release needs, once**: the GitLab
+`bedrock-base` group, with `bedrock-agent` beside it from `v0.2.0`, and lowered at the sitting's end. **What a first release needs, once**: the GitLab
 project, the Sandbox project with its grants, and in each target the inference profile, the boundary's
 exception, the account's guardrail with its version and the configuration that enforces it, the chains
 and the account's retention mode. The application's guardrail is not on the list: its first run creates
@@ -1156,7 +1158,7 @@ the deny `DenyServicesNoProjectUsesHere`, where an explicit deny would win over 
 
 One deny keeps the three writes off the account's own guardrail. Every other Bedrock action is outside
 the ceiling: `InvokeModelWithResponseStream`, `DeleteGuardrail`, the account-level configuration's
-calls, `InvokeAgent`, `Retrieve` until the knowledge base's release, and any action AWS adds later. A
+calls, `InvokeAgent`, every knowledge base call but 10.7's (below), and any action AWS adds later. A
 boundary grants nothing, so the project role holds statements for the same three sets, in `genai.tf`.
 `bedrock-agentcore` stays fenced until the agent's release, and `q` and `codewhisperer` stay.
 
@@ -1219,8 +1221,9 @@ the user's word, and verification l is answered from the targets' configuration 
 Production's answers on 2026-11-23 named the account's guardrail beside the application's (xlii), and a
 call naming none stayed refused in Staging in R2 and R3.
 
-**The knowledge base, one release after the first** (decision 25 (b), 10.7), designed. Retrieval over
-documents the bundle carries, in the three environments. As with the guardrail, the application creates
+**The knowledge base, one release after the first** (decision 25 (b), 10.7), designed; its Terraform
+applied in the three accounts on 2026-12-04. Retrieval over documents the bundle carries, in the three
+environments. As with the guardrail, the application creates
 the knowledge base and its data source when it runs, and Terraform keeps what a task must not write.
 
 | Piece | Whose | What it is |
@@ -1230,15 +1233,16 @@ the knowledge base and its data source when it runs, and Terraform keeps what a 
 | The knowledge base's service role | Terraform's | trusted by `bedrock.amazonaws.com` for the account's knowledge bases, under a permissions boundary, since a task passes it: it reads `app-genai/docs/`, invokes Titan Text Embeddings V2, In-Region in `us-west-2` on AWS's table (read 2026-11-16), and writes the index |
 | The knowledge base and its data source | the application's `knowledge_base` task | found by their names and created where missing, over the role and the index the stage variables `KB_ROLE_ARN` and `VECTOR_INDEX_ARN` name |
 | The ingestion | the application's `sync` task | an ingestion job the task starts and waits for, inside its 3,600 s |
-| The retrieval | `triage` | `Retrieve` for each message, then the task's own `Converse` with what it retrieved, never `RetrieveAndGenerate` |
+| The retrieval | `triage` | `ApplyGuardrail` on each message with the application's guardrail, `Retrieve` with the text it leaves, none where it blocks, then the task's own `Converse` with the passages, never `RetrieveAndGenerate` |
 
 The boundary and the project role gain the named calls, `CreateKnowledgeBase`, `GetKnowledgeBase`,
 `ListKnowledgeBases`, `CreateDataSource`, `GetDataSource`, `ListDataSources`, `StartIngestionJob`,
-`GetIngestionJob` and `Retrieve`, and `iam:PassRole` of the service role to `bedrock.amazonaws.com`
-alone. `sagemaker-prereqs-v0.18.0` admits the embeddings model's invoke to the service role alone, by
+`GetIngestionJob` and `Retrieve`, with `TagResource` for the create's tag and
+`AssociateThirdPartyKnowledgeBase`, which the create and `StartIngestionJob` also authorize, and
+`iam:PassRole` of the service role to `bedrock.amazonaws.com` alone. `sagemaker-prereqs-v0.18.0` admits the embeddings model's invoke to the service role alone, by
 `aws:PrincipalArn`, and both egress slices take the `bedrock-agent` group. The service role is one more
-principal that calls a model, the embeddings model alone, so the threat-model entry is amended before
-the apply. Unread until `dev` runs it: as which role the ingestion's embeddings calls and the `Retrieve`
+principal that calls a model, the embeddings model alone, so `TM-36` was amended and accepted on
+2026-12-04, before the apply. Unread until `dev` runs it: as which role the ingestion's embeddings calls and the `Retrieve`
 run, whether the account's guardrail assesses either, what `CreateKnowledgeBase`'s authorization asks,
 and what the store bills at idle (verification li); what the role and the store need was read on AWS's
 pages on 2026-11-24.
@@ -1268,17 +1272,27 @@ uv pip install --python-platform aarch64-manylinux2014 --python-version 3.13 \
 In each target Terraform declares the execution role `awsds-<env>-app-genai-agent`, trusted by
 `bedrock-agentcore.amazonaws.com` for the account's runtimes (`aws:SourceAccount`, `aws:SourceArn`),
 under the D13 boundary: its logs, its traces, the model call under the guardrail's condition, `Retrieve`
-on the knowledge base, and no statement over the data product. `genai.tf` also declares the
-service-linked role `AWSServiceRoleForBedrockAgentCoreNetwork`. The boundary takes `bedrock-agentcore`
-out of the fenced services for the runtime's named actions alone, `CreateAgentRuntime`,
-`UpdateAgentRuntime`, `GetAgentRuntime`, `ListAgentRuntimes`, `InvokeAgentRuntime` and
-`StopRuntimeSession`, under the VPC condition the reading finds, with `iam:PassRole` of the execution
-role to that service alone. A harness, a gateway, a memory, a runtime in `PUBLIC` mode and `TM-28`'s
-managed browser and code interpreter stay outside the ceiling. Both egress slices gain a
-`bedrock-agentcore` group, in a new `vpc-egress` tag.
+on the knowledge base, and no statement over the data product. `genai.tf` also declares both
+service-linked roles, `AWSServiceRoleForBedrockAgentCoreNetwork` and
+`AWSServiceRoleForBedrockAgentCoreRuntimeIdentity`, so that no create makes a principal nobody chose. The
+boundary takes `bedrock-agentcore` out of the fenced services for the runtime's named actions alone,
+`CreateAgentRuntime`, `UpdateAgentRuntime`, `GetAgentRuntime`, `ListAgentRuntimes`, `InvokeAgentRuntime`
+and `StopRuntimeSession`, and those the authorization reference authorizes with them,
+`CreateAgentRuntimeEndpoint`, `PassCapacityProvider`, `TagResource` and `InvokeAgentRuntimeForUser`,
+under the VPC condition the reading finds, with `iam:PassRole` of the execution role to that service
+alone. A harness, a gateway, a memory, a runtime in `PUBLIC` mode and `TM-28`'s managed browser and code
+interpreter stay outside the ceiling. Both egress slices pin `vpc-egress-v0.21.1`, cut 2026-12-04, whose
+group `bedrock-agentcore` holds `bedrock-agentcore`, `bedrock-agentcore-control`, `ecr.api` and
+`ecr.dkr`, and the targets' DNS Firewall lists take `on.aws.` and `*.on.aws.` in the apply that names
+it; a `vpc` tag admits the service's code bucket, `acr-code-*-us-west-2-an`, at the S3 gateway
+(verification liii). Transaction Search is set in each account before its first runtime, and `deploy`
+sets `UNIFIED_TRACES_DESTINATION_ENABLED=false`, so the spans go to `aws/spans` and the execution role
+holds no `logs:PutResourcePolicy`. Sandbox's half is `sandbox/bedrock/`'s: the execution role
+`awsds-sandbox-app-genai-agent`, both service-linked roles, and AWS's `EnforceVPCRuntime` deny on
+`app-genai-dev`'s role alone.
 
-Read before anything is written for a target: who reads the code archive when a runtime starts
-(verification liii); what trust the project role holds for the service, and whether a `Null` condition
+Read before anything is written for a target, on AWS's pages and in IAM on 2026-11-24, each measured half
+left for the loop in `dev`: who reads the code archive when a runtime starts (verification liii); what trust the project role holds for the service, and whether a `Null` condition
 on `bedrock-agentcore:subnets` refuses a runtime in `PUBLIC` mode (verification liv); who writes a
 runtime's logs, through which door, and which endpoint services the Region holds (verification lvii).
 Read in `dev`, with a runtime running: whether every model call of the agent carries the guardrail and
@@ -1290,7 +1304,7 @@ idle above cents moves a delete into the workflow before a target holds one.
 
 | Object | The reading | Why it does not promote |
 |---|---|---|
-| The export of a chat agent app, or of a flow app where no chat agent can be created | the zip opened and its files listed against AWS's page (`deployApp.sh`, `provisioning-inline-policy.json`, `kms-key-policy.json`, the stack templates, `amazon-bedrock-ide-app.mjs`), and the policy file read for what it asks of the role that deploys it (verification xliv) | it is a person's deploy by a script |
+| The export of a chat agent app, or of a flow app where no chat agent can be created | none: moot by decision 29 (b), 2026-12-04, since no app stands to export after the flow app's deletion; AWS's page lists the zip's files (`deployApp.sh`, `provisioning-inline-policy.json`, `kms-key-policy.json`, the stack templates, `amazon-bedrock-ide-app.mjs`) (verification xliv) | it is a person's deploy by a script |
 | An evaluation job | one job over `app-genai`'s sample, from the portal's Evaluations page, in `dev` alone (7.4) | the provider's evaluation operator is not on the service's list of operators (`SUP-373`) |
 | A harness | one harness over Nova Lite with one prompt, invoked once and deleted, for the identity that creates it, the role its model call runs as, and whether that call carries a guardrail, the account's included (verification lii) | its model configuration names no guardrail, so the agent that promotes is a runtime |
 
@@ -1332,10 +1346,10 @@ Claude Code on Bedrock from a space, with the use-case form and the retention mo
 
 | Instrument | What it reads |
 |---|---|
-| `./aws/sandbox-ml.py`, `ML-1`..`ML-9` | Sandbox: the project roles, their managed policy and boundary; the MLflow Apps; each training job against the boundary's settings, the ceiling, the key and the tag; the registry; the serving objects, where no endpoint may outlive its sitting; the pipelines; HyperPod, Partner AI apps and Feature Store, what the project roles hold for each and the runtime's endpoint service, and the quotas; the Generative AI objects; the session's endpoints |
+| `./aws/sandbox-ml.py`, `ML-1`..`ML-9` | Sandbox: the project roles, their managed policy and boundary; the MLflow Apps; each training job against the boundary's settings, the ceiling, the key and the tag; the registry; the serving objects, each endpoint noted with its status, its age and its price, since 4.1's stays between sittings (decision 6); the pipelines; HyperPod, Partner AI apps and Feature Store, what the project roles hold for each and the runtime's endpoint service, and the quotas; the Generative AI objects; the session's endpoints |
 | `./aws/orchestration.py`, `OR-1`..`OR-9` | the targets: the workflows, their log groups and roles, the failure rules, the definitions, the registry's writes by the deploy role, the chains |
-| `ML-10`, written 2026-11-20, and `OR-10`, owed (9.9) | in `app-ml-dev`: the jobs against the settings and the tag, no model named `app-ml-score-*` older than a day, the candidate under `app-ml/models/latest/` with its hash against `model.json`, the version `register` proposed and the MLflow run `track` logged. In the targets: the scoring jobs against the settings and the tag, no such model, no endpoint, no training job of the application, the package group's versions with the hash each carries and who registered and who approved it, the model under `app-ml/bundle/model/` against the hash of the release deployed, and the chains' last executions |
-| `ML-11`, written 2026-11-20; `OR-11` and `./aws/deploytargets.py`'s `DT-14` reading of the exception, owed (10.9) | in `app-genai-dev`: the application's guardrail, the hash its newest version carries against the definition in the checkout, the inference profile, both reports, the deny's state on the role, and an empty `ListEnforcedGuardrailsConfiguration` outside step 10.4's sitting. In the targets: the application's guardrail by its name, the hash of the version the last report names against the released definition, any other guardrail of the account, which fails the check unless it is the account's own, the account-level configuration against decision 27 (a), the profile and its model, the retention mode in each Region a call can be served in, the chains' last executions and the reports. `DT-14`: `bedrock` outside the ceiling's allow, the three sets of statements with their resources and their conditions, the deny over the account's guardrail, and no other Bedrock allow |
+| `ML-10`, written 2026-11-20, and `OR-10`, written 2026-12-04 and passing in both targets that day (9.9) | in `app-ml-dev`: the jobs against the settings and the tag, no model named `app-ml-score-*` older than a day, the candidate under `app-ml/models/latest/` with its hash against `model.json`, the version `register` proposed and the MLflow run `track` logged. In the targets: the scoring jobs against the settings and the tag, no such model, no endpoint, no training job of the application, the package group's versions with the hash each carries and who registered and who approved it, the model under `app-ml/bundle/model/` against the hash of the release deployed, and the chains' last executions |
+| `ML-11`, written 2026-11-20; `OR-11` and `./aws/deploytargets.py`'s `DT-14` reading of the exception, written 2026-12-04 and passing in both targets that day (10.9) | in `app-genai-dev`: the application's guardrail, the hash its newest version carries against the definition in the checkout, the inference profile, both reports, the deny's state on the role, and an empty `ListEnforcedGuardrailsConfiguration` outside step 10.4's sitting. In the targets: the application's guardrail by its name, the hash of the version the last report names against the released definition, any other guardrail of the account, which fails the check unless it is the account's own, the account-level configuration against decision 27 (a), the profile and its model, the retention mode in each Region a call can be served in, the chains' last executions and the reports. `DT-14`: `bedrock` outside the ceiling's allow, the model call's, the guardrail's and the knowledge base's statements with their resources and their conditions, the deny over the account's guardrail, and no other Bedrock allow |
 | `./aws/bedrock-usage.py` | what Bedrock consumed in a window, per model and per application inference profile, and what it costs |
 | `./aws/catalog.py` | the catalog, with the data source `EXC-11` names |
 
@@ -1370,8 +1384,9 @@ Each line names the step or the verification of Stage 17 that closes it.
   and 2026-11-22.
 - **JumpStart's form, submitted** (2.4): read on 2026-11-21, and on 2026-11-22 the portal opened no
   notebook for it. A training job from a notebook, with the tag gap on it, ran on 2026-11-21 (2.2).
-- **An endpoint**: its create, its invocation and its deletion (pass 4), the serverless negative
-  (4.4) and the default instance type of a JumpStart deploy (4.5).
+- **An endpoint**: its create and its invocation (pass 4), the endpoint kept after the sitting until its
+  member deletes it (decision 6), the serverless negative (4.4) and the default instance type of a
+  JumpStart deploy (4.5).
 - **Feature Store**: a created group and its offline store's table under Lake Formation (6.4,
   verification xxxiii); the entry, the grant, the form and the runtime endpoint were read 2026-11-24.
 - **The Bedrock IDE's remainder**: no shared snapshot reaches the catalog and no answer cites a chunk,
@@ -1397,7 +1412,9 @@ Each line names the step or the verification of Stage 17 that closes it.
   create itself read as a project role on 2026-11-22 (verification lix).
 - **The loader the `3.0-5` XGBoost image runs on a model file**, read in the image and never probed with
   a crafted archive (verification lxiii).
-- **An endpoint created and deleted inside one run** (decision 18 (b), verification xxxv).
+- **An endpoint created and deleted inside one run** (decision 18 (b), verification xxxv), and whether a
+  target's task reaches the `sagemaker.runtime` endpoint from a zone the endpoint is not in (Stage 9's
+  verification xvii, read at 9.8's runs).
 - **An ML pipeline started by a task**, and an `UpdatePipeline` over an unchanged definition (decision
   19 (b), verification lxi). A step names no `Tags`, its job taking the pipeline's, read from the SDK's
   pipeline on 2026-11-22 (`SUP-467`), and the definition's schema admits a parameter inside `VpcConfig`,
