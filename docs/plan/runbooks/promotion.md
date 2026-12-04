@@ -3183,8 +3183,8 @@ Each reading but the instruments' is in the log of the stage that owns it.
 - **Stage 19's xiv**: the access role's simulations and Lake Formation's grants read, and its Glue
   statements planned in `sandbox/warehouse/` at 15:16:47 UTC, *"Plan: 0 to add, 1 to change, 0 to
   destroy."*; the sitting's step 1 gains `DATA_LOCATION_ACCESS` on the view's location, named to the access
-  role; `eighth-experimentation` reads `ACTIVE`. The statements are [pull request #453](https://github.com/felipenoris/AWS-DataScience/pull/453);
-  their apply from `main`, on the user's word, comes before SB2.
+  role; `eighth-experimentation` reads `ACTIVE`. The statements are [pull request #453](https://github.com/felipenoris/AWS-DataScience/pull/453),
+  applied from `main` at 15:51:47 UTC on the user's word, *"0 added, 1 changed, 0 destroyed"*.
 
 ## Q. After the quotas: Stage 10's pass 3
 
