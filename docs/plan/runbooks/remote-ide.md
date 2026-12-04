@@ -6,7 +6,7 @@
 | **Operator** | The **data scientist** at the laptop, through the portal identity (Identity Center). Every reading in §V is the **infrastructure user**'s — account **Sandbox**, permission set **`InfrastructureAccess`**, profile `awsds-infra-sandbox-1`, and the proxy log is Production's `awsds-infra-prod`. One SSO login covers both |
 | **The rules** | **`RemoteAccess` is per space**, and settable after creation with the space stopped. **The space needs ≥ 8 GB**: `ml.t3.medium`, the estate's default, is named unsupported. **The call is the project role's**, so 6a's tag pair never evaluates — §I. **The compute plane refuses both Microsoft names and the session works anyway**, by a documented fallback — §N, and it is what makes this channel cost the estate nothing |
 | **The picture around it** | Why there is one egress and an explicit proxy: [D38](../decisions/D38-single-egress-hub.md). What a space reaches: [`docs/NETWORK.md`](../../NETWORK.md). The proxy inside a space by hand: [`sg-proxy.md`](sg-proxy.md). The image the space starts on: [`dev-env.md`](dev-env.md) |
-| **Written** | 2026-09-11 at [Stage 6d](../stages/stage-06d-unified-studio-remainder.md) step 7.8, from **two** sessions measured that day — one on a current client, one on a client pinned to the image's version, which is what §N's comparison of the two client settings rests on. Exercised: §W end to end on Windows x64, §E's two surfaces and its three routes out of a version conflict, §N's readings, every §V instrument but the laptop-side logs, and three of §F's rows. Unexercised, and each says so in place: the 12-hour residual (7.7), §C's bundle path, and §W's **macOS** client — its download, portable-mode rules and connect path are read from the vendor's pages and the Toolkit's own source on 2026-09-11, and a Mac has run only a deep link, as far as the server's copy, on 2026-11-21 (§W). The tag pair on a principal that carries it (7.6) was exercised on 2026-11-21 (§I). The vendor pages are the 2026-09-11 rows of [`docs/REFERENCES.md`](../../REFERENCES.md) |
+| **Written** | 2026-09-11 at [Stage 6d](../stages/stage-06d-unified-studio-remainder.md) step 7.8, from **two** sessions measured that day — one on a current client, one on a client pinned to the image's version, which is what §N's comparison of the two client settings rests on. Exercised: §W end to end on Windows x64, §E's two surfaces and its three routes out of a version conflict, §N's readings, every §V instrument but the laptop-side logs, and three of §F's rows. Measured since: the tag pair on a principal that carries it, 7.6 on 2026-11-21 (§I), and a **macOS** deep link, run that day as far as the server's copy (§W). Unexercised, and each says so in place: the 12-hour residual (7.7), §C's bundle path, and a macOS session past the server's copy; the macOS client's download and portable-mode rules are read from the vendor's pages and the Toolkit's own source on 2026-09-11. The vendor pages are the 2026-09-11 rows of [`docs/REFERENCES.md`](../../REFERENCES.md) |
 
 ---
 
@@ -249,10 +249,11 @@ issue #67), so a client launched from the Dock inherits nothing. Two shapes carr
 a reading rather than a measurement:
 
 - launch the pinned client from a terminal that has run `proxy-on`, so `process.env` carries the
-  variables into the `ssh` child and into the plugin:
+  variables into the `ssh` child and into the plugin. The executable is read from the bundle, `Code` in
+  the laptop's current client on 2026-11-20 (6d 7.5):
 
 ```bash
-"$HOME/Applications/vscode-1.119.1/Visual Studio Code.app/Contents/MacOS/Electron" &
+A="$HOME/Applications/vscode-1.119.1/Visual Studio Code.app"; "$A/Contents/MacOS/$(defaults read "$A/Contents/Info" CFBundleExecutable)" &
 ```
 
 - or set `http.proxy` and `http.noProxy` in the client's settings. The Toolkit turns those two into

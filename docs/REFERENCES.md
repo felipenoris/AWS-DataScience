@@ -2129,6 +2129,58 @@
     USD on the usage types that end in `-v2`, and no row for a runtime that exists with no session
     ([`PRICING.md`](PRICING.md)):
     <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockAgentCore/current/us-west-2/index.json>.
+- **AgentCore's service-linked roles and CloudWatch Transaction Search (read 2026-12-04, for
+  [Stage 17](plan/stages/stage-17-sandbox-machine-learning.md) step 10.11).** AWS's pages in their Markdown
+  form, read by a subagent with no AWS call.
+  - The service-linked roles: `AWSServiceRoleForBedrockAgentCoreNetwork`
+    (`network.bedrock-agentcore.amazonaws.com`), created by a runtime, code interpreter or browser with a
+    VPC configuration, and `AWSServiceRoleForBedrockAgentCoreRuntimeIdentity`
+    (`runtime-identity.bedrock-agentcore.amazonaws.com`), created by any runtime's create or update on or
+    after 2025-10-13; each deletable only once the resources that created it are gone. The RuntimeIdentity
+    policy allows the three `GetWorkloadAccessToken*` actions, on `*` since its version 2 of 2026-11-19;
+    AWS notes that a deny over them uses `Resource: "*"` or `NotResource`:
+    <https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/service-linked-roles.html>,
+    <https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/security-iam-awsmanpol.html>,
+    <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/BedrockAgentCoreNetworkServiceRolePolicy.html>,
+    <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/BedrockAgentCoreRuntimeIdentityServiceRolePolicy.html>.
+  - Turning Transaction Search on: a CloudWatch Logs resource policy letting `xray.amazonaws.com` write
+    `aws/spans` and `/aws/application-signals/data`, then X-Ray's `UpdateTraceSegmentDestination` to
+    `CloudWatchLogs` and, optionally, `UpdateIndexingRule`; a customer managed key on `aws/spans` only when
+    X-Ray creates that log group. The prerequisites also list `application-signals:StartDiscovery` and the
+    Application Signals service-linked role:
+    <https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Enable-TransactionSearch.html>,
+    <https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Transaction-Search.html>,
+    <https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Transaction-Search-ingesting-span-log-groups.html>,
+    <https://docs.aws.amazon.com/xray/latest/api/API_UpdateTraceSegmentDestination.html>,
+    <https://docs.aws.amazon.com/xray/latest/api/API_UpdateIndexingRule.html>,
+    <https://docs.aws.amazon.com/xray/latest/api/API_GetTraceSegmentDestination.html>. The API reference
+    lists only `Destination`; botocore's model carries `CloudWatchLogsConfiguration`:
+    <https://raw.githubusercontent.com/boto/botocore/develop/botocore/data/xray/2016-04-12/service-2.json>.
+  - AgentCore's spans: since 2026-07-20 a new runtime delivers them to its own log group, with Transaction
+    Search on, ADOT 0.18.0 or later and the execution role's `logs:PutResourcePolicy` on that group;
+    `UNIFIED_TRACES_DESTINATION_ENABLED=false` sends them to `aws/spans`. `agentcore deploy` turns
+    Transaction Search on unless `agentcore config transactionSearch false` is set:
+    <https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html>,
+    <https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-permissions.html>,
+    <https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html>.
+  - The providers: `aws_xray_trace_segment_destination` and `aws_xray_indexing_rule` new in the AWS
+    provider's 6.46.0, the first with no key argument through 6.75.0;
+    `awscc_xray_transaction_search_config` new in `awscc` 1.33.0, its key argument from 1.108.0; the
+    CloudFormation type's create permissions name `application-signals:StartDiscovery` and
+    `iam:CreateServiceLinkedRole`:
+    <https://github.com/hashicorp/terraform-provider-aws/blob/main/CHANGELOG.md>,
+    <https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/xray_trace_segment_destination>,
+    <https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/xray_indexing_rule>,
+    <https://github.com/hashicorp/terraform-provider-awscc/blob/main/CHANGELOG.md>,
+    <https://registry.terraform.io/providers/hashicorp/awscc/latest/docs/resources/xray_transaction_search_config>,
+    <https://github.com/hashicorp/terraform-provider-awscc/blob/main/internal/service/cloudformation/schemas/AWS_XRay_TransactionSearchConfig.json>,
+    <https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-xray-transactionsearchconfig.html>.
+  - The rates ([`PRICING.md`](PRICING.md)): the pricing page, whose per-GB figures render client-side and
+    were taken from its worked examples, and the Region's offer files `AmazonCloudWatch` (version
+    `20261125150240`) and `AWSXRay` (version `20261125150034`), read with no credential:
+    <https://aws.amazon.com/cloudwatch/pricing/>,
+    <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/us-west-2/index.json>,
+    <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSXRay/current/us-west-2/index.json>.
 - **Amazon Bedrock AgentCore's web search and the AWS Agent Registry (read 2026-11-22, for `TM-28` and
   `SUP-176`).** Each page in its HTML form, through a page-reading agent.
   - The administrator guide's document history, its first 39,900 of 89,272 characters received verbatim:
@@ -3367,6 +3419,11 @@
     <https://pypi.org/pypi/autogluon.core/1.6.1/json>; the fixed versions' upload dates, pillow 13.0.0 on
     2026-10-16 and setuptools 84.1.0 on 2026-10-19: <https://pypi.org/pypi/pillow/13.0.0/json>,
     <https://pypi.org/pypi/setuptools/84.1.0/json>.
+- GitLab's job timeout (read 2026-12-04, for `promotion.md` N.11.4 and `app-ml`'s `staging-test`): a
+  runner's maximum job timeout applies when it is shorter than the job's, and the job's applies otherwise,
+  so a job's `timeout: 90m` on the deploy runner, whose maximum is 3,600 s, ends at 60 minutes:
+  <https://docs.gitlab.com/ci/runners/configure_runners/#set-the-maximum-job-timeout>. The YAML reference's
+  `timeout` keyword was not received verbatim: <https://docs.gitlab.com/ci/yaml/#timeout>.
 - The GitLab CI rules `scripts/check-gitlab-ci.py` encodes (read 2026-10-14, after pipeline #12 of
   `awsds/app-etl`; Stage 8 step 6.4):
   - The YAML reference: the global keywords are `default`, `include`, `stages`, `variables` and

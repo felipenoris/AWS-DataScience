@@ -315,7 +315,10 @@ one.
 `DeleteDataSource` is refused with an empty `ValidationException` while an asset the source imported
 exists. The order is the listing's `UNPUBLISH`, then `DeleteAsset`, then the source, before the source's
 next scheduled run imports the table again (read 2026-11-14 in Data Governance's trail, `SUP-366`; the
-cause inferred from the order). Stage 20's rollback takes that order: the data product, the assets, the
+cause inferred from the order). By the CLI, a product's `UNPUBLISH` and `DeleteDataProduct`, and its asset's,
+leave both listings `INACTIVE`, absent from `search-listings`; `DeleteListing` of the product's listing
+removes both and the subscriptions to it (2026-12-04, 6f 10.2; `SUP-482`). The portal's delete calls
+`DeleteListing` itself. Stage 20's rollback takes that order: the data product, the assets, the
 source; the tables, by `DROP TABLE` through Athena as the project role, then the database; the `DataLake`
 environment; the lineage events only if Stage 20 verification xv reads that a delete clears the graph. An
 Iceberg table's `DROP TABLE` left its objects as noncurrent versions behind delete markers (Stage 20 0.7).
@@ -408,7 +411,7 @@ the product alone (the product pages, read 2026-11-17).
 2. Publish: the *Data products* chip with *Owned by this project*, the product, *Publish*, then *Publish
    data product*.
 
-Measured: `my-data-product` (2026-09-13, never subscribed; 6f); `trades-notional` (`bvs7m8z4h6w70w`) in
+Measured: `my-data-product` (2026-09-13, shared on 2026-11-22 and deleted on 2026-12-04; 6f); `trades-notional` (`bvs7m8z4h6w70w`) in
 `eighth-experimentation`, created 03:38:11 and published 03:38:28 UTC on 2026-11-14, listing
 `dpx3r3w5msguc0` (Stage 19 pass 2), retired the same day (Stage 19 item 20); `sandbox-trades-hot`
 (`614tardy0iah3k`) in `eighth-experimentation` on 2026-11-22, a Redshift table and a view whose asset listings
@@ -696,6 +699,9 @@ fulfilment of `my-data-product`'s one item read `COMPLETED` 17.5 s after it.
   A Spark session opened before the revocation read until the link's delete, then failed
   `TABLE_OR_VIEW_NOT_FOUND`. The subscriber's inventory keeps the asset its source imported from the link
   (`SUP-197`).
+- Measured again in one account (2026-12-04, 6f 10.2): `RevokeSubscription` with `retainPermissions`
+  `false` at 17:49:38 UTC; at 17:50:12 the grant was gone and the consumer's link deleted, and Lake
+  Formation's permissions on the table named the owner's project role alone.
 - Measured across accounts (2026-10-22, Stage 18 7.2's rollback): `revoke-subscription
   --no-retain-permissions` at 01:06:30Z, three `glue:DeleteResourcePolicy` on the per-resource policies at
   01:07:09Z (the trail, read 2026-11-17), the grant not found at 01:07:32Z; then no link in the consumer's

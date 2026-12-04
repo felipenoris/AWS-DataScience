@@ -1,429 +1,821 @@
 """Builds the A4 schedule report as HTML; Chrome headless prints it to PDF."""
 
+import datetime as dt
 from pathlib import Path
 
 OUT = Path(__file__).parent / "out" / "report.html"
 OUT.parent.mkdir(exist_ok=True)
 
+# The revision the data was read at, and the source it was read from.
+GENERATED = "04/12/2026, 17:56 BRT"
+BRANCH = "claude/stage06f-10-2-applies"
+PR = "#463"
+COMMIT = "fa4d0e3a"
+
+# Border and fill of each kind of entry; "cond" is a sitting that runs only if its condition holds.
 HUE = {
     "sandbox": ("#2a78d6", "rgba(42,120,214,.13)"),
     "warehouse": ("#eb6834", "rgba(235,104,52,.14)"),
     "release": ("#1baf7a", "rgba(27,175,122,.16)"),
+    "cond": ("#1baf7a", "rgba(27,175,122,.06)"),
     "none": ("#9a9893", "rgba(154,152,147,.17)"),
+    "deadline": ("#c0392b", "rgba(192,57,43,.08)"),
     "done": ("#cfcdc6", "rgba(154,152,147,.07)"),
 }
+
+WEEKDAYS = ("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
+
+# Whose hand a step is: the user's, Claude's, or a write Claude runs on the user's word naming it.
+YOU = '<span class="who">você</span>'
+CLA = '<span class="who">Claude</span>'
+CLZ = '<span class="who">Claude⚡</span>'
+
+
+def day(iso):
+    return dt.date.fromisoformat(iso)
+
+
+def dm(date):
+    return f"{date.day:02d}/{date.month:02d}"
+
+
+def wd(date):
+    return WEEKDAYS[date.weekday()]
 
 
 def chips(stages):
     return "".join(f'<span class="chip">{s}</span>' for s in stages)
 
 
-def hm(t):
-    if t == 24.0:
-        return "24:00"
-    h = int(t) % 24
-    m = round((t - int(t)) * 60)
-    return f"{h:02d}:{m:02d}"
+def cmd(text):
+    """A command that may wrap at its spaces and after each comma, never inside a token."""
+
+    def token(word):
+        return ",<wbr>".join(f'<span class="nw">{x}</span>' for x in word.split(","))
+
+    return '<code class="cmd">' + " ".join(token(w) for w in text.split(" ")) + "</code>"
 
 
-# ---------------------------------------------------------------- page 1: calendar
-CAL_START, CAL_END = 8.0, 24.0  # 08:00 to 24:00
-CAL_H = 128.0  # mm of the time grid
-NOW = 13 + 5 / 60  # the revision's reading time, drawn on day 0
-DAYS = ["Seg 23/11", "Ter 24/11", "Qua 25/11"]
-CAL_BLOCKS = [
-    # day index, start, end, kind, title, line, stages[, lane, lanes]
-    (
-        0,
-        9.0,
-        12 + 57 / 60,
-        "done",
-        "Feito, sem ambiente",
-        "o 10.5 aplicado nos dois alvos; os saldos lidos; o TM-36 aceito; os PRs #384 e #386 a #391 no main",
-        ["17", "11", "5b", "9"],
-    ),
-    (
-        0,
-        12 + 57 / 60,
-        14.0,
-        "none",
-        "Preparação",
-        "",
-        [],
-    ),
-    (
-        0,
-        14.0,
-        17 + 10 / 60,
-        "sandbox",
-        "N.10 · o resto",
-        "Sandbox sem grupos · pass 5 do Stage 21 e o rollback; o portal pelo Chrome",
-        ["21"],
-        0,
-        2,
-    ),
-    (0, 17 + 10 / 60, 18.0, "none", "Registros", "", [], 0, 2),
-    (
-        0,
-        14.0,
-        22.25,
-        "release",
-        "R2 · releases",
-        "hub + GitLab BUILD=1 + egress dos alvos com bedrock-base · app-dbt, app-ml, app-genai, app-etl · desce o hub por último",
-        ["8", "9", "10", "17", "20", "7"],
-        1,
-        2,
-    ),
-    (
-        1,
-        9.0,
-        10.5,
-        "none",
-        "Seus atos e o SUP-466",
-        "",
-        ["5b", "6d", "17"],
-    ),
-    (
-        1,
-        10.5,
-        13.0,
-        "none",
-        "PR do 9.11 e registros",
-        "o estado do 9.11; o CLAUDE.md; 8, 9 e 10 fechados",
-        ["17", "8", "9", "10"],
-    ),
-    (
-        2,
-        9.0,
-        14 + 40 / 60,
-        "sandbox",
-        "Sandbox · as sobras",
-        "hub + Sandbox: bedrock-base, mwaa · pass 4 do Stage 17, janela do 6e 6.4 e leitura 6 do 10.4, restante do 6d por último",
-        ["17", "6e", "6d"],
-    ),
-]
+def bullets(items):
+    return "<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>"
 
 
-def calendar():
-    rail_w, head_h, gap = 9.0, 7.0, 1.6
-    total_w = 184.0
-    col_w = (total_w - rail_w) / len(DAYS)
+def ordered(items):
+    return "<ol>" + "".join(f"<li>{x}</li>" for x in items) + "</ol>"
 
-    def y(t):
-        return head_h + (t - CAL_START) / (CAL_END - CAL_START) * CAL_H
 
-    parts = [f'<div class="cal" style="height:{CAL_H + head_h + 1}mm">']
-    # hour lines and labels
-    for h in range(int(CAL_START), int(CAL_END) + 1, 1):
-        strong = " strong" if h % 2 == 0 else ""
-        parts.append(f'<div class="hline{strong}" style="top:{y(h):.2f}mm;left:{rail_w}mm"></div>')
-        if h % 2 == 0 or h == int(CAL_END):
-            parts.append(f'<div class="hlabel" style="top:{y(h) - 1.6:.2f}mm">{h % 24:02d}h</div>')
-    for i, d in enumerate(DAYS):
-        x = rail_w + i * col_w
-        parts.append(f'<div class="colhead" style="left:{x:.2f}mm;width:{col_w:.2f}mm">{d}</div>')
-        if i:
-            parts.append(
-                f'<div class="vline" style="left:{x:.2f}mm;top:{head_h}mm;height:{CAL_H}mm"></div>'
-            )
-    for blk in CAL_BLOCKS:
-        day, s, e, kind, title, line, stg = blk[:7]
-        lane, lanes = blk[7:9] if len(blk) > 7 else (0, 1)
-        lane_w = col_w / lanes
-        x = rail_w + day * col_w + lane * lane_w + gap / 2
-        h = (e - s) / (CAL_END - CAL_START) * CAL_H
-        border, fill = HUE[kind]
-        small = " small" if h < 12 or not line else ""
-        done = " done" if kind == "done" else ""
-        parts.append(
-            f'<div class="blk{small}{done}" style="left:{x:.2f}mm;top:{y(s) + 0.3:.2f}mm;width:{lane_w - gap:.2f}mm;'
-            f'height:{h - 0.6:.2f}mm;background:{fill};border-left-color:{border}">'
-            f'<div class="bt">{title}</div><div class="bh">{hm(s)}–{hm(e)}</div>'
-            + ("" if small else f'<div class="bl">{line}</div>')
-            + f'<div class="bc">{chips(stg)}</div></div>'
-        )
-    # the revision's reading time on day 0
-    parts.append(
-        f'<div class="nowmark" style="left:{rail_w:.2f}mm;width:{col_w:.2f}mm;top:{y(NOW):.2f}mm"></div>'
-        f'<div class="nowlab" style="left:{rail_w + col_w - 13:.2f}mm;top:{y(NOW) - 3.1:.2f}mm">agora {hm(NOW)}</div>'
+def foot(p, n):
+    return (
+        f'<div class="footer"><span>Cronograma do plano · gerado em {GENERATED}, do branch '
+        f"<code>{BRANCH}</code> (PR {PR}, ainda não mesclado) em <code>{COMMIT}</code></span>"
+        f"<span>{p}/{n}</span></div>"
     )
-    parts.append("</div>")
-    return "\n".join(parts)
 
 
-# ---------------------------------------------------------------- page 2: this afternoon
-LIMIT = 23 + 43 / 60  # app-dbt-dev's daily source run, 02:43 UTC: app-dbt's tag comes before it
-STRIP_START, STRIP_END = 14.0, 24.0
-STRIP_LABEL_W, STRIP_W = 22.0, 162.0
-STRIP_TICKS = [
-    (14.0, "14h"),
-    (16.0, "16h"),
-    (18.0, "18h"),
-    (20.0, "20h"),
-    (22.0, "22h"),
-    (24.0, "24h"),
+# ---------------------------------------------------------------- page 1: the month
+TODAY = day("2026-12-04")
+CAL_FIRST = day("2026-11-30")  # a Monday
+CAL_WEEKS = 4
+CAL_EVENTS = [
+    # first day, last day, kind, title, line, stages
+    ("2026-12-01", "2026-12-01", "done", "Sem ambiente", "o 8.1 a 8.3 e o xix do Stage 21", ["21"]),
+    (
+        "2026-12-03",
+        "2026-12-04",
+        "done",
+        "R3",
+        "<code>app-genai</code> <code>v0.1.1</code> e <code>app-etl</code> <code>v0.7.1</code>; backups à mão",
+        ["17"],
+    ),
+    (
+        "2026-12-04",
+        "2026-12-04",
+        "done",
+        "Pass 8 do Stage 21",
+        "e, sem ambiente, os applies do 10.7, do 9.8, do xiv e do 10.2 do 6f",
+        ["21", "17", "19", "6f"],
+    ),
+    (
+        "2026-12-05",
+        "2026-12-05",
+        "none",
+        "Sem ambiente",
+        "o saldo do trial, os tars, o 8.15",
+        ["5b", "17", "21"],
+    ),
+    (
+        "2026-12-05",
+        "2026-12-05",
+        "sandbox",
+        "SB2",
+        "o xiv; os passes 9 dos Stages 20 e 21; o §U; o 10.7 e o 9.8",
+        ["19", "20", "21", "6h", "17"],
+    ),
+    (
+        "2026-12-06",
+        "2026-12-06",
+        "release",
+        "R4",
+        "<code>app-genai</code> e <code>app-ml</code> <code>v0.2.0</code>; a imagem da casa; um backup à mão",
+        ["17", "9"],
+    ),
+    (
+        "2026-12-07",
+        "2026-12-07",
+        "sandbox",
+        "SB1",
+        "o pass 4; o 6.4; o 2.8 e o restante do 6d; o delete do <code>test-experimentation</code>",
+        ["17", "6e", "6d", "6f"],
+    ),
+    (
+        "2026-12-07",
+        "2026-12-10",
+        "none",
+        "Escrita, 07 a 10/12",
+        "o 10.11 e o 9.8",
+        ["17", "6d"],
+    ),
+    (
+        "2026-12-11",
+        "2026-12-11",
+        "sandbox",
+        "SB3",
+        "o loop do 10.11 com o harness do 10.8; o pipeline de ML do 9.8",
+        ["17"],
+    ),
+    (
+        "2026-12-12",
+        "2026-12-12",
+        "release",
+        "R5",
+        "<code>app-genai</code> e <code>app-ml</code> <code>v0.3.0</code>; um backup à mão",
+        ["17"],
+    ),
+    (
+        "2026-12-13",
+        "2026-12-13",
+        "none",
+        "Sem ambiente",
+        "o pass 8 do Stage 17; os stages com tudo feito fecham",
+        ["17"],
+    ),
+    (
+        "2026-12-15",
+        "2026-12-15",
+        "none",
+        "Sem ambiente",
+        "a wheel do dbt 1.12 no PyPI; a leitura quinzenal dos upstreams",
+        ["20"],
+    ),
+    (
+        "2026-12-16",
+        "2026-12-17",
+        "cond",
+        "dbt 1.12, se houver wheel",
+        "o loop no <code>app-dbt-dev</code> e o release, à sua escolha",
+        ["20"],
+    ),
+    ("2026-12-18", "2026-12-18", "deadline", "Fim do suporte crítico do dbt Core 1.11", "", ["20"]),
+    (
+        "2026-12-19",
+        "2026-12-19",
+        "deadline",
+        "Fim do free trial do Redshift no Sandbox",
+        "",
+        ["5b", "6h", "19", "21"],
+    ),
+    (
+        "2026-12-21",
+        "2026-12-21",
+        "warehouse",
+        "O warehouse depois do trial",
+        "uma hora sem query, depois uma query em <code>lab</code>",
+        ["5b", "6h"],
+    ),
+    (
+        "2026-12-23",
+        "2026-12-23",
+        "none",
+        "Sem ambiente",
+        "o Cost Explorer de 20 a 22/12",
+        ["5b", "6h"],
+    ),
 ]
-STRIP_TRACKS = [
-    # track label, then (start, end, segment label, kind)
-    (
-        "Hub",
-        [(14.0, 22.25, "um comando seu sobe tudo às 14:00; o hub desce por último", "release")],
-    ),
-    (
-        "N.10 · Sandbox",
-        [
-            (14.0, 14 + 25 / 60, "↑", "sandbox"),
-            (14 + 25 / 60, 16.5, "pass 5 · 5.1 a 5.7", "sandbox"),
-            (16.5, 16 + 50 / 60, "rb", "sandbox"),
-            (16 + 50 / 60, 17 + 10 / 60, "↓", "sandbox"),
-            (17 + 10 / 60, 18.0, "registros", "none"),
-        ],
-    ),
-    (
-        "R2 · GitLab",
-        [
-            (14.0, 14 + 40 / 60, "↑", "release"),
-            (14 + 40 / 60, 15 + 20 / 60, "R1", "release"),
-            (15 + 20 / 60, 17 + 20 / 60, "app-dbt v0.1.0", "release"),
-            (17 + 20 / 60, 19 + 20 / 60, "app-ml", "release"),
-            (19 + 20 / 60, 21.0, "app-genai", "release"),
-            (21.0, 21 + 40 / 60, "app-etl", "release"),
-            (21 + 40 / 60, 22.25, "↓", "release"),
-        ],
-    ),
-]
 
 
-def strip():
-    def x(t):
-        return STRIP_LABEL_W + (t - STRIP_START) / (STRIP_END - STRIP_START) * STRIP_W
-
-    row_h, row_gap = 6.0, 1.4
-    bottom = len(STRIP_TRACKS) * (row_h + row_gap) - row_gap
-    parts = [f'<div class="strip" style="height:{bottom + 5.2:.1f}mm">']
-    ticks = [(t, lab, "") for t, lab in STRIP_TICKS] + [(LIMIT, f"fonte {hm(LIMIT)}", " lim")]
-    for t, lab, cls in ticks:
-        parts.append(
-            f'<div class="tline{cls}" style="left:{x(t):.2f}mm;height:{bottom + 0.8:.2f}mm"></div>'
-        )
-        parts.append(
-            f'<div class="tick{cls}" style="left:{x(t):.2f}mm;top:{bottom + 1.2:.2f}mm">{lab}</div>'
-        )
-    for i, (label, segs) in enumerate(STRIP_TRACKS):
-        top = i * (row_h + row_gap)
-        parts.append(f'<div class="trk" style="top:{top:.2f}mm">{label}</div>')
-        for s, e, text, kind in segs:
-            s = max(s, STRIP_START)
-            border, fill = HUE[kind]
-            parts.append(
-                f'<div class="seg" style="top:{top:.2f}mm;left:{x(s) + 0.25:.2f}mm;width:{x(e) - x(s) - 0.5:.2f}mm;'
-                f'background:linear-gradient({fill},{fill}),#fff;border-left-color:{border}"><span>{text}</span></div>'
-            )
-    parts.append("</div>")
-    return "\n".join(parts)
+def event(kind, title, line, stages, first):
+    border, fill = HUE[kind]
+    body = f'<div class="el">{line}</div>' if line and first else ""
+    return (
+        f'<div class="ev k-{kind}" style="border-left-color:{border};background:{fill}">'
+        f'<div class="et">{title}</div>{body}<div class="ec">{chips(stages)}</div></div>'
+    )
 
 
-def day_table(rows, kind, numbered=False):
-    out = ['<table class="sched"><thead><tr>']
-    if numbered:
-        out.append("<th class='n'>#</th>")
-    out.append("<th>Horário</th><th>Bloco</th><th>Stages</th><th>Quem</th></tr></thead><tbody>")
-    for r in rows:
-        s, e, short, text, stg, who = r[:6]
-        b = HUE[r[6] if len(r) > 6 else kind][0]
-        when = s if isinstance(s, str) else f"{hm(s)}–{hm(e)}"  # a string start is the cell itself
+def month():
+    out = ['<table class="month"><thead><tr>']
+    out.extend(f"<th>{name}</th>" for name in WEEKDAYS)
+    out.append("</tr></thead><tbody>")
+    for week in range(CAL_WEEKS):
         out.append("<tr>")
-        if numbered:
-            out.append(f'<td class="n" style="border-left:1mm solid {b}">{short}</td>')
-            out.append(f'<td class="t">{when}</td>')
-        else:
-            out.append(f'<td class="t" style="border-left:1mm solid {b}">{when}</td>')
+        for offset in range(7):
+            date = CAL_FIRST + dt.timedelta(days=7 * week + offset)
+            cls = "today" if date == TODAY else ("past" if date < TODAY else "")
+            label = dm(date) + (' <span class="hoje">hoje</span>' if date == TODAY else "")
+            cell = [f'<td class="{cls}"><div class="dn">{label}</div>']
+            for first, last, kind, title, line, stages in CAL_EVENTS:
+                if day(first) <= date <= day(last):
+                    cell.append(event(kind, title, line, stages, date == day(first)))
+            cell.append("</td>")
+            out.append("".join(cell))
+        out.append("</tr>")
+    out.append("</tbody></table>")
+    return "".join(out)
+
+
+LEGEND = (
+    '<div class="legend">'
+    + "".join(
+        f'<span><span class="sw k-{k}" style="background:{HUE[k][1]};border-left-color:{HUE[k][0]}">'
+        f"</span>{t}</span>"
+        for k, t in [
+            ("sandbox", "Sandbox: hub + grupos"),
+            ("release", "Release: hub + GitLab + egress dos alvos"),
+            ("cond", "Condicional"),
+            ("warehouse", "Warehouse: hub + Sandbox com <code>redshift</code>"),
+            ("none", "Sem ambiente: custo zero"),
+            ("deadline", "Prazo"),
+            ("done", "Feito"),
+        ]
+    )
+    + '<span><span class="chip">17</span> o stage tratado</span></div>'
+)
+
+RULES = [
+    "Cada sessão com ambiente começa na sua palavra, porque é medida; antes de qualquer write na AWS, Claude avisa as outras sessões do laptop.",
+    "O que não precisa de nada no ar roda antes da sessão; uma sessão que não precisa do GitLab não o sobe; uma aplicação chega a um espaço do Sandbox como um tar construído no laptop (§N.6).",
+    "Cada dia corre em duas trilhas, as suas mãos no portal e as de Claude no terminal, unidas só onde um passo cita o resultado do outro. Um trail ou um log é lido uma vez por bloco, depois do seu atraso; o que leva minutos começa antes do passo que não precisa dele.",
+    f"{CLZ} é um write na AWS que Claude executa na sua palavra, nomeando o ato. Um ato no GitLab ou um login de persona vai para outro perfil de navegador: um login como outro usuário do Identity Center encerra a sessão do portal.",
+    "Toda sessão termina com <code>make status</code> em 0,0000 USD/h, as abas do portal fechadas antes do <code>make down ENV=sandbox</code>; o endpoint do pass 4, no ar depois do SB1, o <code>make status</code> não vê.",
+]
+
+
+def page1(p, n):
+    return f"""
+<section class="page">
+  <div class="kicker">AWS Data Science · planejamento da execução</div>
+  <h1>Cronograma do que falta no plano</h1>
+  <p class="sub">Replanejado em 04/12/2026 com o ambiente fora do ar: <code>make status</code> leu 0,0000 USD/h às
+  12:20 BRT (15:20 UTC). As datas são as mais cedo possíveis, cada sessão no dia seguinte ao daquilo que ela espera, e
+  uma sessão pode escorregar. O calendário dá datas, não horários: cada sessão com ambiente começa na sua palavra. A
+  ordem e as datas são as do <code>promotion.md</code> §N.12, que registra em UTC. Os stages 11, 12, 13 e 15 ficam
+  fora deste cronograma, a seu pedido.</p>
+  <div class="tiles">
+    <div class="tile"><div class="l">Próxima sessão</div><div class="v">Sáb 05/12</div><div class="d">as leituras sem ambiente, depois o SB2</div></div>
+    <div class="tile"><div class="l">Releases</div><div class="v">06 e 12/12</div><div class="d">o R4 e o R5: <code>app-genai</code> e <code>app-ml</code></div></div>
+    <div class="tile"><div class="l">dbt Core 1.11</div><div class="v">18/12</div><div class="d">fim do suporte crítico; a wheel do 1.12 lida em 15/12</div></div>
+    <div class="tile"><div class="l">Trial do Sandbox</div><div class="v">19/12</div><div class="d">281,57 de 300,00 USD em 04/12</div></div>
+    <div class="tile"><div class="l">Última subida</div><div class="v">21/12</div><div class="d">o warehouse, lido em 23/12</div></div>
+  </div>
+  <h2>O calendário</h2>
+  {LEGEND}
+  {month()}
+  <p class="sub" style="margin-top:1.6mm">Depois do calendário: 03 e 04/01/2027, os backups à mão do R3 saem do
+  bucket; 08/01/2027, o sucessor do Sonnet 4.5; 21/01/2027, o fim do free trial do Redshift em Production. Os prazos
+  estão na última página.</p>
+  <div class="box rules">
+    <h3>Regras de cada sessão com ambiente</h3>
+    {bullets(RULES)}
+  </div>
+  {foot(p, n)}
+</section>"""
+
+
+# ---------------------------------------------------------------- page 2: the sittings, date by date
+HUB = "<b>hub</b>"
+GITLAB = "<b>GitLab</b>"
+
+
+def raised(*parts):
+    """A raise in the table's notation, which RAISE_KEY spells as commands."""
+    return "<br>".join(parts)
+
+
+def unbroken(names):
+    return ", ".join(f'<span class="nw">{x}</span>' for x in names)
+
+
+def sandbox(*groups):
+    return "<b>Sandbox</b>: " + unbroken(groups)
+
+
+def targets(*groups):
+    return "<b>alvos</b>: " + unbroken(groups)
+
+
+SITTINGS = [
+    # first day, label of the date, kind, sitting, what runs, raise, waits on, stages
+    (
+        "2026-12-05",
+        "",
+        "none",
+        "Sem ambiente",
+        f"Antes da subida do SB2. {YOU} O saldo do free trial do Redshift do Sandbox, o dia seguinte à sessão do pass 8 do Stage 21 (5b 0.3a). {CLA} Os tars do <code>app-genai</code> e do <code>app-ml</code> do <code>main</code>, cada um com o seu digest (<code>sagemaker-application.md</code> §D); o do Stage 20 foi feito em 04/12 (9.2). {CLA} Depois do meio-dia UTC (09:00 BRT), o 8.15 do Stage 21, a sua metade de Cost Explorer para 04/12 (xxvi).",
+        "—",
+        "o #463 mesclado, que leva os comandos do SB2; o Cost Explorer com 04/12, a partir do meio-dia UTC (<code>SUP-142</code>)",
+        ["5b", "17", "21"],
+    ),
+    (
+        "2026-12-05",
+        "",
+        "sandbox",
+        "SB2",
+        "O xiv do Stage 19, uma view materializada Iceberg sobre o <code>app_etl.trades_notional</code> do Sandbox, em volta do pass 9 do Stage 20, a linhagem do Glue 6.1 no <code>app-etl-dev</code>, o grant (9.4) na sua palavra depois do merge do #451; o pass 9 do Stage 21, uma assinatura da tabela do catálogo federado; o §U do <code>redshift.md</code> para o <code>test-experimentation</code>. Lado a lado, o loop do 10.7 no <code>app-genai-dev</code>, a metade <code>dev</code> do li, e o endpoint do 9.8 no <code>app-ml-dev</code>.",
+        raised(
+            HUB, sandbox("mwaa", "bedrock-base", "bedrock-agent", "sagemaker-runtime", "redshift")
+        ),
+        "a linha acima; os applies do 10.7 e do 9.8 e as declarações do xiv, feitos em 04/12",
+        ["19", "20", "21", "6h", "17"],
+    ),
+    (
+        "2026-12-06",
+        "",
+        "release",
+        "R4",
+        f"<code>app-genai</code> <code>v0.2.0</code> (10.7) e <code>app-ml</code> <code>v0.2.0</code> (o endpoint do 9.8; a cadeia de Production iniciada por {CLZ} depois do <code>app-ml-score</code>; o xvii do Stage 9 lido nas execuções dos dois alvos) pelos dois alvos; o release da imagem da casa com os nomes do grupo <code>bedrock-agentcore</code> (10.11); o <code>OR-10</code>, o <code>OR-11</code> e o <code>ListEndpoints</code> do xxxv depois dos legs; um backup do GitLab à mão.",
+        raised(HUB, GITLAB, targets("bedrock-base", "bedrock-agent", "sagemaker-runtime")),
+        "os loops do SB2",
+        ["17", "9"],
+    ),
+    (
+        "2026-12-07",
+        "",
+        "sandbox",
+        "SB1",
+        f"O pass 4 do Stage 17 (4.1 a 4.6), o endpoint no ar depois dele, a 2,76 USD por dia, até que o membro do projeto o apague (decisão 6); a sessão do 6.4 do 6e; os passos 2 e 3 do 2.8 do 6d no <code>test-experimentation</code>, os dois writes do passo 3 na sua palavra; o restante do 6d por último. Depois, {YOU} o <code>test-experimentation</code> apagado no portal pelo dono (6f 10.2), e as sobras na sua palavra.",
+        raised(HUB, sandbox("bedrock-base", "sagemaker-runtime")),
+        "nada; o delete espera também o pass 9 do SB2",
+        ["17", "6e", "6d", "6f"],
+    ),
+    (
+        "2026-12-07",
+        "07 a 10/12",
+        "none",
+        "Sem ambiente",
+        f"{CLA} O 10.11 do Stage 17 e o pipeline de ML do 9.8 escritos sobre as leituras de 24/11 (liii, liv, lvii) e o desenho de 04/12: o código do agente e o <code>build-agent-code</code>, os workflows, a tag <code>vpc</code> com o <code>acr-code-*</code> no gateway S3 (liii), o papel de execução, os dois service-linked roles, o boundary, o Transaction Search com o seu preço e a regra do lint que lê um arquivo de definição (lxi). {YOU} A emenda do threat model, cada apply pelo nome, o push e o merge no <code>awsds-workflows</code>; depois do SB1, a imagem da casa, o <i>Update project</i> (6d 2.7 passo 8) e os espaços movidos para ela.",
+        "—",
+        "as tags do R4, para que nenhum dos incrementos vá nelas; o release da imagem do R4",
+        ["17", "6d"],
+    ),
+    (
+        "2026-12-11",
+        "",
+        "sandbox",
+        "SB3",
+        "O loop do 10.11 no <code>app-genai-dev</code> (lv, lvi) com o harness do 10.8 e o seu job de avaliação, a exportação dispensada (decisão 29 (b)); o pipeline de ML do 9.8 no <code>app-ml-dev</code>.",
+        raised(HUB, sandbox("mwaa", "bedrock-base", "bedrock-agent", "bedrock-agentcore")),
+        "os applies e o pin da imagem de 10/12",
+        ["17"],
+    ),
+    (
+        "2026-12-12",
+        "",
+        "release",
+        "R5",
+        "<code>app-genai</code> <code>v0.3.0</code> (10.11) e <code>app-ml</code> <code>v0.3.0</code> (o pipeline de ML do 9.8) pelos dois alvos; um backup do GitLab à mão. O leg de teste de Staging roda o <code>app-ml-endpoint</code> desde o R4 e pede antes ao EC2 o endpoint <code>sagemaker.runtime</code> (9.8).",
+        raised(
+            HUB,
+            GITLAB,
+            targets("bedrock-base", "bedrock-agent", "bedrock-agentcore", "sagemaker-runtime"),
+        ),
+        "os loops do SB3; nos alvos, a tag <code>vpc</code>, o <code>genai.tf</code> e o boundary aplicados, e o teto simulado como cada papel de projeto de deployment (10.11)",
+        ["17"],
+    ),
+    (
+        "2026-12-13",
+        "",
+        "none",
+        "Sem ambiente",
+        "O pass 8 do Stage 17, o fechamento, com as contas do MLflow App e do vector store tiradas do Cost Explorer (xx, xxiii); todo stage com os itens feitos fecha como os Stages 8, 9 e 10 fecharam (N.6 item 12).",
+        "—",
+        "o R5",
+        ["17"],
+    ),
+    (
+        "2026-12-15",
+        "",
+        "none",
+        "Sem ambiente",
+        f"{CLA} O PyPI, atrás de uma wheel do <code>dbt-core-experimental-parser</code> que o dbt Core 1.12 aceite (Stage 20 decisão 6), nenhuma em 04/12; a leitura quinzenal do <code>upstream-releases.md</code>.",
+        "—",
+        "nada",
+        ["20"],
+    ),
+    (
+        "2026-12-16",
+        "16 e 17/12",
+        "cond",
+        "Se houver wheel",
+        "À sua escolha: a mudança do <code>app-dbt</code> para o 1.12, o seu loop no <code>app-dbt-dev</code> e o seu release pelos dois alvos, antes de 18/12.",
+        raised(
+            HUB,
+            sandbox("mwaa"),
+            f"depois {GITLAB} e <b>alvos</b> sem grupo, o Athena no conjunto base",
+        ),
+        "a leitura de 15/12",
+        ["20"],
+    ),
+    (
+        "2026-12-21",
+        "",
+        "warehouse",
+        "Warehouse",
+        "O warehouse depois do trial (§N.12.7): o compute no ar por uma hora sem query (a primeira metade do x do 5b), depois uma query em <code>lab</code> (o xii do 6h) e a metade de banco de dados do segredo do admin, e então a descida.",
+        raised(HUB, sandbox("redshift")),
+        "o fim do trial em 19/12; a sua palavra sobre a subida",
+        ["5b", "6h"],
+    ),
+    (
+        "2026-12-23",
+        "",
+        "none",
+        "Sem ambiente",
+        f"{CLA} O Cost Explorer de 20 a 22/12 (§N.12.7): o x do 5b, a linha de compute de 21/12 e o armazenamento de 20 e 22/12; o xii do 6h.",
+        "—",
+        "a subida de 21/12",
+        ["5b", "6h"],
+    ),
+]
+
+RAISE_KEY = (
+    "Na coluna Subida, <b>hub</b> é <code>make hub-up</code>; <b>Sandbox</b>, <code>make up ENV=sandbox</code>; "
+    "<b>GitLab</b>, <code>make gitlab-up BUILD=1</code>; <b>alvos</b>, <code>make up ENV=staging ONLY=egress</code> "
+    "e <code>make up ENV=production ONLY=workloads-egress</code>; os grupos vão em <code>GROUPS=</code>."
+)
+
+COST = (
+    "Cada sessão Sandbox cobra pelas taxas do §N.9.7 e cada sessão de release pelas do §N.11.3, uns 4 a 6 "
+    "USD; o endpoint do pass 4 soma 2,76 USD por dia enquanto existir, e o vector store do 10.7 e o runtime "
+    "do 10.11 cobram parados o que o li e o lvi leram. O free trial absorve a conta dos warehouses até 19/12 "
+    "no Sandbox e até 21/01/2027 em Production."
+)
+
+
+def sittings():
+    out = [
+        '<table class="sched sit"><thead><tr><th>Data</th><th>O que roda</th>'
+        "<th>Subida</th><th>Espera</th></tr></thead><tbody>"
+    ]
+    for first, label, kind, name, what, raise_, waits, stages in SITTINGS:
+        date = day(first)
+        when = label or f"{wd(date)} {dm(date)}"
+        border = HUE[kind][0]
+        style = "dashed" if kind == "cond" else "solid"
         out.append(
-            f'<td>{text}</td><td class="stg">{chips(stg)}</td><td class="who">{who}</td></tr>'
+            f'<tr><td class="when" style="border-left:1mm {style} {border}">'
+            f'<div class="wd">{when}</div><div class="sn">{name}</div>'
+            f'<div class="sc">{chips(stages)}</div></td>'
+            f'<td>{what}</td><td class="rz">{raise_}</td><td class="wt">{waits}</td></tr>'
         )
     out.append("</tbody></table>")
     return "".join(out)
 
 
-N10 = [
+def page2(p, n):
+    return f"""
+<section class="page">
+  <div class="kicker">O calendário do §N.12.1, linha a linha</div>
+  <h2>As sessões, data a data</h2>
+  <p class="sub">SB1 a SB3 são as sessões do Sandbox; R4 e R5, as de release depois do R1 ao R3. As marcas
+  {YOU}, {CLA} e {CLZ} dizem de quem é a mão. {RAISE_KEY}</p>
+  {sittings()}
+  <div class="warn"><b>Custo.</b> {COST}</div>
+  {foot(p, n)}
+</section>"""
+
+
+# ---------------------------------------------------------------- page 3: the next days
+SB2_BEFORE = [
+    f"{YOU} O saldo do free trial do Sandbox antes e depois do SB2, e de novo no dia seguinte (5b 0.3a).",
+    "Os espaços de 22/11 no <code>app-ml-dev</code> e no <code>app-genai-dev</code> foram apagados em 23/11: o SB2 cria cada um de novo e copia a sua aplicação de <code>examples/</code> no <code>main</code>, implantada do seu tar antes de rodar (Lesson 90).",
+]
+SB2_WAREHOUSE = [
+    "O espaço no <code>eighth-experimentation</code>, criado no início, ao lado do passo 2: o app leva cerca de nove minutos até a primeira linha (<code>SUP-456</code>).",
+    "Os passos 1 a 3 do xiv do Stage 19, a view atualizada sobre a fonte como a execução do <code>app-etl-dev</code> de 15/11 a deixou.",
+    "A Run A do Stage 20 (9.3), com o 9.2 a 9.5 do Stage 21 na sua espera e na leitura de Claude.",
+    "O 9.4 do Stage 20, o grant, na sua palavra nomeando o apply, depois do merge do #451; então as Runs B e C e o restore (9.5 a 9.7).",
+    "O passo 4 do xiv no snapshot do restore, depois os passos 5 e 6; o 9.6 a 9.8 do Stage 21.",
+    "Os passos 1 e 5 do §U do <code>redshift.md</code> para o <code>test-experimentation</code>, o <code>DROP USER</code> na sua palavra.",
+]
+SB2_BLOCK_RULE = "Num estouro do limite de uso, os passos do bloco esperam a sua palavra enquanto os loops seguem (a regra do dia 1 do N.10)."
+SB2_LOOPS = [
+    "O loop do 10.7 no <code>app-genai-dev</code>, a metade <code>dev</code> do li, e o endpoint do 9.8 no <code>app-ml-dev</code>, um espaço em cada projeto.",
+    "Um passo que espera uma criação, o <code>InService</code> do endpoint ou o job de ingestão, começa antes do passo do outro projeto que não precisa dele.",
+    "A subida nomeia <code>sagemaker-runtime</code>, do <code>vpc-egress-v0.20.0</code>, para a invocação do 9.8 a partir do <code>app-ml-dev</code>.",
+]
+R4_STEPS = [
+    f"<b>Sem ambiente, no dia.</b> As outras sessões avisadas e <code>make status</code>; {YOU} o login como o usuário de infraestrutura, conta Production, permission set <code>InfrastructureAccess</code> (<code>./aws/login.py</code>); {CLA} os registros do SB2 e de 04/12, a fonte de treino do candidato contra a da tag, os jobs <code>test</code> offline, o <code>pip-audit</code> do <code>app-ml</code> no dia da tag, antes dela (Lesson 77), o script de deploy, a cota <code>ml.m5.large for endpoint usage</code>, as duas subidas planejadas e o parâmetro do Amazon Linux contra a imagem dos runners.",
+    "<b>A subida e o mirror.</b>",
+    "<b>A imagem da casa</b>, o release do <code>awsds/dev-env</code> com os nomes do grupo <code>bedrock-agentcore</code>: começa primeiro, e os passos 4 e 5 rodam na sua espera.",
+    "<b><code>app-genai</code> <code>v0.2.0</code></b>, a knowledge base do 10.7.",
+    f"<b><code>app-ml</code> <code>v0.2.0</code></b>, o endpoint do 9.8; a cadeia de Production iniciada por {CLZ}.",
+    f"{CLA} <b>As leituras depois do último leg.</b>",
+    "<b>O backup à mão e a imagem dos runners</b>, o backup por último antes do <code>make gitlab-down</code>.",
+    f"<b>A descida</b>, as outras sessões avisadas antes, cada uma {CLZ} com <code>AUTO=1</code>.",
+]
+R4_NOTES = [
+    "Os legs de um release levam uma hora ou mais cada, e os outros atos da sessão ficam entre eles; o runner de deploy roda um job por vez, então os jobs dos releases fazem fila.",
+    "Os atos no GitLab, de Claude como administrador local numa aba do navegador, cada um na sua palavra: os merge requests, os merges e as tags do <code>awsds/dev-env</code>, do <code>awsds/app-genai</code> e do <code>awsds/app-ml</code>, os gates, o <code>production-approve</code>, as três cadeias de Production e o backup.",
+]
+SB1_STEPS = [
+    "O endpoint do pass 4 do Stage 17, minutos para criar, começa primeiro e fica no ar depois da sessão (decisão 6), fora do <code>make status</code>, a 2,76 USD por dia; depois o transform e os negativos (4.1 a 4.6).",
+    "A hora do 6.4 do 6e não admite outra chamada ao Bedrock na conta.",
+    "Os passos 2 e 3 do 2.8 do 6d nos dois domínios do <code>test-experimentation</code>, no conjunto base da subida; cada sessão do Glue parada à mão assim que responde ou falha (Lesson 81); os dois writes do passo 3 na sua palavra.",
+    "O restante do 6d por último, cerca de 75 minutos, com os espaços do Stage 17 e do 2.8 parados, para que a janela do 7.5 não leia tráfego de terminal de Claude: num espaço de acesso remoto novo do dono (o <code>code</code> foi apagado em 23/11), a metade monitorada do 7.5 só pelo deep link (<code>SUP-398</code>) e o 7.7; a leitura do 6.1 (viii) e os registros do dia ocupam os trinta minutos do 7.7.",
+]
+SB1_AFTER = f"{YOU} O delete do <code>test-experimentation</code> no portal, como dono, depois dos passos do 2.8 (6f 10.2), e as sobras na sua palavra."
+
+
+def raise_line(*lines):
+    return '<p class="rl"><b>Subida:</b> ' + ", ".join(cmd(x) for x in lines) + ".</p>"
+
+
+def page3(p, n):
+    sb2 = raise_line(
+        "make hub-up",
+        "make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime,redshift",
+    )
+    r4 = raise_line(
+        "make hub-up",
+        "make gitlab-up BUILD=1",
+        "make up ENV=staging ONLY=egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime",
+        "make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime",
+    )
+    sb1 = raise_line("make hub-up", "make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime")
+    blue, green = HUE["sandbox"][0], HUE["release"][0]
+    return f"""
+<section class="page dense">
+  <div class="kicker">Sábado 05/12, domingo 06/12 e segunda 07/12</div>
+  <h2>Os próximos dias, em detalhe</h2>
+  <p class="sub">A ordem dentro de cada sessão é a do §N.12.2; a do R4, a do §N.11.4. Sem horários: um passo começa
+  quando o anterior termina ou quando o que ele espera chega.</p>
+  <h3 class="day" style="border-left-color:{blue}">Sábado, 05/12 · SB2</h3>
+  {sb2}
+  {bullets(SB2_BEFORE)}
+  <div class="cols" style="margin-top:1.4mm">
+    <div class="box" style="flex:1.25"><h3>O bloco do warehouse, nesta ordem</h3>{ordered(SB2_WAREHOUSE)}<p class="note">{SB2_BLOCK_RULE}</p></div>
+    <div class="box"><h3>Os loops do Stage 17, ao lado</h3>{bullets(SB2_LOOPS)}</div>
+  </div>
+  <h3 class="day" style="border-left-color:{green}">Domingo, 06/12 · R4</h3>
+  {r4}
+  <div class="cols">
+    <div style="flex:1.5">{ordered(R4_STEPS)}</div>
+    <div>{bullets(R4_NOTES)}</div>
+  </div>
+  <h3 class="day" style="border-left-color:{blue}">Segunda, 07/12 · SB1</h3>
+  {sb1}
+  <p>O <code>sagemaker-runtime</code> serve o <code>InvokeEndpoint</code> do pass 4 a partir de um espaço, que estoura
+  o tempo sem ele desde que o <code>vpc-egress-v0.20.0</code> moveu <code>sagemaker.runtime</code> para esse grupo (03/12).</p>
+  {ordered(SB1_STEPS)}
+  <p style="margin-top:1mm">{SB1_AFTER}</p>
+  {foot(p, n)}
+</section>"""
+
+
+# ---------------------------------------------------------------- page 4: the order and the user's part
+ORDER = [
+    "O SB2 leva o que precisa rodar dentro do trial do Sandbox, o xiv do Stage 19 e o pass 9 do Stage 21, e os dois incrementos que o R4 publica: cada incremento muda a sua aplicação e as suas concessões num release só (Stage 17 9.8).",
+    "Dentro do SB2, as execuções do Stage 20 escrevem <code>app_etl.trades_notional</code>, a fonte da view do xiv: os passos 1 a 3 do xiv rodam antes da Run A, e o passo 4 depois do restore.",
+    "O SB1 não espera nada e só condiciona o delete do <code>test-experimentation</code>, por isso vem depois das sessões que condicionam outras; pode dividir o dia do R4, como o R2 dividiu o dia 2 do N.10. O delete vem depois dos dois: o pass 9 do Stage 21 assina o projeto no SB2, e os passos 2 e 3 do 2.8 do 6d rodam nos seus dois domínios no SB1.",
+    "O 10.11 vem depois do 10.7, de cuja knowledge base a sua ferramenta recupera; o harness do 10.8 vai no loop do 10.11, de cujo grupo de endpoints precisa.",
+    "O SB3 não sobe o GitLab, então a imagem da casa recebe os nomes do grupo no <code>BUILD=1</code> do R4, do <code>vpc-egress-v0.21.1</code>, cortado em 04/12.",
+    "Os dois incrementos do 9.8 não dependem de nenhum passo do pass 10, então cada um vai nas sessões de um incremento do pass 10: o endpoint com o 10.7, o pipeline de ML com o 10.11.",
+    "O pass 9 do Stage 20 não espera passo de outro stage e só precisa do grupo <code>mwaa</code>; o 9.1 e o 9.2 foram feitos em 04/12.",
+    "A subida de 21/12 existe só para a primeira metade do x do 5b e o xii do 6h; você pode dispensar as duas, e a segunda metade do x, só o armazenamento, é lida do Cost Explorer de qualquer jeito.",
+]
+USER_BEFORE = [
     (
-        14.0,
-        14 + 25 / 60,
-        "",
-        "<b>Subida, pelo seu comando</b> (a linha do R2 abaixo): o Sandbox sem grupos, porque o pass 5 não usa o warehouse; <code>make status</code>. JupyterLab em <code>ml.t3.medium</code> no <code>eighth-experimentation</code> e no <code>test-experimentation</code>, pelo Chrome.",
-        ["infra", "21"],
-        "você · Claude⚡",
+        "Antes do SB2 e do R4",
+        "o saldo do free trial do Sandbox (5b 0.3a) e o #463 mesclado, que leva os comandos do SB2; o #451 é mesclado na sessão, no 9.4 do Stage 20. Feitos em 04/12: a emenda do <code>TM-36</code> para o papel de serviço do 10.7, aceita, e os applies do 10.7 e do 9.8; a tabela do xiv, escolhida, e as suas declarações em <code>sandbox/warehouse/</code>, aplicadas do <code>main</code> às 15:51:47 UTC.",
     ),
     (
-        14 + 25 / 60,
-        16.5,
-        "",
-        "<b>Stage 21, pass 5: imagens como S3 Object Collection (5.1 a 5.7).</b> As imagens do gerador do 1.4 em <code>shared/stage21-images/</code> e a tabela <code>stage21_images</code>; o prefixo publicado (5.2); o asset da tabela e o produto dos dois (5.3); o pedido do <code>test-experimentation</code> aprovado só leitura (5.4) e lido do portal e de um notebook com <code>s3control get-data-access</code> (5.5); uma segunda aprovação, leitura e escrita (5.6); a revogação com credenciais emitidas antes, lida em cinco minutos (5.7). No Chrome, como Data Scientist, cada ato na sua palavra.",
-        ["21"],
-        "Claude⚡ · você",
+        "Antes do SB1",
+        "o <i>Update project</i> nos projetos cujos espaços ele cria, para que <i>Create space</i> ofereça o intervalo do idle timeout (<code>SUP-380</code>): feito em 24/11 nos cinco.",
     ),
     (
-        16.5,
-        16 + 50 / 60,
-        "",
-        "<b>O rollback do pass 5.</b> A listagem retirada e o produto apagado; os arquivos de <code>shared/stage21-images/</code> e a tabela <code>stage21_images</code>.",
-        ["21"],
-        "Claude⚡ · você",
+        "Antes do restante do 6d",
+        "nada novo; nele, o item 1 do passo 12 cria de novo o espaço de acesso remoto do dono, e a flag de proxy do Chrome é digitada na própria janela (<code>client-vpn-proxy-configuration.md</code> §4.1 [c]).",
     ),
     (
-        16 + 50 / 60,
-        17 + 10 / 60,
-        "",
-        "<b>Descida do Sandbox.</b> Espaços parados e abas do portal fechadas; <code>make down ENV=sandbox</code>; <code>make status</code> lendo o Sandbox em zero; o aviso à sessão do R2, que desce o hub no fim.",
-        ["infra"],
-        "você · Claude",
+        "Antes do SB3 e do R5",
+        "a emenda do threat model para o papel de execução do 10.11 e as ferramentas do <code>TM-28</code>, depois cada apply pelo nome, o do Transaction Search em cada conta entre eles; depois do SB1, a versão da imagem da casa aplicada em <code>data-governance/governance</code> e o <i>Update project</i> de cada dono, para que os espaços do SB3 levem os nomes do grupo <code>bedrock-agentcore</code>.",
     ),
     (
-        17 + 10 / 60,
-        18.0,
-        "",
-        "<b>Registros, sem ambiente.</b> O log e o Status do Stage 21; o §6 do pass 5: <code>catalog.md</code>, <code>SMUS.md</code>, <code>GOVERNANCE.md</code>, <code>./aws/catalog.py</code>, os <code>SUP</code> e a entrada do threat model; o PR.",
-        ["21", "11"],
-        "Claude",
-        "none",
+        "Antes de 21/12",
+        "a sua palavra sobre a subida, ou a primeira metade do x do 5b e o xii do 6h dispensados.",
     ),
 ]
-R2 = [
+NO_DATE_ROWS = [
     (
-        14.0,
-        14 + 40 / 60,
-        "",
-        "<b>Subida, um comando seu</b>: <code>./aws/login.py</code>, <code>make hub-up</code>, <code>make up ENV=sandbox</code>, <code>make gitlab-up BUILD=1</code>, os egress de Staging e de Production com <code>GROUPS=bedrock-base</code>, <code>make status</code>; depois o túnel. O build runner é lido rodando antes de cada tag.",
-        ["infra", "7"],
-        "você · Claude",
+        "6d",
+        "as tentativas 1.1 e 1.2, o job recusado da persona e a tentativa de implicit deny, e o 6.1 (xvii), a de <code>GetEnvironmentCredentials</code>; a decisão 18, depois do 2.8, e, ao lado de qualquer opção, o relato à AWS, pelo feedback do console, de que o template do blueprint <code>SageMakerAIDomain</code> escreve o <code>ProjectS3Path</code> do domínio como o <code>shared/</code> da raiz do bucket de projetos (<code>SUP-379</code>, <code>SUP-519</code>)",
     ),
     (
-        14 + 40 / 60,
-        15 + 20 / 60,
-        "",
-        "<b>O que o R1 deixou.</b> A entrada <code>gitlab.awsds.internal</code> do keychain apagada, se guardar a senha de antes da rotação; <code>git pull</code> e <code>git push gitlab main</code> na pasta do projeto, o mirror de onde os legs clonam os scripts do #321; o merge request da linha <code>default-v0.10.1</code> no README do <code>awsds/dev-env</code> e o seu mirror (Claude).",
-        ["7", "8"],
-        "você · Claude",
+        "6e",
+        "a notificação de orçamento do 8.3 (decisão 6): um assinante de e-mail no budget a 50, 80 e 100% do teto, com o Cost Anomaly Detection ao lado, ambos no console de Management e ambos grátis",
     ),
     (
-        15 + 20 / 60,
-        17 + 20 / 60,
-        "",
-        "<b><code>app-dbt</code> <code>v0.1.0</code></b> (Stage 20 8.6 a 8.9). O 8.6, o asset da tabela do pass 5 do Stage 20 apagado no <code>app-dbt-dev</code>; o <code>pip-audit</code> e a leitura do 2.4; o primeiro push, o pipeline do <code>main</code> e a tag, antes das 23:43. Os egress dos alvos no ar desde a subida; as leituras por alvo.",
-        ["20", "8", "9", "10"],
-        "você · Claude",
+        "6h",
+        "a metade <code>GRANT</code> do x: a remoção de outro projeto com o seu <code>GRANT</code> de pé, ou a metade dispensada",
     ),
     (
-        17 + 20 / 60,
-        19 + 20 / 60,
-        "",
-        "<b><code>app-ml</code></b> (Stage 17 9.7). O bundle leva o candidato que o <code>app-ml-dev</code> publicou por último (9.6); o <code>pip-audit</code> antes da tag. Claude⚡ inicia a cadeia de score de Production na sua palavra, antes e depois do seu <code>production-approve</code>.",
-        ["17", "8", "10"],
-        "você · Claude⚡",
+        "17",
+        "as sobras do 9.11: decidir os dois log groups <code>_train</code> sob <code>/aws/mwaa-serverless/</code>; apagar os 18 objetos sob <code>models/app-etl/</code> dos buckets de outputs (13 em Staging, 5 em Production) e o workflow <code>app_etl_app_etl_dev_app_etl_train</code> do <code>app-etl-dev</code>; a metade <code>ApplyGuardrail</code> do l, que todas as camadas concedem: só um controle negativo numa sessão de release a responde, ou ela fica sem resposta",
     ),
     (
-        19 + 20 / 60,
-        21.0,
-        "",
-        "<b><code>app-genai</code></b> (Stage 17 10.6), sobre o 10.5 aplicado nos dois alvos. O pipeline não roda <code>pip-audit</code>. Claude⚡ inicia <code>awsds-prod-chain-app-genai-triage</code> na sua palavra.",
-        ["17", "8", "10"],
-        "você · Claude⚡",
+        "19",
+        "o relatório da decisão 17 (d) (<code>SUP-346</code>), adiado por você em 14/11; o 7.1, manter ou apagar o data product e as listagens",
     ),
     (
-        21.0,
-        21 + 40 / 60,
-        "",
-        "<b><code>app-etl</code></b>, o release que aposenta a metade do modelo (Stage 17 9.11), com o pin do lint em <code>4401f91</code>; o seu leg de Staging é o último. Depois de cada leg, a primeira metade do lxiv e o xxvi do Stage 8.",
-        ["17", "8"],
-        "você · Claude",
+        "20",
+        "o 7.1, manter ou apagar: um delete dos eventos de linhagem precisa de uma identidade que o domínio admita (<code>SUP-401</code>); depois de 18/12 sem wheel, o 1.11 sem correções, decisão 6 (a), ou a wheel buscada à mão, 6 (b)",
     ),
     (
-        21 + 40 / 60,
-        22.25,
-        "",
-        "<b>Descida, por último.</b> <code>make down ENV=staging</code>, <code>make down ENV=production ONLY=workloads-egress</code>; um backup à mão (<code>gitlab-backup create</code> numa sessão SSM), lido no bucket; <code>make gitlab-down</code>, o túnel; <code>make hub-down</code> depois de o Sandbox ler zero; <code>make status</code>, §R.",
-        ["infra", "7"],
-        "você · Claude",
+        "GitLab",
+        "as correções de <code>gitlab/</code> do PR #465: um merge request no <code>awsds/dev-env</code> e outro no <code>awsds/deploy-image</code>, mesclados por você no GitLab, com o GitLab no ar",
+    ),
+    (
+        "Gatilhos (§N.5)",
+        "uma aplicação cuja cadeia consome o marcador de outra; um endpoint de <code>monitoring</code>; a 50ª versão de um workflow; um Amazon Linux novo com os runners no ar; uma regra de uso indevido disparando; a leitura de um Deployment Manager numa janela do trail",
+    ),
+    (
+        "Fora dos stages",
+        "se a seção git do <code>CLAUDE.md</code> nomeia as duas exceções que os logs registram, sessões na nuvem sem chamada AWS e um branch publicado rebaseado na sua palavra; a OQ 27, como um papel de projeto recebe uma concessão que as políticas do blueprint não têm sem um apply por projeto",
     ),
 ]
 
-# ---------------------------------------------------------------- page 3: Tuesday and Wednesday
-TUE = [
+
+def page4(p, n):
+    acts = "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in USER_BEFORE)
+    later = "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in NO_DATE_ROWS)
+    return f"""
+<section class="page">
+  <div class="kicker">A ordem e a sua parte</div>
+  <h2>A ordem vem das dependências</h2>
+  <p class="sub">O §N.12.1 põe cada sessão no dia seguinte ao daquilo que ela espera. O que fixa a ordem:</p>
+  {bullets(ORDER)}
+  <h3 style="margin-top:3.4mm">Os seus atos antes de cada sessão</h3>
+  <table class="left-table"><tbody>{acts}</tbody></table>
+  <h3 style="margin-top:3.4mm">Sem data: decisões e atos só seus</h3>
+  <table class="left-table nd"><tbody>{later}</tbody></table>
+  {foot(p, n)}
+</section>"""
+
+
+# ---------------------------------------------------------------- page 5: deadlines and what is left
+DEADLINE_ROWS = [
+    # first day, last day when it spans two, title, what changes, stages
     (
-        9.0,
-        9.5,
+        "2026-12-18",
         "",
-        "<b>Os seus atos, sem ambiente.</b> O saldo do free trial do Sandbox no dia seguinte ao N.10; o de Production não muda, nenhum warehouse de Production sobe hoje. <i>Update project</i>, como dono, no <code>test-experimentation</code>, no <code>app-dbt-dev</code>, no <code>app-ml-dev</code>, no <code>app-genai-dev</code> e no <code>eighth-experimentation</code> (<code>SUP-380</code>), com o R2 terminado.",
-        ["5b", "6d"],
-        "você",
+        "Fim do suporte crítico do dbt Core 1.11",
+        "o <code>app-dbt</code> <code>v0.1.1</code> roda no 1.11 (Stage 20 decisão 6); nenhuma wheel do parser para o 1.12 no PyPI em 04/12. A leitura de 15/12 decide a mudança de 16 e 17/12; sem wheel, o que o stage faz depois de 18/12 é seu",
+        ["20"],
     ),
     (
-        9.5,
-        10.5,
+        "2026-12-19",
         "",
-        "<b>A decisão do <code>SUP-466</code></b>: como o guardrail da conta é aplicado no Sandbox (<code>ALL</code> sem os embeddings, outro mecanismo, ou nenhum). Com ela, a mudança de <code>sandbox/bedrock/</code> escrita, planejada e mesclada sem nada no ar; sem ela, a leitura 6 de quarta fica fora da sessão.",
-        ["17"],
-        "você · Claude",
+        "Fim do free trial do Redshift no Sandbox",
+        "281,57 de 300,00 USD em 04/12, por volta das 14:43 UTC, depois do pass 8 do Stage 21; o xiv do Stage 19 e o pass 9 do Stage 21 rodam dentro dele, no SB2; as metades de conta do 5b (x) e do 6h (xii) ficam legíveis depois",
+        ["5b", "6h", "19", "21"],
     ),
     (
-        10.5,
-        13.0,
-        "",
-        "<b>Registros, sem ambiente.</b> Claude: o PR do estado do 9.11, planejado de um <code>main</code> que já tenha o release (item 11); o PR do <code>CLAUDE.md</code> do orquestrador, com o N.10 e o R2 fechados. Você: os merges, e fechar os Stages 8, 9 e 10 como o Stage 4 fechou, o que espera indo para o seu gatilho (item 12).",
-        ["17", "8", "9", "10"],
-        "você · Claude",
-    ),
-]
-WED = [
-    (
-        9.0,
-        9.5,
-        "",
-        "<b>Subida.</b> Avisos e <code>make status</code>; você: <code>make hub-up</code>, <code>make up ENV=sandbox GROUPS=bedrock-base,mwaa</code>; <code>make status</code>. Os espaços: o <code>jup</code> do <code>eighth-experimentation</code>, e o <code>code</code>, que espera o 6d.",
-        ["infra"],
-        "você · Claude",
+        "2027-01-03",
+        "2027-01-04",
+        "Os backups à mão do R3 saem do bucket",
+        "os mais novos enquanto o GitLab fica desligado, até os do R4 e do R5",
+        ["7"],
     ),
     (
-        9.5,
-        11.5,
+        "2027-01-08",
         "",
-        "<b>Stage 17, pass 4 (4.1 a 4.6).</b> O endpoint pelo SDK, que fica no ar depois da sessão (decisão 6; 0,115 USD/h, fora do <code>make status</code> e do <code>make down</code>), o formulário do portal, o batch transform e os negativos de serverless e GPU.",
-        ["17"],
-        "você · Claude",
+        "Sucessor do Sonnet 4.5 escolhido",
+        "o <code>BS-8</code> do <code>bedrock-scope.py</code> falha nessa data; a AWS recusa os três modelos 5.5 à conta (<code>EXC-08</code>, 22/11), então a escolha é um pedido ao AWS Sales, que a recusa nomeia, ou outro id datado",
+        ["6e"],
     ),
     (
-        11.5,
-        12.5,
+        "2027-01-21",
         "",
-        "<b>6e 6.4, a janela.</b> Uma sessão do Claude Code num espaço, no modelo padrão, uma tarefa longa em vários turnos e nenhuma outra chamada ao Bedrock na conta. Claude marca início e fim em UTC e lê <code>./aws/bedrock-usage.py</code> depois do atraso de publicação; o volume vai para o teto da decisão due 2 do Stage 12.",
-        ["6e", "12"],
-        "você · Claude",
+        "Fim do free trial do Redshift em Production",
+        "299,15 de 300,00 USD em 04/12; a conta do warehouse do Stage 9 fica legível",
+        ["9"],
     ),
+    ("2027-04-08", "", "Fim de vida do Sonnet 4.5", "", ["6e"]),
     (
-        12.5,
-        12 + 50 / 60,
+        "2027-09-22",
         "",
-        "<b>Stage 17 10.4, leitura 6</b>, fora da janela: o guardrail da conta pela decisão do <code>SUP-466</code>, escrito e planejado antes sem nada no ar; cada apply de <code>sandbox/bedrock/</code> é Claude⚡ na sua palavra, e as duas chaves voltam a <code>false</code> no fim. Os dois workflows da leitura usam o grupo <code>mwaa</code>.",
-        ["17"],
-        "você · Claude⚡",
-    ),
-    (
-        12 + 50 / 60,
-        14 + 5 / 60,
-        "",
-        "<b>Restante do 6d</b> no espaço <code>code</code>, depois do último apply, com os espaços do Stage 17 parados: a metade monitorada do 7.5 pelo deep link (cerca de 20 min, todo shell em <code>proxy-on</code>, os terminais das outras sessões quietos); o 7.7 depois do logout do portal, lido aos 5 e aos 30 minutos; Claude lê o 6.1 (viii) no flow log durante a espera.",
-        ["6d"],
-        "você · Claude",
-    ),
-    (
-        14 + 5 / 60,
-        14 + 40 / 60,
-        "",
-        "<b>Fechamento e descida.</b> <code>./aws/sandbox-ml.py</code> e <code>./aws/catalog.py</code>; espaços parados e abas fechadas (o passo 12 do 6d); <code>make down ENV=sandbox</code>, <code>make hub-down</code>, <code>make status</code>, §R. O endpoint do pass 4 segue cobrando 2,76 USD por dia até ser apagado.",
-        ["infra", "17", "6d"],
-        "você · Claude",
+        "Folhas TLS do GitLab reemitidas",
+        "<code>gitlab.awsds.internal</code> e <code>*.awsds-pages.internal</code> vencem em 22/10/2027; o plano de <code>production/pki/</code> propõe a reemissão a partir daí",
+        ["7"],
     ),
 ]
+
+
+def deadlines():
+    rows = []
+    for first, last, title, text, stages in DEADLINE_ROWS:
+        date = day(first)
+        when, days = f"{dm(date)}/{date.year}", wd(date)
+        if last:
+            end = day(last)
+            when, days = f"{date.day:02d} e {dm(end)}/{end.year}", f"{wd(date)} e {wd(end)}"
+        rows.append(
+            f"<tr><td class='t'>{when}<div class='wdl'>{days}</div></td><td><b>{title}</b>"
+            + (f"<div>{text}</div>" if text else "")
+            + f"</td><td class='stg'>{chips(stages)}</td></tr>"
+        )
+    return (
+        "<table class='sched'><thead><tr><th>Data</th><th>Prazo e o que muda</th><th>Stages</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>"
+    )
+
+
+STAGE_ROWS = [
+    (
+        "5b · Warehouse do Sandbox",
+        "o saldo do free trial no dia seguinte ao pass 8 do Stage 21 e o par do SB2 (0.3a); a metade de conta da verificação x depois do fim do trial: a subida de 21/12, lida em 23/12",
+        "05/12; 21 e 23/12",
+    ),
+    (
+        "6d · Unified Studio",
+        "os passos 2 e 3 do 2.8 no SB1; o restante por último, num espaço de acesso remoto novo do dono: a metade monitorada do 7.5 só pelo deep link (<code>SUP-398</code>), o 7.7, o 6.1 (viii). Seus: a decisão 18, depois do 2.8; as tentativas 1.1, 1.2 e 6.1 (xvii)",
+        "07/12; sem data",
+    ),
+    (
+        "6e · Claude Code no Bedrock",
+        "o volume de tokens do 6.4 no SB1. Seus: o sucessor do Sonnet 4.5 (<code>BS-8</code>) e a notificação de orçamento da decisão 6",
+        "07/12; até 08/01",
+    ),
+    (
+        "6f · Catálogo sobre o lake",
+        "o 10.2, um delete: o dono apaga o <code>test-experimentation</code> no portal depois do pass 9 do Stage 21 e do 2.8 do 6d, e as sobras; depois, o fechamento",
+        "07/12, após o SB1",
+    ),
+    (
+        "6h · Conexão Redshift",
+        "o x: a metade do mapa lida em 04/12 (6f 10.2), o <code>WH-12</code> com <code>--sql</code> numa subida, e os passos 1 e 5 do §U do <code>redshift.md</code> no SB2; o xii pela conta, na subida de 21/12. Sua: a metade <code>GRANT</code> do x",
+        "05/12; 21 e 23/12",
+    ),
+    (
+        "17 · ML no Sandbox",
+        "o 10.7 e o endpoint do 9.8 no SB2 e no R4; o pass 4 no SB1, o endpoint mantido no ar, fora do <code>make status</code> (decisões 5 e 6); o 10.11 com o 10.8 e o pipeline do 9.8 no SB3 e no R5, o gateway S3 dos alvos devendo antes o <code>acr-code-*</code>; o pass 8 por último. Suas: as sobras do 9.11; a metade <code>ApplyGuardrail</code> do l",
+        "05 a 13/12",
+    ),
+    (
+        "19 · Data product nativo",
+        "o xiv no SB2: uma view materializada Iceberg sobre o <code>app_etl.trades_notional</code> do Sandbox, as declarações aplicadas em 04/12. Seus: o relatório da decisão 17 (d), adiado; o 7.1",
+        "05/12",
+    ),
+    (
+        "20 · dbt e linhagem",
+        "o pass 9, a linhagem do Glue 6.1, no SB2 (o 9.1 e o 9.2 feitos; o #451 no 9.4), depois a decisão 18; em 15/12, se o dbt 1.12 constrói (decisão 6), e a mudança em 16 e 17/12 se houver wheel. Seus: o que vem depois de 18/12 sem wheel; o 7.1",
+        "05/12; 15 a 17/12",
+    ),
+    (
+        "21 · Redshift e S3 como data products",
+        "o 8.15, a sua metade de Cost Explorer para 04/12 (xxvi); o pass 9 no SB2, uma assinatura da tabela do catálogo federado, antes de 19/12; o fechamento",
+        "05/12",
+    ),
+    (
+        "7 · Operação do GitLab",
+        "um backup à mão no R4 e no R5; as folhas TLS até 22/09/2027",
+        "06 e 12/12",
+    ),
+    (
+        "8 e 9 · Fechados",
+        "cada sessão de release lê antes o Amazon Linux mais novo contra a imagem dos runners (a metade de plano do xxvii do Stage 8, §N.5); o xvii do Stage 9 nas execuções do endpoint dos dois alvos, no R4",
+        "06 e 12/12",
+    ),
+]
+
+
+def page5(p, n):
+    rows = "".join(
+        f"<tr><td>{a}</td><td>{b}</td><td class='qd'>{c}</td></tr>" for a, b, c in STAGE_ROWS
+    )
+    return f"""
+<section class="page">
+  <div class="kicker">Prazos e pendências</div>
+  <h2>Prazos do plano</h2>
+  {deadlines()}
+  <h3 style="margin-top:3.4mm">O que falta, por stage, e quando</h3>
+  <table class="left-table st"><thead><tr><th>Stage</th><th>O que falta</th><th>Quando</th></tr></thead><tbody>{rows}</tbody></table>
+  <p class="sub" style="margin-top:2.4mm">Stages feitos: 0, 1a a 1d, 2, 3, 4, 5a, 6a, 6b, 6c, 6g, 6i, 7, 8, 9, 10, 16 e 18.
+  Neste cronograma: 5b, 6d, 6e, 6f, 6h, 17, 19, 20 e 21. Os stages 11, 12, 13 e 15 ficam fora dele, a seu pedido, e
+  as linhas deles na lista de espera continuam valendo.</p>
+  {foot(p, n)}
+</section>"""
+
 
 CSS = """
 @page { size: A4; margin: 0; }
@@ -434,343 +826,98 @@ body { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-seri
 .page { width: 210mm; height: 297mm; box-sizing: border-box; padding: 11mm 13mm 13mm; position: relative;
   overflow: hidden; break-after: page; }
 .page:last-of-type { break-after: auto; }
+.page.dense { font-size: 7.8pt; line-height: 1.3; }
 .kicker { font-size: 7.2pt; letter-spacing: .07em; text-transform: uppercase; color: #6b6a66; font-weight: 600; }
 h1 { font-size: 18.5pt; margin: 1.2mm 0 1mm; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
-h2 { font-size: 12.5pt; margin: 0 0 1mm; font-weight: 700; letter-spacing: -.005em; }
+h2 { font-size: 12.5pt; margin: 1mm 0 1mm; font-weight: 700; letter-spacing: -.005em; }
 h3 { font-size: 9.6pt; margin: 3.2mm 0 1.2mm; font-weight: 700; }
+h3.day { border-left: 1.2mm solid; padding-left: 1.8mm; margin-top: 3.2mm; }
 p { margin: 0 0 1.4mm; }
 .sub { color: #52514e; }
+.note { color: #52514e; margin: 1mm 0 0; }
 code { font-family: "SF Mono", Menlo, monospace; font-size: 7.3pt; background: #f2f1ee; padding: 0 .6mm;
   border-radius: .6mm; white-space: nowrap; }
+code.cmd { white-space: normal; }
+.who { display: inline-block; font-size: 6.4pt; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  color: #3a3936; border: .25mm solid #bdbbb4; border-radius: .8mm; padding: 0 .7mm; line-height: 1.4;
+  vertical-align: .2mm; }
 .chip { display: inline-block; font-size: 6.6pt; font-weight: 650; border: .25mm solid #bdbbb4; background: #f7f6f3;
   color: #2b2a28; border-radius: 1mm; padding: 0 1mm; margin: 0 .5mm .5mm 0; line-height: 1.45; }
-.tiles { display: flex; gap: 2.4mm; margin: 3mm 0 2.5mm; }
-.tile { flex: 1; border: .25mm solid #dedcd5; border-radius: 1.5mm; padding: 2mm 2.4mm; }
+.tiles { display: flex; gap: 2.4mm; margin: 2.6mm 0 2.2mm; }
+.tile { flex: 1; border: .25mm solid #dedcd5; border-radius: 1.5mm; padding: 1.8mm 2.4mm; }
 .tile .l { font-size: 6.9pt; text-transform: uppercase; letter-spacing: .05em; color: #6b6a66; font-weight: 600; }
-.tile .v { font-size: 13pt; font-weight: 700; margin: .6mm 0 .2mm; letter-spacing: -.01em; }
+.tile .v { font-size: 13pt; font-weight: 700; margin: .4mm 0 .2mm; letter-spacing: -.01em; }
 .tile .d { font-size: 7.2pt; color: #52514e; }
-.legend { display: flex; flex-wrap: wrap; gap: 4mm; font-size: 7.4pt; color: #3a3936; margin: 1.6mm 0 0; }
+.tile code { font-size: 6.6pt; }
+.legend { display: flex; flex-wrap: wrap; gap: 1.2mm 4mm; font-size: 7.4pt; color: #3a3936; margin: 1mm 0 0; }
 .legend .sw { display: inline-block; width: 4.2mm; height: 2.8mm; border-radius: .6mm; border-left: 1mm solid;
-  vertical-align: -0.4mm; margin-right: 1.2mm; }
-.cal { position: relative; margin-top: 2mm; }
-.cal .hline { position: absolute; right: 0; border-top: .18mm solid #f0efea; }
-.cal .hline.strong { border-top-color: #e2e0d9; }
-.cal .vline { position: absolute; border-left: .18mm solid #e2e0d9; }
-.cal .hlabel { position: absolute; left: 0; width: 7.5mm; text-align: right; font-size: 6.4pt; color: #8a8984; }
-.cal .colhead { position: absolute; top: 0; height: 6mm; font-weight: 700; font-size: 7.8pt; text-align: center;
-  color: #2b2a28; }
-.cal .nowmark { position: absolute; border-top: .45mm dashed #1b1b1a; }
-.cal .nowlab { position: absolute; font-size: 6.2pt; font-weight: 700; color: #1b1b1a; background: #fff;
-  padding: 0 .6mm; white-space: nowrap; }
-.cal .blk { position: absolute; box-sizing: border-box; border-radius: 1.1mm; padding: 1.1mm 1.2mm .6mm 1.3mm;
-  border-left: 1mm solid; overflow: hidden; }
-.cal .bt { font-weight: 700; font-size: 7.6pt; line-height: 1.2; }
-.cal .bh { font-size: 6.6pt; color: #52514e; margin: .2mm 0 .5mm; }
-.cal .bl { font-size: 6.5pt; color: #3a3936; line-height: 1.25; margin-bottom: .5mm; }
-.cal .blk.small .bt { font-size: 6.8pt; display: inline; }
-.cal .blk.small .bh { display: inline; margin-left: 1mm; white-space: nowrap; }
-.cal .blk.small .bc { display: inline; margin-left: 1mm; }
-.cal .blk.done { color: #6b6a66; border-left-style: dashed; }
-.cal .blk.done .bl, .cal .blk.done .bh { color: #8a8984; }
-.cal .blk.done .chip { color: #8a8984; border-color: #dedcd5; background: #fbfaf8; }
+  vertical-align: -0.4mm; margin-right: 1.2mm; box-sizing: border-box; }
+.legend .sw.k-cond, .legend .sw.k-done { border-left-style: dashed; }
+.legend code { font-size: 6.6pt; }
+.month { table-layout: fixed; width: 100%; border-collapse: collapse; margin-top: 1.8mm; }
+.month th { text-align: center; padding: .5mm 0; }
+.month td { border: .2mm solid #e2e0d9; vertical-align: top; padding: .7mm .7mm .3mm; height: 17mm; }
+.month td.past { background: #fbfaf8; }
+.month td.today { outline: .5mm solid #1b1b1a; outline-offset: -.35mm; }
+.month .dn { font-size: 6.8pt; font-weight: 700; color: #52514e; margin-bottom: .5mm; }
+.month td.past .dn { color: #a3a19b; }
+.month .hoje { font-size: 5.8pt; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #fff;
+  background: #1b1b1a; border-radius: .6mm; padding: 0 .7mm; margin-left: .6mm; }
+.month .ev { border-left: .9mm solid; border-radius: .8mm; padding: .5mm .8mm .3mm 1mm; margin-bottom: .7mm; }
+.month .ev.k-cond, .month .ev.k-done { border-left-style: dashed; }
+.month .ev.k-done { color: #6b6a66; }
+.month .et { font-weight: 700; font-size: 6.9pt; line-height: 1.2; }
+.month .ev.k-deadline .et { color: #8f2a1f; }
+.month .el { font-size: 6.1pt; line-height: 1.24; color: #3a3936; margin-top: .3mm; }
+.month .ev.k-done .el { color: #8a8984; }
+.month .ec { margin-top: .4mm; line-height: 1; }
+.month .chip { font-size: 5.7pt; padding: 0 .6mm; margin: 0 .3mm .3mm 0; }
+.month .ev.k-done .chip { color: #8a8984; border-color: #dedcd5; background: #fbfaf8; }
+.month code { font-size: 5.7pt; padding: 0 .3mm; white-space: normal; overflow-wrap: anywhere; }
 .box { border: .25mm solid #dedcd5; border-radius: 1.5mm; padding: 2mm 2.6mm; }
 .box h3 { margin-top: 0; }
+.box.rules { margin-top: 2mm; font-size: 7.9pt; line-height: 1.32; }
 .cols { display: flex; gap: 3mm; }
 .cols > * { flex: 1; }
-ul { margin: 0; padding-left: 3.6mm; }
-li { margin-bottom: .8mm; }
+ul, ol { margin: 0; padding-left: 3.6mm; }
+ol { padding-left: 4.2mm; }
+li { margin-bottom: .7mm; }
 table { border-collapse: collapse; width: 100%; }
 th { text-align: left; font-size: 6.8pt; text-transform: uppercase; letter-spacing: .05em; color: #6b6a66;
   font-weight: 600; border-bottom: .3mm solid #d9d7d0; padding: .8mm 1.4mm; }
 td { vertical-align: top; padding: 1.1mm 1.4mm; border-bottom: .2mm solid #ecebe6; }
-td.t { white-space: nowrap; font-weight: 650; width: 17mm; }
-td.n { width: 4mm; font-weight: 700; text-align: center; color: #3a3936; }
-th.n { width: 4mm; }
-td.who { white-space: nowrap; color: #52514e; width: 20mm; font-size: 7.4pt; }
+td.t { white-space: nowrap; font-weight: 650; width: 21mm; }
+td.t .wdl { font-weight: 400; color: #6b6a66; font-size: 7pt; }
 td.stg { width: 21mm; }
 .sched td { font-size: 7.9pt; }
-.strip { position: relative; height: 26mm; margin: 2.8mm 0 1mm; }
-.strip .trk { position: absolute; left: 0; width: 21mm; height: 6mm; line-height: 6mm; font-size: 6.6pt;
-  font-weight: 650; color: #3a3936; white-space: nowrap; }
-.strip .seg { position: absolute; height: 6mm; border-radius: .9mm; box-sizing: border-box; border-left: .8mm solid;
-  display: flex; align-items: center; padding: 0 1.2mm; font-size: 6.4pt; font-weight: 700; color: #1b1b1a;
-  white-space: nowrap; overflow: hidden; }
-.strip .tick { position: absolute; font-size: 6.2pt; color: #8a8984; transform: translateX(-50%); }
-.strip .tline { position: absolute; top: 0; border-left: .18mm solid rgba(0,0,0,.18); }
-.strip .tline.lim { border-left: .35mm dashed #1b1b1a; }
-.strip .tick.lim { color: #1b1b1a; font-weight: 700; }
-.warn { border-left: 1mm solid #1b1b1a; background: #f6f5f2; padding: 1.8mm 2.4mm; border-radius: 0 1.2mm 1.2mm 0; }
+.sit td { font-size: 7.1pt; line-height: 1.27; padding: .8mm 1.2mm; }
+.sit td code { font-size: 6.4pt; }
+.sit td.when { width: 19mm; }
+.sit td.when .wd { font-weight: 700; white-space: nowrap; }
+.sit td.when .sn { font-weight: 650; color: #3a3936; margin-bottom: .6mm; }
+.sit td.when .chip { font-size: 6pt; padding: 0 .6mm; margin: 0 .3mm .3mm 0; }
+.sit td.rz { width: 30mm; }
+.nw { white-space: nowrap; }
+.sit td.wt { width: 32mm; color: #3a3936; }
+.rl { margin: .6mm 0 1.2mm; }
+.rl code { font-size: 6.8pt; }
+.warn { border-left: 1mm solid #1b1b1a; background: #f6f5f2; padding: 1.6mm 2.4mm; border-radius: 0 1.2mm 1.2mm 0;
+  margin-top: 2mm; font-size: 7.9pt; }
 .footer { position: absolute; left: 13mm; right: 13mm; bottom: 6.5mm; font-size: 6.6pt; color: #8a8984;
-  display: flex; justify-content: space-between; border-top: .2mm solid #ecebe6; padding-top: 1.2mm; }
-.left-table td:first-child { font-weight: 700; white-space: nowrap; width: 31mm; }
+  display: flex; justify-content: space-between; gap: 4mm; border-top: .2mm solid #ecebe6; padding-top: 1.2mm; }
+.footer code { font-size: 6.2pt; background: none; padding: 0; }
+.left-table td:first-child { font-weight: 700; width: 31mm; }
 .left-table td { font-size: 7.6pt; }
+.left-table td.qd { white-space: nowrap; color: #52514e; width: 22mm; }
+.left-table.nd td:first-child { width: 22mm; }
+.left-table.st td:first-child { width: 30mm; }
 """
 
-FOOT = '<div class="footer"><span>AWS Data Science · cronograma do que falta no plano · gerado em 23/11/2026, 13:05 BRT, do main em <code>684ec8b1</code>, com as sessões do N.10 e do R2 abertas</span><span>{p}/4</span></div>'
-
-LEGEND = (
-    '<div class="legend">'
-    + "".join(
-        f'<span><span class="sw" style="background:{HUE[k][1]};border-left-color:{HUE[k][0]}"></span>{t}</span>'
-        for k, t in [
-            ("sandbox", "Sandbox: hub + grupos"),
-            ("release", "Release: hub + GitLab + egress dos alvos"),
-            ("none", "Sem ambiente: custo zero"),
-            ("done", "Feito"),
-        ]
-    )
-    + '<span><span class="chip">17</span> o stage tratado no bloco</span></div>'
-)
-
-
-def page1():
-    return f"""
-<section class="page">
-  <div class="kicker">AWS Data Science · planejamento da execução</div>
-  <h1>Cronograma do que falta no plano</h1>
-  <p class="sub">Revisto às 13:05 de segunda, 23/11, com o ambiente fora do ar (<code>make status</code> 0,0000 USD/h às
-  12:56). Horários em BRT (UTC−3); o plano registra UTC. A ordem e os prazos são do plano (<code>promotion.md</code> §N.6 e
-  §N.12). O resto do N.10 e o R2 rodam em paralelo hoje à tarde, numa subida só do hub, por escolha sua; as sobras do
-  Sandbox ficam na quarta, como estavam. Os horários dos dias seguintes partem das 09:00 por convenção deste relatório,
-  e você pode deslocá-los.</p>
-  <div class="tiles">
-    <div class="tile"><div class="l">Subida de hoje</div><div class="v">14:00</div><div class="d">um comando seu para as duas sessões</div></div>
-    <div class="tile"><div class="l">N.10, o resto</div><div class="v">~17:10</div><div class="d">o pass 5 do Stage 21 e o rollback</div></div>
-    <div class="tile"><div class="l">R2</div><div class="v">~22:15</div><div class="d">app-dbt, app-ml, app-genai e app-etl</div></div>
-    <div class="tile"><div class="l">Última subida</div><div class="v">Qua, 25/11</div><div class="d">as sobras do Sandbox</div></div>
-    <div class="tile"><div class="l">Próximo prazo</div><div class="v">18/12</div><div class="d">dbt Core 1.11 · o R2 de hoje o cumpre</div></div>
-  </div>
-  <h2>A semana</h2>
-  {LEGEND}
-  {calendar()}
-  <div class="cols" style="margin-top:2.5mm">
-    <div class="box">
-      <h3>Regras de cada sessão com ambiente</h3>
-      <ul>
-        <li>Começa na sua palavra, porque é medida; cada sessão avisa as outras do laptop antes de qualquer write.</li>
-        <li><b>Claude⚡</b> é um write que Claude executa na sua palavra, nomeando o ato, no chat da sessão que o executa.</li>
-        <li>Você sobe tudo às 14:00 com um comando só, em série; o hub desce por último, depois de o Sandbox ler zero.</li>
-        <li>O Chrome logado como Data Scientist é só da sessão do N.10; o GitLab e qualquer login de persona vão para outro perfil de navegador.</li>
-        <li>Termina em custo zero: abas do portal fechadas, <code>make down</code>, <code>make hub-down</code>, <code>make status</code>, §R.</li>
-      </ul>
-    </div>
-    <div class="box">
-      <h3>Dependências que fixam a ordem</h3>
-      <ul>
-        <li>O R2 esperava os applies do 10.5 e a revogação da assinatura do 5.0 do Stage 20: a revogação às 23:20 de domingo, os applies nesta manhã.</li>
-        <li>O N.10 e o R2 não esperam um pelo outro: o 8.6 apaga no <code>app-dbt-dev</code> o asset da tabela do pass 5 do Stage 20, e o pass 5 de hoje é o do Stage 21.</li>
-        <li>A tag do <code>app-dbt</code> sai depois do 8.6 e antes da execução da fonte do <code>app-dbt-dev</code>, às 23:43.</li>
-        <li>As sobras esperam a decisão do <code>SUP-466</code> para a leitura 6, não dependem do R2, e o 6d vem por último.</li>
-      </ul>
-    </div>
-  </div>
-  {FOOT.format(p=1)}
-</section>"""
-
-
-def page2():
-    return f"""
-<section class="page">
-  <div class="kicker">Hoje · segunda, 23/11 · 14:00 → ~22:15 (17:00 → ~01:15 UTC)</div>
-  <h2>Duas sessões em paralelo sobre uma subida do hub: o resto do N.10 e o R2</h2>
-  <p class="sub">Você sobe tudo às 14:00 com um comando só, em série: o hub, o Sandbox, o GitLab com o build runner e
-  os dois egress dos alvos; o hub desce por último, depois de o Sandbox ler zero. Os atos de portal do pass 5 são da sessão do
-  N.10, no Chrome logado como Data Scientist, cada um na sua palavra; os do R2 no GitLab são seus, entre os legs, num outro
-  perfil de navegador, porque um login como outro usuário do Identity Center no perfil do Chrome encerra a sessão do Data
-  Scientist no portal.</p>
-  {strip()}
-  <h3>N.10, o resto · sessão Sandbox, sem warehouse · 14:00 → ~17:10, e os registros até ~18:00</h3>
-  {day_table(N10, "sandbox")}
-  <h3>R2 · sessão de release · 14:00 → ~22:15</h3>
-  {day_table(R2, "release")}
-  {FOOT.format(p=2)}
-</section>"""
-
-
-def page3():
-    return f"""
-<section class="page">
-  <div class="kicker">Hoje de manhã, terça e quarta</div>
-  <div class="box" style="margin-top:1.6mm">
-    <h3>Feito hoje de manhã, sem ambiente <span class="chip">17</span><span class="chip">11</span><span class="chip">5b</span><span class="chip">9</span><span class="chip">21</span></h3>
-    <ul>
-      <li><b>O 10.5 aplicado nos dois alvos</b>, a partir das 09:50: a retenção <code>none</code> em <code>us-west-2</code>, os slices <code>studio/</code>, <code>chains/</code> e <code>foundation/</code> de Staging e de Production (#391). O <code>TM-36</code> aceito (#389).</li>
-      <li><b>Os saldos do free trial</b>, às 12:05: Sandbox 282,94 de 300,00, depois do dia 2 do N.10; Production 299,16, no dia seguinte ao R1.</li>
-      <li><b>O registro do dia 2 do N.10</b> (#384) e <b>a preparação do R2</b> (#390): os pins do <code>app-ml</code> e do <code>app-genai</code> em <code>4401f91</code>, a metade de aplicação do 9.11, os comandos dos primeiros pushes.</li>
-      <li><b>Sem nada no ar</b>: o produto do pass 2 do Stage 21 apagado; o 6.5 do Stage 21 lido do free trial; o 9.5a e o xxiii do Stage 9.</li>
-    </ul>
-  </div>
-  <h3 style="margin-top:3.4mm">Terça, 24/11 · sem ambiente</h3>
-  <p class="sub">Nada sobe: o R2 de hoje leva o que estava na terça, e o PR do 9.11 vem da quarta para cá.</p>
-  {day_table(TUE, "none")}
-  <h3 style="margin-top:3.4mm">Quarta, 25/11 · sessão Sandbox, as sobras · 09:00 → ~14:40</h3>
-  <p class="sub">O que o N.9 dia 3 deixou, por escolha sua; não depende do R2. Cerca de 0,24 USD/h antes dos espaços, mais o
-  endpoint do pass 4. A subida leva <code>mwaa</code> com <code>bedrock-base</code>, para os dois workflows da leitura 6
-  (§N.12.2).</p>
-  {day_table(WED, "sandbox")}
-  {FOOT.format(p=3)}
-</section>"""
-
-
-DEADLINE_ROWS = [
-    (
-        "01/12/2026",
-        "Analyzer de acesso interno",
-        "se for criado, apagado antes: cobra na criação e a cada dia 1",
-        ["11"],
-    ),
-    (
-        "18/12/2026",
-        "dbt Core 1.11 sem suporte crítico",
-        "o release do <code>app-dbt</code> (R2, hoje) vem antes, ou o archive passa para o 1.12",
-        ["20"],
-    ),
-    (
-        "19/12/2026",
-        "Fim do free trial do Redshift em Sandbox",
-        "o N.10 usou o warehouse em 22 e 23/11; as metades de conta do 5b (x) e do 6h (xii) ficam legíveis depois",
-        ["5b", "6h", "19", "21"],
-    ),
-    (
-        "23/12/2026",
-        "O backup mais novo do GitLab sai do bucket",
-        "o backup à mão no fim do R2 de hoje, perto de 01:00 UTC de 24/11, leva o prazo a 25/12",
-        ["7"],
-    ),
-    (
-        "08/01/2027",
-        "Sucessor do Sonnet 4.5 escolhido",
-        "o <code>BS-8</code> do <code>bedrock-scope.py</code> falha nessa data; os modelos 5.5 são recusados à conta (<code>EXC-08</code>)",
-        ["6e"],
-    ),
-    (
-        "21/01/2027",
-        "Fim do free trial do Redshift em Production",
-        "a conta do warehouse do Stage 9 fica legível",
-        ["9"],
-    ),
-    ("08/04/2027", "Fim de vida do Sonnet 4.5", "", ["6e"]),
-    (
-        "22/09/2027",
-        "Folhas TLS do GitLab reemitidas",
-        "vencem em 22/10/2027; o plano de <code>production/pki/</code> propõe a reemissão a partir daí",
-        ["7"],
-    ),
-]
-
-
-def deadlines():
-    rows = "".join(
-        f"<tr><td class='t'>{d}</td><td><b>{t}</b></td><td>{x}</td><td class='stg'>{chips(s)}</td></tr>"
-        for d, t, x, s in DEADLINE_ROWS
-    )
-    return (
-        "<table class='sched'><thead><tr><th>Data</th><th>Prazo</th><th>O que muda</th><th>Stages</th></tr></thead>"
-        f"<tbody>{rows}</tbody></table>"
-    )
-
-
-def page4():
-    rows_left = [
-        (
-            "5b · Redshift Serverless",
-            "o saldo do free trial no dia seguinte; a metade da conta (x)",
-            "24/11; depois de 19/12",
-        ),
-        (
-            "6d · Unified Studio",
-            "o restante: a metade monitorada do 7.5, o 7.7, o 6.1 (viii); o <i>Update project</i> da decisão 18 em cinco projetos; as suas tentativas 1.1 e 1.2; o 6.1 (xvii)",
-            "24 e 25/11; sem ambiente",
-        ),
-        (
-            "6e · Claude Code no Bedrock",
-            "a janela do 6.4; o alerta de orçamento; o sucessor do Sonnet 4.5",
-            "25/11; sem data; até 08/01",
-        ),
-        (
-            "6f · Catálogo sobre o lake",
-            "o 11.12, o rollback, quando chamado",
-            "sob demanda",
-        ),
-        (
-            "6h · Conexão Redshift",
-            "x (6.1, um projeto desligado); a conta (xii)",
-            "depois de 19/12",
-        ),
-        (
-            "7 · GitLab (operação)",
-            "um backup à mão no R2 de hoje; as folhas TLS até 22/09/2027",
-            "23/11",
-        ),
-        (
-            "8, 9, 10 · Pipelines, alvos, orquestração",
-            "o R2 e o fechamento dos três; a conta do warehouse de Production (9)",
-            "23 e 24/11; depois de 21/01",
-        ),
-        (
-            "17 · ML no Sandbox",
-            "9.7, 10.6 e 9.11 no R2 de hoje; o PR do 9.11; o pass 4 e a leitura 6 do 10.4",
-            "23, 24 e 25/11",
-        ),
-        (
-            "19 · Data product nativo",
-            "o xiv, a view sobre um schema externo, numa sessão com o warehouse; o fechamento (a sua sessão 12)",
-            "sem data; depois de 19/12",
-        ),
-        (
-            "20 · dbt e linhagem",
-            "o pass 8 (8.6 a 8.9) no R2 de hoje, antes de 18/12",
-            "23/11",
-        ),
-        (
-            "21 · Redshift e S3 como data products",
-            "o pass 5 e o seu rollback hoje; o 6.5 por serviço; o fechamento",
-            "23/11; depois da conta",
-        ),
-    ]
-    rows_out = [
-        (
-            "11 · Proteção de dados",
-            "a decisão 12 (o principal filtrado); o <code>TM-17</code>; as decisões 1, 2, 5 e 9 (Macie, repositório, Malware Protection, ECR enhanced, <code>SUP-437</code>); o invocation logging do Bedrock (decisão 11); os controles de rede do Identity Center (D39)",
-        ),
-        (
-            "12 · Observabilidade e FinOps",
-            "o 2.4, as provocações dos alarmes, em qualquer sessão com o hub; a decisão due 3; o gatilho do D12 (teto de 50 USD; 53,31 em agosto, 74,48 em setembro); 4.1, 4.2, 7.1; 8.4, os testes de RTO; 8.5, a raiz da CA rotacionada",
-        ),
-        ("13 · Web tier público", "o nome de domínio"),
-        ("15 · GuardDuty", "as decisões 1 a 4"),
-        (
-            "Adiados por você",
-            "o relatório da decisão 17 (d) do Stage 19 (<code>SUP-346</code>); o <code>TM-04</code>; as exceções de git no <code>CLAUDE.md</code>; a OQ 27",
-        ),
-        (
-            "Depois do calendário (N.5)",
-            "uma segunda aplicação que consome o marcador de outra, um endpoint de <code>monitoring</code>, os eventos de dados S3 do Stage 11, um release que remove um arquivo, a 50ª versão de um workflow, uma reconciliação de blueprint",
-        ),
-    ]
-    t1 = "".join(
-        f"<tr><td>{a}</td><td>{b}</td><td style='white-space:nowrap;color:#52514e'>{c}</td></tr>"
-        for a, b, c in rows_left
-    )
-    t2 = "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in rows_out)
-    return f"""
-<section class="page">
-  <div class="kicker">Prazos e pendências</div>
-  <h2>Prazos do plano</h2>
-  {deadlines()}
-  <h3>O que falta, por stage, e onde entra no cronograma</h3>
-  <table class="left-table"><thead><tr><th>Stage</th><th>O que falta</th><th>Quando</th></tr></thead><tbody>{t1}</tbody></table>
-  <h3 style="margin-top:3.4mm">Fora do calendário: decisões e atos só seus, sem data</h3>
-  <table class="left-table"><tbody>{t2}</tbody></table>
-  <p class="sub" style="margin-top:2.4mm">Stages feitos: 0, 1a a 1d, 2, 3, 4, 5a, 6a, 6b, 6c, 6g, 6i, 7, 16 e 18. Não iniciados: 13 e 15.
-  O 14 foi retirado do plano. Os demais estão em andamento.</p>
-  {FOOT.format(p=4)}
-</section>"""
-
-
+PAGES = [page1, page2, page3, page4, page5]
+body = "".join(page(i + 1, len(PAGES)) for i, page in enumerate(PAGES))
 html = f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <title>Cronograma do plano</title><style>{CSS}</style></head><body>
-{page1()}{page2()}{page3()}{page4()}
+{body}
 </body></html>"""
 OUT.write_text(html, encoding="utf-8")
 print(OUT)

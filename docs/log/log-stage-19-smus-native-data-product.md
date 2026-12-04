@@ -5279,3 +5279,31 @@ Times UTC.*
   table of `glue_db_blerpkhn9nj7o0`, and `UpdateTable` and `DeleteTable` on `database/app_etl` and the
   source table.
 - **[Claude] Left**: xiv in SB2, its step 1's Lake Formation grants first, on the user's word.
+
+## 2026-12-04 — xiv's commands, its space and its order against Stage 20's pass 9, written with nothing up
+
+*Claude's hand, a subagent of the orchestrating session, no AWS call: plan text written from the stage file,
+this log, the logs of Stages 21 and 6f, `redshift.md` §J and `docs/AWS_SUPPLEMENT.md`.*
+
+- **[Claude] The view's `LOCATION`**:
+  `s3://awsds-sandbox-smus-projects/dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/dev/data/catalogs/trades_by_desk/`,
+  under the database's location read at 15:13:11 (this log) and inside the `avhvbqn37ty7m8/dev` location Lake
+  Formation holds; step 1 reads it empty.
+- **[Claude] The space**: §J's chain needs a JupyterLab space in `eighth-experimentation`, which the user
+  creates in the sitting, pass 8's `jup` having been deleted at 02:24:50 (Stage 21's log). Six apps on the
+  house image and `ml.t3.medium` logged their first line 8 min 41 s to 9 min 10 s after their `CreateApp`
+  (`SUP-456`), so the space is created at the block's start, beside step 1.
+- **[Claude] The order against Stage 20's pass 9**, whose runs write `app_etl.trades_notional`: steps 1 to 3
+  before its Run A (9.3), step 4 after its restore (9.7), the source's `format-version` read again before
+  step 4's refresh. Stage 20's stage file carries the same order.
+- **[Claude] Step 2's `SHOW TABLES`** runs in the space's session: the admin's session was refused a
+  federated catalog's table on 2026-12-04, *"Current user is not authenticated with IAM credentials."*
+  (`SUP-475`).
+- **[Claude] The commands** of steps 1 to 4 and 6, unrun: the reads, the grants and their revocation marked
+  ⚡, and the user's cells. The grants are read back by resource with the role filtered in the answer: `list-permissions` refuses a
+  principal with no resource (6f 11.5), and a `SELECT` granted by name reads as `TableWithColumns` (`SUP-114`).
+- **[Claude] Verification xv's row** gains the answer the Status row records: Stage 21's 2.5 of 2026-11-22
+  found the target `bbw4g031uhkopc`, and both grants failed (`SUP-469`).
+- **[Claude] 7.1** asks about the data product and the listings alone: the consumer project's deletion is
+  6f's 10.2, decided 2026-12-04, after Stage 21's pass 9 and 6d's 2.8, and the copy `lab.trades_hot` was
+  dropped by 5.4 on 2026-11-23 at 01:57:42 (this log).

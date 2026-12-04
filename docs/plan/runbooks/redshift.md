@@ -911,8 +911,11 @@ meaning anything.
 
 Removing a project from the map removes layers 1 and 2 and the door at the next apply, and leaves layer 3
 in place. Terraform never wrote the `GRANT`, so no plan sees it, and on a shared schema the revoke is the
-only thing that tells a project that left from one that never came. No sitting has removed a project from
-the map yet: Stage 6h's verification x is owed, and this section is written and unexercised.
+only thing that tells a project that left from one that never came. Step 3 ran first on 2026-12-04, for
+`test-experimentation` ahead of its deletion (6f 10.2): the apply destroyed its access role, its two
+policies, three attachments and `5439` rule, and the namespace took `eighth-experimentation`'s tag beside
+the wide one. That project's `GRANT` had been revoked on 2026-11-22, so steps 1 and 5 wait on a raise, and
+Stage 6h's verification x keeps its `GRANT` half unread.
 
 The wide tag stands by Stage 6h's decision 8 (a), which the user answered standing on 2026-11-22, and an
 unwiring does not turn it off. A project taken out of `projects` keeps IAM's pass on the compute through
@@ -2989,7 +2992,7 @@ the reading where the row points.
 | Reading | Where it is owed | When |
 |---|---|---|
 | the bill of a sitting outside the free trial: `ChargedSeconds` against the invoice's line, and the 60-second minimum as billed | 5b verification x, 6h verification xii | Sandbox's trial ends 2026-12-19; a raise on 2026-12-21, read on 2026-12-23 ([`promotion.md`](promotion.md) §N.12.1) |
-| a project's unwiring, end to end (§U) | 6h verification x | at a project's removal from the map, the user's call |
+| a project's unwiring, end to end (§U) | 6h verification x | the map half read 2026-12-04 at `test-experimentation`'s removal; its steps 1 and 5 in SB2's warehouse block; the `GRANT` half the user's call, another project's removal or the half moot |
 | a materialized view written as an Iceberg table over a lake table (§D) | Stage 19 verification xiv | the sitting SB2; the access role's statements applied 2026-12-04, Lake Formation's grants made in the sitting |
 | a subscription to the Glue table asset a federated catalog gives a warehouse table, and the consumer's read through Athena (§K, §E) | Stage 21 pass 9, verification xi's second half | the sitting SB2, before 2026-12-19 |
 | a Spark read of a lake table by a plain cell from a blueprint domain's space (§E) | Stage 6d step 2.8, decision 18 | the user's |

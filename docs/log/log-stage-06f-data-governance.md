@@ -1917,3 +1917,95 @@ Step 10.2.*
 - **[Claude] Left**: `main` with the change, then the two applies on the user's word naming them, the
   catalog deletions, the owner's deletion in the portal, and the leftovers: the three databases, the
   prefix, the upload, the log groups and what the stacks leave.
+
+## 2026-12-04 — 10.2: both slices applied from `main`, and the deletion after Stage 21's pass 9
+
+*Claude's hand, on the user's "Autorizo os applies" and, after the merge of #459, "Fiz o merge do #459.
+Pode prosseguir."; and on the user's "Depois do pass 9", answering whether the project's deletion waits
+for Stage 21's pass 9 or that pass takes another consumer. As Sandbox's `InfrastructureAccess`. Step 10.2.*
+
+- **[Claude] Before the writes**: `main` at `724050a8` (#459); the other sessions told at about 17:37 UTC;
+  the `awsds` token's `expiresAt` read 18:29:22Z.
+- **[Claude] The plans from `main`**, at 17:38 UTC:
+  - `sandbox/warehouse/`, its three switches named at their defaults (`all_projects_tag_enabled=true`,
+    `data_transfer_role_enabled=false`, `federated_catalog_read_enabled=false`): `0 to add, 2 to change,
+    7 to destroy`, the branch's plan resource for resource.
+  - `sandbox/workflows/`: `0 to add, 0 to change, 1 to destroy`.
+- **[Claude⚡] The applies**, of the saved plans:
+  - `sandbox/warehouse/` from 17:38:45Z to 17:38:56Z: `0 added, 1 changed, 7 destroyed`. The planned update
+    of `eighth-experimentation`'s policy changed nothing once its document was read.
+  - `sandbox/workflows/` by 17:39:06Z: `0 added, 0 changed, 1 destroyed`.
+  - Both re-planned `No changes` by 17:39:36Z.
+- **[Claude] Read back**:
+  - The project role holds the three AWS policies alone. `awsds-sandbox-warehouse-access-4gqfau9xuo6e4w`
+    reads `NoSuchEntity`, and no customer policy names the project.
+  - The namespace wears `AmazonDataZoneProject=avhvbqn37ty7m8` and `for-use-with-all-datazone-projects=true`.
+    No workgroup exists, the compute down.
+  - The warehouse's group holds one ingress rule, `sgr-04e23a7b3a5b2e198`, `5439` from
+    `eighth-experimentation`'s group; `sgr-0a6a5eee6dd9bb596` reads `InvalidSecurityGroupRuleId.NotFound`.
+  - `./aws/warehouse.py awsds-infra-sandbox-1`: `WH-7`, `WH-9` and `WH-11` pass, the project tag
+    `['avhvbqn37ty7m8']` beside the wide tag; `WH-12` a note without `--sql`; no failure.
+- **[Claude] 6h's unwiring**: the first removal from the map (`redshift.md` §U step 3). The project's
+  `GRANT` was revoked on 2026-11-22 (6h 5.2b), so whether a `GRANT` survives the removal stays unread
+  (verification x). Its per-person user `IAMR:user-<Identity Center user id>@4gqfau9xuo6e4w` stands,
+  holding nothing; §U step 1's `DROP USER` and step 5's `WH-12` with `--sql` need the warehouse up.
+- **[Claude] The user's order**: the project's deletion follows Stage 21's pass 9 in SB2, which names it as
+  its consumer (9.1, 9.5, 9.6). Pass 9 reads through Athena, which the removed access role and rule never
+  served.
+- **[Claude] Left**: the catalog deletions, on the user's word naming them; after pass 9, the owner's
+  deletion in the portal and the leftovers; then the close.
+
+## 2026-12-04 — 10.2: the test listings deleted and the consumer's subscription revoked
+
+*Claude's hand, on the user's "Autorizo o passo 3", answering whether to revoke `bgma38ycnwdvkg` and delete
+`my-data-product`, `house-price`, the source over `mydatabase` and
+`houseprice_etl_test_experimentation_houseprice_etl`. As Sandbox's `InfrastructureAccess`; the times to the
+second are the domain's trail, read in Sandbox and in Data Governance. Step 10.2.*
+
+- **[Claude] Before the writes**: the other sessions told at 17:49 UTC, *Worktrees para apagar* and
+  *Claude Sonnet 4.5 deprecation migration*, both idle. `bgma38ycnwdvkg` `APPROVED` on the listing
+  `czt1j8ttwsl8r4`, its grant `4bd6l8194vby1c` `COMPLETED` with the link
+  `glue_db_4zojr4rr6bmnww.house-price` to `mydatabase.house-price`; `my-data-product` `CREATED` at revision
+  1, its one item the asset; `house-price` at revision 4, its listing `cetyru4cvy1bio` `ACTIVE`; the source
+  `READY`, never run.
+- **[Claude⚡] The revocation**: `RevokeSubscription` with `retainPermissions` `false` at 17:49:38. At
+  17:49:44 the grant read `IN_PROGRESS`, its asset `REVOKE_IN_PROGRESS`; at 17:50:12 the subscription's
+  grants were none and the consumer's database held no table; `GetSubscriptionGrant` answered
+  *"subscriptionGrant entity not found"* at 17:50:26. Lake Formation's permissions on
+  `mydatabase.house-price` name the owner's project role alone.
+- **[Claude⚡] The product**: its `UNPUBLISH` change set at 17:50:50, the listing `INACTIVE`;
+  `DeleteDataProduct` at 17:51:08, then `get-data-product` *"Requested dataProduct cannot be found in
+  domain"*.
+- **[Claude⚡] The asset**: its `UNPUBLISH` at 17:51:28, the listing `INACTIVE` at revision 4; `DeleteAsset`
+  at 17:51:41, then `get-asset` `ResourceNotFoundException`.
+- **[Claude⚡] The source**: `DeleteDataSource` at 17:51:58 answered `DELETING`, and `get-data-source`
+  `ResourceNotFoundException` at 17:52:09. `eighth-experimentation` keeps three sources `READY`, two Glue and
+  one SageMaker.
+- **[Claude⚡] The workflow**: `mwaa-serverless delete-workflow` at 17:52:47 UTC, three runs on it. At
+  17:52:56 the account's one `houseprice` workflow is `eighth-experimentation`'s, `READY`.
+- **[Claude⚡] The listings**: after both deletes `get-listing` read `czt1j8ttwsl8r4` and `cetyru4cvy1bio`
+  `INACTIVE`, and `search-listings` returned neither name. `DeleteListing` of the product's listing at
+  17:53:27 exited 0, and `datazone.amazonaws.com` made a second `DeleteListing` at 17:53:28, as at Stage 21's
+  rollback; the asset listing's own, at 17:53:28, answered *"The given deleting listing doesn't exist"*.
+  At 17:53:33 both listings and the subscription `bgma38ycnwdvkg` answered not found. The portal's product
+  delete calls `DeleteListing` itself (Stage 21's log, 2026-11-23); the CLI's `DeleteDataProduct` leaves the
+  listing `INACTIVE` (`SUP-482`).
+- **[Claude] The lineage**: `datazone.amazonaws.com` wrote `UpdateLineageNode` and
+  `CreateLineageNodeVersion` at 17:50:20, 17:51:42 and 17:51:57, after the grant's removal, the asset's
+  delete and the source's.
+- **[Claude] What stays**: `mydatabase.house-price` and its upload; `test-experimentation`, with the assets
+  its own sources imported; `eighth-experimentation`'s `houseprice_etl`. Left: after Stage 21's pass 9, the
+  owner's deletion in the portal and the leftovers; then the close.
+
+## 2026-12-04 — 10.2: 6d's 2.8 runs in the project too
+
+*Claude's hand, a reading of the plan with no AWS call, while surveying what is pending at the user's
+request. Step 10.2.*
+
+- **[Claude] Found**: 6d's 2.8, written 2026-12-04, runs its steps 2 and 3 in `test-experimentation`: a
+  JupyterLab space in its `Tooling` domain and one in its blueprint domain, then step 3's two repairs, the
+  `project.spark.compatibility` connection and `test-experimentation-ai-domain`'s tag `ProjectS3Path`. The
+  project's deletion follows that sitting as well as Stage 21's pass 9. 6d's 7.5, 7.7 and 6.1 (viii) run in
+  `eighth-experimentation`.
+- **[Claude] Written**: 10.2's bullet and the Status, 2.8's head in 6d's stage file, the waiting list's row
+  and `CLAUDE.md`'s 6f row.

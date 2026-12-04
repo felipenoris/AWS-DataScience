@@ -127,9 +127,11 @@ values and no AWS credentials. None of it is a lab measurement:
 
 ## A sitting, step by step
 
-The session is the stage's: `make hub-up`, then `make up ENV=sandbox GROUPS=mlflow` for passes 2 to 5 and
-`GROUPS=mlflow,bedrock-base,bedrock-agent` for pass 7. Each line runs from `examples/sandbox-ml/`; a job's
-name is what `train.py` printed, and a version's ARN is what `register.py package` printed.
+The session is the stage's: `make hub-up`, then `make up ENV=sandbox GROUPS=mlflow` for passes 2, 3 and 5,
+`GROUPS=bedrock-base,sagemaker-runtime` for pass 4's sitting, `sagemaker-runtime` carrying its
+`InvokeEndpoint`, and `GROUPS=mlflow,bedrock-base,bedrock-agent` for pass 7. Each line runs from
+`examples/sandbox-ml/`; a job's name is what `train.py` printed, and a version's ARN is what
+`register.py package` printed.
 
 ```bash
 # 2.1: the data, fetched through the proxy and written under shared/ml-demo/data/

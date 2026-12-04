@@ -7366,3 +7366,229 @@ in `us-west-2`; nothing created, changed or deleted. Times UTC.*
   `vpce-07a18f03e17e5c132`, the name read `HIDDEN_DUE_TO_SECURITY_REASONS`. They are R2's 10.6 triage runs,
   the entries of 2026-11-23 above.
 - **[Claude] The records**: `docs/AWS_STATE.md`'s row on the domain's association and the deployment projects.
+
+## 2026-12-04 — The plan brought up to date with nothing up: 10.11's design completed, decision 29 written
+
+*Claude's hand, in a session the orchestrating session started to bring the stage's records up to date and to
+complete the design of 10.11, 9.8's ML pipeline and 10.8. No AWS call and no vendor page: the stage file,
+this log and the repository read, nothing created or applied. No account id is written.*
+
+- **[Claude] Records corrected** against this log and the repository:
+  - The `Status` row's R3 entry gains the flow app's deletion at 00:52:58 and the project read `ACTIVE` at
+    15:35:55 (`SUP-500`).
+  - Verifications ix (2.3, 2026-11-21), xxxi (9.7, 2026-11-23) and xlii (10.6, 2026-11-23) answered from
+    their entries. xlii reads Production alone: Staging's run created `ryvkg8t7mwb5` and passed, and no
+    entry holds its trail, while the `Status` row's R2 entry says *"xlii yes in both targets"*.
+  - 9.9: `cicd.py` reads `APP_REPOS`, `awsds-prod-ecr-app-ml` beside `app-etl`'s since #321 (`81d70158`,
+    2026-11-22); `OR-10` stays owed.
+  - The cost row of 9.8's ML pipeline cites `docs/PRICING.md` §3: no `usagetype` of the `AmazonSageMaker`
+    offer names a pipeline (read 2026-11-22).
+  - Pass 4's sitting is SB1, undated, after SB2 and R4 (`promotion.md` §N.12.1).
+  - `bedrock-generative-ai.md`: the flow's own role under `EXC-27` and deleted, §U's row on it removed, the
+    export's row pointed at decision 29. `examples/sandbox-ml/README.md`: pass 4's groups,
+    `bedrock-base,sagemaker-runtime`.
+- **[Claude] 10.11's design completed**, on the readings of 2026-11-24 above:
+  - The `bedrock-agentcore` group holds `bedrock-agentcore-control`, `bedrock-agentcore`, `ecr.api` and
+    `ecr.dkr`; SB3 reads whether a runtime built from a code archive uses the ECR pair.
+  - A `vpc` tag admits `acr-code-*-us-west-2-an` in a statement under `aws:PrincipalServiceName`
+    `bedrock-agentcore.amazonaws.com`, for `sandbox/foundation`, `staging/foundation` and
+    `production/workloads`.
+  - The ceiling adds the actions the authorization reference authorizes with the runtime's, simulated as
+    each deployment project role before R5, since Sandbox's boundary allows `*` and SB3 does not exercise
+    it. Both service-linked roles are declared, `RuntimeIdentity`'s service name read before it is written.
+  - Transaction Search is set in each account before its first runtime, by Terraform where a resource
+    exists (Lesson 8), its price read first (Lesson 6); the span log group's resource policy stays off the
+    execution role.
+  - Sandbox's half in `sandbox/bedrock/`: the execution role, `app-genai-dev`'s pass of it, both
+    service-linked roles, and AWS's `EnforceVPCRuntime` deny on that project role alone, for liv in SB3.
+  - The house image takes the group's names before SB3's raise, as decision 4 (b) did for `mlflow`: the
+    `vpc-egress` tag and `check-gitlab-mirror.py --plan` before R4, the release in R4's `BUILD=1`, the
+    domain's pin and the six projects' *Update project* before SB3.
+- **[Claude] 9.8's endpoint in Production**: decision 18 (b) and 9.7's rule put
+  `awsds-prod-chain-app-ml-endpoint` in R4, started by [Claude⚡] as `awsds-infra-prod` on the user's word
+  after `app-ml-score`; Stage 9's xvii is read from both targets' runs there.
+- **[Claude] Decision 29 written**, the user's: no app stands to export for 10.8 since the flow app's
+  deletion. (a) a flow app built again in SB3 and deleted in the same sitting; (b) the export moot,
+  recommended.
+- **[Claude] Left as found**: the cost row of pass 9's runs says `docs/PRICING.md` §8 holds no training rate
+  for `ml.m5.large`, while §8 holds *"training / batch transform `ml.m5.large`"* at 0.115, measured
+  2026-10-12 as the stage's transform size, and no entry says whether the training usage type was read.
+  `bedrock-generative-ai.md`'s instruments row still says `ML-8` fails on each flow's own role.
+
+## 2026-12-04 — Verification l's owed halves read with nothing up: the second assessment's bill, and `ApplyGuardrail`'s half left to a negative control
+
+*Claude's hand, with nothing up, as the infrastructure user with `InfrastructureAccess` through
+`awsds-infra-prod` and `awsds-infra-staging`, from 18:50 to 18:57 UTC.*
+
+- **The guardrails**, `get-guardrail` in Production: the account's `aml52z7rpznt` version 1,
+  `awsds-prod-account-guardrail`, holds one denied topic, `Legal advice`, on the classic tier, and no other
+  policy. The application's `8fwsdhtioqe8` version 1, `app-genai-d7qcazihvr3s7k`, holds a denied topic,
+  `Investment advice`, six content filters and five PII entities anonymized.
+- **The bill**, Cost Explorer by usage type, daily from 2026-11-22 to 2026-12-04, text units and USD, each
+  usage type prefixed `USW2-Guardrail-`:
+
+  | Account, day | `ContentPolicyUnitsConsumed` | `SensitiveInformationPolicyPaidUnitsConsumed` | `TopicPolicyUnitsConsumed` | Nova Lite input, output (1K tokens) |
+  |---|---|---|---|---|
+  | Production, 2026-11-23 | 144, 0.0216 | 144, 0.0144 | 380, 0.0570 | 24.002, 1.909 |
+  | Production, 2026-12-03 | 69, 0.01035 | 69, 0.0069 | 187, 0.02805 | 12.001, 0.951 |
+  | Staging, 2026-11-23 | 70, 0.0105 | 70, 0.0070 | 188, 0.0282 | 12.001, 0.948 |
+  | Staging, 2026-12-03 | 70, 0.0105 | 70, 0.0070 | 188, 0.0282 | 12.001, 0.952 |
+
+  The account's guardrail carries a topic policy alone, so its assessment bills under the topic line alone.
+  The application's guardrail counts the same units under its content and sensitive-information lines on
+  every day, so it counts them under its topic line too, and the topic line's excess is the second
+  assessment: 118 text units and 0.0177 USD for each run of 40 calls in each target, 236 on Production's
+  2026-11-23. A run's guardrails bill about 0.045 USD, its model tokens about 0.001.
+- **`ApplyGuardrail`'s half**: every layer grants it on the account's guardrails, the project role's
+  `ApplyTheAccountsGuardrails` (`<env>/studio/genai.tf`), the boundary's `AllowApplyingTheAccountsGuardrails`
+  (`sagemaker-prereqs`) and the `bedrock-runtime` endpoint's list (the egress slices'
+  `endpoint_action_scopes`). Production's trail holds no `ApplyGuardrail` from 2026-11-20 to 2026-12-04 at
+  19:00 UTC. R3's 40 `Converse`, from 23:18:32 to 23:19:23 UTC on 2026-12-03, all by `deploy-production`'s
+  project role in the session `AmazonMWAAServerless` and none refused, name the application's guardrail
+  alone in `guardrailConfig`, `8fwsdhtioqe8` version 1. IAM's last-accessed data tracks Bedrock at the
+  service level alone, `LastAuthenticated` 2026-12-03T23:19:23Z with no action list. No read answers the
+  half: only a guarded call with one layer's grant withdrawn does, a write in a release sitting that the
+  user names, or the half stays unanswered.
+- `PRICING.md` carries the bill beside the guardrails' rates.
+
+## 2026-12-04 — 10.11's service-linked roles and Transaction Search read from public pages
+
+*Claude's hand, with nothing up and no AWS call: a subagent read AWS's pages, the providers' changelogs and
+registry entries, and the `us-west-2` offer files with no credential.*
+
+- **The service-linked roles**: `AWSServiceRoleForBedrockAgentCoreNetwork` is
+  `network.bedrock-agentcore.amazonaws.com` with `BedrockAgentCoreNetworkServiceRolePolicy` version 1, and
+  `AWSServiceRoleForBedrockAgentCoreRuntimeIdentity` is `runtime-identity.bedrock-agentcore.amazonaws.com`
+  with `BedrockAgentCoreRuntimeIdentityServiceRolePolicy` version 2, edited 2026-11-19 19:47 UTC, whose
+  three `GetWorkloadAccessToken*` actions run on `*`. No policy in the repository names those actions
+  (`grep`, 2026-12-04). The gateway, identity and runtime-instances roles are outside 10.11.
+- **Transaction Search**: the AWS provider declares it since 6.46.0 (`aws_xray_trace_segment_destination`,
+  `aws_xray_indexing_rule`, beside `aws_cloudwatch_log_resource_policy`), and `awscc` since 1.33.0
+  (`awscc_xray_transaction_search_config`), its key on `aws/spans` from 1.108.0; the callers pin
+  `~> 6.60` and `~> 1.89`, locked at 6.64.0 and 1.106.0 in `sandbox/bedrock`. The CloudFormation type's
+  create permissions name `application-signals:StartDiscovery` and `iam:CreateServiceLinkedRole`.
+- **A runtime's spans**: since 2026-07-20 a new runtime delivers them to its own log group, whose resource
+  policy AgentCore writes with the execution role's `logs:PutResourcePolicy`; the runtime's
+  `UNIFIED_TRACES_DESTINATION_ENABLED=false` sends them to `aws/spans`. The design that kept the span
+  policy off the execution role therefore needs that variable, and 10.11 now has `deploy` set it.
+- **Not read**: the Regions of the per-runtime destination; what a runtime does with neither the
+  permission nor the variable; whether `UpdateTraceSegmentDestination` alone creates
+  `AWSServiceRoleForCloudWatchApplicationSignals`; the CloudFormation type in `us-west-2`'s registry; what
+  the `awscc` resource's destroy does.
+- The stage file's 10.11 carries the roles' principals and the Transaction Search design, `PRICING.md` the
+  rates and `REFERENCES.md` the pages.
+
+## 2026-12-04 — `OR-10`, `OR-11` and `DT-14`'s exception written, R4's runbook, and `app-ml`'s `staging-test` timeout
+
+*Claude's hand, with nothing up and no AWS call; subagents wrote the checks and the runbook's draft, and
+Claude reviewed and integrated both.*
+
+- **9.9 and 10.9**: `./aws/orchestration.py` gains `OR-10`, what `app-ml` leaves in each target (the
+  scoring jobs against the stage's record and the lint's settings, no training job, no `app-ml-*` model
+  older than a day, no endpoint outside an endpoint run, each registry version's hash, registrar and
+  approver, the bundle's model against `model.json`, the chains), and `OR-11`, `app-genai`'s guardrail, the
+  hash its reported version carries, any other guardrail, the account-level configuration against decision
+  27 (a), the profile, `MODEL_ID`, the retention mode and the reports; its report's sections 12 and 13 are
+  theirs, the old 12 to 14 becoming 14 to 16. `./aws/deploytargets.py`'s `DT-14` judges the boundary's
+  Bedrock exception against `sagemaker-prereqs/boundary.tf`: the ceiling, the model call, guardrail, deny
+  and knowledge base sets, and no other Bedrock allow (`aws/awslib/appgenai.py`). Every call is a read.
+  Offline, against fake answers: `ruff` clean, `pytest` 225 passed, five fake worlds with every planted
+  defect failing and every excused case noted. Their first runs in the targets wait on a sign-in.
+- **R4**: `promotion.md` N.11.4, written from a subagent's draft whose open points were settled from the
+  files. Both targets' egress slices stay at `vpc-egress-v0.20.0` through R4; the image tag is
+  `default-v0.12.0`; xvii's host reads from the flow log on the `sagemaker.runtime` endpoint's interface
+  where the trail holds no `InvokeEndpoint`, since the `invoke` task's S3 calls are data events and its
+  `sagemaker` client calls nothing on a success; xlii's question admits the knowledge base calls 10.7 grants
+  from `v0.2.0`.
+- **`app-ml`'s `staging-test`**: R2's register and score chains ran from 17:26:15 to 17:47:56 UTC in one
+  job, and the endpoint chain joins them, its `create` waiting up to 3,600 s, under `.promotion`'s
+  `timeout: 45m`. GitLab applies the shorter of a job's timeout and its runner's maximum (GitLab's runner
+  page, read 2026-12-04), the deploy runner's being 3,600 s, so `examples/app-ml/.gitlab-ci.yml` sets
+  `staging-test`'s `timeout: 60m`, and `production-deploy`'s `timeout: 90m` ends at 60 minutes, as
+  `sagemaker-application.md`'s job table now says.
+
+## 2026-12-04 — Decision 29 taken: (b), 10.8's export moot
+
+*The user's decision, in this session's chat; Claude's hand on the records, with nothing up.*
+
+- **[user]** *"Sim, (b)"*, answering *"Decisão 29 do Stage 17: não sobrou nenhum app para exportar. Fico
+  com (b), que dispensa a exportação e evita criar um flow app no SB3?"*. No app stands to export since the
+  flow app's environment went on 2026-12-04, so SB3 builds none, and verification xliv keeps AWS's page
+  with the zip unread.
+- **[Claude] The record**: decision 29, 10.8, xliv and the Status row; `bedrock-generative-ai.md` §U and
+  `sagemaker-ai-ml.md`'s rows on the export; `promotion.md`'s SB3 row, its 2026-12-07 to 2026-12-10 row and
+  N.12.4's bullet before SB3, which also drops Transaction Search as a hand act since the AWS provider
+  declares it; the waiting list's row removed.
+
+## 2026-12-04 — `vpc-egress-v0.21.0` cut, the house image's next line read, and the targets' first readings
+
+*Claude's hand, with nothing up: plans and reads as the infrastructure user, the SSO token valid to 20:45:32Z;
+no apply.*
+
+- **The first runs** of `./aws/orchestration.py` and `./aws/deploytargets.py` with `OR-10`, `OR-11` and
+  `DT-14`, from 19:45 UTC: `OR-10` passes in both targets on the score jobs, the Approved version 1 of each
+  registry (sha256 `852032c55a30`, trained by `app-ml-train-20261122T193009`, AUC 0.82894), the bundle's
+  archive and the chains' newest executions, with three notes for chains no sitting has started
+  (`awsds-staging-chain-app-ml-endpoint`, `awsds-prod-chain-app-ml-register`,
+  `awsds-prod-chain-app-ml-endpoint`); `OR-11` passes on both guardrails per account, version 1 carrying
+  `6b4f68766f0b` in each, the account-level configurations, the profiles on `amazon.nova-lite-v1:0`, the
+  retention mode `none` and the reports, Staging's triage at accuracy 0.9737 against 0.8; `DT-14` passes on
+  the Bedrock exception in both boundaries. The failures are `OR-2`'s fifteen log groups without retention
+  (`EXC-25`) and the persona profiles' calls, whose sessions held no token.
+- **The snapshot's times**: `orchestration.txt` showed `awsds-staging-model-app-ml/1` registered at
+  `14:27:09` and the archive it hashes written at `17:22:56`. The CLI printed the first
+  `2026-11-23T14:27:09.469000-03:00` and S3's `LastModified` at `+00:00` with and without `TZ=UTC`
+  (`aws-cli/2.37.12`), as `SUP-435` describes, and the new sections cut both at 19 characters.
+  `utc_text()` converts through `parse_time()` first, so every time in the snapshot is UTC (commit
+  `23175c95`); comparisons already went through `parse_time()`, so no check's verdict moved.
+- **The catalog** (`ec2 describe-vpc-endpoint-services`, as `awsds-infra-staging`): `bedrock-agentcore` in
+  `us-west-2a` to `2c`, `bedrock-agentcore-control`, `ecr.api` and `ecr.dkr` in `2a` to `2d`, each with an
+  endpoint policy. The private names: `bedrock-agentcore.us-west-2.amazonaws.com`,
+  `bedrock-agentcore-control.us-west-2.amazonaws.com`, `api.ecr.us-west-2.amazonaws.com` with
+  `ecr.us-west-2.api.aws`, and `*.dkr.ecr.us-west-2.amazonaws.com` with `*.dkr-ecr.us-west-2.on.aws`. Every
+  caller's endpoint subnet is its first zone id, `usw2-az1` (`scripts/tfhygiene/backend.py`).
+- **The allow-lists**: Sandbox's DNS Firewall list carries `on.aws.` and `*.on.aws.`; Staging's and
+  VPC-Workloads' carry `amazonaws.com` and `api.aws` alone, `on.aws` having left with the `ecr.dkr`
+  endpoint at 6d step 8.8. In an apply that names the group there, the module's `declared` precondition
+  reads `*.dkr.ecr.us-west-2.amazonaws.com` and passes at plan, and its `served` one reads
+  `*.dkr-ecr.us-west-2.on.aws` once the endpoint exists and fails the apply. 10.11's target half now joins
+  `on.aws` to both lists in such an apply.
+- **The module**: `terraform-modules/vpc-egress` gains the group `bedrock-agentcore`, the four services, and
+  the validation admits the name. Before the tag, `sandbox/egress` was planned against the local module
+  (`terraform-changes.md` §3), nothing applied: `check-gitlab-mirror.py --plan` read `no_proxy_all_groups`
+  at 68 entries, and a plan with `TF_VAR_optional_service_groups='["bedrock-agentcore"]'` created 15
+  interface endpoints, Sandbox's 11 and the group's four, `exit 0`. The caller was reverted and initialised
+  again. Commit `ebc421e0` carries the module alone; `vpc-egress-v0.21.0` was tagged on it, pushed with the
+  branch, and `git ls-remote` answered `ebc421e0aab4c496bd66834f7ec52e070ad3a065 refs/tags/vpc-egress-v0.21.0`.
+  Every caller still pins `vpc-egress-v0.20.0`.
+- **The house image's line**: `./scripts/check-gitlab-mirror.py --plan` with `sandbox/egress`'s `?ref=` at
+  the tag, reverted after: `GM-3` 68 entries, sha256 `58c06a1f37a000bf`; `GM-4` fails on eight names only in
+  the account, none only in the image, the Dockerfile's 60 (sha256 `9593e5bfb3694beb`); `GM-1`, `GM-2` and
+  `GM-5` to `GM-8` pass. The eight: `bedrock-agentcore.us-west-2.amazonaws.com`,
+  `bedrock-agentcore-control.us-west-2.amazonaws.com`, `api.ecr.us-west-2.amazonaws.com`,
+  `ecr.us-west-2.api.aws`, `dkr.ecr.us-west-2.amazonaws.com` and `.dkr.ecr.us-west-2.amazonaws.com`,
+  `dkr-ecr.us-west-2.on.aws` and `.dkr-ecr.us-west-2.on.aws`. The line is R4's step 3 input
+  (`promotion.md` N.11.4).
+- **`vpc-egress-v0.21.1`**: `origin/main` at `a9ada553` carried #467, which edited two comments in
+  `terraform-modules/vpc-egress` (`dns-firewall.tf`, `no-proxy.tf`) after the tag, so the module's tree on
+  the merged branch (`d6192657`) differed from v0.21.0's (`8576ffb1`), which Recipe B's check after a merge
+  treats as a defect. `origin/main` was merged at 20:05 UTC as `8f9ff30c`, `vpc-egress-v0.21.1` tagged on it
+  and pushed, and `git ls-remote` answered `8f9ff30cbfd743680aca6ca3ec3024c94b0f417c`. v0.21.0 is abandoned,
+  never pinned. `check-gitlab-mirror.py --plan` pinned at v0.21.1 printed the same line, 68 entries, sha256
+  `58c06a1f37a000bf`.
+- **The review's corrections** (commit `b82b4773`): `OR-10` read who set a version's status from its
+  `LastModifiedBy`, which any later `UpdateModelPackage` sets. It reads it now from the version's newest
+  status change among `OR-8`'s CloudTrail events, the last modifier standing in as a note when the 90-day
+  lookup holds none. The re-run, generated 20:21:35Z, read `awsds-staging-model-app-ml/1` set `Approved` by
+  `awsds-deploy-staging` at 2026-11-23T17:29:29 and `awsds-prod-model-app-ml/1` by `awsds-deploy-prod` at
+  2026-11-23T18:33:05, the events `OR-8` lists. No verdict moved: the fifteen failures are `OR-2`'s log groups
+  (`EXC-25`), and the three chains no sitting has started are notes.
+- **The zones, read again** at 20:27 UTC as `awsds-infra-sandbox-1`, `awsds-infra-staging` and
+  `awsds-infra-prod` (`ec2 describe-availability-zones`, `describe-vpc-endpoint-services`): in each account
+  `us-west-2b` is `usw2-az1`; `bedrock-agentcore` is offered in `us-west-2a` to `2c` (`usw2-az2`, `usw2-az1`,
+  `usw2-az3`), and `bedrock-agentcore-control`, `ecr.api` and `ecr.dkr` in `2a` to `2d`. The endpoints' zone,
+  `usw2-az1`, is among them in the three accounts, as 10.11's reading of 2026-11-24 gives.
+- **The supplement**, read against the day's readings: `SUP-523` written, the account-enforced guardrail's
+  assessment billed under the same usage types as the request's guardrail, with no `ApplyGuardrail` in the
+  trail (verification l's entry above); `SUP-365` read again on 6f 10.2's revocation; the timestamps' reading
+  is `SUP-435`'s.

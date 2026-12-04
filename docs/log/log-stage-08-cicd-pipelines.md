@@ -4862,3 +4862,20 @@ on the user's *"Sim, atualize"*; no AWS call.*
   `9a5c7339` (*"v0.3.0. release notes"*, 2026-10-25 20:38:09 UTC), one commit past the copy's `e502078b`.
   `README.md` changed alone, gaining `v0.3.0`'s release row, which the 2026-10-25 entry left for GitLab to
   hold first; `gitlab/mirror.json` follows.
+
+## 2026-12-04 — vii's third half: the version-less attachment survives the reconciliation
+
+*Claude's hand, as Sandbox's `InfrastructureAccess`, with nothing up, while surveying what is pending at the
+user's request; `promotion.md` §N.5's *A blueprint reconciliation*.*
+
+- **[Claude] The trail**: `UpdateDomain` in Sandbox since 2026-10-26, 23 events. On the three `EXC-26`
+  `Tooling` domains: `d-spi9kgo6x5b4` (`app-etl-dev`) at 2026-11-22 19:20:23Z, `d-p6gthxc82ckg`
+  (`eighth-experimentation`) at 2026-11-24 01:48:31Z and `d-lfgbdrjncmsu` (`test-experimentation`) at
+  01:48:39Z, each by `datazone.amazonaws.com` after the owner's *Update project*, each request carrying
+  `jupyterLabAppSettings` and `codeEditorAppSettings` with no `customImages`. The six of 2026-12-04, 00:09:41
+  to 00:15:55Z, were the blueprint domains' (6d 2.7 step 8's move to version 13).
+- **[Claude] The domains**, `describe-domain` at 18:16Z: all three `InService`, each with
+  `awsds-sandbox-dev-env` and no `ImageVersionNumber` on JupyterLab and on Code Editor.
+- **[Claude] vii's third half: yes.** A reconciliation that rewrites the domain leaves the hand-made
+  attachment, as `SUP-168` read on `app-etl-dev`'s domain on 2026-11-22. Written: vii's row, `promotion.md`
+  §N.5, `SUP-168` and `EXC-26`.

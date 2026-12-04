@@ -3248,6 +3248,12 @@ missing there.
   `bedrock-agentcore.amazonaws.com` may also pass itself to it (`AllowPassRoleOnProjectRoles`), so it can be
   the execution role of a runtime its project creates. Where: `log-stage-17-sandbox-machine-learning.md`,
   2026-11-24.
+  **Read again 2026-12-04** (Stage 8 vii's third half): the *Update project* of 2026-11-24 sent `UpdateDomain`
+  through the stack to `eighth-experimentation`'s and `test-experimentation`'s `Tooling` domains at 01:48:31
+  and 01:48:39Z, the request shape of 2026-11-22, both app settings blocks with no `CustomImages`. At 18:16Z
+  all three `Tooling` domains read `awsds-sandbox-dev-env` with no `ImageVersionNumber` on JupyterLab and Code
+  Editor; the six of 2026-12-04, at 00:09 to 00:15Z, were the blueprint domains', none a `Tooling` one.
+  Where: `log-stage-08-cicd-pipelines.md`, 2026-12-04.
 
 - `SUP-169` **The `AmazonBedrockKnowledgeBase` blueprint's template creates its OpenSearch Serverless
   collection, Lambdas and roles only for an OpenSearch Serverless store, behind a network policy with
@@ -4239,6 +4245,12 @@ missing there.
   producer's role revoked the grant (`BatchRevokePermissions`) 39 s after and the consumer's role deleted the
   link (`DeleteTable`) 49 s after, and the query run again answered *"TABLE_NOT_FOUND"*. Where:
   `log-stage-06f-data-governance.md`, 2026-11-22.
+  **Read again 2026-12-04** (6f 10.2, inside Sandbox's account): `test-experimentation`'s `bgma38ycnwdvkg`,
+  revoked by the CLI with `retainPermissions` `false` at 17:49:38Z, read its grant `IN_PROGRESS` and the asset
+  `REVOKE_IN_PROGRESS` 6 s later; at 34 s the subscription held no grant and the consumer's database no table;
+  at 48 s `GetSubscriptionGrant` answered *"subscriptionGrant entity not found"*, and Lake Formation's
+  permissions on the table named the owner's project role alone. Where: `log-stage-06f-data-governance.md`,
+  2026-12-04.
 
 - `SUP-366` **`DeleteDataSource` is refused with an empty `ValidationException` while an asset the source
   imported exists** (read 2026-11-14 from Data Governance's trail, Stage 19 item 20; the cause inferred from
@@ -4486,6 +4498,14 @@ missing there.
   the product deleted at the rollback, and read `CT-17` and `CT-18` as at 18:27. Whether `get-listing`
   answers an `INACTIVE` listing to `InfrastructureAccess` in Data Governance is not measured; a refused read
   leaves both checks a note. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-11-23.
+  **Read again by the CLI, 2026-12-04** (the domain `awsds-studio`, from Sandbox; 6f 10.2): the product's
+  `UNPUBLISH` change set and `DeleteDataProduct` left its listing `INACTIVE`, readable by `get-listing`; the
+  asset's `UNPUBLISH` and `DeleteAsset` left its own listing `INACTIVE`; `search-listings` returned neither.
+  `DeleteListing` of the product's listing removed both listings and the revoked subscription to it, with a
+  second `DeleteListing` by `datazone.amazonaws.com` the next second; the asset listing's own, then,
+  answered *"The given deleting listing doesn't exist"*. The portal's product delete makes that
+  `DeleteListing` itself. Where:
+  `log-stage-06f-data-governance.md`, 2026-12-04.
 
 - `SUP-483` **A Glue table asset's lineage node takes as upstream the node of the table its current revision names,
   and each revision re-points it, so after a catalog import it hangs from the source account's table node until
@@ -7011,6 +7031,34 @@ deployed by each test). `SUP-426`, below, is the endpoint id its knowledge base'
 
   Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-23; `terraform-live/staging/studio/genai.tf`.
 
+- `SUP-523` **An account-enforced guardrail bills its own assessment of each call under the same usage types as
+  the request's guardrail, and the trail holds neither an `ApplyGuardrail` nor its name** (read 2026-12-04 in
+  Staging and Production, Stage 17 verification l, from Cost Explorer by usage type and CloudTrail, as the
+  infrastructure user).
+  - The guardrails, Production's by `get-guardrail`: the account's `awsds-prod-account-guardrail`
+    (`aml52z7rpznt`, version 1) holds one denied topic, `Legal advice`, and no other policy; the application's
+    `app-genai-d7qcazihvr3s7k` (`8fwsdhtioqe8`, version 1) a denied topic, six content filters and five PII
+    entities anonymized.
+  - The bill, daily by usage type: each target's run of `app-genai`'s triage, 40 guarded `Converse`, counted 69
+    or 70 text units under `USW2-Guardrail-ContentPolicyUnitsConsumed` and
+    `USW2-Guardrail-SensitiveInformationPolicyPaidUnitsConsumed`, and 187 or 188 under
+    `USW2-Guardrail-TopicPolicyUnitsConsumed`, on 2026-11-23 and 2026-12-03; Production's 2026-11-23 read 144
+    and 380. A usage type names a policy type and no guardrail, so the account's assessment is the topic line's
+    excess, 118 text units and 0.0177 USD a run, beside the application's 0.028 USD.
+  - On the same calls the account's guardrail counted 118 units where each policy of the application's counted
+    69 or 70. Its configuration assesses `system` and `messages` (`selectiveContentGuarding` `COMPREHENSIVE`,
+    `SUP-466`); which text makes the difference is unread.
+  - The trail: Production's holds no `ApplyGuardrail` from 2026-11-20 to 2026-12-04 at 19:00 UTC, and R3's 40
+    `Converse` of 2026-12-03, 23:18:32 to 23:19:23 UTC, by `deploy-production`'s project role, none refused,
+    name the application's guardrail alone in `guardrailConfig`. The enforced guardrail shows in each answer
+    (`SUP-466`) and in the bill. Whether the caller needs `bedrock:ApplyGuardrail` on it is unread: every layer
+    grants it on the account's guardrails, and only a guarded call with one layer's grant withdrawn answers it.
+  - The enforcement page says *"Charges apply to each enforced guardrail according to its configured
+    safeguards"* (`REFERENCES.md`, read 2026-11-16 and 2026-11-17), and names no usage type and no trail record.
+
+  Where: `log-stage-17-sandbox-machine-learning.md`, 2026-12-04 (verification l's owed halves); `PRICING.md`,
+  *Guardrails as billed*.
+
 ## Terraform
 
 A Terraform behaviour that is one service's quirk is recorded under that service: `SUP-124` (a Redshift
@@ -7483,8 +7531,13 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   poll waiting for the warehouse admin secret's `LastRotatedDate` to contain `2026-11-22` read six times from
   02:00:15Z to 02:05:27Z and never matched a rotation that had finished at 01:17:08Z, and `NextRotationDate`
   read `2026-12-21T22:59:59-03:00`, a date one day before UTC's. A date that is compared or written down is
-  read with `TZ=UTC` on the command. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-22;
-  `runbooks/promotion.md` §N.8.3.
+  read with `TZ=UTC` on the command. Read again 2026-12-04 with the same CLI: `sagemaker
+  list-model-packages` printed `CreationTime` at `-03:00`, and `s3api list-objects-v2` printed `LastModified`
+  at `+00:00` with and without `TZ=UTC`, S3's protocol being `rest-xml`, whose timestamps travel as text; a
+  table cutting both at 19 characters showed a model registered three hours before the archive it hashes
+  was written, so `aws/orchestration.py` converts every time to UTC before printing it. Where:
+  `log-stage-19-smus-native-data-product.md`, 2026-11-22; `runbooks/promotion.md` §N.8.3;
+  `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
 - `SUP-465` **`aws sts get-caller-identity` answering is no proof that Terraform can sign in: the CLI answers
   from its cached role credentials past the SSO token's expiry, while Terraform refreshes the token itself and

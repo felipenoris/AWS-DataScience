@@ -1042,11 +1042,15 @@ version 2, two snapshots, updated 2026-11-15 (read 2026-12-04). The view goes in
 database `glue_db_blerpkhn9nj7o0`, which the project's daily source imports from.
 
 The statement, every identifier in lowercase, with `enable_case_sensitive_identifier` false in the session.
-`COUNT` and `SUM` over one table with `GROUP BY` is the form Redshift refreshes incrementally:
+`COUNT` and `SUM` over one table with `GROUP BY` is the form Redshift refreshes incrementally. Its
+`LOCATION` is an empty prefix under the database's location, which the log read on 2026-12-04 as
+`s3://awsds-sandbox-smus-projects/dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/dev/data/catalogs/`, inside the
+`avhvbqn37ty7m8/dev` location Lake Formation holds:
 
 ```sql
 CREATE MATERIALIZED VIEW awsdatacatalog.glue_db_blerpkhn9nj7o0.trades_by_desk
-USING ICEBERG LOCATION '<an empty path under the database location>'
+USING ICEBERG
+LOCATION 's3://awsds-sandbox-smus-projects/dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/dev/data/catalogs/trades_by_desk/'
 AS SELECT desk, count(*) AS trades, sum(notional) AS notional
 FROM awsdatacatalog.app_etl.trades_notional GROUP BY desk;
 ```
@@ -1077,27 +1081,138 @@ and Lake Formation (`SUP-461`). The pieces it needs, read against the code and t
    planned in [pull request #453](https://github.com/felipenoris/AWS-DataScience/pull/453), *"Plan: 0 to add, 1 to change, 0 to destroy."*,
    and applied from `main` at 15:51:47 UTC, *"0 added, 1 changed, 0 destroyed"*.
 
-**In the sitting**, with `redshift` among the groups:
+**In the sitting**, with `redshift` among the groups. §J's chain needs a JupyterLab space in
+`eighth-experimentation` on the house image, which the user creates in the sitting: pass 8's `jup` was
+deleted on 2026-12-04 (Stage 21's log). Six apps on the house image and `ml.t3.medium` logged their first
+line 8 min 41 s to 9 min 10 s after their `CreateApp` on 2026-11-22 (`SUP-456`), so the space is created
+at the block's start, beside step 1. Stage 20's pass 9 writes `app_etl.trades_notional`, its runs A to C
+on Glue 6.1 and its restore on 6.0, while step 2 refreshes with the source unchanged and the view takes a
+source at format version 2 or lower; so in SB2 steps 1 to 3 run before Stage 20's Run A (9.3) and step 4
+after its restore (9.7), in [`promotion.md`](../runbooks/promotion.md) §N.12.2's order for the day.
 
 1. **[Claude⚡] The grants, on the user's word**: the two Lake Formation rows above as `awsds-infra-sandbox-1`,
    and `USAGE ON DATABASE awsdatacatalog` to the database user read from `SVV_USER_INFO` (Lesson 85).
 2. **[user] The view and a refresh** through §J's chain: the statement, then `REFRESH MATERIALIZED VIEW`
-   with the source unchanged. **[Claude]** reads `SHOW TABLES FROM SCHEMA
-   awsdatacatalog.glue_db_blerpkhn9nj7o0` for the `table_subtype`, `SVL_MV_REFRESH_STATUS`,
-   `sys_serverless_usage` over the create and the refresh, the view's `GetTable` as
-   `awsds-infra-sandbox-1`, and the trail's `CreateTable`, `UpdateTable` and `GetDataAccess` with the
+   with the source unchanged, then `SHOW TABLES FROM SCHEMA awsdatacatalog.glue_db_blerpkhn9nj7o0` for the
+   `table_subtype` in the same session: the admin's session was refused a federated catalog's table on
+   2026-12-04, not being authenticated with IAM credentials (`SUP-475`). **[Claude]** reads
+   `SVL_MV_REFRESH_STATUS`, `sys_serverless_usage` over the create and the refresh, the view's `GetTable`
+   as `awsds-infra-sandbox-1`, and the trail's `CreateTable`, `UpdateTable` and `GetDataAccess` with the
    identity each carries (xiv).
 3. **[user] A run of `eighth-experimentation`'s source** on `glue_db_blerpkhn9nj7o0`. **[Claude]** reads
    whether the inventory gains the view as an asset, and its type.
 4. **[user] Optional, a new snapshot**: a run of `app-etl` in `app-etl-dev`, then the refresh again,
-   incremental or full, and its seconds.
+   incremental or full, and its seconds. Stage 20's restore (9.7) is such a run, and **[Claude]** reads the
+   source's `format-version` again before the refresh, Stage 20's runs on Glue 6.1 having written it.
 5. **[user] Optional, a revoke**: `SELECT` on the source revoked, then the refresh and a `SELECT` from the
    view: what an Iceberg view does after a revoke (6.3's *materialized view that outlives a revoke*).
-6. **[user] The block's end**: `DROP MATERIALIZED VIEW`, the asset step 3 imported deleted, step 1's grants
-   revoked. **[Claude]** reads whether the drop removes the table and the files under the location; the
-   statements leave `iam.tf` at the next apply.
+6. **[user] The block's end**: `DROP MATERIALIZED VIEW` and the asset step 3 imported deleted; then
+   **[Claude⚡]** step 1's grants revoked, on the user's word. **[Claude]** reads whether the drop removes
+   the table and the files under the location; the statements leave `iam.tf` at the next apply.
 
-About 50 minutes without step 4: step 1 10, step 2 15, step 3 10, step 5 5, step 6 10.
+About 50 minutes without step 4: step 1 10, step 2 15, step 3 10, step 5 5, step 6 10. The space's start
+runs beside step 1.
+
+**The commands of xiv**, as the infrastructure user with `InfrastructureAccess` in Sandbox Account 1
+(`awsds-infra-sandbox-1`), the account id read into a variable and never written down; the admin's SQL
+through the Data API as in [Stage 21](stage-21-redshift-s3-data-products.md) pass 2's first block. Every
+command here is unrun.
+
+```bash
+S=awsds-infra-sandbox-1 D=dzd-d8yrvx1ko7im6o P=avhvbqn37ty7m8 DB=glue_db_blerpkhn9nj7o0
+B=awsds-sandbox-smus-projects K=dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/dev   # the location Lake Formation holds
+VK=$K/data/catalogs/trades_by_desk/                                     # the view's LOCATION
+A=$(aws sts get-caller-identity --query Account --output text --profile $S)
+ROLE="arn:aws:iam::${A}:role/awsds-sandbox-warehouse-access-avhvbqn37ty7m8"
+AR="DataLakePrincipalIdentifier=$ROLE"
+SRC='{"Table": {"DatabaseName": "app_etl", "Name": "trades_notional"}}'
+DBR="{\"Database\": {\"Name\": \"$DB\"}}"
+LOC="{\"DataLocation\": {\"ResourceArn\": \"arn:aws:s3:::$B/$K\"}}"
+SECRET=$(aws redshift-serverless get-namespace --namespace-name awsds-sandbox-warehouse \
+  --query namespace.adminPasswordSecretArn --output text --profile $S)
+q() { aws redshift-data execute-statement --workgroup-name awsds-sandbox-warehouse --database sandbox \
+  --secret-arn "$SECRET" --sql "$1" --query Id --output text --profile $S; }
+# A statement's rows: describe-statement --id until FINISHED, then get-statement-result --id. No waiter.
+mkdir -p "$HOME/tmp"
+# 1 the view's location empty; the database user, the one the space's select current_user names
+aws s3api list-objects-v2 --bucket $B --prefix $VK --query KeyCount --profile $S                    # 0
+q "select usesysid, usename from svv_user_info order by usesysid"
+# 1 ⚡ the access role's Lake Formation grants: the source, the database, the location; then USAGE
+aws lakeformation grant-permissions --principal "$AR" --permissions DESCRIBE SELECT --resource "$SRC" \
+  --profile $S
+aws lakeformation grant-permissions --principal "$AR" --permissions CREATE_TABLE --resource "$DBR" \
+  --profile $S
+aws lakeformation grant-permissions --principal "$AR" --permissions DATA_LOCATION_ACCESS --resource "$LOC" \
+  --profile $S
+# read back by resource: a principal with no resource is refused (6f 11.5), and SELECT reads as
+# TableWithColumns (SUP-114)
+for R in "$SRC" "$DBR" "$LOC"; do
+  aws lakeformation list-permissions --resource "$R" --profile $S \
+    --query "PrincipalResourcePermissions[?Principal.DataLakePrincipalIdentifier=='$ROLE'].[Resource,Permissions]"
+done
+q 'GRANT USAGE ON DATABASE awsdatacatalog TO "<that user>"'
+# 2 after the user's create and refresh: the refresh's record and the compute, as the admin
+q "select * from svl_mv_refresh_status where mv_name = 'trades_by_desk'"
+q "select start_time, compute_seconds, compute_capacity, charged_seconds from sys_serverless_usage
+  where start_time >= '<the create's minute>' order by start_time"
+# 2 the view in Glue, its files, and the trail's calls with their identities
+aws glue get-table --database-name $DB --name trades_by_desk --profile $S --output json \
+  > "$HOME/tmp/s19-xiv-view.json"
+jq '.Table | {TableType, Parameters, Location: .StorageDescriptor.Location}' "$HOME/tmp/s19-xiv-view.json"
+aws s3api list-objects-v2 --bucket $B --prefix $VK --query 'Contents[].[Key,Size]' --output text \
+  --profile $S
+for ev in CreateTable UpdateTable GetDataAccess; do
+  aws cloudtrail lookup-events --lookup-attributes "AttributeKey=EventName,AttributeValue=${ev}" \
+    --start-time <the create's minute> --profile $S --output json > "$HOME/tmp/s19-xiv-trail-${ev}.json"
+done
+for ev in CreateTable UpdateTable GetDataAccess; do
+  jq -r '.Events[].CloudTrailEvent | fromjson | [.eventTime, .eventName, (.userIdentity.arn // "-"),
+    (.userIdentity.invokedBy // "-"), (.errorCode // "-")] | @tsv' "$HOME/tmp/s19-xiv-trail-${ev}.json"
+done
+# 3 the daily source's run, and whether the inventory gains the view, as which asset type
+aws datazone list-data-sources --domain-identifier $D --project-identifier $P --type GLUE --profile $S \
+  --query 'items[].[dataSourceId,name,status]' --output text
+aws datazone list-data-source-runs --domain-identifier $D --data-source-identifier <the daily source> \
+  --profile $S --query 'items[0].[id,status,runStatisticsForAssets]'
+aws datazone search --domain-identifier $D --owning-project-identifier $P --search-scope ASSET \
+  --search-text trades_by_desk --profile $S --query 'items[].assetItem.[identifier,name,typeIdentifier]'
+# 4 the source's format-version, from the metadata file Glue names
+M=$(aws glue get-table --database-name app_etl --name trades_notional --profile $S \
+  --query Table.Parameters.metadata_location --output text)
+aws s3 cp "$M" - --profile $S > "$HOME/tmp/s19-xiv-source-metadata.json"
+jq '."format-version"' "$HOME/tmp/s19-xiv-source-metadata.json"
+# 6 after the user's drop: the view gone from Glue, and what the drop left under the location
+aws glue get-table --database-name $DB --name trades_by_desk --profile $S      # EntityNotFoundException
+aws s3api list-objects-v2 --bucket $B --prefix $VK --query KeyCount --profile $S
+# 6 ⚡ step 1's grants revoked, then read back
+q 'REVOKE USAGE ON DATABASE awsdatacatalog FROM "<that user>"'
+aws lakeformation revoke-permissions --principal "$AR" --permissions DESCRIBE SELECT --resource "$SRC" \
+  --profile $S
+aws lakeformation revoke-permissions --principal "$AR" --permissions CREATE_TABLE --resource "$DBR" \
+  --profile $S
+aws lakeformation revoke-permissions --principal "$AR" --permissions DATA_LOCATION_ACCESS --resource "$LOC" \
+  --profile $S
+for R in "$SRC" "$DBR" "$LOC"; do                                               # none
+  aws lakeformation list-permissions --resource "$R" --profile $S \
+    --query "PrincipalResourcePermissions[?Principal.DataLakePrincipalIdentifier=='$ROLE'].[Resource,Permissions]"
+done
+```
+
+```python
+# 2 and 6 [user], cells in the space after redshift.md §J's connect(), one statement at a time
+conn = connect()
+conn.autocommit = True
+cur = conn.cursor()
+cur.execute("select current_user")
+print(cur.fetchone())                  # the database user step 1 grants
+CREATE = """<the SQL block's statement above>"""
+cur.execute(CREATE)
+cur.execute("REFRESH MATERIALIZED VIEW awsdatacatalog.glue_db_blerpkhn9nj7o0.trades_by_desk")
+cur.execute("SHOW TABLES FROM SCHEMA awsdatacatalog.glue_db_blerpkhn9nj7o0")
+print(cur.fetchall())                  # the view's table_subtype
+# 6, at the block's end
+cur.execute("DROP MATERIALIZED VIEW awsdatacatalog.glue_db_blerpkhn9nj7o0.trades_by_desk")
+```
 
 ## To execute
 
@@ -1987,8 +2102,10 @@ needed here. Under its recommendation, a warehouse sitting inside a Sandbox one 
 
 ### 7. Close
 
-- **7.1 [user]** Keep or delete the consumer project (its database is `Retain`), the data product and
-  the listings, the copy in the warehouse.
+- **7.1 [user]** Keep or delete the data product and the listings. The consumer project,
+  `test-experimentation`, is deleted by [6f](stage-06f-data-governance.md)'s 10.2, decided 2026-12-04,
+  after Stage 21's pass 9 and 6d's 2.8, its `Retain` database among the leftovers 10.2 removes. The copy in
+  the warehouse, `lab.trades_hot`, was dropped by 5.4 on 2026-11-23 at 01:57:42 UTC (the log).
 - **7.2 [Claude]** `CLAUDE.md`'s Current position, `docs/plan/stages/INDEX.md`, `docs/GENERAL_PLAN.md`,
   `docs/log/INDEX.md`, the log.
 
@@ -2010,7 +2127,7 @@ needed here. Under its recommendation, a warehouse sitting inside a Sandbox one 
 | xii | What does the bundle carry of the catalog, in what order does `deploy` import against the run, which policy grants does the import add to the domain unit, and what does Staging hold after? **The bundle's half read 2026-11-15** (step 17, from `app-etl-dev`): the asset `trades_notional` with its five forms by name and revision, `classification` among them, and the data product `trades-notional` naming its item by the `dev` asset's id; no form type, glossary or asset type. **Staging's half read 2026-11-16** (`v0.5.2`'s `staging-catalog`): the asset from the project's own source, revised by the second import to revision 2; no data product, its name the domain's (`SUP-369`, decision 26) | 3.2, 4.10 |
 | xiii | From the warehouse, which identity reads `awsdatacatalog`, does it carry the project's context, and which Lake Formation grant admits it? **Read 2026-11-22** (5.2, the log, `SUP-461`): the access role, in the session the chain named, never the project role, with no DataZone context, so the subscription's `IAMPrincipals` grant under the project's context refuses the read and 5.1's named grants to the access role admit it | 5.2 |
 | xiv | What does an Iceberg materialized view register in the Glue Data Catalog, and what does its refresh cost? | 5.2; §Verification xiv in SB2 |
-| xv | Does a Redshift asset published from the connection find a subscription target in any project? | 5.3 |
+| xv | Does a Redshift asset published from the connection find a subscription target in any project? **Read 2026-11-22 by Stage 21's 2.5: yes, and its grants fail.** The subscription from `test-experimentation` to the data product `sandbox-trades-hot` found the target `bbw4g031uhkopc` of the project's own workgroup, written by the `RedshiftServerless` blueprint; both grants read `GRANT_FAILED`, *"Secret ARN can not be null or empty"*, the producer's assets having come through a connection authenticated by IAM, and nothing reached either namespace (`SUP-469`) | 5.3 |
 | xvi | What did the sittings bill, by service? **Read 2026-12-03** (the log; Cost Explorer by account, day and usage type, each figure the account's whole day): pass 1's day billed Sandbox 1.93 USD, Config 0.82, the endpoints 0.57, the space 0.21, MWAA Serverless 0.08 and Glue 0.05; pass 2's 1.46, the Spark session's Glue 0.40, Config 0.39 and the endpoints 0.38. Releases T and F billed Production 8.28 and Staging 1.96 over 2026-11-15 and 16: Config 2.43, the endpoints 2.35, the build runner 2.08, GitLab and its runners 1.03, the workflows' Glue, MWAA Serverless and SageMaker jobs 0.37; R1 billed Staging 0.73 on 2026-11-22. Pass 5 shared Sandbox's 9.21 of 2026-11-22 and 23 with five stages; its own minutes charged 2,880 RPU-seconds of the warehouse's 17,396, 0.29 USD the trial absorbs, and no account bills a Redshift line. A target's daily source run consumes about 0.0005 DataZone compute units, billed 0.00 under the free 0.2 a month; Data Governance's DataZone requests billed 0.48 on 2026-11-22, every stage's acts that day | 6.4 |
 | xvii | After the CLI's catalog import, does the project's own source update the imported asset or create a second one over the same table? **Read 2026-11-16 in Production: it updates it.** The `publish` tasks' runs of `deploy-production`'s source after `production-catalog`'s import, `6r028y6qqief4g` at 03:05:14 UTC and `d0b69cl22rdx5c` at 03:33:33, each read `updated: 1` and `added: 0`, and the project holds one asset over `app_etl.trades_notional`, `da1fycta6l71n4` at revision 4. Under decision 25 (b) the source creates the asset and the import revises it by name, in both targets. **The scheduled runs' half read 2026-11-17**: Staging's `d2dkxz7n5oa7io`, 2026-11-16 at 15:37:23 UTC, read `updated: 1` and `added: 0`, its activity `SUCCEEDED_UPDATED` on `as6m73yp8shr80`, the asset the import revised; Production's `csxogqh8c7lzio` at 15:44:02 read `unchanged: 1` on `da1fycta6l71n4`. Whether Staging's update kept `dev`'s business metadata is unread: `get-asset` is refused to a principal outside the project. **Read 2026-11-22, after release G** (the log): it keeps it. Staging's scheduled `d91kg8n15fx95c` at 15:37:23 UTC read `updated: 1` on `as6m73yp8shr80`, keeping the description, `classification` and subscription terms the import wrote and rewriting the table forms, which the import fills with `app-etl-dev`'s Sandbox table (`SUP-454`); Production's `3jckn2l353hvgw` at 15:44:02 read `unchanged: 1`, the `publish` task's run having rewritten them at 05:03:20, before the listing | 4.13 |
 | xviii | With `DenyDataZoneEntirely` revised, does `datazone list-domains` answer from both targets, does the root's `CreateDomain` deny still bind them, and does the battery's phase `ou` read the document as decision 13 wrote it? **Measured 2026-11-11: the first and the third, yes.** `list-domains` answers the shared domain from both targets as `InfrastructureAccess`, and the battery's phase `ou` read 52 as expected, 0 unexpected, 5 not measured, its four DataZone rows as written. The root's `CreateDomain` deny was not exercised from a target: the statement is unchanged and attached (`org-policies.py`), its last exercise the canary's of 2026-08-21, and since the amendment it is the one policy between the three excepted principals and a local domain (Lesson 20) | 4.1 |

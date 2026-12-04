@@ -834,6 +834,14 @@ are under 0.01 USD a sync and an S3 Vectors store cents a month; an OpenSearch S
 collection would be the standing line, which is why Stage 17 decision 12 recommends S3 Vectors and its
 7.6 deletes a store with a minimum OCU.
 
+**Guardrails as billed, read 2026-12-04** from Cost Explorer in Staging and Production for
+[Stage 17](plan/stages/stage-17-sandbox-machine-learning.md) verification l: a release's run of `app-genai`, 40
+guarded `Converse` on Nova Lite, billed 69 to 70 text units under each of `USW2-Guardrail-ContentPolicyUnitsConsumed`
+and `USW2-Guardrail-SensitiveInformationPolicyPaidUnitsConsumed` and 187 to 188 under
+`USW2-Guardrail-TopicPolicyUnitsConsumed`, about 0.045 USD, against 0.001 USD of the model's tokens. The
+account's enforced guardrail carries one denied topic and no other policy, so its assessment is the topic
+line's excess, 118 text units and 0.0177 USD a run.
+
 **Flows, measured 2026-11-22** for [Stage 17](plan/stages/stage-17-sandbox-machine-learning.md) 7.4, from the
 `us-west-2` offer file `AmazonBedrock` (version `20261111013037`, published `2026-11-11T01:30:37Z`): a flow's
 run bills `USW2-BedrockFlows-v1-invokeFlow`, *Flow Execution*, at 0.035 USD per 1,000 node transitions, beside
@@ -860,6 +868,27 @@ which runtime the `-v2` usage types price, so which pair a session of 10.11 mete
 reading, from the first bill. The offer's other families, unused here, are Gateway, Memory, Policy,
 Evaluations and Knowledge-Base. The model's tokens and the guardrails' text units are billed apart, at
 the rates above.
+
+**Transaction Search, measured 2026-12-04** for [Stage 17](plan/stages/stage-17-sandbox-machine-learning.md)
+step 10.11, from the `us-west-2` offer files `AmazonCloudWatch` (version `20261125150240`, published
+`2026-11-25T15:02:40Z`) and `AWSXRay` (version `20261125150034`, published `2026-11-25T15:00:34Z`), read with
+no credential. CloudWatch's pricing page bills spans ingested per GB and spans indexed per million past the
+first 1%, and spans bill no log ingestion. The ingestion row is matched to the page's bundle by its
+description and its three rates, not by a bill:
+
+| Item | Unit | USD |
+|---|---|---|
+| Application Signals and Transaction Search, data ingested (`USW2-Application-Signals-Bytes`): first 10 TB, next 20 TB, over 30 TB a month | per GB | **0.35**, 0.20, 0.15 |
+| Spans indexed as X-Ray trace summaries (`USW2-XRay-Spans-Indexed`, in `AmazonCloudWatch`); the first 1% free per the pricing page, the row itself opening at 0 | per span | 0.00000075 (0.75 per million) |
+| X-Ray traces recorded, destination `XRay` (`USW2-XRay-TracesStored`), after `Global-XRay-TracesStored`'s 100,000 at 0.00 | per trace | 0.000005 |
+| X-Ray traces retrieved or scanned (`USW2-XRay-TracesAccessed`), after `Global-XRay-TracesAccessed`'s 1,000,000 at 0.00 | per trace | 0.0000005 |
+| X-Ray Insights traces (`USW2-XRay-InsightsTracesStored`) | per trace | 0.000001 |
+
+The pricing page's free trial is three months per account of 100 GB ingested and 1 million spans indexed,
+and neither offer holds it. `USW2-Application-Signals` (1.50 USD per million signals for the first 100
+million) prices Application Signals without spans. Three readings wait for the first bill: which usage type
+a runtime's spans meter under, in its own log group or in `aws/spans`; whether stored spans bill
+`USW2-TimedStorage-ByteHrs`; and how the free 1% is metered.
 
 **The AWS Agent Registry, measured 2026-11-22** for `TM-28`, from the `us-west-2` offer file
 `awsagentregistry` (version `20261106194856`, published `2026-11-06T19:48:56Z`, three products); its region

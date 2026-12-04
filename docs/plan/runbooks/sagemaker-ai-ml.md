@@ -122,7 +122,7 @@ while nothing runs.
 | Guardrail and its version | `CreateGuardrail`, `UpdateGuardrail`, `CreateGuardrailVersion` | a filter on the content a call marks and on its answer, in numbered versions | the Bedrock IDE's page, for a draft (7.4); the application's, `app-genai-<project id>`, which its `guardrail` task creates and versions in `app-genai-dev` (measured 2026-11-22) | the application's, created and versioned by the same task at a run of the triage chain (decision 24 (b)); and the account's own, `awsds-<env>-account-guardrail`, Terraform's, enforced on every invocation of the account (decision 27 (a)); the account's applied and the application's created by a run on 2026-11-23 | nothing; its policies bill by the text unit assessed |
 | Prompt, flow, evaluation job | Bedrock | the other building blocks the Bedrock IDE creates | the Bedrock IDE (pass 7); an evaluation job over `app-genai`'s sample, in `dev` alone (10.8) | none: an application's prompt travels as a file of its bundle, and a flow and an evaluation promote nothing (decision 26 (a)) | nothing |
 | Knowledge base and its vector store | Bedrock, and the store's own service | documents embedded into vectors a model retrieves from | the Bedrock IDE (7.4a); `app-genai`'s tasks in `app-genai-dev`, one release after the first (designed) | none in the first release. One release later the application's tasks create the knowledge base and its data source, over a vector store and a service role each target's Terraform keeps (decision 25 (b), 10.7, designed) | the store's billing shape (decision 12; verification li) |
-| Chat agent app, flow app | Bedrock | an agent or a flow with its prompts, guardrails and components | the Bedrock IDE (7.4b) | none: the app's export is read in Sandbox and nothing is deployed from it (10.8) | nothing |
+| Chat agent app, flow app | Bedrock | an agent or a flow with its prompts, guardrails and components | the Bedrock IDE (7.4b) | none: nothing is deployed from an app, and its export is moot since no app stands to export (Stage 17 decision 29 (b), 10.8) | nothing |
 | AgentCore runtime | `CreateAgentRuntime`, `UpdateAgentRuntime`, `InvokeAgentRuntime`, Amazon Bedrock AgentCore's | the application's own agent code, hosted by the service | the `deploy` task of `app-genai-agent` in `app-genai-dev` (10.11, designed); a harness is read there once and deleted (10.8) | the same task, in VPC mode under an execution role each target's Terraform declares, one release after the knowledge base's (decision 26 (a), designed) | unmeasured (verification lvi); a runtime stands between runs |
 
 **`app-ml` in each stage**, designed:
@@ -1416,7 +1416,8 @@ Each line names the step or the verification of Stage 17 that closes it.
   names no guardrail and to a model outside its list, and what the second assessment bills (verifications
   xlix and l). Terraform writes one on every model through `awscc`, which refuses named models alone
   (`SUP-466`), applied in both targets on 2026-11-23.
-- **The export of an app**, opened and not deployed (verification xliv).
+- **The export of an app**, opened and not deployed (verification xliv), moot by Stage 17 decision 29 (b)
+  since no app stands to export.
 - **The knowledge base as an application's tasks**: the roles of the ingestion and of the `Retrieve`,
   the account's guardrail over either, and the store's bill at idle (verification li).
 - **AgentCore**: a harness's identity and its model call (verification lii); a runtime's code archive,

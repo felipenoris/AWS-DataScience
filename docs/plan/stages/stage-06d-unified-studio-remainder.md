@@ -395,7 +395,8 @@ work at all* — is still open.
      GitLab sitting, R1 of 2026-11-22 (merge request !15, `9e64c6e2`, and the mirror); `sagemaker-prereqs`'s roster comment, on the module's next tag.
   8. **The next image release exercises the procedure**: `register`, the pin's PR, the governance apply after
      the merge, *Update project* per project, `US-13` green. The owner's *Update project* moved all six
-     projects' pins from 11 to 12 on 2026-11-22; each `SageMakerAIDomain` environment was created after the
+     projects' pins from 11 to 12 on 2026-11-22, and from 12 to 13 on 2026-12-04 after Stage 12 decision
+     due 7's release (Stage 12's log); each `SageMakerAIDomain` environment was created after the
      profile's override (2026-10-30). It did not carry `Tooling`'s locked `enableSpaces` into an environment
      created before that override (`SUP-380`).
   Under (b): steps 1 and 2, then step 7 with both routes written and the `Tooling` domains' open entries
@@ -410,7 +411,8 @@ work at all* — is still open.
   `shared/`, where no project role writes (`SUP-379`, the value 2.7 step 1 (i) read), and the session fails at
   start: the deviation decision 16 (a) brought to a notebook. A workflow's Glue job carries the workflow's
   arguments, a CloudWatch log prefix and no Spark log path (`sagemaker-application.md` §G), and is outside the
-  step.
+  step. `test-experimentation`'s deletion ([6f](stage-06f-data-governance.md) 10.2, decided 2026-12-04)
+  follows steps 2 and 3.
   1. **[Claude] Which inputs the library reads for the two paths, and in which order**: the connection's
      properties, the space's metadata file, an environment variable, a file the image could write. Read in
      `sagemaker-studio-dataengineering-sessions` 1.3.25, the package the distribution's kernel runs
@@ -1954,14 +1956,21 @@ since the user left them out of §N.9's day 2 and day 3 on 2026-11-22 (the log):
 2. **[user; Claude] 7.5's monitored half**, step 9, by the deep link alone: Toolkit 4.20.0 lists no space
    of the blueprint's domain (`SUP-398`). With the monitored profile up, Chrome quit and relaunched with
    the proxy flag ([`client-vpn-proxy-configuration.md`](../runbooks/client-vpn-proxy-configuration.md)
-   §4.1 [c]), whose bypass list keeps the Toolkit's `localhost` callback direct, and VS Code started from a
-   terminal that ran `proxy-on`. The link is pressed from the Data Scientist User's profile. The server's
-   copy opens a portal tab in the front Chrome window and waits 40 seconds for it (`SUP-399`), so that
-   profile stays in front and Remote-SSH's *Retry* asks again. **[Claude]** The `CONNECT`s from
-   `/awsds/prod/proxy`, with no `--on-host` read.
+   §4.1 [c]), whose bypass list keeps the Toolkit's `localhost` callback direct, and with
+   `--profile-directory="<directory>"` naming the Data Scientist User's profile, the *Profile Path*'s last
+   component in that profile's `chrome://version`, so its window opens in front; VS Code started from a
+   terminal that ran `proxy-on`. The link is pressed from that profile. The server's copy opens a portal tab
+   in the front Chrome window and waits 40 seconds for it (`SUP-399`), so that profile stays in front and
+   Remote-SSH's *Retry* asks again. If *Retry* times out again, the client stops there: the timeout is
+   `SUP-399`'s second reading, 7.5's monitored half reads the first connection's `StartSession` and
+   `CONNECT`s, 7.7 waits on a client that holds a session, and item 4 runs on the app the portal's *Open*
+   starts. **[Claude]** The `CONNECT`s from `/awsds/prod/proxy`, with no `--on-host` read.
 3. **[user; Claude] 7.7**, step 10, on step 2's session, back on the split-tunnel profile with Chrome
-   relaunched without the flag. A reconnection after the sign-out needs a portal refresh the browser can
-   no longer give (`SUP-399`), so the step reads whether one SSH connection carried both commands.
+   relaunched without the proxy flag and with the same `--profile-directory`. A reconnection after the
+   sign-out needs a portal refresh the browser can no longer give (`SUP-399`), so the step reads whether one
+   SSH connection carried both commands. The switch of profile may drop the connection: a command in the
+   remote terminal before the sign-out shows it alive, and a reconnection then takes its refresh from the
+   owner's profile in front, its `StartSession` before the sign-out, which the reading allows.
 4. **[Claude] 6.1 (viii)'s Code Editor half**, step 11, in 7.7's wait. The app's address is this sitting's:
    step 6's filter run from item 2's app start, the other spaces stopped, gives its `10.20.x` on the
    `200 TCP_TUNNEL` line. The address step 6 read on 2026-11-21 belonged to an app deleted since.

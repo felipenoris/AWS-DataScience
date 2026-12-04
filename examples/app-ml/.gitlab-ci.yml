@@ -414,12 +414,15 @@ staging-deploy:
 # the batch set the score run wrote, deletes the endpoint and checks the predictions' AUC (Stage 17 step
 # 9.8). The leg reads both reports as another principal. An
 # execution's name carries the job's id: Step Functions refuses a name an ended execution of the machine
-# holds, so a retry names its executions anew.
+# holds, so a retry names its executions anew. The three chains run under the deploy runner's maximum job
+# timeout, 60 minutes, which bounds any longer value: register and score ran 21 minutes in R2, and the
+# endpoint's create waits up to 3,600 s.
 staging-test:
   extends: .promotion
   stage: staging
   needs: [staging-deploy, bundle]
   resource_group: staging
+  timeout: 60m
   script:
     - |
       set -eu
