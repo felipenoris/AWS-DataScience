@@ -947,8 +947,9 @@ project*, and no single mechanism expresses that:
    `for-use-with-all-datazone-projects=true`, *"to allow all Amazon SageMaker Unified Studio projects in this
    account to access it"*; 6h decision 8 (a) puts it on both objects (`sandbox/warehouse/`'s
    `all_projects_tag_enabled`, on by default and standing since 2026-11-22), and `WH-7` reads it on both
-   and neither tag on the admin secret (`INV-20`); the map holds `test-experimentation` beside
-   `eighth-experimentation`. The tag is on **two** objects, which is Lesson 14's shape, so both come from
+   and neither tag on the admin secret (`INV-20`); the map holds `eighth-experimentation` alone,
+   `test-experimentation`'s entry removed on 2026-12-04 ahead of the project's deletion (6f 10.2). The tag
+   is on **two** objects, which is Lesson 14's shape, so both come from
    one authored map in `sandbox/warehouse/`. **It is a tag key, so it names exactly one project** (read
    2026-09-20): AWS's instruction is to add *"1 of the following tags"*, and the two options are one
    project or every project in the account. There is no per-project list, so **this layer does not have
