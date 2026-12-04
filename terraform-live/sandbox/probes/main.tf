@@ -4,9 +4,9 @@
 #
 # There are two hosts because one cannot be in both places. The perimeter reading is only worth
 # taking from a subnet with no default route - that absence is what makes a dnf success attributable
-# to the S3 gateway policy rather than to the NAT - and the isolated tier, the only such tier,
-# carries no peering route either. Moving a peering route into the [P] isolated route table to save
-# an instance would edit the thing being measured.
+# to the S3 gateway policy rather than to the NAT - and the isolated tier carries no peering route
+# either. Moving a peering route into the [P] isolated route table to save an instance would edit
+# the thing being measured.
 #
 # Neither probe carries credentials, and this slice creates no IAM principal. The endpoint-policy
 # statements the perimeter reading exercises carry no principal condition - one keys on

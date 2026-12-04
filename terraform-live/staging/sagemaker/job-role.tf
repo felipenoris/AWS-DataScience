@@ -1,5 +1,5 @@
-# Stage 9 step 4.3 - awsds-staging-job-exec, the role every pipeline-submitted job in this account runs
-# as, and the job log groups it writes to: step 3.1's role in Production, written for the account
+# Stage 9 step 4.3 - awsds-staging-job-exec, the role release T's jobs in this account ran as, and
+# the job log groups it writes to: step 3.1's role in Production, written for the account
 # that rehearses it (D20), so a permission a job lacks fails here before the gate.
 #
 # The name is a contract: Stage 8 step 2.5 makes Stage 9's awsds-<env>-job-exec the job role in

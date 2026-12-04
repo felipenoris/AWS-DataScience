@@ -1,8 +1,9 @@
 # ------------------------------------------------------- the namespace role (5b 1.5, Stage 9 9.2)
 #
-# The principal COPY, UNLOAD and the auto-mounted `awsdatacatalog` database run as, which makes it
-# the role D13 is about: a warehouse that could read a lake prefix directly would be a second producer
-# into the governed lake, outside Lake Formation.
+# The principal COPY and UNLOAD run as, which makes it the role D13 is about: a warehouse that could
+# read a lake prefix directly would be a second producer into the governed lake, outside Lake
+# Formation. The auto-mounted `awsdatacatalog` database does not run as it: Redshift calls Glue and
+# Lake Formation as the session's IAM principal (SUP-139, SUP-461).
 #
 # It holds no policy, and the absence is step 9.2's decision. A Glue or Lake Formation grant here
 # turns `awsdatacatalog` on over Production's resource links to the lake, with the engine reading as

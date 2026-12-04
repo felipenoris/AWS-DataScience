@@ -50,8 +50,8 @@ exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 #   BS-6  a region reads anything but `none` -> zero retention is not declared where a prompt may
 #         be processed. This is the requirement Stage 6e exists to meet, and it fails silently:
 #         nothing refuses, the prompt is simply retained under the vendor's default.
-#   BS-7  the four consumers disagree -> the list drifted. Which one is wrong is a reading, not a
-#         verdict: this script reports the difference and names both sides.
+#   BS-7  the SCP, the grant's map and the image's pins disagree -> the list drifted. Which one is
+#         wrong is a reading, not a verdict: this script reports the difference and names both sides.
 #   BS-8  a scoped model is past ACTIVE -> a note while it is LEGACY, a failure once its public
 #         extended access begins (the provider sets a higher price) or it is EOL. A LEGACY model
 #         may also stop answering an account that has not called it for 15 days, which no reading
@@ -273,7 +273,7 @@ def main(argv: list) -> int:
             "BS-6", "every enabled region declares mode none", "the region list did not read"
         )
 
-    # BS-7 - the four consumers of one list agree with each other.
+    # BS-7 - the SCP, the grant's map and the image's pins name the same models.
     grant = grant_models(ctx.repo_root / GRANT_VARS)
     pins = settings_pins(ctx.repo_root / SETTINGS)
     if grant is None or pins is None:

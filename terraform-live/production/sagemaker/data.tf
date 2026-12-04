@@ -4,7 +4,7 @@
 #
 #   1. this account's identity and partition -> every ARN this slice builds
 #   2. the Sandbox identity (aliased)         -> the account the read-status statement names
-#   3. foundation/'s state                    -> the two deploy roles the package groups name, and
+#   3. foundation/'s state                    -> the Production deploy role the package groups name, and
 #                                                the alerts topic the debug alarm and the
 #                                                approval rule publish to
 #   4. registry/'s state                      -> the application repository the job role pulls

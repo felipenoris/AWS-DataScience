@@ -223,7 +223,7 @@ The host's shape is two parameters of `production/vpn/`, both held in one tracke
 `root_volume_size`, GiB of gp3 root disk, `8` by default. They are not symmetrical: the type switches in
 both directions, the disk only grows.
 
-**Every admitted size builds from `wireguard-v0.8.1`, the nano included.** A cold `dnf` on AL2023 peaks
+**Every size above builds from `wireguard-v0.8.1` on, the nano included.** A cold `dnf` on AL2023 peaks
 at about 620 MiB (the repository's metadata was 91 MB on 2026-11-21), the nano holds 415 MiB of RAM and
 as much zram, and on v0.7.0 the OOM killer took its first boot's install (`SUP-405`, `SUP-406`). The user
 data's step (0) writes a 1 GiB swap file and masks update-motd, whose `dnf check-update` runs at every
@@ -234,10 +234,11 @@ so a size switch is the stop and start below.
 **The AMI decides the family; the parameter decides only the size within it.** The `wireguard` module
 pins the Amazon Linux 2023 x86_64 image by SSM parameter —
 `/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64` — and an AMI is specific to its
-processor architecture, so every value the variable admits is an Intel/AMD one. `t3.medium` and
+processor architecture, so every value assigned is an Intel/AMD one. `t3.medium` and
 `t4g.medium` are the same 2 vCPU / 4 GiB shape and are not interchangeable here: `t4g` is arm64, and EC2
-refuses the request rather than handing back a host that boots badly. The variable's `validation` block
-encodes the closed list; widening it is a decision taken with the two pre-flight reads below.
+refuses the request rather than handing back a host that boots badly. The variable carries no
+`validation` block, so EC2's refusal at apply is the architecture check; a size outside the three above is
+chosen with the two pre-flight reads below.
 
 **A change of architecture is a host replacement, never a switch.** Graviton is not a value of this
 parameter: it is an AMI change inside the module (a different SSM parameter), as the move from arm64 to

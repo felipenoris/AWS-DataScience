@@ -34,6 +34,7 @@ content goes. Everything else lives in [`docs/plan/`](plan/) and is read on dema
 | A step that was run, a reading, a measurement | the stage's log, `docs/log/log-stage-NN-*.md`, in the sitting that ran it; the rules are [`docs/log/INDEX.md`](log/INDEX.md) |
 | What a stage has done and what it owes | the `Status` row in the stage file's header, and the stage's row in `CLAUDE.md`'s Current position |
 | A decision or an act that only the user can take | a row in [`docs/plan/waiting-on-the-user.md`](plan/waiting-on-the-user.md) |
+| A write the desktop app's classifier refused, with its label and date, or what let one through | a row in [`docs/SESSIONS.md`](SESSIONS.md), in the sitting that met it |
 | A change to the plan after something was provisioned | [`docs/plan/history.md`](plan/history.md) |
 | A price | [`docs/PRICING.md`](PRICING.md), measured; a link used as a reference goes to [`docs/REFERENCES.md`](REFERENCES.md) |
 | **A new project requirement**, or a change to one | [`docs/plan/objectives.md`](plan/objectives.md) — the brief in the user's words, and the only copy of it |

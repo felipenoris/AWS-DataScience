@@ -39,8 +39,8 @@ image runs 1.16.6 since 2026-10-25 (`v0.3.0`). A plan file saved before a binary
 job ran Terraform on the states it read, a laptop upgrade had to follow the image's rebuild (Lesson 76).
 Since release F's template (`v0.5.2`, 2026-11-16) a leg applies no Terraform, and since Stage 19 item 31 (2026-11-17) the deploy
 roles write no state: a leg reads the states its role's `state_read_keys` name (Staging's `foundation`,
-`sagemaker`, `data` and `egress`; Production's `workloads`, `foundation`, `sagemaker`, `data` and
-`workloads-egress`) as JSON, through `scripts/tfhygiene/states.py`.
+`sagemaker`, `data`, `egress` and `studio`; Production's `workloads`, `foundation`, `sagemaker`, `data`,
+`workloads-egress` and `studio`) as JSON, through `scripts/tfhygiene/states.py`.
 
 ```bash
 aws sso login --sso-session awsds
@@ -397,7 +397,7 @@ what it would do. Split, applied, read: `DbDefaults: []`, and then the consequen
 database. **What the good reading did not do is retire the split** ([Lesson 27](../lessons.md)): that
 omission clears is a fact about one provider version, obtained by looking, so the read-back stays.
 
-**Where this recipe has run, and where it runs next.** The same resource lands in every account beyond the
+**Where this recipe has run.** The same resource lands in every account beyond the
 lake, each creating its own catalog objects in the same slice.
 
 **Two of the four are done: Sandbox and Development, 2026-08-19** ([Stage 5a](../stages/stage-05a-data-foundation.md)
@@ -413,10 +413,9 @@ pass 4, its step 8). What that run is worth keeping for:
   *that account's* before-reading. The recipe's step 1 — *write down what reading would make you stop* —
   is where that gets caught, because it forces the reading to exist before the plan does.
 
-**Two remain: Production and Staging** at [Stage 9](../stages/stage-09-deployment-targets.md) (its 1.3 and
-4.1). The precondition table above is satisfied identically in both, so the split is planned rather than
-rediscovered — and Staging is the one where a miss would hide longest, since a mirror database that defers
-to IAM still *looks* exactly like the lake's.
+**Production and Staging followed on 2026-10-22** at [Stage 9](../stages/stage-09-deployment-targets.md)
+(its 1.3 and 4.1): in each, the settings alone first, both create-default lists read `[]` before the
+slice's first catalog object, then the rest (its verification xiv).
 
 ## 6. Cross-account changes
 

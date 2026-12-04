@@ -866,7 +866,8 @@ objects above turn out to do, read 2026-09-18 by [`./aws/catalog.py`](../aws/cat
   role can regrant is what Lake Formation gave it with the grant option, so the publisher's grant is the
   bound, and `./aws/catalog.py` `CT-10` is what notices a grant no subscription explains.
 - **A listing carries its approval switch, and a copy of its source.** `get-listing` returns the forms
-  as a JSON string: `SubscriptionTermsForm.approvalRequired` (`YES` on `trades`, read by `CT-11`), the
+  as a JSON string: `SubscriptionTermsForm.approvalRequired` (`YES` on the lake's `trades` listing until
+  its deletion on 2026-12-02, read by `CT-11`), the
   `GlueTableForm` naming the table, and a `DataSourceReferenceForm` holding the source's configuration
   as it was at the publish, which keeps reading generation `true` after the source itself was turned off
   (`SUP-198`).
@@ -1170,7 +1171,9 @@ another account through RAM, and new project profiles no longer choose S3 or Git
 
 **3. The lake — reached through the catalog, never mounted.** Governed data enters a project by
 publish/subscribe on the SageMaker Catalog, fulfilled on the Lake Formation substrate Stage 5a built
-(the TBAC shares; applied grants in `docs/AWS_STATE.md`'s register). The `DataLake` blueprint
+(the TBAC shares; applied grants in `docs/AWS_STATE.md`'s register). Nothing publishes the lake since
+6f 11.12 (2026-12-02, [D42](plan/decisions/D42-lake-in-the-catalog.md)): its TBAC share names the
+persona role, and a project role holds no lake grant ([`GOVERNANCE.md`](GOVERNANCE.md)). The `DataLake` blueprint
 provisions the *consumer-side* Glue database and workgroup, whose **output** lands in the project
 path; the `awsds-data-*` buckets themselves stay behind Lake Formation. The enforcement that keeps
 it that way is D13's boundary (Stage 6 step 2.1): no `s3:*` on LF-registered prefixes for project
@@ -1185,8 +1188,8 @@ packaged with a Glue table in a data product and subscribed by `test-experimenta
 wrote one grant on the producer project's location to the consumer's project role at the prefix, `READ`
 for the product and `READWRITE` when the request on the collection's own listing asked for write, and
 `GetDataAccess` vends sessions of the producer's project role (`SUP-481`;
-[`catalog.md`](plan/runbooks/catalog.md) §S). This lake's path into the catalog stays tables on the LF
-substrate.
+[`catalog.md`](plan/runbooks/catalog.md) §S). This lake enters the catalog as tables on the LF substrate
+or not at all, and nothing publishes it since 6f 11.12.
 
 **A member account's working storage is one bucket**, `awsds-<env>-smus-projects`, created by the
 member's `sagemaker-prereqs` slice and consumed by Tooling's `S3Location`: it holds `shared/` files, the

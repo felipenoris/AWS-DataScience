@@ -6,7 +6,7 @@
 | **Operator** | The **data scientist** at the laptop, through the portal identity (Identity Center). Every reading in §V is the **infrastructure user**'s — account **Sandbox**, permission set **`InfrastructureAccess`**, profile `awsds-infra-sandbox-1`, and the proxy log is Production's `awsds-infra-prod`. One SSO login covers both |
 | **The rules** | **`RemoteAccess` is per space**, and settable after creation with the space stopped. **The space needs ≥ 8 GB**: `ml.t3.medium`, the estate's default, is named unsupported. **The call is the project role's**, so 6a's tag pair never evaluates — §I. **The compute plane refuses both Microsoft names and the session works anyway**, by a documented fallback — §N, and it is what makes this channel cost the estate nothing |
 | **The picture around it** | Why there is one egress and an explicit proxy: [D38](../decisions/D38-single-egress-hub.md). What a space reaches: [`docs/NETWORK.md`](../../NETWORK.md). The proxy inside a space by hand: [`sg-proxy.md`](sg-proxy.md). The image the space starts on: [`dev-env.md`](dev-env.md) |
-| **Written** | 2026-09-11 at [Stage 6d](../stages/stage-06d-unified-studio-remainder.md) step 7.8, from **two** sessions measured that day — one on a current client, one on a client pinned to the image's version, which is what §N's comparison of the two client settings rests on. Exercised: §W end to end on Windows x64, §E's two surfaces and its three routes out of a version conflict, §N's readings, every §V instrument but the laptop-side logs, and three of §F's rows. Unexercised, and each says so in place: the 12-hour residual (7.7), the tag pair on a principal that carries it (7.6), §C's bundle path, and §W's **macOS** client — its download, portable-mode rules and connect path are read from the vendor's pages and the Toolkit's own source on 2026-09-11, and nothing on a Mac has been run here. The vendor pages are the 2026-09-11 rows of [`docs/REFERENCES.md`](../../REFERENCES.md) |
+| **Written** | 2026-09-11 at [Stage 6d](../stages/stage-06d-unified-studio-remainder.md) step 7.8, from **two** sessions measured that day — one on a current client, one on a client pinned to the image's version, which is what §N's comparison of the two client settings rests on. Exercised: §W end to end on Windows x64, §E's two surfaces and its three routes out of a version conflict, §N's readings, every §V instrument but the laptop-side logs, and three of §F's rows. Unexercised, and each says so in place: the 12-hour residual (7.7), §C's bundle path, and §W's **macOS** client — its download, portable-mode rules and connect path are read from the vendor's pages and the Toolkit's own source on 2026-09-11, and a Mac has run only a deep link, as far as the server's copy, on 2026-11-21 (§W). The tag pair on a principal that carries it (7.6) was exercised on 2026-11-21 (§I). The vendor pages are the 2026-09-11 rows of [`docs/REFERENCES.md`](../../REFERENCES.md) |
 
 ---
 
@@ -67,9 +67,10 @@ conditioned on its presence binds a member's and a data source's sessions, never
 fulfilment's. Such a condition reaches a role the blueprint writes from the **D13 permissions boundary**
 or from a policy a slice attaches to the role, the form of Stage 18's
 `awsds-staging-person-session-deny`, which refused a person's write. The channel is reachable from any network,
-and that is the design ([D39](../decisions/D39-access-by-identity.md)): what is left of decision due 4 in
-[Stage 6d](../stages/stage-06d-unified-studio-remainder.md) is the connection method, and whether the
-file channel in both directions (§N) is acceptable.
+and that is the design ([D39](../decisions/D39-access-by-identity.md)):
+[Stage 6d](../stages/stage-06d-unified-studio-remainder.md)'s decision 4, taken 2026-11-17, made both
+connection methods the estate's (§W) and left the file channel in both directions (§N) to
+[Stage 11](../stages/stage-11-dlp.md) step 3.3.
 
 ## W. Configuring the client for a remote session
 
@@ -363,8 +364,8 @@ The compute plane's allow-list is a list of **names**, so it says nothing about 
 removed from that list on 2026-09-09 to keep code from leaving a governed environment, and the channel
 was not covered by that removal either way. **The removal was reversed on 2026-09-19** and the three
 GitHub names are back ([`NETWORK.md`](../../NETWORK.md) ‖), so the plane no longer even attempts what
-this paragraph says it could not reach. It is an input to decision due 4 and to
-[Stage 11](../stages/stage-11-dlp.md)'s threat model, recorded here as a property of the channel rather
+this paragraph says it could not reach. It was an input to 6d's decision 4, taken 2026-11-17, and is one
+to [Stage 11](../stages/stage-11-dlp.md)'s threat model, recorded here as a property of the channel rather
 than as a defect in the list.
 
 ## C. Moving files between the laptop and the space
@@ -378,8 +379,7 @@ same property carries the procedures below and makes this channel a
 and 2026-09-19: `github.com` came off it on the first date and returned on the second
 ([`NETWORK.md`](../../NETWORK.md) ‖), so `git clone`, `fetch` and `push` from a space failed by decision
 in that window and work now. The procedure below stays written because it is the path for a host that
-still cannot reach GitHub, and because a redirect target such as `codeload.github.com` is refused even
-today. **This path is the exception, and the estate's GitLab the route.** GitLab is internal, in
+still cannot reach GitHub. **This path is the exception, and the estate's GitLab the route.** GitLab is internal, in
 `VPC-SharedServices`, reached over the `Sandbox ↔ VPC-SharedServices` peering that
 [INT-09](../integrations.md) carries: since 2026-10-26 a space clones and pushes over private addresses
 with no laptop in the middle, with a persona's personal access token and git's credential helpers reset
@@ -475,8 +475,8 @@ project's S3 connection. Repairing it is [`dev-env.md`](dev-env.md) §B, *Moving
 directory with them.
 
 **`RemoteAccess` is per space and a new space can come up without it.** Of two spaces created on
-2026-09-12 one read `DISABLED`, and a laptop's VS Code cannot reach it until the flag is on (§S's
-rules: settable after creation, with the space stopped).
+2026-09-12 one read `DISABLED`, and a laptop's VS Code cannot reach it until the flag is on (the
+header's *The rules*: settable after creation, with the space stopped).
 
 **Which names the session's traffic asked for** — Production, and the window matters: this log lags its
 own events by minutes, so an absence read too early is not an absence (`log-debugging.md`):

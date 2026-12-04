@@ -43,7 +43,7 @@ variable "zone_ids" {
 }
 
 variable "zone_index" {
-  description = "Which authored zone both probes land in. The source readings are AZ-agnostic and that is measured, not assumed: both private route tables carry the same two peering routes and the same NAT default, the isolated route table is a single shared one, and the peer routes back to both private ranges - so nothing in this slice's answers depends on the value. It exists for one reason: RunInstances answers Server.InsufficientInstanceCapacity per AZ and per instance type, and a probe blocked by a transient capacity shortage in one zone should move rather than wait. The target in production/probes has no such knob - a secondary ENI cannot cross an AZ, so that instance is pinned."
+  description = "Which authored zone both probes land in. The source readings are AZ-agnostic and that is measured, not assumed: both private route tables carry the same peering routes and no default route, the isolated route table is a single shared one, and the peer routes back to both private ranges - so nothing in this slice's answers depends on the value. It exists for one reason: RunInstances answers Server.InsufficientInstanceCapacity per AZ and per instance type, and a probe blocked by a transient capacity shortage in one zone should move rather than wait. The target in production/probes has no such knob - a secondary ENI cannot cross an AZ, so that instance is pinned."
   type        = number
   default     = 0
 

@@ -366,7 +366,7 @@ variable "federated_catalog_reader" {
 # A product a project subscribes to in the portal and reads in place through the warehouse. DataZone
 # fulfils the subscription with a resource link in the subscription target's Glue database in this
 # account, and Redshift resolves the link and calls Glue and Lake Formation as the access role, the
-# session's IAM principal (runbook redshift-connection.md §G). Each entry adds the identity half of
+# session's IAM principal (runbook redshift.md §G). Each entry adds the identity half of
 # that read to the project's access role (iam.tf); Lake Formation's admission is DataZone's grant or
 # Stage 19 step 5.1's, never this map.
 #

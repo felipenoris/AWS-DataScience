@@ -200,7 +200,7 @@ locals {
   # Scope only a door whose purpose is unambiguous; the Bedrock pair is the worked example.
   # `bedrock-runtime` carries invocation and nothing else for any consumer, so a list of invoke
   # actions on it is a statement about the service rather than about one caller. `bedrock` is the
-  # control plane: its API surface is long, it grows, and the six SMUS AmazonBedrock* blueprints
+  # control plane: its API surface is long, it grows, and the seven SMUS AmazonBedrock* blueprints
   # call it for things a coding assistant never does. A list written for one of those consumers
   # silently refuses the other, with no denial that names this policy - which is why
   # `sandbox/egress` scopes the runtime endpoint and leaves the control plane open.

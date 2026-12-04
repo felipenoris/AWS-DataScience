@@ -609,7 +609,7 @@ In this project's terms ([D17](plan/decisions/D17-interactive-vs-runtime.md),
 the SageMaker application is a repository with `manifest.yaml`, workflows in the CI/CD CLI's
 notation and code; the CLI deploys it into the Sandbox `dev` project and bundles it; the GitLab
 pipeline has the CLI deploy the bundle into a deployment project in Staging and in Production, where no
-person works and no space runs (since 2026-11-11, `v0.5.2` in Production since 2026-11-16). The
+person works and no space runs (since 2026-11-11; `app-etl` `v0.7.1` in Production since 2026-12-03). The
 Databricks shape of the same idea is the bundle, deployed by `databricks bundle deploy -t <target>`
 from the pipeline's service principal into a workspace per environment. There the production
 workspace is a whole workspace, with notebooks and a UI, and its isolation is the catalog binding,

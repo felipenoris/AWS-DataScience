@@ -63,10 +63,10 @@ exits:    0 every check passed | 1 a call failed | 2 a check FAILED, or a --self
 #         but on the catalog road. The design reads the lake through TBAC re-grants to a persona
 #         (GOVERNANCE.md §Grants), so a project role or a conditioned IAMPrincipals entry reaching
 #         `raw`, `curated` or `dropbox` is a second road into governed data with no row in the
-#         register. Since Stage 6f decision 1 (2026-10-26) one such road is designed: a table in
-#         PUBLISHED_LAKE_TABLES carries the publishing project role's grant and the grants DataZone
-#         fulfils, which this check lists as a note; CT-10 judges each of them. Any other SMUS
-#         grant on the lake fails as before.
+#         register. Stage 6f decision 1 (2026-10-26) designed one such road, reverted at step 11.12
+#         on 2026-12-02: a table in PUBLISHED_LAKE_TABLES, empty since, carries the publishing
+#         project role's grant and the grants DataZone fulfils, which this check lists as a note;
+#         CT-10 judges each of them. Any other SMUS grant on the lake fails as before.
 #   CT-8  every conditioned IAMPrincipals grant carries the project condition. An unconditioned
 #         one grants the whole account, which is what that principal means without a Condition.
 #   CT-9  nobody may override a project owner or a domain unit owner. The owner project's approval

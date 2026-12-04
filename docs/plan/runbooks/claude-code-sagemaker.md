@@ -27,7 +27,7 @@ In Staging and Production M1 is `us-west-2` alone, declared 2026-11-23 for Stage
 settings edited by hand inside the container, and a session the same evening on the image's own pins
 read the picker as §I declares it.
 
-**The model set is what stays open.** The scoped models `claude-opus-5` and `claude-sonnet-5` are
+**The model set is what stays open.** The models first scoped, `claude-opus-5` and `claude-sonnet-5`, are
 **refused by AWS for this account**, and the working set is the 4.5 generation (M4, `EXC-08`), of which
 Sonnet 4.5 reads `LEGACY` since 2026-10-08, its end of life 2027-04-08 (`INV-18`); the 5.5 generation is
 refused too, its agreements `AVAILABLE` since 2026-11-22 (decision 17). M5's exemption has its compensating deny since
@@ -156,7 +156,8 @@ vendor names as retaining every prompt for 30 days with human review; the agreem
 effect is **presumed to land at the invocation and has not been seen**. The only negative control that
 would settle it is invoking a retaining model and reading the refusal — stage step 7.2a, never run. M3's
 retaining-model deny overtook it on 2026-09-12: the SCP refuses that call before the mode is consulted,
-so the probe needs one principal carved out of that statement (decision 11, open).
+so the probe would need one principal carved out of that statement. Decision 11, taken 2026-11-22, accepts
+the vendor's sentence instead, and no probe runs.
 
 **There is no Terraform for this.** `hashicorp/aws` 6.60.0 declares nine `aws_bedrock_*` resources and
 none wraps the retention API; the CloudFormation registry carries 29 `AWS::Bedrock::*` types and none
@@ -285,8 +286,9 @@ and decision 2 keeps the model-access form out of it for the same reason.
   `none`, `provider_data_share`, `inherit` — four values, where this plan had discussed two until
   2026-09-12, and **`provider_data_share` is the one the requirement is about**. Naming the three to
   forbid would go stale the day AWS adds a fifth; naming the one to permit cannot.
-- **Six resource ARNs in the second, not two.** The two foundation-model ids, plus a `us.` **and** a
-  `global.` inference profile for each — all four profiles measured `ACTIVE` on 2026-09-12. A deny
+- **Nine resource ARNs in the second, not three.** The three foundation-model ids, plus a `us.` **and** a
+  `global.` inference profile for each — Fable 5's and 5.1's four profiles measured `ACTIVE` on 2026-09-12,
+  Fable 5.2's three ARNs added 2026-11-22 (decision 17). A deny
   naming only the model ids leaves the profile routes open, and **the profile ARN is what the
   refusal names**: the probe below was denied on
   `arn:aws:bedrock:us-west-2:<account>:inference-profile/us.anthropic.claude-fable-5`, not on a
@@ -418,7 +420,7 @@ gate is commercial, at the account, and **every readable instrument reports the 
 authorized while the invocation refuses it** — Lesson 13 at account scale. The message is literal:
 the path forward is the sales contact it names, or the previous generation. The 5.5 ids have the
 clean shape too, and the gate refused all three on 2026-11-22 with this message, the SCP naming them
-since 02:37:30 (decision 17's step 3).
+from 02:37:30 (decision 17's step 3) to 03:23:52, when step 1 was reverted.
 
 ### M5 — Exempt the invocation from the Region ceiling
 
@@ -533,14 +535,16 @@ belong to other stages:
     "arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0",
     "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
     "arn:aws:bedrock:*::foundation-model/amazon.titan-embed-text-v2:0",
+    "arn:aws:bedrock:us-west-2::foundation-model/amazon.nova-lite-v1:0",
     "arn:aws:bedrock:*:*:application-inference-profile/*"
   ]
 }
 ```
 
-The last two entries are Stage 17 decision 11's (2026-10-19): Titan Text Embeddings V2, the knowledge
-base's embeddings model, and `application-inference-profile/*`, the pass every SageMaker Unified Studio
-portal call makes. The model ceiling stays on the call's foundation-model pass
+Titan Text Embeddings V2, the knowledge base's embeddings model, and `application-inference-profile/*`,
+the pass every SageMaker Unified Studio portal call makes, are Stage 17 decision 11's (2026-10-19). Nova
+Lite's ARN, pinned to `us-west-2`, is Stage 17 decision 23 (a)'s, applied 2026-11-19 for `app-genai`. The
+model ceiling stays on the call's foundation-model pass
 ([`POLICIES.md`](../../../terraform-live/identity/org-policies/POLICIES.md)).
 
 ```json
@@ -754,7 +758,7 @@ change; §U is the other half.
 | the private path | [`terraform-live/sandbox/egress/`](../../../terraform-live/sandbox/egress), the `bedrock-base` group of `vpc-egress-v0.19.0` (the pin read 2026-11-17) | applied as always-on 2026-09-12, step 4.2; an optional group since 2026-10-09 |
 | the endpoint policy | `endpoint_action_scopes`, in the same caller | applied with it, step 4.4 |
 | the grant | [`terraform-live/sandbox/bedrock/`](../../../terraform-live/sandbox/bedrock), rank 52, `[P]` | applied 2026-09-11, step 3 |
-| the client's configuration | [`gitlab/awsds/dev-env/dev-env/claude-code/managed-settings.json`](../../../gitlab/awsds/dev-env/dev-env/claude-code/managed-settings.json) | shipped since `default-v0.4.0`, image version 4, 2026-09-12, and unchanged in versions 11 and 12, `default-v0.10.0` and `default-v0.10.1` — `v0.3.0` shipped the same file pinning `claude-opus-5` and `claude-sonnet-5`, which AWS refuses for this account |
+| the client's configuration | [`gitlab/awsds/dev-env/dev-env/claude-code/managed-settings.json`](../../../gitlab/awsds/dev-env/dev-env/claude-code/managed-settings.json) | shipped since `default-v0.4.0`, image version 4, 2026-09-12, and unchanged in versions 11 to 13, `default-v0.10.0`, `default-v0.10.1` and `default-v0.11.0` — `v0.3.0` shipped the same file pinning `claude-opus-5` and `claude-sonnet-5`, which AWS refuses for this account |
 
 ### The private path
 
@@ -765,7 +769,8 @@ so a `make up` without the flag destroys the pair. Without it the image's `NO_PR
 names both endpoints, so the SDK bypasses the proxy for a name the VPC has no route to and the call
 fails inside the VPC rather than leaving through the proxy. From 2026-09-12 to 2026-10-09 the pair
 sat in the caller's always-on list. The module's `bedrock-agent` group is the agent pair
-(`bedrock-agent`, `bedrock-agent-runtime`), which only the blueprints use.
+(`bedrock-agent`, `bedrock-agent-runtime`), which a notebook's `Retrieve` and `app-genai`'s knowledge base
+(Stage 17 10.7) use; the Bedrock IDE's builder needs no door ([`bedrock-generative-ai.md`](bedrock-generative-ai.md) §I).
 
 **The endpoints and the `NO_PROXY` bypass list are one change in two places** (Lesson 33). An
 endpoint whose name is missing from the bypass list sends the call to the proxy and out to the
@@ -820,7 +825,7 @@ endpoint alone. Read back from the applied endpoint on 2026-09-12:
 
 **Scope a door whose purpose is unambiguous.** `bedrock-runtime` carries invocation and nothing else
 for any consumer, so an invoke list on it states a property of the service. `bedrock` is the control
-plane: its surface is long, it grows, and the six enabled `AmazonBedrock*` blueprints call it for
+plane: its surface is long, it grows, and the seven enabled `AmazonBedrock*` blueprints call it for
 things a coding assistant never does — a list written for one of those consumers refuses the other,
 with no denial that names this policy. **The resource axis is deliberately not narrowed.** Model
 ARNs are the grant's list, and a second copy of it in another slice diverges (Lesson 33), while the

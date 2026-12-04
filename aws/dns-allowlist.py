@@ -19,8 +19,8 @@ reads:    DNS, and `whois` only with --whois. With --from-api, one read-only cal
           ssm:GetParameter. This script never creates, updates or deletes anything.
 """
 
-# The lists read here are the proxy's, not the Route 53 Resolver DNS Firewall lists in the two
-# Interactive `egress/` slices: 6c step 5.1 removed the last default route (D38) and step 5.7 cut
+# The lists read here are the proxy's, not the Route 53 Resolver DNS Firewall lists in the compute
+# spokes' `egress/` slices: 6c step 5.1 removed the last default route (D38) and step 5.7 cut
 # those lists from sixty-three entries to ten - AWS's own namespaces and this estate's private
 # zones - leaving the egress policy whole in the proxy's source-scoped allow-lists. Pointing this instrument at the resolver's lists would be Lesson 31 in
 # the other direction - a check reading `pass` about a thing that stopped deciding anything.

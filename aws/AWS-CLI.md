@@ -14,7 +14,7 @@ profile that names that session. This configuration has one session per person, 
 |---|---|---|
 | `awsds` | the **infrastructure user** | every `awsds-infra-*`, plus `awsds-policy-canary` |
 | `awsds-ctadmin` | **`AWS Control Tower Admin`** | `awsds-ctadmin-orgfull-*` — `AWSOrganizationsFullAccess` in a member account, the only CLI this user has |
-| `awsds-scientist` | **Data Scientist User** | `awsds-scientist-sandbox` (`DataScientistAccess`) and `awsds-scientist-prod` (`DataScientistProdAccess`) — two permission sets, one person, one session |
+| `awsds-scientist` | **Data Scientist User** | `awsds-scientist-sandbox` (`DataScientistAccess`), `awsds-scientist-staging` (`DataScientistStagingAccess`) and `awsds-scientist-prod` (`DataScientistProdAccess`) — three permission sets, one person, one session |
 | `awsds-deploy` | **Deployment Manager User** | `awsds-deploy-*` — `DeploymentManagerAccess` |
 | `awsds-governance` | **Governance Manager User** | `awsds-governance-*` — `GovernanceManagerAccess` |
 | `awsds-devenv` | **Dev Env Steward User** | `awsds-devenv-*` — `DevEnvStewardAccess` |
@@ -40,8 +40,9 @@ jq -r .expiresAt ~/.aws/sso/cache/$(printf %s awsds | shasum | cut -c1-40).json
 
 The naming: the session names the **person**; the profile is `awsds-<person>-<account>`, and the segment
 between names the **role** wherever one person holds several (`-infra-`, `-ctadmin-orgfull-`). The persona
-rows drop that segment because person and role coincide. The exception: `awsds-scientist-sandbox` and
-`awsds-scientist-prod` carry different permission sets, told apart by the account and not by the name.
+rows drop that segment because person and role coincide. The exception: `awsds-scientist-sandbox`,
+`awsds-scientist-staging` and `awsds-scientist-prod` carry different permission sets, told apart by the
+account and not by the name.
 
 ### One session per person
 
