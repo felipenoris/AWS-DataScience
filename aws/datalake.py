@@ -1206,8 +1206,7 @@ POLICY BRANCHES greps the bucket policy for the step 1.3 conditions: vpce
             rep.text("""
 Expected once the stage closes: the domain keys in Data Governance (step 1.1,
 decision 2), the drop-box key (decision 3), and one *-data key per Interactive
-account (step 9.2, D31) - kept SEPARATE from the account's tfstate key on
-purpose. Since 2026-08-26 (D19 revised) that key no longer serves a derived
+account (step 9.2, D31). Since 2026-08-26 (D19 revised) that key no longer serves a derived
 zone: in Sandbox its consumer is the sandbox lake (Stage 16). Staging's data key
 (alias/awsds-staging-data, Stage 9) and Production's are in accounts this file does
 not measure (section 13).""")

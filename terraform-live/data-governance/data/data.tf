@@ -20,9 +20,9 @@ data "aws_caller_identity" "current" {}
 # against (Lesson 3, INT-05).
 #
 # Cross-account, so the profile rides in the config, and a consumer whose foundation/ has not been
-# applied fails by name here, instead of resolving to nothing three resources later. What the read needs beyond S3 is
-# kms:Decrypt on that account's alias/awsds-<env>-tfstate key; the profile is that account's
-# InfrastructureAccess, which holds it.
+# applied fails by name here, instead of resolving to nothing three resources later. The object is
+# under that account's AWS managed key aws/s3, whose policy admits that account's principals alone,
+# so the read runs as that account's InfrastructureAccess.
 
 data "terraform_remote_state" "consumer_vpc" {
   for_each = var.consumers
