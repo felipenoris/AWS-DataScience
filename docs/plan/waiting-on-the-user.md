@@ -36,7 +36,7 @@ own Decisions-due table keeps the reasoning and the recommendation.
 
 | Act | Where |
 |---|---|
-| 6f 10.2, decided 2026-12-04 as a delete: `test-experimentation` (`4gqfau9xuo6e4w`) deleted in the portal by its owner after Stage 21's pass 9 in SB2, its consumer. Its two slices were applied without it and the test listings deleted on 2026-12-04 | [6f](stages/stage-06f-data-governance.md) 10.2 |
+| 6f 10.2, decided 2026-12-04 as a delete: `test-experimentation` (`4gqfau9xuo6e4w`) deleted in the portal by its owner after Stage 21's pass 9 in SB2, its consumer, and after 6d 2.8's steps 2 and 3, which run in its two domains. Its two slices were applied without it and the test listings deleted on 2026-12-04 | [6f](stages/stage-06f-data-governance.md) 10.2 |
 | Activate the cost allocation tags in Management's Billing console; the analyzer in Audit | Stage 12 4.1, 7.1 |
 | D12's budget notification, chosen 2026-11-17 (6e decision 6): an e-mail subscriber on the budget at 50, 80 and 100% of its ceiling, and Cost Anomaly Detection beside it, both in Management's console and both free. With September at 74.48 USD the 100% notification fires until Stage 12 decision due 2 revises the ceiling. The comments that say no budget alert exists (`identity/sso/permission-sets.tf`, `sandbox/egress/main.tf`) change with it | [6e](stages/stage-06e-claude-code-bedrock.md) 8.3, [Stage 12](stages/stage-12-observability-finops.md) 2.1 |
 | Read Cost Explorer for August and September in Management, Log Archive and Audit, the accounts no CLI profile reaches | Stage 12 4.2 |

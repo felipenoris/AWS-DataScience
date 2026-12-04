@@ -1996,3 +1996,16 @@ second are the domain's trail, read in Sandbox and in Data Governance. Step 10.2
 - **[Claude] What stays**: `mydatabase.house-price` and its upload; `test-experimentation`, with the assets
   its own sources imported; `eighth-experimentation`'s `houseprice_etl`. Left: after Stage 21's pass 9, the
   owner's deletion in the portal and the leftovers; then the close.
+
+## 2026-12-04 — 10.2: 6d's 2.8 runs in the project too
+
+*Claude's hand, a reading of the plan with no AWS call, while surveying what is pending at the user's
+request. Step 10.2.*
+
+- **[Claude] Found**: 6d's 2.8, written 2026-12-04, runs its steps 2 and 3 in `test-experimentation`: a
+  JupyterLab space in its `Tooling` domain and one in its blueprint domain, then step 3's two repairs, the
+  `project.spark.compatibility` connection and `test-experimentation-ai-domain`'s tag `ProjectS3Path`. The
+  project's deletion follows that sitting as well as Stage 21's pass 9. 6d's 7.5, 7.7 and 6.1 (viii) run in
+  `eighth-experimentation`.
+- **[Claude] Written**: 10.2's bullet and the Status, 2.8's head in 6d's stage file, the waiting list's row
+  and `CLAUDE.md`'s 6f row.

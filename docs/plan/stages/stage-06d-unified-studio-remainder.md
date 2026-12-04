@@ -410,7 +410,8 @@ work at all* — is still open.
   `shared/`, where no project role writes (`SUP-379`, the value 2.7 step 1 (i) read), and the session fails at
   start: the deviation decision 16 (a) brought to a notebook. A workflow's Glue job carries the workflow's
   arguments, a CloudWatch log prefix and no Spark log path (`sagemaker-application.md` §G), and is outside the
-  step.
+  step. `test-experimentation`'s deletion ([6f](stage-06f-data-governance.md) 10.2, decided 2026-12-04)
+  follows steps 2 and 3.
   1. **[Claude] Which inputs the library reads for the two paths, and in which order**: the connection's
      properties, the space's metadata file, an environment variable, a file the image could write. Read in
      `sagemaker-studio-dataengineering-sessions` 1.3.25, the package the distribution's kernel runs
