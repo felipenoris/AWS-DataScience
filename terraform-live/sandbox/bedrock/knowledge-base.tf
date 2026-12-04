@@ -32,7 +32,9 @@ locals {
   # decision 11).
   app_genai_embeddings_model_arn = "arn:${data.aws_partition.current.partition}:bedrock:${var.region}::foundation-model/amazon.titan-embed-text-v2:0"
 
-  app_genai_vector_bucket_name = "awsds-${var.env}-app-genai-vectors"
+  # S3 Vectors refuses a vector bucket name beginning with `aws` (SUP-501), so the project name is
+  # spelled out, as in Parameter Store's paths (docs/plan/conventions.md, "Naming").
+  app_genai_vector_bucket_name = "datascience-${var.env}-app-genai-vectors"
   app_genai_knowledge_bases    = "arn:${data.aws_partition.current.partition}:bedrock:${var.region}:${data.aws_caller_identity.current.account_id}:knowledge-base/*"
 
   # The documents the bundle carries, under every project's shared prefix of the projects bucket.

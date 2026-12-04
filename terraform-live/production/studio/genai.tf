@@ -243,7 +243,9 @@ locals {
   # Titan Text Embeddings V2, In-Region in this Region on AWS's table (read 2026-11-16, decision 25).
   app_genai_embeddings_model_arn = "arn:${data.aws_partition.current.partition}:bedrock:${var.region}::foundation-model/amazon.titan-embed-text-v2:0"
 
-  app_genai_vector_bucket_name = "awsds-${var.env}-app-genai-vectors"
+  # S3 Vectors refuses a vector bucket name beginning with `aws` (SUP-501), so the project name is
+  # spelled out, as in Parameter Store's paths (docs/plan/conventions.md, "Naming").
+  app_genai_vector_bucket_name = "datascience-${var.env}-app-genai-vectors"
   app_genai_kb_role_name       = "awsds-${var.env}-app-genai-kb"
   app_genai_kb_role_arn        = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/${local.app_genai_kb_role_name}"
   app_genai_knowledge_bases    = "arn:${data.aws_partition.current.partition}:bedrock:${var.region}:${data.aws_caller_identity.current.account_id}:knowledge-base/*"

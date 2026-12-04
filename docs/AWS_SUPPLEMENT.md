@@ -1383,6 +1383,19 @@ entry is still true is the reading.
   object. A refusal naming the resource-based policy attributes a bucket deny through a principal that
   carries an identity deny of its own; one naming the identity-based policy decides nothing about the
   bucket's (Lesson 20, `SUP-020`). Where: `log-stage-12-observability-finops.md`, 2026-12-03.
+- `SUP-501` **S3 Vectors refuses a vector bucket named `awsds-…` as reserved, a rule its naming page does not
+  list** (measured 2026-12-04 in Sandbox, Stage 17 step 10.7). `sandbox/bedrock/`'s apply, as the
+  infrastructure user, sent `CreateVectorBucket` for `awsds-sandbox-app-genai-vectors` and was answered
+  *"StatusCode: 400, RequestID: , ValidationException: The requested bucket name is reserved"*; the same
+  apply had created the slice's role, policy and attachment. S3 Vectors' naming page, read the same day,
+  lists four rules: unique per account and Region, 3 to 63 characters, lowercase letters, numbers and
+  hyphens, a letter or a number at each end. It names no reserved prefix. S3 Tables' naming page reserves
+  `xn--`, `sthree-`, `amzn-s3-demo-` and `aws`, and Parameter Store reserves `aws` and `ssm`
+  (`plan/conventions.md`, "Naming"). Inferred, not isolated: the prefix `aws`. A vector bucket of this
+  project takes `datascience-<env>-…`. Read 2026-12-04: `CreateVectorBucket` accepted
+  `datascience-sandbox-app-genai-vectors` at 01:57:20 UTC, a name differing from the refused one in its first
+  token alone, and Staging's and Production's at 01:57:45 and 01:58:18. Where:
+  `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
 ## Glue
 
