@@ -2033,3 +2033,24 @@ Read-only calls as the infrastructure user, `InfrastructureAccess` in `Staging` 
 - **[Claude] The read**: `ls -d "$HOME"/tmp/app-etl-check "$HOME"/tmp/app-etl-table` answered *"No such
   file or directory"* for both, the clones the entries of 2026-10-22 name. Their removal by the user went
   unrecorded, and the waiting list's row is removed.
+
+## 2026-12-04 — Pass 8's project key read deleted
+
+*Provenance: **this entry is Claude's**, in the session of pull request #466, which re-read stale readings of
+`docs/AWS_STATE.md`, at the user's request in its chat: the row on the deployment projects said this key
+"stays `PendingDeletion` until 2026-11-21". Reads only, as the infrastructure user (`InfrastructureAccess`)
+through `awsds-infra-staging`, in `us-west-2`; nothing created, changed or deleted. Times UTC.*
+
+- **[Claude] The trail**: `cloudtrail lookup-events` at 19:57:51, from 2026-10-21 to 2026-11-23, one event of
+  each name. `ScheduleKeyDeletion` at 2026-10-22 01:50:23, by the `InfrastructureAccess` role,
+  `pendingWindowInDays` 30, on the key `62942eb7-…`: C4's destroy of `staging/studio/`, the entry of
+  2026-10-22. `DeleteKey` at 2026-11-21 01:51:08 on the same key, `invokedBy` `AWS Internal`, 45 s past the
+  deletion date read on 2026-10-22, 01:50:23Z.
+- **[Claude] The key**: `kms describe-key` on it at 19:58:15 answered *"An error occurred (NotFoundException)
+  when calling the DescribeKey operation: Key '…' does not exist"*.
+- **[Claude] Staging's customer managed keys now**, `list-keys` and `describe-key` at 19:57:51: three. The data
+  key behind `alias/awsds-staging-data`, `Enabled`, created 2026-10-22 19:58:19; the project key behind
+  `alias/awsds-staging-project`, `Enabled`, created 2026-11-11 14:24:18 by Stage 19's 4.4; and the state key
+  `dcdb325b-…`, `PendingDeletion` to 2027-01-03 15:46:11, Stage 12's 11.3.3.
+- **[Claude] The records**: `docs/AWS_STATE.md`'s row on what Staging held from 2026-10-19 to 2026-10-22 names
+  the deletion; the deployment projects' row held a copy of its sentence, removed.

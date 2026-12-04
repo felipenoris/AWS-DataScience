@@ -7337,3 +7337,32 @@ created, changed or deleted. Times UTC.*
   ended; the role's policies without 10.5's and 10.7's; none of `genai.tf`'s objects.
 - **[Claude] The records**: `docs/AWS_STATE.md`'s row on the domain's association and the deployment
   projects.
+
+## 2026-12-04 — `app-genai`'s guardrails read in both targets
+
+*Provenance: **this entry is Claude's**, in the session of the entries above, at the user's request in its
+chat: the guardrails the entry above lists beside `genai.tf`'s were in no row of `docs/AWS_STATE.md`. Reads
+only, as the infrastructure user (`InfrastructureAccess`) through `awsds-infra-staging` and `awsds-infra-prod`,
+in `us-west-2`; nothing created, changed or deleted. Times UTC.*
+
+- **[Claude] The guardrails**: `bedrock list-guardrails`, `get-guardrail` on version `1` and
+  `list-tags-for-resource`, 19:58:23 to 19:58:30. Staging's `app-genai-5ido8bej1zoeq8` (`ryvkg8t7mwb5`) and
+  Production's `app-genai-d7qcazihvr3s7k` (`8fwsdhtioqe8`) each hold the `DRAFT` and version `1`, `READY`,
+  created 2026-11-23 at 18:01:24 and 18:38:32, each `updatedAt` within a second of its creation. Version `1`
+  reads the same in both:
+  - no customer key; the description `6b4f6876…cf78`, the definition's SHA-256;
+  - the denied topic `Investment advice`;
+  - the content filters `HATE`, `INSULTS`, `MISCONDUCT`, `SEXUAL` and `VIOLENCE` at `MEDIUM` on input and
+    output, and `PROMPT_ATTACK` at `HIGH` on input and `NONE` on output;
+  - `EMAIL`, `PHONE`, `NAME`, `ADDRESS` and `CREDIT_DEBIT_CARD_NUMBER` anonymized;
+  - no word, contextual grounding, automated reasoning or cross-Region configuration;
+  - the blocked messages *"This message was not triaged: the application's guardrail blocked it."* and *"The
+    triage answer was withheld: the application's guardrail blocked it."*;
+  - the tags `AmazonDataZoneProject`, the project's id, `awsds:definition-sha256`, the hash, and
+    `awsds:definition-version` `1`.
+- **[Claude] Their creation**: `cloudtrail lookup-events` on `CreateGuardrail` at 19:59:17, from 2026-11-23
+  17:00 to 19:30, one event in each account: 18:01:24 in Staging and 18:38:32 in Production, each by the
+  deployment project's role in the session `AmazonMWAAServerless`, through `vpce-009a8b921c940e41e` and
+  `vpce-07a18f03e17e5c132`, the name read `HIDDEN_DUE_TO_SECURITY_REASONS`. They are R2's 10.6 triage runs,
+  the entries of 2026-11-23 above.
+- **[Claude] The records**: `docs/AWS_STATE.md`'s row on the domain's association and the deployment projects.
