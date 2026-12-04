@@ -7089,3 +7089,25 @@ relayed. No AWS call. Times UTC.*
   SageMakerEndpointOperator que só cria"*, against `main`, read `MERGEABLE` and `CLEAN` with no check
   reported at its opening. The user merges it; `app-ml`'s `AWSDS_WORKFLOWS` pin then moves to the merge
   commit, in this repository's pull request #436 while it is open.
+
+## 2026-12-04 — `app-ml`'s lint pin moved to `awsds-workflows` `5ea7964`
+
+*Claude's hand, on the user's *"Merged, move the pin"* in this session's chat, answering whether to move
+`app-ml`'s lint pin once pull request #32 merged. No AWS call. Times UTC.*
+
+- **[Claude] The merge, read before the pin moved** (Lesson 86): `awsds-workflows` [pull request
+  #32](https://github.com/felipenoris/awsds-workflows/pull/32) reads `MERGED` at 01:28:51 as
+  `5ea79646e3868bd70a11ba66bcc596f2e86b0103`, `main`'s tip on `git ls-remote`. From `4401f91`, the previous
+  pin, it carries three commits: `8b14f6d` (pull request #30, the rules `treino` and `modelo` leave network
+  isolation to the task), `97b7aad` (#31, the guide, the notes and the memory) and `5ea7964` (#32).
+  `src/awsds_workflows/lint.py` is the one source file the three change. The user's checkout of
+  `awsds-workflows`, clean on `main`, fast-forwarded to `5ea7964`.
+- **[Claude] The lint over `app-ml`**, with the README's arguments: at `5ea7964`, `ok: 7 arquivo(s)`, exit 0;
+  at `4401f91`, exit 1 and *"workflows/app-ml-endpoint.yaml: operador: task create: SageMakerEndpointOperator:
+  cria o modelo e a configuração que o config traz sem conferir os nomes e, num endpoint que já existe, chama
+  UpdateEndpoint sem as etiquetas; o lint não lê o pedido dele"*. `app-ml`'s suite: 113 passed.
+- **[Claude] Changed**: `AWSDS_WORKFLOWS` in `examples/app-ml/.gitlab-ci.yml` and its comment; the README's
+  paragraph on the pin, which now names the processing jobs, the training job and the model `resolve` creates
+  as keeping `EnableNetworkIsolation: true`; `TM-38`, where `app-ml` leaves isolation to the task from
+  `5ea7964`; the stage's Status row and 9.8; `CLAUDE.md`'s Stage 17 row; the waiting list's row for #32's
+  merge, removed. `app-etl`, `app-genai` and `app-dbt` keep `4401f91`.

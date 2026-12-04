@@ -152,14 +152,17 @@ XGBoost's as the ones an image may name and the ceiling's instance types:
 awsds-workflows lint . --image-repository awsds-prod-ecr-app-ml --model-item model --algorithm-repository sagemaker-xgboost --instance-type ml.t3.medium --instance-type ml.t3.large --instance-type ml.t3.xlarge --instance-type ml.m5.large --instance-type ml.m5.xlarge --instance-type ml.c5.large --instance-type ml.c5.xlarge
 ```
 
-The pipeline pins the tooling at `4401f91`, the merge of `awsds-workflows` pull request #29, whose rule
-`operador` refuses the native notebook operator (the infrastructure repository's Stage 8 5.6). Since pull
-request #26 (`37cb5a6`, Stage 17 step 9.3) the rule `manifest` refuses a storage item that names a
+The pipeline pins the tooling at `5ea7964`, the merge of `awsds-workflows` pull request #32, whose rule
+`endpoint` admits app-ml-endpoint's `create`: an operator that only creates, carries no `Model`, names a
+listed instance type and the volume's key, and the project tag on both requests (Stage 17 step 9.8). The
+rule `operador` of pull request #29 refuses the native notebook operator (the infrastructure repository's
+Stage 8 5.6), and refused app-ml-endpoint's `create` at `4401f91`, the previous pin (read 2026-12-04). Since
+pull request #26 (`37cb5a6`, Stage 17 step 9.3) the rule `manifest` refuses a storage item that names a
 connection, and `--model-item model` admits the one that carries the model; the application passes it at
-`37cb5a6` (read 2026-11-17) and at `4401f91` (read 2026-11-23). At `4401f91` the rule `operador` refuses
-app-ml-endpoint's `create` too, read 2026-12-04: the release that carries the workflow waits for the
-`awsds-workflows` rule that admits the endpoint operator (Stage 17 step 9.8) and moves the pin to its
-merge.
+`37cb5a6` (read 2026-11-17), at `4401f91` (read 2026-11-23) and at `5ea7964` (read 2026-12-04). Since pull
+request #30 the rules `treino` and `modelo` leave network isolation to the task (Stage 11 decision 14):
+the processing jobs, the training job and the model `resolve` creates keep `EnableNetworkIsolation: true`,
+and the tests assert the model's.
 
 The deploy to the `dev` project runs the CI/CD CLI (`aws-smus-cicd-cli` 1.0.9) from a space on the house
 image, as the project's role, with the shell variables the manifest reads: `DOMAIN_ID`, `DOMAIN_REGION`,
