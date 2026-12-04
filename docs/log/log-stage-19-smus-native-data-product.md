@@ -5247,6 +5247,6 @@ Times UTC.*
   default as the slice stands between sittings, at 15:16:47: *"Plan: 0 to add, 1 to change, 0 to
   destroy."*, `aws_iam_policy.project_access_portal["avhvbqn37ty7m8"]` alone, the two statements added.
   `d002a74a` corrected the vend statement's comment after the simulation above; comments plan nothing.
-- **[Claude] Left**: the pull request's merge, then the apply from `main` on the user's word naming it,
+- **[Claude] Left**: [pull request #453](https://github.com/felipenoris/AWS-DataScience/pull/453)'s merge, then the apply from `main` on the user's word naming it,
   before SB2 (Lesson 79); Stage 21's pass 9 plans the slice with these statements applied. In the sitting,
   step 1's grants with the location's.
