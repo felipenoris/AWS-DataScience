@@ -198,8 +198,13 @@ Questions to take to `shell.py` once the demo has run with `--keep`:
 No call here has run, and these are what a first run reads:
 
 - Whether the project role creates a session from a space with this request. The only sessions read
-  here are the notebook magic's (`SUP-368`); whether its policies require the project tag, the id's
-  prefix or the connections on a session, and what they refuse, is unknown.
+  here are the notebook magic's (`SUP-368`, `SUP-519`); whether its policies require the project tag, the
+  id's prefix or the connections on a session, and what they refuse, is unknown.
+- Whether a session without `--spark-logs-s3-uri` and `--spark-event-logs-path` starts: neither preset
+  sets them. A notebook's session carries both, composed from its space's `ProjectS3Path`, and fails at
+  start when the project role cannot write there, as from a space of a `SageMakerAIDomain` blueprint
+  domain (`SUP-519`, 2026-12-04); the session `fine-grained` reproduces carried both under its project's
+  `dev/glue/`.
 - How long a session stays `PROVISIONING`, and whether an idle timeout ends it `TIMEOUT` or `STOPPED`.
 - Whether `--custom-logGroup-prefix` moves a session's logs, and where a session's logs go.
 - Whether a statement's last bare expression comes back as its value; the scripts print what they want.

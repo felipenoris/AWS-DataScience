@@ -133,8 +133,9 @@ What the sitting needs:
   `glue` and `logs` interface endpoints, which every apply of `sandbox/egress` creates (the module's
   `core_services`), and the account's S3 gateway endpoint, so the apply names no `GROUPS=`.
 - A project whose role is in `sandbox/workflows/`'s `project_roles`, the roles that hold
-  `GetAGlueJobNoProjectHolds`: `eighth-experimentation`, `test-experimentation`, `app-etl-dev`,
-  `app-dbt-dev`, `app-ml-dev` and `app-genai-dev` on 2026-12-02. From any other project, `run` stops at
+  `GetAGlueJobNoProjectHolds`: `eighth-experimentation`, `app-etl-dev`, `app-dbt-dev`, `app-ml-dev` and
+  `app-genai-dev`, applied 2026-12-04 at 17:39 UTC, when `test-experimentation` left the list (Stage 6f
+  step 10.2). From any other project, `run` stops at
   GetJob with `AccessDeniedException`, where a workflow's task in that project stops too (`SUP-267`).
 
 Every command runs in the space's terminal, from `examples/space-glue-job/`, with the house interpreter.

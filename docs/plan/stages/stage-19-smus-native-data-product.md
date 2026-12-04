@@ -1061,8 +1061,8 @@ and Lake Formation (`SUP-461`). The pieces it needs, read against the code and t
 
 | Piece | Where it lives | On 2026-12-04 |
 |---|---|---|
-| Glue reads on Sandbox's `app_etl` and `app_etl/trades_notional` | `sandbox/warehouse/iam.tf`, beside `ReadTheSubscribedProductsCatalog`, whose producer half names Production's catalog | `implicitDeny` before; `ReadTheMaterializedViewsSources`, planned |
-| `glue:CreateTable`, `UpdateTable` and `DeleteTable` in `glue_db_blerpkhn9nj7o0`: the create, the refresh's conditional commit in the catalog, the drop | the same | `implicitDeny` before; `WriteTheMaterializedViewsTable`, planned |
+| Glue reads on Sandbox's `app_etl` and `app_etl/trades_notional` | `sandbox/warehouse/iam.tf`, beside `ReadTheSubscribedProductsCatalog`, whose producer half names Production's catalog | `implicitDeny` before; `ReadTheMaterializedViewsSources`, applied from `main` at 15:51:47 UTC (the portal policy's `v9`), allowed on the catalog, `app_etl` and the source at 15:52:42 (the log) |
+| `glue:CreateTable`, `UpdateTable` and `DeleteTable` in `glue_db_blerpkhn9nj7o0`: the create, the refresh's conditional commit in the catalog, the drop | the same | `implicitDeny` before; `WriteTheMaterializedViewsTable`, applied with it, allowed on the catalog, the database and `trades_by_desk`; `CreateTable` and `DeleteTable` `implicitDeny` on another table of the database |
 | the write of the view's files: Lake Formation's vend where it holds the location, through `LakeFormationVendsTheSubscribedProductsData`; an S3 statement where it does not | Lake Formation or `iam.tf` | Lake Formation holds `avhvbqn37ty7m8/dev` and the source's `ceweti7jbiu1hs/dev`; `GetDataAccess` allowed, no S3 grant on the role |
 | `DESCRIBE` and `SELECT` on `app_etl.trades_notional`, `CREATE_TABLE` on `glue_db_blerpkhn9nj7o0`, named to the access role | Lake Formation, Sandbox | none; the database's go to `IAMPrincipals` under the project's DataZone context, which Redshift's calls lack (`SUP-461`) |
 | `DATA_LOCATION_ACCESS` on `s3://awsds-sandbox-smus-projects/dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/dev`, named to the access role: the create of a table whose location Lake Formation holds | Lake Formation, Sandbox | one grant, to `IAMPrincipals` under the same condition |
@@ -1108,7 +1108,9 @@ after its restore (9.7), in [`promotion.md`](../runbooks/promotion.md) §N.12.2'
    view: what an Iceberg view does after a revoke (6.3's *materialized view that outlives a revoke*).
 6. **[user] The block's end**: `DROP MATERIALIZED VIEW` and the asset step 3 imported deleted; then
    **[Claude⚡]** step 1's grants revoked, on the user's word. **[Claude]** reads whether the drop removes
-   the table and the files under the location; the statements leave `iam.tf` at the next apply.
+   the table and the files under the location. The two statements are generated from the default of
+   `iceberg_materialized_views` (`sandbox/warehouse/variables.tf`): the view's entry leaves it, and the
+   statements leave the portal policy at the next apply.
 
 About 50 minutes without step 4: step 1 10, step 2 15, step 3 10, step 5 5, step 6 10. The space's start
 runs beside step 1.
