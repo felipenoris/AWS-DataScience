@@ -1874,3 +1874,171 @@ only, as the infrastructure user with `InfrastructureAccess` through `awsds-infr
     `ComputeSeconds` from the 18:00 interval of 2026-11-22 to the 01:30 interval of 2026-11-23.
 - **[Claude] What waits**: the pull request of 8.3, merged before the sitting; then SB2 for 8.4 to 8.14,
   before the free trial ends on 2026-12-19.
+
+## 2026-12-04 — Pass 8's sitting, 8.4 to 8.14: Redshift and Athena read the federated catalog, Spark reaches neither endpoint
+
+*Claude's hand, on the orchestrating session's brief and the user's word in this chat at 00:35 UTC: "Rodei o
+`make up ENV=sandbox GROUPS=redshift AUTO=1`. O ambiente está no ar. Autorizo os atos 8.4 a 8.14." The user
+ran the portal's reads of 8.9, 8.11 and 8.12 and pasted their results, quoted as pasted. Claude ran the rest as
+the infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`, from 00:35 to the lowering,
+and read the trail again afterwards for this entry. Times UTC.*
+
+- **[user] Before the sitting**: Sandbox's Redshift free trial 282.65 USD of 300.00 left, ending 2026-12-19;
+  Production's 299.15, ending 2027-01-21. Sandbox raised with `make up ENV=sandbox GROUPS=redshift AUTO=1` at
+  about 00:30, the hub up from R3's GitLab sitting.
+- **[Claude] Before 8.4**: `make status` at 00:35: `production/vpn` and `production/proxy` up; `sandbox/egress`
+  up with 21 resources, 12 of them interface endpoints; `sandbox/warehouse-compute` and `sandbox/probes` up; no
+  Studio app billing. The `awsds` token's `expiresAt` read before every plan and apply (`SUP-465`).
+- **[Claude] 8.4, the slices**, applied from saved plans, every `sandbox/warehouse/` plan naming
+  `all_projects_tag_enabled=true`:
+  - `sandbox/warehouse/`, *"Plan: 2 to add, 1 to change, 0 to destroy."*, applied 00:35:27 to 00:35:40: the
+    transfer role `awsds-sandbox-warehouse-data-transfer` and its policy created, the producer's portal policy
+    given `ReadTheFederatedCatalog`.
+  - `sandbox/data/`, *"Plan: 0 to add, 1 to change, 0 to destroy."*, applied 00:35:46 to 00:36:02: the data
+    key's policy given the transfer role's statement (decision 4 (b)).
+  - 8.3 wrote no Redshift statement, so none was applied.
+- **[Claude] 8.5, the seat**: the settings read at 00:36:08 and saved whole; `AWSServiceRoleForRedshift`
+  appended to `ReadOnlyAdmins` and the structure written back by `put-data-lake-settings`. Read back and compared
+  with every array sorted (`SUP-108`), `ReadOnlyAdmins` is the only difference, `Parameters` kept. `sandbox/data/`'s
+  plan from 00:36:29: *"No changes. Your infrastructure matches the configuration."* (`SUP-520`).
+- **[Claude] 8.6, the table**, as the admin through the Data API at 00:37: `svv_redshift_databases` reads
+  `dev`, `sandbox` and `warehouse` local with snapshot isolation, and `governed_trades` shared via the data
+  catalog, `UNKNOWN`. `lab.stage21_fed (id integer, source varchar(16))` created and filled with
+  `(1, 'redshift')`, `(2, 'redshift')` and `(3, 'redshift')`; three rows read back.
+- **[Claude] 8.7, the registration and the catalog**:
+  - `register-namespace` at 00:38:01, *"Registering"*.
+  - The `INTERNAL` datashare `ds_internal_namespace`, its consumer `DataCatalog/<account>`, `AUTHORIZED` at
+    00:38:10, and `ACTIVE` after `associate-data-share-consumer` at 00:38:23.
+  - Lake Formation's `register-resource` on the datashare at 00:38:31; `create-catalog` at 00:38:33.
+  - The catalog holds one child catalog per database, `dev`, `sandbox` and `warehouse`;
+    `stage21_warehouse/sandbox` holds the databases `public` and `lab`; `lab` holds the tables `stage21_fed`,
+    `hello` and `hello_jupyter_via_access`.
+- **[Claude] 8.8, the grants**, eight calls from 00:39:09 to 00:39:19, to the access role
+  `awsds-sandbox-warehouse-access-avhvbqn37ty7m8` and to the project role: `DESCRIBE` on the catalog, on
+  `stage21_warehouse/sandbox` and on `lab`; `DESCRIBE` and `SELECT` on `lab.stage21_fed`; read back.
+- **[Claude] 8.9, the admin's readings**:
+  - `svv_redshift_databases` at 00:39:58, 00:44:23 and 00:54:23, 0, 5 and 15 minutes after 8.8: `dev`,
+    `governed_trades`, `sandbox` and `warehouse`, no federated name, `governed_trades` the positive control.
+  - The admin's `select * from "sandbox@stage21_warehouse"."lab"."stage21_fed" order by 1` at 00:54:31:
+    *"ERROR: Current user is not authenticated with IAM credentials."*.
+  - Redshift's service-linked role called `glue:GetCatalogs` at 00:38:05, 00:43:11, 00:48:09 and 01:07:36, each
+    succeeding.
+- **[user] 8.9, Redshift's read** in the Query editor on `awsds-sandbox-warehouse`, database `sandbox`.
+  `current_user` read `IAMR:` the project role. `SELECT * FROM "sandbox@stage21_warehouse"."lab"."stage21_fed"`
+  returned ids 1, 2 and 3, each `redshift`. `svv_redshift_databases` in the same session listed `dev`,
+  `governed_trades`, `sandbox` and `warehouse`.
+- **[Claude] 8.9, the history and the trail**:
+  - `sys_query_history` holds the read from 01:07:21 to 01:07:38, 16.7 s, 3 rows, as the project role.
+  - The access role called `GetCredentials` through `sqlworkbench.amazonaws.com` from 01:06:51.
+  - Glue's `BatchGetTable` on `<account>:stage21_warehouse/sandbox`, `lab`, `stage21_fed` came at 01:07:05 and
+    01:07:36, as the access role, `invokedBy` `redshift-serverless.amazonaws.com` (`SUP-139`).
+  - No call was refused.
+  - xxii: the read yes, on its first try in an IAM session, 28 minutes after the grants; the listing no, at any
+    time (`SUP-475`).
+- **[Claude] The peers' writes**, each read against the pass; none named a principal of this pass:
+  - PR #433 merged at 00:55 (`origin/main` `1798a305`, with #434 and #418).
+  - PR #437 merged at 01:47, comments only in `sandbox/warehouse/`.
+  - Stage 17's session applied `sandbox/sagemaker` from 01:41:20 to 01:41:39, adding a statement for S3 Vectors'
+    indexing to the project key's policy. It then applied `sandbox/sagemaker` and `sandbox/bedrock` again; its
+    writes ended at 01:57:23.
+- **[Claude] 8.10, data lake access**:
+  - `update-catalog` with `CatalogInput`'s fields from `get-catalog`, no `CustomProperties`, at 01:09:57.
+  - `CreateManagedWorkgroup` came in the same second, `invokedBy` `glue.amazonaws.com`, its IAM role the
+    transfer role.
+  - The catalog read `KmsKey` `AWS_OWNED_KMS_KEY`, `RedshiftDatabaseName` `dev` and `ManagedWorkgroupStatus`
+    `CREATING`, then `AVAILABLE` at 01:10:40, after 30 reads.
+  - `list-managed-workgroups` lists `<account>:stage21_warehouse`, its `sourceArn` the catalog.
+  - `list-workgroups` lists `awsds-sandbox-warehouse` alone, and no cluster exists (`SUP-474`).
+- **[user] 8.11, Athena**, in the portal's query editor, catalog `stage21_warehouse/sandbox`, database `lab`, the
+  project's workgroup:
+  - `SELECT * FROM stage21_fed LIMIT 100`, from 01:15:58 to 01:16:12, `SUCCEEDED` with the three rows.
+  - `INSERT INTO stage21_fed VALUES (10, 'athena')`, the editor appending `LIMIT 100`, from 01:16:34 to 01:16:38,
+    `FAILED`: *"PERMISSION_DENIED: User:
+    arn:aws:sts::<account>:assumed-role/awsds-sandbox-warehouse-data-transfer/19713fac3f22f85cb4edcba7bf8d4d69a8e3b0df0976fbd77f3b284e022b426e
+    is not authorized to perform: kms:GenerateDataKey on resource:
+    arn:aws:kms:us-west-2:<account>:key/a81b1ef3-716f-4105-bb42-14184a6e2174 because no identity-based policy
+    allows the kms:GenerateDataKey action (Service: S3, Status Code: 403, Request ID: 6304HR6K8ZZJG3TS, Extended
+    Request ID: …). If a data manifest file was generated at
+    's3://awsds-sandbox-smus-projects/dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/dev/sys/athena/7ae6a221-68d3-4920-a46a-2ac052b3b169-manifest.csv',
+    you may need to manually clean the data from locations specified in the manifest. Athena will not delete data
+    in your account."*
+- **[Claude] 8.11, the readings**:
+  - The key is the project key, `alias/awsds-sandbox-project`. The workgroup's enforced configuration names it,
+    `SSE_KMS`, for the results under the project's `dev/sys/athena/`, and the transfer role holds nothing on it.
+  - In the trail, Glue assumed the transfer role under that session name eight times during the `SELECT` and six
+    during the `INSERT`. Redshift assumed it once, as `RedshiftIamRoleSession`, at 01:16:08.
+  - KMS refused `GenerateDataKey` at 01:16:38, `invokedBy` `fas.s3.amazonaws.com`.
+  - The admin's count read three rows, all `redshift`, and nothing was under the manifest's prefix.
+  - xxiii: the read yes. The `INSERT` was refused by KMS before any Lake Formation decision, so its refusal under
+    `SELECT` is unmeasured (`SUP-518`).
+- **[user] 8.12, Spark**, in the space `jup` of `eighth-experimentation`: a JupyterLab notebook on
+  `project.spark.fineGrained`, Glue 5.0, `MaxCapacity` 10, each session's arguments set in a
+  `%%configure --name project.spark.fineGrained -f` cell.
+  - `…-89f13090` at 01:23:27 and `…-204a2211` at 01:25:13, with the notebook's default log paths under
+    `s3://awsds-sandbox-smus-projects/shared/glue/`: each `FAILED` at start, *"S3 bucket is not accessible for
+    uploading Spark Live UI log. Please check your S3 configuration."*.
+  - `…-f11210e4` at 01:32:15, with `--enable-spark-live-ui` and `--enable-spark-ui` `false`: it failed the same
+    way, and the notebook answered `NoSessionException`.
+  - `…-a643b0f4` at 01:41:02, with both log paths under the project's `dev/sys/glue/`: created.
+    - `SELECT * FROM fedext.lab.stage21_fed` answered at 01:45:04: *"org.apache.spark.fgac.error.SparkFGACException:
+      Spark FGAC experienced an internal error(84eebc74-add1-4a21-a1ab-ca901d310b8f) while executing this
+      request"*.
+    - `SELECT * FROM fedrest.lab.stage21_fed` answered: *"IllegalArgumentException:Cannot initialize
+      LakeFormationAwsClientFactory, please set client.region to a valid aws region"*.
+  - `…-dc5db9d7` at 01:56:30, `fedrest` alone with `client.region` and `rest.signing-region` `us-west-2`:
+    *"UnsupportedOperationException:Either glue.id or glue.account-id is set with non-default account. Cross
+    account access with fine-grained access control is only supported with AWS Resource Access Manager. ; error
+    identified = 0dab68f1-b3d7-45bf-aaab-a409665455d9"*.
+  - No `INSERT` ran, since its refusal could not be told from these failures. The two sessions that started were
+    stopped by hand (Lesson 81).
+- **[Claude] 8.12, the readings**:
+  - **The failures at start.** Each session's `DefaultArguments`, in `get-session` and in the trail's
+    `CreateSession`, carry the log paths under the bucket's `shared/glue/`. No Access Grants location and no
+    statement of the project role's policy covers that prefix. The trail holds the project role's `GetDataAccess`
+    refused on `…/shared/glue/glue-spark-system-logs/<session>/driver/stdout.gz`. The DataZone connection holds no
+    log path, so the notebook's library writes them. The only other session since 2026-11-01,
+    `test-experimentation`'s of 2026-11-14, carried its paths under its own project's `dev/glue/` (`SUP-519`).
+  - **The extension endpoint.**
+    - The driver log holds the analyzed relation
+      `RedshiftRelation("sandbox@stage21_warehouse"."lab"."stage21_fed")` at 01:43:03, and the error at 01:45:04
+      with an empty message.
+    - The trail at 01:43:00 holds Redshift Serverless's `GetManagedWorkgroup` as the project role's
+      `GlueJobRunnerSession`, and the Data API's `GetStagingBucketLocation` as the transfer role. Both are
+      `invokedBy` `glue.amazonaws.com` and both succeeded. The trail holds no `ExecuteStatement`.
+    - The session's `--conf`, written by the notebook's library, sets
+      `spark.datasource.redshift.community.data_api_endpoint` to `redshift-data.us-west-2.amazonaws.com`. The
+      spoke holds no `redshift-data` endpoint and no default route (`SUP-516`).
+  - **The standard endpoint** is refused as cross-account, though its warehouse names the session's own account
+    (`SUP-517`).
+  - **The log pushes.** With the log paths under the project's prefix, the Access Grants plugin asks before each
+    log push and falls back to IAM: 97 `READ` and 89 `WRITE` refused from 01:41:46 to 02:04:54, every 15 s per
+    session.
+  - **The bill's input.** The sessions' `DPUSeconds` at 02:40: 60.0 for each of the three failed sessions,
+    2509.255 for `a643b0f4` and 2758.43 for `dc5db9d7`, 5447.685 in all, 1.51 DPU-hours (`SUP-368`).
+  - Nothing was changed in the sitting to make a read pass.
+  - xxiv: neither endpoint reads the table in Sandbox.
+- **8.13** did not run: decision 5 took (b).
+- **[Claude] 8.14, removed in the sitting**:
+  - `update-catalog` with `DataLakeAccess` false at 02:14:35; `DeleteManagedWorkgroup` came in the same second,
+    and `list-managed-workgroups` was empty at 02:14:38.
+  - The eight grants were revoked.
+  - `delete-catalog` at 02:15:18, then `GetCatalog` answered *"Catalog not found."*.
+  - `deregister-resource` and the datashare's disassociation, which left its associations empty, then
+    `deregister-namespace` at 02:15:24, *"Deregistering"*.
+  - The seat: the settings read at 02:15:40, the role taken out, the structure written back at 02:15:48. The
+    result equals 8.5's saved file, both as returned and with arrays sorted.
+  - `sandbox/data/`, *"Plan: 0 to add, 1 to change, 0 to destroy."*, applied 02:16:28 to 02:16:45.
+  - `sandbox/warehouse/`, *"Plan: 0 to add, 1 to change, 2 to destroy."*, applied 02:17:10 to 02:17:23;
+    `get-role` then answered `NoSuchEntity`.
+  - `lab.stage21_fed` dropped at 02:17:26.
+  - The closing reads at 02:17:59: `awsds-sandbox-warehouse` alone, `AVAILABLE`, 4 RPU. No cluster, managed
+    workgroup, federated catalog or datashare remained, no Lake Formation resource named a datashare, and no Glue
+    session was running. `./aws/warehouse.py` exited 0, `WH-8` passing.
+- **[Claude] After the lowering**: the user ran `make down ENV=sandbox`. `make status` at 02:36:09 read
+  0.0000 USD/h: every slice down, the VPN, proxy and GitLab hosts stopped, and no Studio app billing.
+- **[Claude] What waits**:
+  - 8.15 the next day: the bill by usage type, with the managed workgroup under its UUID (`SUP-474`) and the Glue
+    sessions' 5447.685 `DPUSeconds` (`SUP-368`).
+  - `catalog.md` and `redshift-connection.md` §G with the readings, D40's file and Stage 9 decision 5's row; then
+    section 7's close.
+  - The user's free-trial readings after the sitting and the next day.
