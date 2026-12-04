@@ -7576,3 +7576,10 @@ no apply.*
   and pushed, and `git ls-remote` answered `8f9ff30cbfd743680aca6ca3ec3024c94b0f417c`. v0.21.0 is abandoned,
   never pinned. `check-gitlab-mirror.py --plan` pinned at v0.21.1 printed the same line, 68 entries, sha256
   `58c06a1f37a000bf`.
+- **The review's corrections** (commit `b82b4773`): `OR-10` read who set a version's status from its
+  `LastModifiedBy`, which any later `UpdateModelPackage` sets. It reads it now from the version's newest
+  status change among `OR-8`'s CloudTrail events, the last modifier standing in as a note when the 90-day
+  lookup holds none. The re-run, generated 20:21:35Z, read `awsds-staging-model-app-ml/1` set `Approved` by
+  `awsds-deploy-staging` at 2026-11-23T17:29:29 and `awsds-prod-model-app-ml/1` by `awsds-deploy-prod` at
+  2026-11-23T18:33:05, the events `OR-8` lists. No verdict moved: the fifteen failures are `OR-2`'s log groups
+  (`EXC-25`), and the three chains no sitting has started are notes.
