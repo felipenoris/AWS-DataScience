@@ -5060,3 +5060,142 @@ user guide's pages. Times UTC.*
   `py311-0.5.1-cpu`, pulled from outside the organization; its cell runner is another Python environment than
   the one a cell imports (boto3 1.40.61 against 1.41.5); no record the API returns names the image, and the
   house image never reaches it (`SUP-490`). Unmeasured: whether the *Packages* panel reaches PyPI.
+
+## 2026-12-04 — `SUP-519`'s cause: a space's domain and its `ProjectS3Path`, read-only
+
+*Claude's hand, in a session the orchestrating session of 2026-12-04 started to find why Stage 21's 8.12 sessions
+logged at the projects bucket's root, apart from Stage 21. Read-only, as the infrastructure user with
+`InfrastructureAccess` through `awsds-infra-sandbox-1` (account Sandbox Account 1): CloudTrail's event history,
+SageMaker, DataZone and S3 from 14:36 to 14:52; the repository's locks; three public pages (`REFERENCES.md`).
+Nothing written in AWS. Times UTC.*
+
+- **[Claude] The sessions' Python environment.** The six `CreateSession` in Sandbox since 2026-11-01,
+  `test-experimentation`'s at 22:47:33 on 2026-11-14 and `eighth-experimentation`'s five from 01:23:27 to 01:56:30
+  on 2026-12-04, carry `Boto3/1.43.75 md/Botocore#1.43.75 … lang/python#3.12.14`. The SageMaker Distribution
+  4.5.2-cpu's lock names boto3 1.43.75, Python 3.12.14, `sagemaker-studio-dataengineering-sessions` 1.3.25 and
+  `sagemaker-studio` 1.1.32, and the house image's `base` pins that distribution by digest since 2026-10-14. The
+  house environment's lock reads boto3 1.43.92 beside `sagemaker-studio-dataengineering-sessions` 1.3.25 and
+  `sagemaker-studio` 1.0.27, the same for versions 10 to 13 (`a1c755b5`, `a0aba76c`, `1798a305`). The cells ran in
+  the distribution's kernel, the same code on both dates.
+- **[Claude] The spaces**, from `CreateSpace` and `CreateApp`:
+  - `jup-std`, created 22:34:43 on 2026-11-14 in `d-lfgbdrjncmsu`, `test-experimentation`'s `Tooling` domain, on
+    `awsds-sandbox-dev-env` version 11. Its tags read `AmazonDataZoneBlueprint` `Tooling` and `ProjectS3Path`
+    `s3://awsds-sandbox-smus-projects/dzd-d8yrvx1ko7im6o/4gqfau9xuo6e4w/dev`, and its app's `CreateApp` at
+    22:34:48 the same.
+  - `jup`, created 01:09:57 on 2026-12-04 in `d-m8m0uefej9kb`, `eighth-experimentation-ai-domain`, on version 13,
+    `ml.t3.medium`, the `shared` mount at the project's `dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/shared`. Its tags read
+    `AmazonDataZoneBlueprint` `SageMakerAIDomain` and `ProjectS3Path` `s3://awsds-sandbox-smus-projects/shared/`,
+    its app's `CreateApp` at 01:10:01 the same, as did the apps of the earlier `jup` in that domain on 2026-11-21
+    and 22.
+- **[Claude] What the space called before its first session.**
+  - 2026-11-14: `GetGlueIdentityCenterConfiguration` at 22:46:58 and 22:47:27, refused `AccessDenied`;
+    `GetCatalogs` at 22:47:28; `GetCallerIdentity` at 22:47:29; `CreateSession` at 22:47:33.
+  - 2026-12-04: `GetGlueIdentityCenterConfiguration` at 01:21:22, refused; `GetCatalogs` at 01:23:22;
+    `GetCallerIdentity` at 01:23:23; `CreateSession` at 01:23:27; nothing else from the space since its creation.
+  - The same windows hold the portal's `DescribeDomain`, `DescribeUserProfile`, `GetEnvironment` and `GetParameter`
+    (`/aws/service/sagemaker-distribution/ecr-account-id`), in a browser's user agent, so the event history
+    records those reads. No SageMaker, DataZone or SSM call came from the space: the library reads the value inside
+    it.
+- **[Claude] The composition.** Each session's `--spark-logs-s3-uri` and `--spark-event-logs-path` are its space's
+  `ProjectS3Path` followed by `glue/glue-spark-system-logs/` and `glue/glue-spark-events-logs/`:
+  `…/4gqfau9xuo6e4w/dev/glue/…` on 2026-11-14, `…/shared/glue/…` on 2026-12-04. The `Tooling` environments
+  `bi356s1sacz0cw` and `5hkjdsy3umpi1c`, updated 2026-12-04 at 00:28:15 and 00:58:40, read `s3BucketPath`
+  `<bucket>/<domain>/<project>/dev` and `nonGitProjectRepositoryLocation` `<bucket>/<domain>/<project>/shared`, so
+  the root `shared/` of 2026-12-04 has one source, the blueprint domain's tag.
+- **[Claude] The nine domains**, by `list-domains`, `list-tags` and `describe-domain`:
+  - the six `SageMakerAIDomain` domains, `d-m8m0uefej9kb`, `d-jaid1tvg20jv`, `d-kr8cbbohordz`, `d-nt4ujzbdpeqm`,
+    `d-hxxfi3od0xhm` and `d-q1bianbhckrd`, carry `ProjectS3Path` `s3://awsds-sandbox-smus-projects/shared/`,
+    `UnifiedStudioSettings.ProjectS3Path` the same, and their `shared` mount at their project's prefix;
+  - `EXC-26`'s three `Tooling` domains, `d-p6gthxc82ckg`, `d-lfgbdrjncmsu` and `d-spi9kgo6x5b4`, carry their
+    project's `<domain>/<project>/dev`.
+- **[Claude] The bucket**: `list-object-versions` on `awsds-sandbox-smus-projects` under `shared/` answers no version
+  and no delete marker, and the bucket's root holds the prefix `dzd-d8yrvx1ko7im6o/` alone.
+- **[Claude] The library's code** was not read. PyPI's metadata names no repository; its inspector answered a
+  client challenge, and pypi-browser.org HTTP 403, to an automated read. The wheel,
+  `sagemaker_studio_dataengineering_sessions-1.3.25-py3-none-any.whl`, 339,177 bytes, is a download that waits on
+  the user's word.
+- **[Claude] What the readings answer.** The space's domain decides the default. Since decision 16 (a) a project's
+  spaces open in its `SageMakerAIDomain` domain, whose template writes `ProjectS3Path` as the bucket's root
+  `shared/` (`SUP-379`), and the notebook's library composes a Glue session's log paths from it. Every space of the
+  six blueprint domains is affected, and `app-dbt-dev`, `app-ml-dev` and `app-genai-dev` hold no other domain; a
+  space of an `EXC-26` `Tooling` domain composes its project's `dev`. Neither the image nor a project parameter
+  moved the default. Unmeasured: a plain `%%pyspark` cell in a blueprint domain's space, every session of
+  2026-12-04 having passed through `%%configure`. The fix is the user's decision, its options in
+  `waiting-on-the-user.md`; `SUP-519` and `SUP-379` carry the reading.
+
+## 2026-12-04 — 2.8 and decision 18: SageMaker Unified Studio's standard Spark path, written
+
+*Claude's hand, in the session of the entry above, with no AWS call: the user's request in that session's chat and
+the repository's texts. Times UTC.*
+
+- **[user]**, verbatim, in the session's chat: *"vc entende que o (a) é o caminho padrão de uso do SMUS?"*, on the
+  `%%configure` cell the session's row in `waiting-on-the-user.md` recommended, then *"Peço replanejar para
+  exercitar o caminho padrão do SMUS"*.
+- **[Claude] The answer**: the cell is not the standard path. The standard path is a cell on the project's compute
+  connection with no `%%configure`, which held on 2026-11-14 in `test-experimentation`'s `Tooling` domain; the cell
+  is a deviation, each notebook carrying its project's ids.
+- **[Claude] Written** at about 15:15: 2.8, the library's inputs read first, the standard path and the deviation
+  side by side in `test-experimentation`'s two domains, the tag's repair on one domain read against an *Update
+  project*, and the record; decision due 18, recommended: 2.8's readings, then (a), the blueprint domains repaired
+  by the mechanism 2.8 names, if it survives an *Update project*, otherwise (b), spaces back in the `Tooling`
+  domain, with (c), the cell, as the interim alone. The row in `waiting-on-the-user.md` points at decision 18, and
+  the Sandbox sitting's row carries 2.8.
+
+## 2026-12-04 — 2.8 step 1: the library's inputs, read in its code
+
+*Claude's hand, in the same session: one download on the user's word and two read-only DataZone calls as the
+infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1` (account Sandbox Account 1). Nothing
+written in AWS; the downloaded code was read and never run. Times UTC.*
+
+- **[user]**, verbatim: *"Sim, baixar"*, to the download of the wheel the session named with its source and size.
+- **[Claude] The download**, at about 15:15: `sagemaker_studio_dataengineering_sessions-1.3.25-py3-none-any.whl` from
+  files.pythonhosted.org, the URL PyPI's metadata for 1.3.25 gives; 339,177 bytes and SHA-256 `5694931b…56cf`, both
+  equal to PyPI's. Extracted into an empty folder of the session's scratch space and read with `grep` and `sed`.
+- **[Claude] The reading**:
+  - `common/constants.py`, at import: `PROJECT_S3_PATH` is `/opt/ml/metadata/resource-metadata.json`'s
+    `AdditionalMetadata.ProjectS3Path`, else the environment variable `ProjectS3Path`, a trailing `/` stripped.
+    The project and domain ids follow the same rule with their own keys.
+  - `glue_session.py`, `_create_default_arguments`: `--enable-spark-live-ui`, `--enable-spark-ui`,
+    `--enable-glue-datacatalog` and `--enable-auto-scaling` `true`, `--datalake-formats` `iceberg`, and, with a
+    value, `--spark-event-logs-path` and `--spark-logs-s3-uri` as the value followed by
+    `/glue/glue-spark-events-logs/` and `/glue/glue-spark-system-logs/`; without one, a warning and neither path.
+    The connection's arguments are laid over these (`default_arguments.update`), and `_configure_core` lays a
+    `%%configure` cell's arguments over both.
+  - `connection_transformer.py`: the connection's arguments are the `properties` of its configuration of
+    classification `GlueDefaultArgument`; the same block reads `--enable-lakeformation-fine-grained-access` to set
+    the compatibility mode.
+  - `send_to_spark_command.py`: the kernel exports the value as `ProjectS3Path` into the Glue session's Python,
+    beside the DataZone ids.
+- **[Claude] The connections**, `get-connection` at about 15:16 and at 15:18 on `test-experimentation`'s
+  `project.spark.fineGrained` and `project.spark.compatibility`, both of the `Tooling` environment
+  `bi356s1sacz0cw`: each `configurations` holds one `GlueDefaultArgument`,
+  `--enable-lakeformation-fine-grained-access` `true` and `false`, and no log path; Glue 5.0, `G.1X`, 10 workers,
+  idle 60. The local CLI 2.37.12's `update-connection` skeleton takes `configurations`, and its `props` no
+  `sparkGlueProperties`.
+- **[Claude] What it answers**: the image is no lever while a space's metadata file carries the key; the domain's
+  value and the connection's `GlueDefaultArgument` are the two mechanisms. 2.8 step 3 measures both in
+  `test-experimentation`, the connection's on `project.spark.compatibility` first, and decision 18 (a) names them,
+  the tag first. `SUP-519` carries the reading.
+
+## 2026-12-04 — The session's entries read against its transcript, and 2.8's sitting deferred
+
+*Claude's hand, in the same session, with no AWS call: the session's transcript and the repository's texts, at
+the user's request. Amends the two entries above it, as the index's rule asks. Times UTC.*
+
+- **[user]**, verbatim: *"Fica para depois"* at 15:22, to the session's question whether 2.8's sitting ran then,
+  with Sandbox raised; then, at 15:23, *"Revise o PR em relação ao log da sessão e a lista dos itens que estamos
+  deixando em aberto em relação ao que falta para completar as tarefas."*
+- **[Claude] Amends "2.8 and decision 18 … written"**: the user's two messages it quotes came at 15:03 and 15:07,
+  and the stage file and the waiting list were written from 15:12:22 to 15:12:50, `date -u` reading 15:12 after
+  them, not at about 15:15.
+- **[Claude] Amends "2.8 step 1 …"**: *"Sim, baixar"* came at 15:15 and the download ended at 15:15:29. The
+  DataZone reads were three, not two: `list-connections` on `test-experimentation` at 15:17, which named the
+  connections' ids, then `get-connection` on `project.spark.fineGrained` at 15:17 and on
+  `project.spark.compatibility` at 15:18, not at about 15:16 and 15:18. `sts get-caller-identity` checked the
+  session at 15:16. The times are the session's clock; the trail was not read for them.
+- **[Claude] The review's other corrections**, in the files: decision 18 (a)'s tag reaches every reader of a
+  space's value only if a new space's metadata file follows it, which 2.8 step 3 reads, and the verifications
+  ask it; the report to AWS, which the session recommended in chat at 15:06 beside any option, joins decision
+  18's recommendation and the user's acts in `waiting-on-the-user.md`; `SUP-519`'s two `get-connection` times;
+  the 1.3.25 metadata page in `REFERENCES.md`; 2.8's sentence on a workflow's Glue job, which in every
+  example carries `--custom-logGroup-prefix` and no Spark log path.
