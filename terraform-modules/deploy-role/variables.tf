@@ -16,7 +16,7 @@ variable "description" {
 }
 
 variable "env" {
-  description = "This account's <env> name token: it names the ceiling, the state bucket, the state key alias and the rule."
+  description = "This account's <env> name token: it names the ceiling, the state bucket and the rule."
   type        = string
   nullable    = false
 }

@@ -13,10 +13,6 @@ data "aws_partition" "current" {}
 
 data "aws_caller_identity" "current" {}
 
-data "aws_kms_alias" "tfstate" {
-  name = "alias/awsds-${var.env}-tfstate"
-}
-
 locals {
   partition  = data.aws_partition.current.partition
   account_id = data.aws_caller_identity.current.account_id
@@ -170,8 +166,10 @@ module "role" {
 }
 
 # The slices this role applies, in this account's state bucket: read and write under each prefix
-# (the S3 backend's lock file sits beside the state object), read-only on the keys it only reads
-# through terraform_remote_state, and the account's state key, which delegates to IAM.
+# (the S3 backend's lock file sits beside the state object), and read-only on the keys it only reads
+# through terraform_remote_state. The objects are under the AWS managed key aws/s3, whose policy
+# admits the account's principals through S3, so the role holds no KMS statement (Stage 12 decision
+# due 6).
 data "aws_iam_policy_document" "state" {
   count = local.reads_state ? 1 : 0
 
@@ -208,13 +206,6 @@ data "aws_iam_policy_document" "state" {
       actions   = ["s3:GetObject"]
       resources = [for k in var.state_read_keys : "${local.state_bucket_arn}/${k}"]
     }
-  }
-
-  statement {
-    sid       = "UseTheStateKey"
-    effect    = "Allow"
-    actions   = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey"]
-    resources = [data.aws_kms_alias.tfstate.target_key_arn]
   }
 }
 
