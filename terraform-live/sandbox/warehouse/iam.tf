@@ -426,6 +426,46 @@ data "aws_iam_policy_document" "project_access_portal" {
     }
   }
 
+  # An Iceberg materialized view over a table of this account (Stage 19 verification xiv,
+  # `iceberg_materialized_views`). Redshift reads the source's catalog entry as this role; the view's
+  # own reads are `ReadTheSubscribedProductsCatalog`'s wildcard on the same database.
+  dynamic "statement" {
+    for_each = length(lookup(var.iceberg_materialized_views, each.key, [])) > 0 ? [var.iceberg_materialized_views[each.key]] : []
+
+    content {
+      sid     = "ReadTheMaterializedViewsSources"
+      effect  = "Allow"
+      actions = ["glue:GetDatabase", "glue:GetDatabases", "glue:GetTable", "glue:GetTables"]
+      resources = distinct(flatten([
+        for v in statement.value : [
+          "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:catalog",
+          "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:database/${v.source_database}",
+          "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:table/${v.source_database}/${v.source_table}",
+        ]
+      ]))
+    }
+  }
+
+  # The view is an Iceberg table Redshift registers in the Glue Data Catalog: `CREATE MATERIALIZED VIEW
+  # ... USING ICEBERG` creates it, a refresh commits a new metadata location by `UpdateTable`, and
+  # `DROP MATERIALIZED VIEW` deletes it, each as this role. One table name per view.
+  dynamic "statement" {
+    for_each = length(lookup(var.iceberg_materialized_views, each.key, [])) > 0 ? [var.iceberg_materialized_views[each.key]] : []
+
+    content {
+      sid     = "WriteTheMaterializedViewsTable"
+      effect  = "Allow"
+      actions = ["glue:CreateTable", "glue:UpdateTable", "glue:DeleteTable"]
+      resources = distinct(flatten([
+        for v in statement.value : [
+          "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:catalog",
+          "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:database/${v.view_database}",
+          "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:table/${v.view_database}/${v.view_name}",
+        ]
+      ]))
+    }
+  }
+
   # The federated catalog Stage 21 step 4.1 registers this namespace as, read by Redshift in the
   # producer's session (Stage 21 step 8.3). Redshift calls Glue as this role (SUP-139), and pass 4's
   # trail read Redshift's catalog list with no statement here naming the catalog. The ARN forms are the
@@ -449,11 +489,12 @@ data "aws_iam_policy_document" "project_access_portal" {
     }
   }
 
-  # The product's data is in S3 under a location Lake Formation holds, so Redshift asks Lake
-  # Formation for credentials as this role. The governed share never needed it: its data is in a
-  # Redshift datashare.
+  # The product's data, and an Iceberg view's source and files, are in S3 under locations Lake
+  # Formation holds, so Redshift asks Lake Formation for credentials as this role; the organization
+  # denies the role a direct write there (simulated 2026-12-04). The governed share never needed it: its
+  # data is in a Redshift datashare.
   dynamic "statement" {
-    for_each = length(lookup(var.subscribed_products, each.key, [])) > 0 ? [each.key] : []
+    for_each = length(lookup(var.subscribed_products, each.key, [])) + length(lookup(var.iceberg_materialized_views, each.key, [])) > 0 ? [each.key] : []
 
     content {
       sid       = "LakeFormationVendsTheSubscribedProductsData"
