@@ -59,10 +59,10 @@ ENVIRONMENT_TAGS = {
 # error name the wrong account (Lesson 25). The profile is on the command line because that is
 # where it can be read.
 #
-# `sandbox` is an allocation, not a final name, the same caveat ENV_TOKENS carries. D35 vends
-# one Sandbox per business unit and N is 1, so `awsds-infra-sandbox-1` is unit 1's profile and
-# not "the sandbox profile". Open question 10's per-unit token is deferred to N=2, and this row
-# moves with it.
+# `sandbox` is an allocation, not a final name, the same caveat ENV_TOKENS carries. A Sandbox is
+# one per business unit and N is 1 (D35), so `awsds-infra-sandbox-1` is unit 1's profile and not
+# "the sandbox profile". A second unit would be vended on D34's console flow. Open question 10's
+# per-unit token is deferred to N=2, and this row moves with it.
 #
 # Two accounts are absent on purpose: Log Archive and Audit hold no CLI profile at all and no
 # Terraform slice either.
@@ -471,7 +471,8 @@ if not set(LAKE_PUBLISHERS) <= set(DATA_LAKE):
 # `org` is the correct env token, and the exception is deliberate. Every other name in this
 # design carries the token of the account it lives in, but this object is materialised in every
 # account the set reaches under one name, so an <env> token would make those names differ and a
-# permission set can reference only one. It is one account today, sandbox, and D35 vends more.
+# permission set can reference only one. It is one account today, sandbox, and a second business
+# unit's Sandbox (D35), vended on D34's console flow, would be another.
 # conventions.md gives `org` to platform resources of the identity plane, which is what this is:
 # entitlement-plane content that happens to need a per-account body. The Environment tag still
 # says which account, because the tag describes where the object lives and the name describes

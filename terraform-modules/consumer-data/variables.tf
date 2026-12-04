@@ -1,10 +1,10 @@
 # Inputs. Everything that differs between the callers is here and nothing else is: every consumer
-# account applies the same design (Stage 5a step 8), and D35 adds one per business unit. A setting
-# that lives in the slice instead of here is a setting that will differ between accounts by
-# accident (Lesson 14).
+# account applies the same design (Stage 5a step 8), a second business unit's Sandbox (D35)
+# included. A setting that lives in the slice instead of here is a setting that will differ between
+# accounts by accident (Lesson 14).
 
 variable "env" {
-  description = "The <env> name token of docs/plan/conventions.md - what goes into a resource name. Never *the* sandbox: D35 vends one per business unit."
+  description = "The <env> name token of docs/plan/conventions.md - what goes into a resource name. Never *the* sandbox: a Sandbox is one per business unit (D35)."
   type        = string
   nullable    = false
 }

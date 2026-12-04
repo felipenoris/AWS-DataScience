@@ -7,7 +7,7 @@
 #
 # Two of a slice's inputs may not be literals in a .tf file: the region (region portability, scanned
 # by step 9.1's check) and the <env> name token, because step 3.3 forbids writing this slice as *the*
-# sandbox when D35 vends one per business unit. Both arrive as variables, from a file terraform
+# sandbox: a Sandbox is one per business unit (D35). Both arrive as variables, from a file terraform
 # auto-loads, gitignored (`*.tfvars`) and written from scripts/tfhygiene/backend.py, the same table
 # gen-backend-hcl.py reads. One vocabulary for both generated files, so the region in the backend and
 # the region the provider uses cannot disagree (Lesson 14).
