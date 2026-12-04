@@ -259,8 +259,8 @@ and the Squid host parses untrusted internet responses.
   address arrived at 4.6, by `import`, rather than being allocated here.
 - **4.2** `./aws/eip-transfer.py`, a read-only preflight, answers the four documented refusals across
   both accounts before either write: the address disassociated, no reverse-DNS record, not from a BYOIP,
-  IPAM or CoIP pool, the destination under its Elastic IP quota. Two of them fire only at accept time
-  (`SUP-063`). It prints the two write commands rather than running them.
+  IPAM or CoIP pool, the destination under its Elastic IP quota. All but the pool are refused only at
+  accept time, as AWS's page says (`SUP-063`). It prints the two write commands rather than running them.
 - **4.3** The user copied the host key by hand, `get-secret-value` in Sandbox to `put-secret-value` in
   Production, never through Terraform or Claude: the key is what keeps every client's public key valid.
 - **4.4** The address was disassociated by destroying `sandbox/vpn/`'s `aws_eip_association` alone;

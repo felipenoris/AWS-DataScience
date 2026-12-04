@@ -7,9 +7,9 @@
 #             caches under there are not the tracked file.
 #   exit:     0 clean | 1 at least one violation
 #
-# Stage 2 step 6.3 requires every committed lock file to carry three platforms: the laptop is
-# darwin_arm64 and the Stage 7-8 runners are Linux on both architectures (D8 puts GitLab on
-# Graviton), while Stage 8 step 6.2's GitHub Actions job is linux_amd64.
+# Stage 2 step 6.3 requires every committed lock file to carry three platforms. The laptop is
+# darwin_arm64 and Stage 8 step 6.2's GitHub Actions job, the offline gates, is linux_amd64.
+# linux_arm64 serves no job: the GitLab runners are x86_64, and none runs Terraform.
 #
 # What goes wrong when a platform is missing, in two failure modes that read nothing alike and
 # of which only one is loud:

@@ -362,8 +362,9 @@ which carries account ids and ARNs, in a public repository), `crash.log`, `backe
 tfvars, and was in place before 2.2's phase 1. `.terraform.lock.hcl` is committed in `terraform-live/`
 (6.3).
 
-**6.3 — Every committed lock file carries three platforms**: `darwin_arm64` for the laptop,
-`linux_amd64` and `linux_arm64` for the Linux runners (D8's GitLab runs on Graviton). A lock from one
+**6.3 — Every committed lock file carries three platforms**: `darwin_arm64` for the laptop, `linux_amd64`
+for the offline gates (Stage 8 step 6.2, GitHub Actions on `ubuntu-24.04`), and `linux_arm64`, which serves
+no job: the GitLab runners are x86_64 and, since release F, no pipeline job runs Terraform. A lock from one
 platform fails `init` on another with a checksum error that reads like a supply-chain attack.
 `terraform providers lock -platform=darwin_arm64 -platform=linux_amd64 -platform=linux_arm64` runs in each
 slice whose providers change; a slice with the same constraints can take a copy, since the lock depends only

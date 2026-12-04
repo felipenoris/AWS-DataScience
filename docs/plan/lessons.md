@@ -1167,10 +1167,10 @@ found with `grep -n -E '^47\. |^## Lesson 47 ' docs/plan/lessons.md` and read fr
 53. **Two systems that express the same intent in the same-looking syntax are not translatable by
     transcription — and the failure is a refusal that reads exactly like a missing entry.** Stage 6c
     step 4.9 moved an allow-list from Route 53 DNS Firewall to Squid. Both take domain names; both
-    use a leading token for "and subdomains"; the meanings do not line up. In DNS Firewall
-    `example.com` is the apex only and `*.example.com` is subdomains and not the apex, so covering a
-    name needs both. In Squid `example.com` is that exact host and `.example.com` is the domain and
-    every subdomain, so `.example.com` alone is the whole answer, and listing both is fatal.
+    use a leading token for "and subdomains"; the meanings do not line up. The DNS Firewall lists here
+    carry `example.com` and `*.example.com` both, because no AWS page says what either matches alone
+    (`SUP-075`). In Squid `example.com` is that exact host and `.example.com` is the domain and every
+    subdomain, so `.example.com` alone is the whole answer, and listing both is fatal.
     Transcribing the asterisks would have produced entries matching nothing; transcribing the pairs
     took the proxy's first boot down to an empty allow-list. The two syntaxes agree on the easy
     cases (a bare hostname works in both), so a spot check of five entries passes and the sixth

@@ -27,11 +27,11 @@ locals {
 # The allow-list. The default is empty and every caller declares its own set; what an entry has to
 # satisfy is in variables.tf.
 #
-# How an entry is matched. A domain list entry matches the name exactly; `*.name` matches every
-# nesting level beneath it (`*.example.com` matches `a.b.example.com`) and never the apex, so a
-# wildcard entry and its bare name are two different entries. The `*` must replace a whole
-# leftmost label: `*prod.example.com` is rejected. A wildcard never crosses into a sibling
-# registrable domain.
+# How an entry is matched. AWS's pages allow `*` only as an entry's first character and say nothing
+# on what it matches (SUP-075). Callers list a name and its `*.name` both, which covers the name
+# whichever way the firewall reads the wildcard. A pair has been seen covering a name two labels down
+# (`sts.<region>.amazonaws.com` under `amazonaws.com` and `*.amazonaws.com`, 2026-08-23); what either
+# entry matches alone was never isolated. A wildcard never crosses into a sibling registrable domain.
 #
 # How a chain is matched is the ALLOW rule's `firewall_domain_redirection_action`, the caller's;
 # the module keeps the API's default:

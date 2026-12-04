@@ -534,12 +534,14 @@
   subdomain beneath it at any nesting depth, but not the apex — which is why every entry in
   `terraform-modules/vpc-egress/variables.tf` is written twice:
   <https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall-user-managed-domain-lists.html>
-  and <https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/DomainNameFormat.html>. The depth
-  half was confirmed from inside the VPC on 2026-08-22: `*.julialang.net` matched
-  `us-west.pkg.julialang.net`, two labels deep. Neither page states that DNS Firewall evaluates the
-  whole resolution chain — a listed name whose CNAME target is unlisted is blocked, and the Resolver
-  query log reports that block against the queried name with the catch-all list id; established by
-  paired probe on 2026-08-23 (Stage 6 step 4.3; Lesson 38).
+  and <https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/DomainNameFormat.html>. Re-read
+  2026-12-04: those rules are the second page's, for wildcard records in a hosted zone, and it never
+  mentions DNS Firewall; the domain-list page and `UpdateFirewallDomains` say only that an entry may start
+  with `*`, nothing on depth or the apex (`SUP-075`). The depth half was confirmed from inside the VPC on
+  2026-08-22: `*.julialang.net` matched `us-west.pkg.julialang.net`, two labels deep. Neither page states
+  that DNS Firewall evaluates the whole resolution chain — a listed name whose CNAME target is unlisted is
+  blocked, and the Resolver query log reports that block against the queried name with the catch-all list
+  id; established by paired probe on 2026-08-23 (Stage 6 step 4.3; Lesson 38).
 
 - Route 53 Resolver DNS Firewall, the domain redirection rule setting (read 2026-08-23):
   <https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall-rule-settings.html>.
@@ -635,7 +637,15 @@
   source must disassociate first), `InvalidTransfer.AddressCustomPtrSet` (a reverse-DNS record must be
   removed) and `AddressLimitExceeded` (five Elastic IPs per Region by default). BYOIP, IPAM-pool and
   CoIP addresses cannot be transferred:
-  <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/transfer-EIPs-intro-ec2.html>.
+  <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/transfer-EIPs-intro-ec2.html>. Re-read
+  2026-12-04: the three accept-time refusals, the seven days and the absent notice unchanged (`SUP-063`).
+
+- Gateway endpoints and route priority (read 2026-12-04, for `SUP-074`): a gateway endpoint's route takes
+  precedence over a `0.0.0.0/0` route to an internet gateway because the service's range is more
+  specific, and a gateway endpoint carries no additional charge:
+  <https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html>. The most specific matching
+  route decides, a prefix-list route included:
+  <https://docs.aws.amazon.com/vpc/latest/userguide/route-tables-priority.html>.
 
 - VPC peering unsupported configurations (no edge-to-edge routing — a VPN attached to one VPC cannot reach the peer VPC without NAT): <https://docs.aws.amazon.com/vpc/latest/peering/invalid-peering-configurations.html>.
 
@@ -4850,8 +4860,9 @@
     *"provisions a new catalog in the Amazon SageMaker Lakehouse that is backed by Amazon Redshift
     Managed Storage"*; the Glue/Athena form is `LakeHouseDatabase`/`DataLake` (Glue databases, Lake
     Formation permissions, Athena workgroups) — Stage 6 decision 4. `Workflows` *provides the
-    CloudFormation template* for the MWAA environment, which is born when a project uses the blueprint,
-    not when it is enabled; `MLExperiments` is an OnDemand MLflow tracking server; the combined
+    CloudFormation template* for the MWAA environment, and the page does not say when the environment is
+    created (re-read 2026-12-04; `SUP-163` holds the inference); `MLExperiments` is an OnDemand MLflow
+    tracking server; the combined
     `AmazonBedrockGenerativeAI` blueprint carries seven `AmazonBedrock*` sub-blueprints. Measured
     against the live domain 2026-08-21: `datazone list-environment-blueprints --managed` returns 23
     where the console lists 13, and they reconcile exactly — `AmazonBedrockGenerativeAI` is a console
