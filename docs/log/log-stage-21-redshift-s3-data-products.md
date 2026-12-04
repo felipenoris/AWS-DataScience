@@ -2123,3 +2123,17 @@ token valid to 15:36:42. The documents carry no AWS call. Times UTC.*
   Sandbox's Glue line for 2026-12-04 reads 1.5132 DPU-hours, 0.6658 USD at 0.44 per DPU-hour, if the failed
   sessions bill, and 1.4632, 0.6438 USD, if they do not; Redshift has no line under the free trial. What is
   left, and where each item is written: the stage file's `Status` row.
+
+## 2026-12-04 — `eighth-experimentation` read `ACTIVE`: pass 9 waits on no decision about the project
+
+*Claude's hand, in the same session, read-only, as the infrastructure user in Sandbox (`awsds-infra-sandbox-1`,
+`InfrastructureAccess`), on a peer session's report that the waiting list's row on the project was stale.*
+
+- **[Claude] The reading**, at 15:34:36 UTC: `datazone get-project` on `eighth-experimentation` read
+  `projectStatus` `ACTIVE`, `overallDeploymentStatus` `SUCCESSFUL`, `failureReasons` null and `lastUpdatedAt`
+  01:05:51; `get-environment` on the flow app's environment `5er1gtql9ewbgw` read `ResourceNotFoundException`,
+  the environment deleted at 00:52:58 on the user's word (Stage 17's log). The `UPDATE_FAILED` of 00:31 that
+  decision 6's entry names holds no longer.
+- **[Claude] The plan follows the reading**: 9.1 names it, pass 9 waits on 9.1's readings alone, and the
+  waiting list's row on the project's `UPDATE_FAILED` is removed. Stage 19's xiv carries the same premise in
+  its step 1, that stage's to correct.
