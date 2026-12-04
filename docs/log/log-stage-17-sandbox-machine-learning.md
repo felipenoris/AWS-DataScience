@@ -7159,3 +7159,37 @@ Autorizo o apply do item 2."*, item 2 of the session's previous answer naming `s
   refused bucket. No store exists, so nothing is embedded or kept.
 - **[Claude] Owed**: the rename's merge; then, each named by the user and re-planned from `main`,
   `sandbox/sagemaker`, `sandbox/bedrock`, `staging/studio` and `production/studio`.
+
+## 2026-12-04 — 10.7 and 9.8 applied: the renamed vector buckets in the three accounts
+
+*Claude's hand, on the user's *"Fiz o merge do #438. Pode prosseguir com os applies."* in this session's
+chat, answering whether to apply `sandbox/sagemaker`, `sandbox/bedrock` and both `studio/` after that merge.
+Times UTC.*
+
+- **[Claude] Before the applies**: pull request #438 reads `MERGED` at 01:54:28 as `11ce558`, `origin/main`'s
+  tip; the applies ran from it, on a branch `claude/distracted-galileo-6861ec-kb-applies` cut there. The
+  `awsds` token's `expiresAt` read 02:54:13. Told before the first write: Stage 21 pass 8's session, which had
+  answered that it plans and measures neither Sandbox slice, and the documentation review's session.
+- **[Claude] Re-planned from `main`**, 01:55:32 to 01:56:25, each count the branch's: `sandbox/sagemaker` 0 to
+  add, 1 to change, 0 to destroy; `sandbox/bedrock` 3, 0, 0; `staging/studio` and `production/studio` 8, 3, 2
+  each; every vector bucket named `datascience-<env>-app-genai-vectors`.
+- **[Claude] Applied**:
+  - `sandbox/sagemaker`, 01:56:47 to 01:57:05: *"Apply complete! Resources: 0 added, 1 changed, 0
+    destroyed."*, the key statement's two ARNs moved to the new name.
+  - `sandbox/bedrock`, 01:57:10 to 01:57:23: *"Apply complete! Resources: 3 added, 0 changed, 0 destroyed."*
+  - `staging/studio`, 01:57:29 to 01:57:48, and `production/studio`, 01:58:01 to 01:58:22: *"Apply complete!
+    Resources: 8 added, 2 changed, 2 destroyed."* each. The plan's third change, `person_session`'s policy,
+    shown because its data source is read during apply, changed nothing: the apply lists the boundary and the
+    project key as modified, and the `workflows` policy and its attachment as replaced.
+- **[Claude] Read back** in each account: the bucket `datascience-<env>-app-genai-vectors`, created at 01:57:20
+  in Sandbox, 01:57:45 in Staging and 01:58:18 in Production, `aws:kms` under the key `alias/awsds-<env>-project`
+  resolves to; its index `app-genai-docs`, `float32`, 1,024 dimensions, `cosine`, `AMAZON_BEDROCK_METADATA` and
+  `AMAZON_BEDROCK_TEXT` non-filterable; the role `awsds-<env>-app-genai-kb` under
+  `awsds-<env>-project-boundary`, with its inline policy `awsds-<env>-app-genai-kb`. Planned again from
+  01:58:36 to 01:59:33, the four slices read *"No changes. Your infrastructure matches the configuration."*
+- **[Claude] `SUP-501`'s reading**: `CreateVectorBucket` accepted `datascience-sandbox-app-genai-vectors`, a
+  name differing from the refused `awsds-sandbox-app-genai-vectors` in its first token alone.
+- **[Claude] Recorded**: the stage's Status row, 10.7 and 9.8; `TM-36`; `SUP-501`; the waiting list's row,
+  removed; `CLAUDE.md`'s Stage 17 row; `promotion.md`'s R4 row, whose targets' egress groups gain
+  `sagemaker-runtime`, the door of 9.8's `InvokeEndpoint`, as the removed row named it.
+- **[Claude] Owed**: 10.7's and 9.8's runs, SB2's in `dev` and R4's in the targets (`promotion.md` §N.12.1).

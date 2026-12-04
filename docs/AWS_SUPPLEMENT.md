@@ -1392,7 +1392,9 @@ entry is still true is the reading.
   hyphens, a letter or a number at each end. It names no reserved prefix. S3 Tables' naming page reserves
   `xn--`, `sthree-`, `amzn-s3-demo-` and `aws`, and Parameter Store reserves `aws` and `ssm`
   (`plan/conventions.md`, "Naming"). Inferred, not isolated: the prefix `aws`. A vector bucket of this
-  project takes `datascience-<env>-…`, and its create is the reading still owed. Where:
+  project takes `datascience-<env>-…`. Read 2026-12-04: `CreateVectorBucket` accepted
+  `datascience-sandbox-app-genai-vectors` at 01:57:20 UTC, a name differing from the refused one in its first
+  token alone, and Staging's and Production's at 01:57:45 and 01:58:18. Where:
   `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
 ## Glue
