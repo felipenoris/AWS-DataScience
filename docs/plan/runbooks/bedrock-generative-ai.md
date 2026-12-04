@@ -333,6 +333,6 @@ reads only.
 | A flow's `InvokeFlow` and its knowledge base's `Retrieve` and `RetrieveAndGenerate`: data events, which `lookup-events` never returns | none planned |
 | Which metadata key exceeds 2 KB in the 18 failed runbooks | none planned (`SUP-411`) |
 | Whether the guardrail's unconstrained grant is retired with the guardrail | the guardrail's deletion, which decision 5 does not plan |
-| The export's zip | Stage 17's 10.8, which has no app to export since the flow app's deletion on 2026-12-04: its decision 29 |
+| The export's zip | none: Stage 17's decision 29 (b), 2026-12-04, leaves 10.8's export moot, no app standing to export |
 | A flow's own price | not in `docs/PRICING.md` |
 | The S3 Vectors store's idle bill | 8.2 |

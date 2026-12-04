@@ -7385,3 +7385,16 @@ Claude reviewed and integrated both.*
   page, read 2026-12-04), the deploy runner's being 3,600 s, so `examples/app-ml/.gitlab-ci.yml` sets
   `staging-test`'s `timeout: 60m`, and `production-deploy`'s `timeout: 90m` ends at 60 minutes, as
   `sagemaker-application.md`'s job table now says.
+
+## 2026-12-04 — Decision 29 taken: (b), 10.8's export moot
+
+*The user's decision, in this session's chat; Claude's hand on the records, with nothing up.*
+
+- **[user]** *"Sim, (b)"*, answering *"Decisão 29 do Stage 17: não sobrou nenhum app para exportar. Fico
+  com (b), que dispensa a exportação e evita criar um flow app no SB3?"*. No app stands to export since the
+  flow app's environment went on 2026-12-04, so SB3 builds none, and verification xliv keeps AWS's page
+  with the zip unread.
+- **[Claude] The record**: decision 29, 10.8, xliv and the Status row; `bedrock-generative-ai.md` §U and
+  `sagemaker-ai-ml.md`'s rows on the export; `promotion.md`'s SB3 row, its 2026-12-07 to 2026-12-10 row and
+  N.12.4's bullet before SB3, which also drops Transaction Search as a hand act since the AWS provider
+  declares it; the waiting list's row removed.
