@@ -94,8 +94,8 @@ data "aws_iam_policy_document" "shared_denies" {
   #
   # The bucket wildcard is safe here and would not be in an allow. `awsds-*-tfstate` reaches
   # any bucket of that shape in any account on earth, because S3 names are global, which in a
-  # deny also covers the state buckets of accounts vended after this was written (Staging, and
-  # every Sandbox unit D35 adds). An allow written this way would be the defect.
+  # deny also covers the state buckets of accounts vended after this was written: Staging, and a
+  # second business unit's Sandbox (D35). An allow written this way would be the defect.
   #
   # One permission is enough, measured: reading a state object needs s3:GetObject and
   # kms:Decrypt, because S3 calls KMS through a forward access session carrying the caller's

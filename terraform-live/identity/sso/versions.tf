@@ -6,8 +6,9 @@
 # comparison in check-bootstrap-parity.py is the five bootstrap copies only, and this is not one.
 #
 # The constraint admits a range; the exact build is pinned in the committed
-# .terraform.lock.hcl, which carries darwin_arm64, linux_amd64 and linux_arm64 (step 6.3) so
-# the Stage 7-8 runners do not fail `init` with a checksum error.
+# .terraform.lock.hcl, which carries darwin_arm64, linux_amd64 and linux_arm64 (step 6.3). The
+# offline gates (.github/workflows/offline-gates.yml) init every folder on linux_amd64 and fail
+# on a lock that lacks that platform's checksum.
 #
 # Verifications (ii) and (iv) are phrased "in the pinned provider version", which is why the
 # pin is a step of its own: a verification whose subject was never written down cannot be

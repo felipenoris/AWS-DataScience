@@ -80,10 +80,8 @@ from awslib.report import Checks, Report, note
 
 OUT_NAME = "networking.txt"
 
-# The profiles NT-1 names an account by: Data Governance (D22) and the canary (D29). Nothing
-# reads SBX_PROFILE and STAGING_PROFILE. Profile names are the convention aws/INDEX.md documents.
-SBX_PROFILE = "awsds-infra-sandbox-1"
-STAGING_PROFILE = "awsds-infra-staging"
+# The profiles NT-1 names an account by: Data Governance (D22) and the canary (D29). Profile
+# names are the convention aws/INDEX.md documents.
 DATA_PROFILE = "awsds-infra-data"
 CANARY_PROFILE = "awsds-policy-canary"
 
