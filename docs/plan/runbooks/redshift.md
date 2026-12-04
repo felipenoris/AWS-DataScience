@@ -85,7 +85,7 @@ blueprint, and what it may write is decided by a SQL grant per schema and projec
 | federated database | a Glue Data Catalog database whose tables are a datashare's: `governed_trades` in Data Governance (§W) |
 | consumer database | the database a reading warehouse creates from a federated database: `governed_trades` in Sandbox's warehouse (§G) |
 | federated catalog | a whole namespace registered to the Glue Data Catalog as a multi-level catalog, one child catalog per database; measured in Sandbox for two sittings and removed (§E) |
-| data lake access | a federated catalog's switch that lets Iceberg engines read it. With it Glue creates a managed workgroup outside the warehouse's guards, whose reads charged 7,680 RPU-seconds each (§E, §C) |
+| data lake access | a federated catalog's switch that lets Iceberg engines read it. With it Glue creates a managed workgroup at 128 RPU outside the warehouse's guards, charging 7,680 RPU-seconds for each minute it computes (§E, §C) |
 | managed workgroup | a Redshift Serverless workgroup a service creates and only `list-managed-workgroups` shows |
 
 ### The names
@@ -423,7 +423,7 @@ Measured from the Price List on 2026-09-19 and 2026-09-20, the offer file publis
 | a cancelled query | billed for the time it ran | |
 | `auto_mv` | automatic materialized views refresh on the compute's meter; `true` in Sandbox | the parameter (§B) |
 | a connection's `lineageSync` | a daily job per connection, at the minute the connection was created; a successful run is a scheduled query. Every run failed while it was on, and `WH-9` fails on a connection that has it enabled | `enabled: false` (§P step 4a) |
-| a federated catalog's data lake access | Glue creates a managed workgroup outside every guard below. On 2026-11-23 its three reads charged 23,040 RPU-seconds for 4 computed: 7,680 a read, 0.77 USD, what the 60-second minimum charges at 128 RPU, the service's default base; the workgroup's own capacity is unread (§E) | not built; `list-managed-workgroups` shows one |
+| a federated catalog's data lake access | Glue creates a managed workgroup at 128 RPU, the service's default base, outside every guard below (`ComputeCapacity`, read 2026-12-04, `SUP-474`). Each minute it computes charges 7,680 RPU-seconds, 0.768 USD: three failed previews of 2026-11-23 charged three minutes for 4 `ComputeSeconds`, and one Athena read of 2026-12-04 one minute for 305 (§E) | not built; `list-managed-workgroups` shows one |
 | the `RedshiftServerless` blueprint's workgroup | a second workgroup with its own namespace, outside the usage limit (§K) | not enabled |
 
 ### The guards, and what each one stops
@@ -517,9 +517,10 @@ answered; read it again after the interval closes.
 - No API reports the balance, the Management account's Credits page does not show it, and Cost Explorer
   carries no Amazon Redshift line while it runs. The one instrument is the Redshift Serverless console's
   dashboard, *"Free trial credits remaining"*, read by a person signed in to the account.
-- Sandbox's balance read 287.90 USD on 2026-10-17, 282.94 on 2026-11-23 after §N.10's two days and 282.65
-  on 2026-12-04 before Stage 21's pass 8; Production's read 299.15 that day. The trial absorbs a managed
-  workgroup and a blueprint's workgroup with the warehouse.
+- Sandbox's balance read 287.90 USD on 2026-10-17, 282.94 on 2026-11-23 after §N.10's two days, 282.65 on
+  2026-12-04 before Stage 21's pass 8 and 281.57 after it: 1.08 USD, to the cent the `ChargedSeconds` of the
+  warehouse, 3,120, and of the managed workgroup, 7,680. Production's read 299.15 that day. The trial absorbs
+  a managed workgroup and a blueprint's workgroup with the warehouse.
 - The first Redshift line this estate pays arrives after each date. Stage 5b's verification x and Stage 6h's
   xii read the bill then ([`promotion.md`](promotion.md) §N.12.1: a raise on 2026-12-21, read 2026-12-23).
 
@@ -1296,12 +1297,14 @@ entry stands in the code, so the access role keeps the Glue reads while Lake For
 | `CREATE MATERIALIZED VIEW awsdatacatalog.<database>.<name> USING ICEBERG LOCATION '…' AS …` | read from Redshift's pages on 2026-12-04 and unmeasured: Redshift writes the view to S3 as an Iceberg table registered in the Glue Data Catalog, refreshed by hand. Its sources are Iceberg tables of format version 2 or lower in the view's own account and Region, with no Lake Formation filter, so a table read through a link to another account cannot be one |
 | a view over an external schema mapped to the Glue database | untried; no external schema exists in either warehouse |
 
-Stage 19's verification xiv runs the Iceberg form in Sandbox. Its access-role statements are written in
-`sandbox/warehouse/` since 2026-12-04 and wait on their apply: the map `iceberg_materialized_views`, one entry
-per view, becomes `ReadTheMaterializedViewsSources` (the source's Glue reads) and
-`WriteTheMaterializedViewsTable` (`glue:CreateTable`, `UpdateTable` and `DeleteTable` on the view's one
-table), and an entry leaves the map once its view is dropped. Lake Formation's grants to the access role are
-made in the sitting.
+Stage 19's verification xiv runs the Iceberg form in Sandbox, in the sitting SB2: a view `trades_by_desk` in
+`eighth-experimentation`'s Glue database over `app_etl.trades_notional`, the user's choice of 2026-12-04. Its
+access-role statements were applied from `main` that day, the access role's portal policy reading `v9`: the
+map `iceberg_materialized_views`, one entry per view, becomes `ReadTheMaterializedViewsSources` (the source's
+Glue reads) and `WriteTheMaterializedViewsTable` (`glue:CreateTable`, `UpdateTable` and `DeleteTable` on the
+view's one table), and an entry leaves the map once its view is dropped. The simulator allowed each on the
+view's table and read `implicitDeny` on another table of the same database and on the source. Lake Formation's
+grants to the access role are made in the sitting; the create, the refresh and the drop are unmeasured.
 
 ### The portal's file upload
 
@@ -1778,7 +1781,7 @@ The lineage sitting of 2026-11-23, each piece removed within the half hour:
 1. A database user for the pull, as the admin: `CREATE USER lineage_reader`, `GRANT ROLE "sys:operator"`,
    `USAGE ON SCHEMA lab`, `SELECT ON ALL TABLES IN SCHEMA lab`; its password in a secret tagged
    `AmazonDataZoneProject` with the project id. `sys:operator` reads every user's query text, so every member of
-   the project reads it through that connection while it stands.
+   the project reads it through that connection while it stands (`TM-40`, accepted for one sitting).
 2. *Create connection* in the project, Redshift with *AWS Secrets Manager*. The form's JDBC URL names `dev`
    and is edited to `sandbox`.
 3. A data source on that connection with *Import data lineage* checked. The first run started at the
@@ -1818,7 +1821,7 @@ tables. Redshift reading another engine's tables is §D (`awsdatacatalog`) and �
 | a pipeline job or a laptop running SQL | the Data API | measured: the governed DDL, every instrument of §V |
 | a space running SQL | `redshift_connector`, or the Data API as the project role | measured, §J |
 | Redshift reading its own namespace through a federated catalog | `"<database>@<catalog>"` | measured in Sandbox, 2026-12-04 (`SUP-475`) |
-| Athena reading a warehouse table | the federated catalog with data lake access | measured, 2026-12-04; 0.77 USD a read |
+| Athena reading a warehouse table | the federated catalog with data lake access | measured, 2026-12-04; each read a minute of a managed workgroup at 128 RPU, 0.77 USD |
 | Athena writing one | the same | refused by KMS before Lake Formation decides (`SUP-518`) |
 | Spark on Glue 5.0 reading one, from a notebook | the federated catalog as an Iceberg catalog | measured, 2026-12-04: reached by neither endpoint (`SUP-516`, `SUP-517`) |
 | Spark through the Spark-Redshift connector or a Glue Redshift connection | JDBC, a temporary directory in S3, `COPY` and `UNLOAD` | not built: the namespace role holds no policy (5b decision 5) |
@@ -1828,7 +1831,11 @@ tables. Redshift reading another engine's tables is §D (`awsdatacatalog`) and �
 | Athena reading a Lake Formation-managed datashare | | unsupported by AWS: *"Athena doesn't support querying Amazon Redshift datashares managed by Lake Formation."* Production's governed class is that shape |
 
 Nothing of the federated catalog stands. Stage 21 built it in Sandbox for two sittings, 2026-11-23 and
-2026-12-04, and removed it in each; the governed class keeps the datashare (Stage 9 decision 5).
+2026-12-04, and removed it in each; its pass 9 builds it once more in SB2, before 2026-12-19, to read a
+subscription to its table (decision 6 (b)). The governed class keeps the datashare (Stage 9 decision 5). An
+Iceberg engine over a warehouse stays a choice per workload, and D40 names what that choice weighs: 128 RPU
+for each minute of reading, an AWS-owned key against [`GOVERNANCE.md`](../../GOVERNANCE.md) §Encryption, a
+service role among Lake Formation's read-only administrators, and an interface endpoint for Spark.
 
 ### A Glue Spark job writing over JDBC
 
@@ -1985,10 +1992,10 @@ The Query editor's session read the three rows in 16.7 s on its first try, as `I
 `BatchGetTable` coming from the access role (`SUP-139`). `svv_redshift_databases` never lists the name, before
 or after a read. The admin, a password user, is refused *"Current user is not authenticated with IAM
 credentials."* On 2026-11-23, without the seat and with grants to the project role alone, the same statement
-answered *"ERROR: "sandbox@stage21_warehouse" does not exist"*; the seat, the access role's grants and its
-Glue reads all preceded the first successful read, so which of them was missing is not separated. The editor's
-autocomplete fails over a federated name whatever the grants: it passes Redshift's spelling to Glue as a
-catalog id (`SUP-493`).
+answered *"ERROR: "sandbox@stage21_warehouse" does not exist"*. Before the read of 2026-12-04, 28 minutes
+after the grants, came the seat, the access role's grants, its Glue reads and the producer project's *Update
+project*; which of the four the read needed is not separated (`SUP-475`). The editor's autocomplete fails over
+a federated name whatever the grants: it passes Redshift's spelling to Glue as a catalog id (`SUP-493`).
 
 #### Athena through the catalog
 
@@ -2001,9 +2008,12 @@ The portal's query editor, catalog `stage21_warehouse/sandbox`, database `lab`, 
 | the same, with data lake access and without Redshift's pieces | *"GENERIC_INTERNAL_ERROR: Malformed request: ERROR: "sandbox@stage21_warehouse" does not exist"*, the managed workgroup's answer |
 | `INSERT INTO stage21_fed VALUES (10, 'athena')` | `FAILED` in 4 s: the data transfer role *"is not authorized to perform: kms:GenerateDataKey"* on the project key, the key of the workgroup's results location, through S3 (`SUP-518`). The table kept its rows |
 
-A read runs on the managed workgroup, not on the warehouse. Three failed previews of 2026-11-23 charged 23,040
-`ChargedSeconds` for 4 computed, 2.30 USD: 7,680 a read, 0.77 USD, what the 60-second minimum charges at 128
-RPU, against the 0.024 USD a minute of the 4-RPU warehouse. The workgroup's own capacity is unread. The usage
+A read runs on the managed workgroup, not on the warehouse: the `SELECT` of 2026-12-04 was one `UNLOAD` there,
+2.4 s, to a staging bucket `redshift-staging-bucket-<uuid>` that goes with the workgroup. The workgroup runs at
+128 RPU (`ComputeCapacity`, read 2026-12-04, `SUP-474`), and each minute it computes charges 7,680 RPU-seconds,
+0.768 USD, against the 0.024 USD a minute of the 4-RPU warehouse: three failed previews of 2026-11-23 charged
+three minutes, 2.30 USD, for 4 `ComputeSeconds`, the read of 2026-12-04 one minute for 305, and the refused
+`INSERT` nothing. Neither `list-managed-workgroups` nor the delete's response carries a capacity. The usage
 limit, the 120-second ceiling and `make down` do not reach it; only data lake access off removes it. An
 `INSERT` that lands would need the transfer role on the project key and an `INSERT` grant, and neither is
 written: whether Lake Formation refuses an `INSERT` under `SELECT` is unmeasured, KMS refusing first.
@@ -2028,8 +2038,9 @@ A Spark read of the warehouse in Sandbox therefore owes, none of it decided:
 
 1. a `redshift-data` interface endpoint in the spoke: a new entry in `vpc-egress`, a module tag, the caller's
    pin and the `NO_PROXY` list read again ([`sg-proxy.md`](sg-proxy.md));
-2. the catalog with data lake access, which leaves a managed workgroup charging 0.77 USD a read under an
-   AWS-owned key and a service role among Lake Formation's read-only administrators for as long as it stands;
+2. the catalog with data lake access, which leaves a managed workgroup at 128 RPU, 0.77 USD for each minute
+   it computes, under an AWS-owned key, and a service role among Lake Formation's read-only administrators for
+   as long as it stands;
 3. a session that starts (below);
 4. the measurement itself: nothing after `ExecuteStatement` has been observed, the unload to the staging
    bucket and the session's read of it included.
@@ -2978,7 +2989,8 @@ the reading where the row points.
 |---|---|---|
 | the bill of a sitting outside the free trial: `ChargedSeconds` against the invoice's line, and the 60-second minimum as billed | 5b verification x, 6h verification xii | Sandbox's trial ends 2026-12-19; a raise on 2026-12-21, read on 2026-12-23 ([`promotion.md`](promotion.md) §N.12.1) |
 | a project's unwiring, end to end (§U) | 6h verification x | at a project's removal from the map, the user's call |
-| a materialized view written as an Iceberg table over a lake table (§D) | Stage 19 verification xiv | the sitting SB2; the access role's statements are written and wait on their apply |
+| a materialized view written as an Iceberg table over a lake table (§D) | Stage 19 verification xiv | the sitting SB2; the access role's statements applied 2026-12-04, Lake Formation's grants made in the sitting |
+| a subscription to the Glue table asset a federated catalog gives a warehouse table, and the consumer's read through Athena (§K, §E) | Stage 21 pass 9, verification xi's second half | the sitting SB2, before 2026-12-19 |
 | a Spark read of a lake table by a plain cell from a blueprint domain's space (§E) | Stage 6d step 2.8, decision 18 | the user's |
 
 ### Cost and its guards
@@ -2989,7 +3001,6 @@ the reading where the row points.
 | a breached limit in Production | §C |
 | how long an open transaction bills past the hour read on 2026-10-10, against the idle-session timeout | §C |
 | `sys_serverless_usage` against `ChargedSeconds` | §C |
-| a managed workgroup's base capacity, read from the workgroup and not from its charge | §C, §E |
 
 ### Identities, the connection and the portal
 
@@ -3040,7 +3051,6 @@ the reading where the row points.
 | Unmeasured | Section |
 |---|---|
 | a subscription to a Redshift asset whose producer connection authenticates by a secret, the privileges that secret's user needs, and the revocation of a grant that wrote a datashare | §K |
-| a subscription to the Glue table asset a federated catalog gives a warehouse table | §K |
 | why the audit export carries nothing while a workgroup exists (`EXC-16`) | §M |
 
 ### Other engines

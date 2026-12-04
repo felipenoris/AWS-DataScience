@@ -1115,7 +1115,7 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
     # identity this repository did not write. 6h decision 3 keeps `lineageSync`, the connection's
     # scheduled query, off and names the class container as the database. The portal writes a
     # connection with the sync on and database `dev` (SUP-207, SUP-208), so a connection fails here
-    # until redshift-connection.md §P step 4a's update runs. A completed run is named in the failure:
+    # until redshift.md §P step 4a's update runs. A completed run is named in the failure:
     # it is a query on the warehouse's meter.
     conns = (facts.get("connections") or {}) if env == "sandbox" else {}
     what9 = f"{tag} the connection object as the portal wrote it"
@@ -1388,7 +1388,7 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
             "WH-16",
             what16,
             "this warehouse produces no datashare; its governed read is the consumer database "
-            "(redshift-connection.md §G)",
+            "(redshift.md §G)",
         )
     elif shares is None:
         checks.note("WH-16", what16, f"unread: {SHARES_TF} could not be read")

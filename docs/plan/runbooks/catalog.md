@@ -253,7 +253,7 @@ an Amazon Redshift secret for authentication"*.
 ### A Glue source over a federated catalog
 
 A Redshift namespace registered to the Glue Data Catalog becomes a federated catalog, one child catalog per
-database (`redshift-connection.md` §G). Measured 2026-11-23 (Stage 21 4.4): an *AWS Glue (Lakehouse)* source on
+database (`redshift.md` §E). Measured 2026-11-23 (Stage 21 4.4): an *AWS Glue (Lakehouse)* source on
 `project.default_lakehouse`, *Enter the catalog name* `stage21_warehouse/sandbox`, which the review reads
 `<account>:stage21_warehouse/sandbox`, and the database `lab` imported `trades_hot` as a *Glue Table* asset. Its
 form holds that catalog id, the table ARN

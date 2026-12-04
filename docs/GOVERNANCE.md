@@ -237,7 +237,7 @@ reaches the catalog under Lake Formation either registered as a federated catalo
 Formation-managed datashare mapped to a federated database, the shape this estate built (Stage 9 decision 5).
 Stage 21 measured the first in Sandbox for one sitting each on 2026-11-23 and 2026-12-04: Redshift and Athena
 read a table through it, Athena through a managed workgroup at 128 RPU, and Spark did not
-([`redshift-connection.md`](plan/runbooks/redshift-connection.md) §G).
+([`redshift.md`](plan/runbooks/redshift.md) §E).
 
 **A warehouse is built — the Sandbox one since 2026-09-20 — and the `RedshiftServerless` blueprint is still
 excluded** ([D40](plan/decisions/D40-redshift-warehouse.md)). [`objectives.md`](plan/objectives.md) carries the

@@ -14,8 +14,8 @@ A section cited here by its letter has the same letter there:
 | §T, projects sharing a schema | [§T](redshift.md#t-projects-sharing-a-schema); the `RedshiftDbRoles` finding is in [§I](redshift.md#i-identities-doors-and-database-users) |
 | §F, which layer a failure came from | [§F](redshift.md#f-a-failure-by-its-wording), by the failure's wording |
 | §J, SQL from a notebook | [§J](redshift.md#j-sql-from-a-notebook); the cost of a session is also [§C](redshift.md#c-cost-and-its-guards) |
-| §G, reading a governed share from a project | [§G](redshift.md#g-reading-a-governed-share-from-a-project); the producer's side is [§W](redshift.md#w-the-governed-warehouse-in-production) |
+| §G, reading a governed share from a project | [§G](redshift.md#g-reading-a-governed-share-from-a-project); the producer's side is [§W](redshift.md#w-the-governed-warehouse-in-production), a product subscribed to a workgroup of the project's own [§K](redshift.md#k-the-warehouse-in-the-sagemaker-catalog), and the warehouse's tables through a federated catalog [§E](redshift.md#e-other-engines) |
 | §V, the instruments and the JupyterLab door's script | [§V](redshift.md#v-the-instruments) |
 
 The page as it stood is in the repository's history:
-`git show ef619d68:docs/plan/runbooks/redshift-connection.md`.
+`git show 066df2d6:docs/plan/runbooks/redshift-connection.md`.
