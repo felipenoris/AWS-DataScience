@@ -3,7 +3,7 @@
 # caller says which account, never what.
 
 variable "env" {
-  description = "The <env> name token (docs/plan/conventions.md) - what every name below is built from. Never *the* sandbox: D35 vends one per business unit."
+  description = "The <env> name token (docs/plan/conventions.md) - what every name below is built from. Never *the* sandbox: a Sandbox is one per business unit (D35)."
   type        = string
   nullable    = false
 }

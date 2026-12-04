@@ -38,8 +38,8 @@ crash.*.log
 #
 # It is not merely redundant, it is MISLEADING, and the hash count is the tell: the slices'
 # files carry THREE h1: hashes, from the deliberate `terraform providers lock` of step 6.3
-# that covers darwin_arm64, linux_amd64 and linux_arm64 so the Stage 7-8 runners do not fail
-# init with a checksum error that reads like an attack. The module ones carried ONE - the
+# that covers darwin_arm64, linux_amd64 and linux_arm64, so the laptop and the offline gates
+# (linux_amd64) init without a checksum error. The module ones carried ONE - the
 # platform of whoever last validated the module by hand. A reproducibility artefact that
 # records one person's laptop is worse than none: nothing regenerates it and no gate reads it.
 #

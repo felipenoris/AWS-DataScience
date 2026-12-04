@@ -9,7 +9,7 @@ variable "region" {
 }
 
 variable "env" {
-  description = "The <env> name token of docs/plan/conventions.md - what goes into a resource name. Never *the* sandbox: D35 vends one per business unit."
+  description = "The <env> name token of docs/plan/conventions.md - what goes into a resource name. Never *the* sandbox: a Sandbox is one per business unit (D35)."
   type        = string
   nullable    = false
 

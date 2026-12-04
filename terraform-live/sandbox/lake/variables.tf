@@ -9,7 +9,7 @@ variable "region" {
 }
 
 variable "env" {
-  description = "The <env> name token of docs/plan/conventions.md - what goes into a resource name. Never *the* sandbox: D35 vends one per business unit."
+  description = "The <env> name token of docs/plan/conventions.md - what goes into a resource name. Never *the* sandbox: a Sandbox is one per business unit (D35)."
   type        = string
   nullable    = false
 
@@ -43,8 +43,8 @@ variable "environment_tag" {
 #
 # The roster below was measured on 2026-08-26 (Stage 16 step 0.2): three persona groups hold an
 # assignment in this account, each one-to-one with a permission set. It is a variable rather than a
-# local because D35 vends a Sandbox per business unit and the next unit's tenants are answered in
-# its tfvars.
+# local because a Sandbox is one per business unit (D35), and a second unit's tenants are answered
+# in its tfvars.
 
 variable "tenants" {
   description = "The per-prefix roster: sso-group name => the permission set whose reserved role in this account is the grantee. The group name is the prefix (s3://awsds-<env>-lake/<sso-group>/), so this map is simultaneously the layout of the bucket and the grant table over it."
