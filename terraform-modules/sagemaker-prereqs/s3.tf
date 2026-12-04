@@ -9,10 +9,12 @@
 # (blueprints.tf), is what "null" was.
 #
 # What lands here: project artifacts and the portal's per-project shared storage, under the path
-# the service owns - <bucket>/<domain-id>/<project-id>/<scope>/ (docs/SMUS.md §S3). The managed
-# provisioning policy reaches content by that path shape, `*/dzd*/<project>/...`, so the bucket
-# name is free and follows the house convention rather than the wizard's amazon-sagemaker-* one
-# (measured 2026-08-22 against SageMakerStudioProjectProvisioningRolePolicy v81).
+# the service owns - <bucket>/<domain-id>/<project-id>/<scope>/ (docs/SMUS.md §S3). The project
+# role reaches that path through its principal tags, never by the bucket's name:
+# SageMakerStudioProjectUserRolePolicy's DomainS3BucketPermissions allows object reads and writes on
+# ${aws:PrincipalTag/DomainBucketName}/${aws:PrincipalTag/AmazonDataZoneDomain}/${aws:PrincipalTag/AmazonDataZoneProject}/*
+# (v77, read 2026-12-04). So the bucket name is free and follows the house convention rather than
+# the wizard's amazon-sagemaker-* one.
 #
 # aws-samples' SMUS-IaC bucket is versioning + BPA + SSE-KMS + TLS-only-policy + Retain;
 # terraform-modules/s3-bucket is that set with prevent_destroy instead of Retain, so the sample

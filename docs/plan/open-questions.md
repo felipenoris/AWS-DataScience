@@ -239,12 +239,14 @@ the objectives.
 22. **Nothing in this repository notices when AWS revises a managed policy this design leans on.** What a
     project role, and any credential vended from it, may do is AWS's text, revised on AWS's schedule:
     `SageMakerStudioProjectUserRolePolicy` (`DomainS3BucketPermissions`, the project's path in
-    `awsds-<env>-smus-projects` by principal-tag substitution, and `DomainS3BucketKmsPermissions`, the
-    project key), `SageMakerStudioProjectRoleMachineLearningPolicy` (the `S3AG*` and
-    `ConsumerS3AGPermission` Access Grants statements), `SageMakerStudioBedrockKnowledgeBaseServiceRolePolicy`,
-    and `SageMakerStudioProjectProvisioningRolePolicy`, whose `GetS3GenAI` statement carries
-    `terraform-modules/sagemaker-prereqs/s3.tf`'s "the bucket name is free" argument, written in prose
-    against v81. `s3-read-write/`'s laptop path into project storage is authorized by the first two
+    `awsds-<env>-smus-projects` by principal-tag substitution, which carries
+    `terraform-modules/sagemaker-prereqs/s3.tf`'s "the bucket name is free" argument, and
+    `DomainS3BucketKmsPermissions`, the project key), `SageMakerStudioProjectRoleMachineLearningPolicy`
+    (the `S3AG*` and `ConsumerS3AGPermission` Access Grants statements),
+    `SageMakerStudioBedrockKnowledgeBaseServiceRolePolicy`, and
+    `SageMakerStudioProjectProvisioningRolePolicy`, whose `GetS3GenAI` statement allows the provisioning
+    role `s3:GetObject` and `s3:GetObjectVersion` on `*/dzd*/*/genAI/*` in any bucket of its account.
+    `s3-read-write/`'s laptop path into project storage is authorized by the first two
     policies' S3, KMS and Access Grants statements. AWS emits no CloudTrail event for a revision, so the
     only instrument is a pull, `iam get-policy` (`DefaultVersionId`, `UpdateDate`) and
     `get-policy-version`, against a stored (version, document hash) pair, failing when it moves so that
@@ -258,7 +260,10 @@ the objectives.
     and `aws:cloudformation:*` tag keys on `EmrSCreate`. Pulled on 2026-11-14: the user role policy v77, the
     machine learning policy v48, the provisioning policy v85, the knowledge-base policy v9, with
     `GetS3GenAI`, `DomainS3BucketPermissions`, `DomainS3BucketKmsPermissions`, `S3AG*` and
-    `ConsumerS3AGPermission` unchanged, so the claims above stand; every reading so far was a hand's pull.
+    `ConsumerS3AGPermission` unchanged, so the claims above stand. Pulled again on 2026-12-04 in Sandbox:
+    v77, v48 and v9 unmoved, and the provisioning policy v86 (2026-11-17), its `GetS3GenAI` the same as
+    v85's; v86 adds the statement `EksPodIdentity`, drops the `Sid`s `GetRole` and `SGRevoke` and changes
+    six others, a diff no file in this repository records. Every reading so far was a hand's pull.
     Undecided, the user's: which policies are in scope (these, or every AWS-managed policy a principal of
     the estate carries), where the pair is stored (`docs/AWS_STATE.md` the candidate), whether the check
     joins `./aws/studio.py` beside `US-8`, and what a failure means procedurally, since a revision cannot
