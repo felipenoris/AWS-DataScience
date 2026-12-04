@@ -75,13 +75,8 @@ output "awsds_pages_internal_zone_id" {
 
 # Stage 7 step 1.1 - GitLab's [P] anchors, read by production/tooling/, production/pki/ and
 # production/runners/ through terraform_remote_state.
-output "gitlab_key_arn" {
-  description = "The CMK under GitLab's data volume and the objects written before Stage 12 step 11.2 (alias/awsds-<env>-gitlab)."
-  value       = module.gitlab_key.key_arn
-}
-
 output "gitlab_buckets_key_arn" {
-  description = "The CMK under GitLab's two buckets: production/registry/'s key (alias/awsds-<env>-registry), Stage 12 decision due 6."
+  description = "The CMK under GitLab's two buckets and its data volume: production/registry/'s key (alias/awsds-<env>-registry), Stage 12 decision due 6 and step 11.2.2."
   value       = data.aws_kms_alias.registry.target_key_arn
 }
 

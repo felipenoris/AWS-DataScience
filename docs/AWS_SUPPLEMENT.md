@@ -869,6 +869,23 @@ entry is still true is the reading.
   same afternoon showed the same pair. A refusal of this shape is not a refused read. Where:
   `log-stage-10-orchestration-promotion.md` and `log-stage-09-deployment-targets.md`, 2026-10-26.
 
+- `SUP-498` **CloudWatch Logs returns none of a log group's events written under a KMS key once that key is
+  pending deletion, with no error and no call on the key** (measured 2026-12-03 in Production, Stage 12).
+  `/awsds/prod/proxy` lost its `kmsKeyId` on 2026-12-02 at 23:31:32 UTC, two seconds after its key
+  `aad4b356-d1bf-44ae-add8-b5f0c99c911b` was scheduled for deletion (step 11.1). At the next hub sitting the
+  group took new events from 21:59:31 UTC, and no read returned an older one: `filter-log-events` over
+  2026-11-21 23:00 to 2026-12-02 23:31 UTC, and `get-log-events --start-from-head` on
+  `i-071bcc561f75b51d7/access` (its first event declared 2026-11-21 23:54 UTC) and on
+  `i-0d42d0393c39eefdb/access` (2026-09-18 to 2026-11-21), each exit code 0, the first stream answering with
+  the day's events alone. The group read `storedBytes` 5,698,184 and a retention of 365 days. CloudTrail holds
+  no call on the key after `ScheduleKeyDeletion` but a `DescribeKey` by AWS Config at 23:33:24 UTC: unlike
+  `SUP-059`'s reads under a live key, no `Decrypt` was attempted. AWS's
+  pages say such events stay readable after the disassociation while CloudWatch Logs can use the key, and unreadable
+  once it is disabled or deleted; they name neither the pending deletion nor what a read returns. The events
+  are unreadable within the deletion window, not only after it, and an empty answer is all a read reports. Whether a
+  `CancelKeyDeletion` brings them back is unmeasured. Where: `log-stage-12-observability-finops.md`, 2026-12-03,
+  R3's GitLab sitting; Stage 12 step 11.1.
+
 ## EventBridge
 
 - `SUP-060` **EventBridge Scheduler does not substitute a context attribute whose angle brackets arrive
@@ -2033,14 +2050,18 @@ entry is still true is the reading.
   cheap resolution is to look for the platform's own view before believing either. Where: `log-stage-06h`
   (2026-10-10), `runbooks/redshift-connection.md` §T, `WH-14`.
 
-- `SUP-459` **Redshift refuses a materialized view that names the auto-mounted `awsdatacatalog`** (measured
+- `SUP-459` **Redshift refuses a standard materialized view that names the auto-mounted `awsdatacatalog`** (measured
   2026-11-22 in Sandbox, Stage 19's 5.2). `CREATE MATERIALIZED VIEW lab.trades_hot_mv AS SELECT desk,
   count(*), sum(notional) FROM awsdatacatalog.glue_db_blerpkhn9nj7o0.trades_notional GROUP BY desk` answered
   *"The MV references an unsupported database: awsdatacatalog"* (SQLSTATE `0A000`) to a database user holding
   `USAGE ON DATABASE awsdatacatalog`, whose `SELECT` and `CREATE TABLE ... AS SELECT` over the same table
   succeeded within the minute. The table is a DataZone subscription's resource link to an Iceberg table in
   another account. Nothing reached the Glue Data Catalog. A view over an external schema mapped to the Glue
-  database is unmeasured. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-22.
+  database is unmeasured. Read again 2026-12-04 against Redshift's page on Iceberg materialized views: the
+  statement is a standard view, and the page documents `USING ICEBERG` with the view named
+  `awsdatacatalog.<database>.<view>`, its sources in the view's own account and Region, so this link to
+  another account's table is outside that form too; Stage 19 xiv measures it in SB2 on a Sandbox table.
+  Where: `log-stage-19-smus-native-data-product.md`, 2026-11-22 and 2026-12-04.
 
 ### The Data API
 
@@ -4590,6 +4611,20 @@ entry is still true is the reading.
   AWS's pages were not read for this behaviour. Where: `log-stage-19-smus-native-data-product.md`,
   2026-11-22.
 
+- `SUP-500` **DataZone accepts `UpdateProject` while the project is `UPDATING`, and the second deployment
+  refused a re-deploy of an `AmazonBedrockFlow` environment that the first had not refused.** Measured
+  2026-12-04 in Sandbox on `eighth-experimentation`. The owner's *Update project* at about 00:07, through the
+  portal's role, put the project in `UPDATING`; the `UpdateStack` calls of that round ran from 00:07:29 to
+  00:15:49, none refused but *"No updates are to be performed."*, and the project still read `UPDATING` at
+  00:27. The portal's *Update project* button stayed enabled, and a second press at 00:27:06 from the same
+  session was accepted, `lastUpdatedAt` moving. Its `UpdateStack` on `DataZone-Env-5er1gtql9ewbgw`, a flow
+  app's environment created 2026-11-22, was refused at 00:30:42, *"Parameters: [flowDefinitionS3KeyName,
+  flowDefinitionS3BucketName] must have values"*. The environment read `UPDATE_FAILED` and the project
+  `UPDATE_FAILED`, `FAILED_DEPLOYMENT`, at 00:31:19; the stack stayed `UPDATE_COMPLETE` from 2026-11-22. The
+  same project's single update of 2026-11-24 ended `SUCCESSFUL` with that environment present. Whether a
+  single update succeeds now, and which round the refusal belongs to, are unread. AWS's pages were not read
+  for this behaviour. Where: `log-stage-12-observability-finops.md`, 2026-12-04.
+
 ## SageMaker AI spaces and images
 
 ### Custom images and their versions
@@ -6859,6 +6894,21 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   too where it holds no role credentials, `awsds-scientist-sandbox` answering *"Error when retrieving token from
   sso: Token has expired and refresh failed"* at 19:01:48 and at 21:36. Where:
   `log-stage-06h-redshift-connection.md`, 2026-11-22.
+
+- `SUP-499` **The AWS CLI percent-encodes `s3api copy-object --copy-source` itself, so a value URL-encoded as
+  its reference asks is encoded twice, and a key holding `@` answers `NoSuchKey`** (measured 2026-12-03 with
+  aws-cli 2.37.12, Stage 12 step 11.2.2). The command reference (AWS CLI 2.43.2, read the same day) says of
+  `--copy-source` *"The value must be URL-encoded."* A copy of `awsds-prod-gitlab-objects`'s objects onto
+  themselves, the source written as the bucket, a slash and `urllib.parse.quote(key, safe="/~")`, copied 1,056
+  objects and was refused 357 times with *"An error occurred (NoSuchKey) when calling the CopyObject operation:
+  The specified key does not exist."*, each after a `head-object` on the same key had answered. The 357 were
+  exactly the keys `quote()` changes, every one under `artifacts/…/@final/…`, and no copied key was one it
+  changes. With the key passed raw, the first refused key was copied, then the other 356, with no failure.
+  botocore registers `handle_copy_source_param` on `before-parameter-build.s3.CopyObject` and
+  `UploadPartCopy`, and it percent-encodes a string source with `-._~` and `/` safe (read in botocore 1.43.114;
+  the copy inside the CLI v2's binary was not read), so `@` became `%40` and then `%2540`, a key the bucket does
+  not hold. A key of letters, digits, `-._~` and `/` reads the same either way. Where:
+  `log-stage-12-observability-finops.md`, 2026-12-03, R3's GitLab sitting.
 
 ## Clients and the egress proxy
 

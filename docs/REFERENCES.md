@@ -59,6 +59,10 @@
   7.4's applies in the package's guide, lab notes and memory:
   <https://github.com/felipenoris/awsds-workflows/pull/31>.
 
+- `aws s3api copy-object` CLI reference, AWS CLI 2.43.2, read 2026-12-03 (Stage 12 step 11.2.2, `SUP-499`):
+  `--copy-source` *"The value must be URL-encoded."*, while the CLI encodes the value itself:
+  <https://docs.aws.amazon.com/cli/latest/reference/s3api/copy-object.html>.
+
 ## Organization and identity
 
 - AWS Control Tower: <https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html>.
@@ -2535,6 +2539,19 @@
   free, Athena's example rate: <https://aws.amazon.com/glue/pricing/>,
   <https://aws.amazon.com/lake-formation/pricing/>, <https://aws.amazon.com/athena/pricing/>.
 
+- Iceberg materialized views, Redshift's and Glue's (read 2026-12-04, Glue's and Lake Formation's pages by
+  a subagent, for [Stage 19](plan/stages/stage-19-smus-native-data-product.md) xiv's table). Redshift's
+  `USING ICEBERG` over `awsdatacatalog`, its sources Iceberg at format version 2 or lower in the view's own
+  account and Region with no Lake Formation filter, the caller's `CREATE TABLE` in the target database and
+  the definer's `SELECT` on the sources, the refresh by hand:
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-iceberg.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-create-sql-command.html>,
+  <https://aws.amazon.com/about-aws/whats-new/2026/10/redshift-iceberg-materialized-views>. Glue's own,
+  built by Spark on Glue 5.1 and later and refreshed on managed Spark compute, under the same account and
+  Region rule: <https://docs.aws.amazon.com/glue/latest/dg/materialized-views.html>,
+  <https://docs.aws.amazon.com/lake-formation/latest/dg/materialized-views.html>,
+  <https://aws.amazon.com/about-aws/whats-new/2025/11/aws-glue-apache-iceberg-based-materialized-views>.
+
 - **Redshift-managed VPC endpoints and their billing (read 2026-11-22 by a subagent, for `SUP-455`).** The
   page on Redshift-managed VPC endpoints, which PrivateLink powers, says under its considerations *"For
   information about pricing, see AWS PrivateLink pricing."*:
@@ -3104,6 +3121,24 @@
   <https://docs.aws.amazon.com/glue/latest/dg/interactive-sessions-overview.html>. The job parameters a
   session's `DefaultArguments` carries, a page that names no `--custom-logGroup-prefix`:
   <https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-glue-arguments.html>.
+- **Glue 6.1 and the Glue Data Catalog's lineage** — read 2026-12-01 for
+  [Stage 20](plan/stages/stage-20-dbt-lineage.md) pass 9, [`upstream-releases.md`](plan/upstream-releases.md)
+  and [`catalog.md`](plan/runbooks/catalog.md) §L, on the user's question whether `app-etl`'s lineage reaches
+  the SageMaker Catalog on Glue 6.1. What's New:
+  <https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-61-lower-costs-lineage-iceberg/>,
+  <https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-data-catalog-lineage/>; the lineage guide, its
+  support matrix and the 6.1 migration page: <https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-what-is.html>,
+  <https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-support-matrix.html>,
+  <https://docs.aws.amazon.com/glue/latest/dg/migrating-version-61.html>; the `us-west-2` and `sa-east-1` offer
+  files of that day: <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/us-west-2/index.json>,
+  <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/sa-east-1/index.json>; IAM's service
+  reference for Glue: <https://servicereference.us-east-1.amazonaws.com/v1/glue/glue.json>; botocore's changelog,
+  its release list and the 1.44.13 and 1.44.15 wheels, whose Glue and DataZone models were read (`UpdateAssetOwner`
+  among them): <https://raw.githubusercontent.com/boto/botocore/develop/CHANGELOG.rst>,
+  <https://pypi.org/pypi/botocore/json>, <https://pypi.org/project/botocore/1.44.13/>,
+  <https://pypi.org/project/botocore/1.44.15/>; the project role's managed policies, for `glue:PostLineageEvent`:
+  <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectUserRolePolicy.html>,
+  <https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SageMakerStudioProjectRoleMachineLearningPolicy.html>.
 
 ## Containers, CI/CD and orchestration
 
@@ -5103,6 +5138,14 @@
 - IAM's page on troubleshooting access denied error messages, which says that when several policy types
   deny a request the message names one of them, without saying which (read 2026-12-03, Stage 12 step
   11.3.2, `SUP-497`): <https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html>.
+
+- CloudWatch Logs `DisassociateKmsKey` API reference (Stage 12 step 11.1, `SUP-498`): events written under
+  the disassociated key stay readable while CloudWatch Logs can use the key; the page names no pending
+  deletion: <https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_DisassociateKmsKey.html>.
+
+- Encrypting log data in CloudWatch Logs with AWS KMS (Stage 12 step 11.1, `SUP-498`): log data under a key
+  that is disabled or deleted cannot be read; the page says nothing of a key pending deletion:
+  <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html>.
 
 ## Databricks
 
