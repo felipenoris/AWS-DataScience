@@ -169,8 +169,8 @@ The rules, in the order they matter:
    reasoned about, re-run the script.
 
 Before reporting anything in a snapshot as a finding, read [`docs/AWS_STATE.md`](../docs/AWS_STATE.md): it
-holds what a snapshot is expected to show (`INV-nn`), the differences already accounted for (`EXC-nn` —
-the suspended `Sandbox` account at the root is not ours), and what a later stage will change anyway.
+holds what a snapshot is expected to show (`INV-nn`), the differences already accounted for (`EXC-nn`),
+and what a later stage will change anyway.
 Without it, a real finding stops being distinguishable from the ones already known.
 
 ## Finding an answer in `output/list-identities.txt`
@@ -302,7 +302,7 @@ report keeps them apart.
 account's reading: it is reported as `NOT SET` in sections 2 and 3 and kept out of the failure
 section. **A missing account is not a passing account.** Management, Log Archive and Audit hold no project
 persona, so they are read from CloudShell (`./aws/account-bpa.py -`) and recorded by hand; every
-Sandbox beyond the first has no profile yet, and `EXC-01` is not ours. An account in neither
+Sandbox beyond the first has no profile yet. An account in neither
 section 3 nor section 4 is the hole this snapshot exists to expose.
 
 ## Finding an answer in `output/org-delegation.txt`

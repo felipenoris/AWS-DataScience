@@ -3836,3 +3836,30 @@ Times are UTC.*
   wording (`SUP-360`).
 - **[Claude] The records**: `SUP-360` and `SUP-157`; `upstream-releases.md`'s next reading; `catalog.md`'s
   designations paragraph.
+
+## 2026-12-04 — `INV-24` and `INV-25` re-read after Data Governance's `Tooling` left the domain
+
+*Provenance: **this entry is Claude's**, in a session another Claude session started for three readings the
+documentation review of pull request #465 left stale in `docs/AWS_STATE.md`. Reads only, as the
+infrastructure user (`InfrastructureAccess`) through `awsds-infra-data`, `awsds-infra-sandbox-1`,
+`awsds-infra-staging`, `awsds-infra-prod` and `awsds-infra-identity`; nothing created, changed or deleted.
+Times are UTC.*
+
+- **[Claude] The run**: `./aws/studio.py` on the five profiles, 19:02:03 to 19:05:24, exit 0, *"all checks
+  passed"*.
+- **[Claude] `US-14`**: 14 configurations in Sandbox and 2 in each target, *"each holds the module's one
+  grant: CONTRIBUTOR, root unit"*, and `US-3` *"no blueprint configured in the domain account"*: 18
+  configurations, 19 on 2026-11-21. Data Governance's `Tooling` configuration and its grant went with
+  `publishing/`'s apply of 2026-12-02, 21:56:48 to 21:57:27 (Stage 6f's log, 11.12 step 5).
+- **[Claude] `US-15`**: *"no bucket carries an environment's tag"* beside 24, 3, 3 and 0 live environment
+  stacks in Sandbox, Staging, Production and Data Governance, 19, 3, 3 and 1 on 2026-11-21; Data Governance's
+  was `governed-lake`'s `Tooling`, deleted with the project on 2026-12-02. At 19:08:19 `s3api list-buckets`
+  and the tagging API (`s3:bucket`, `us-west-2`) counted 3, 4, 7 and 7 buckets in the four accounts, none
+  tagged `AmazonDataZoneEnvironment`.
+- **[Claude] The note**: seven resources in Sandbox carry the tag of an environment no live stack carries,
+  five `datazone-<project>-dev` log groups (`SUP-174`) and the flow `Q9HHV1YRRX` with its alias `TSTALIASID`,
+  7.4b's flow app's (Stage 17's log). At 19:08:41 `bedrock-agent get-flow` answered *"ResourceNotFoundException
+  ... Failed to retrieve resource type Flow because it doesn't exist"*, `list-flows` listed no flow, and the
+  tagging API still listed both, 18 h 15 min after `DeleteFlow` at 00:53:18 (`promotion.md` §N.12.6 read the
+  same at 15:28:07).
+- **[Claude] The records**: `INV-24` and `INV-25`.
