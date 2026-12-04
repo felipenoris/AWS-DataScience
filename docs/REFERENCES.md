@@ -133,7 +133,7 @@
 - AWS IAM Identity Center: <https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html>.
 
 - IAM Identity Center's delegated administrator and the ARN of a provisioned role (read 2026-12-03, for
-  Stage 1b step 5.1 and the SCP battery's `aws:PrincipalArn` form): a permission set used for access to
+  `SUP-514` and the SCP battery's `aws:PrincipalArn` form): a permission set used for access to
   the management account is modified only from the management account, and the page says nothing of
   that set's assignments in other accounts; a provisioned role's ARN is
   `arn:aws:iam::<account>:role/aws-reserved/sso.amazonaws.com/<region>/AWSReservedSSO_<set>_<suffix>`,
@@ -3366,10 +3366,10 @@
   wildcards work only as suffixes — not as prefixes, and not as CIDR notation — so an RFC1918 block
   written there is silently ignored (6c step 5.6): <https://docs.gitlab.com/runner/configuration/proxy/>.
 
-- Docker's client proxy configuration (read 2026-12-03, for Stage 8 step 1.2): the `proxies` block of
-  `~/.docker/config.json` sets a new container's proxy variables and a build's arguments, `noProxy`
-  setting `NO_PROXY` and `no_proxy`, and changes no existing container; the page does not say which value
-  wins over an image's own `ENV`: <https://docs.docker.com/engine/cli/proxy/>.
+- Docker's client proxy configuration (read 2026-12-03, for Stage 8 step 1.2): a new container's proxy
+  variables are set to reflect the `proxies` block of `~/.docker/config.json`, `noProxy` setting
+  `NO_PROXY` and `no_proxy`, with no exception for an image's own `ENV`, and an existing container is not
+  changed: <https://docs.docker.com/engine/cli/proxy/>.
 
 - GitLab Pages administration (read 2026-09-05; two Stage 7 questions). For a wildcard Pages domain
   served through the Omnibus nginx proxy no secondary IP address is required (a second address is

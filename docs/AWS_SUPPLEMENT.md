@@ -53,7 +53,7 @@ entry is still true is the reading.
 | Section | Its entries cover |
 |---|---|
 | [IAM and STS](#iam-and-sts) | The policy simulator's blind spots; validation before authorization, action by action; `sts:AssumeRole` refusals under an SCP; condition keys that do not populate; Access Analyzer's findings; revisions of AWS-managed policies |
-| [IAM Identity Center](#iam-identity-center) | SSO tokens and the CLI's cache; `GetRoleCredentials` *No access*; the reserved roles' trust policy under an RCP; calls the delegated administrator answers |
+| [IAM Identity Center](#iam-identity-center) | SSO tokens and the CLI's cache; `GetRoleCredentials` *No access*; the reserved roles' trust policy under an RCP; calls the delegated administrator answers, and assignments it cannot change |
 | [Organizations and Control Tower](#organizations-and-control-tower) | Which SCP an error names; Control Tower's guardrail documents and its Region-deny control; delegation policies; declarative policies; reads from a member account; account updates and renames; the names of Control Tower's trail log group and bucket |
 | [Security Hub and Config](#security-hub-and-config) | Central configuration and its pause; the delegated administrator's side effects; the CSPM meter; the configuration items an endpoint cycle records |
 | [CloudTrail](#cloudtrail) | What an event names and omits; `lookup-events`' blind spots; the door a call took; cross-account and global-endpoint records; network activity events; CloudTrail Lake |
@@ -349,6 +349,22 @@ entry is still true is the reading.
   `./aws/list-identities.py` makes, and `./aws/vending.py` `VN-6` rests on it: the day the page is enforced,
   that check fails on a refused call, never on an empty list. Where: `log-stage-14-sandbox-vending.md`,
   2026-10-18.
+
+- `SUP-514` **The Identity Center delegated administrator cannot remove a member account's assignment of a
+  permission set that is provisioned into the management account** (measured 2026-08-12, Stage 1b step 5.1).
+  As the infrastructure user through `AWSAdministratorAccess` in Identity, the delegated administrator, the
+  console's *Remove access* on the Data Governance Account's direct user assignment of `AWSAdministratorAccess`,
+  Control Tower's set provisioned into Management for `AWSControlTowerAdmins`, failed with *Access Denied*. As
+  `AWS Control Tower Admin` through the same set on Management, the same removal worked, and then in Identity,
+  Sandbox 1, Development and Production. The delegated administration page says a permission set used for
+  access to the management account is modified only from the management account, and says nothing of that
+  set's assignments in other accounts (read 2026-12-03). The stage file adds that the refusal named
+  `arn:aws:sso:::permissionSet/<…>` with no explicit-deny clause and that both principals available in
+  Identity were refused; the log holds neither the error text nor the second principal. Consequence: a set
+  provisioned into Management is assigned and unassigned, in every account, from Management;
+  `InfrastructureAccess`, never provisioned there, stays the delegated administrator's. Where:
+  `log-stage-01b-identity-and-controls.md`, step 5.1's console entries; `stage-01b-identity-and-controls.md`,
+  step 5.1.
 
 ## Organizations and Control Tower
 
