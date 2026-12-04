@@ -3119,10 +3119,10 @@ The waiting list holds each as a row. In the calendar's order:
 - **Before R3**: `parse_answer`'s fix merged on `main`, done 2026-11-24 (#403). After `app-etl`'s
   Production leg, both targets' `shared/app-etl/work/train/` deleted, an act the user names (Stage 17 9.11).
 - **Before SB2 and R4**: `TM-36`'s amendment for 10.7's service role, accepted, and 10.7 and 9.8's applies,
-  done 2026-12-04 (Stage 17's log); xiv's table, chosen 2026-12-04, and its statements in `sandbox/warehouse/`
-  applied from `main` (Stage 19 §Verification xiv in SB2). The spaces of 2026-11-22 in `app-ml-dev` and
-  `app-genai-dev` were deleted on 2026-11-23 (6d's log): SB2 makes each anew and copies its application from
-  `examples/` on `main`, deployed before it runs (Lesson 90).
+  done 2026-12-04 (Stage 17's log); xiv's table, chosen 2026-12-04, and its statements in `sandbox/warehouse/`,
+  applied from `main` at 15:51:47 UTC that day, the access policy at `v9` (Stage 19's log). The spaces of
+  2026-11-22 in `app-ml-dev` and `app-genai-dev` were deleted on 2026-11-23 (6d's log): SB2 makes each anew
+  and copies its application from `examples/` on `main`, deployed before it runs (Lesson 90).
 - **Before SB3 and R5**: the threat-model amendment for 10.11's execution role and `TM-28`'s tools, then
   each apply by name.
 - **Before the raise of 2026-12-21**: the user's word on it, or 5b x's first half and 6h xii made moot.
