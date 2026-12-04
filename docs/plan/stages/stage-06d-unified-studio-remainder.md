@@ -395,7 +395,8 @@ work at all* — is still open.
      GitLab sitting, R1 of 2026-11-22 (merge request !15, `9e64c6e2`, and the mirror); `sagemaker-prereqs`'s roster comment, on the module's next tag.
   8. **The next image release exercises the procedure**: `register`, the pin's PR, the governance apply after
      the merge, *Update project* per project, `US-13` green. The owner's *Update project* moved all six
-     projects' pins from 11 to 12 on 2026-11-22; each `SageMakerAIDomain` environment was created after the
+     projects' pins from 11 to 12 on 2026-11-22, and from 12 to 13 on 2026-12-04 after Stage 12 decision
+     due 7's release (Stage 12's log); each `SageMakerAIDomain` environment was created after the
      profile's override (2026-10-30). It did not carry `Tooling`'s locked `enableSpaces` into an environment
      created before that override (`SUP-380`).
   Under (b): steps 1 and 2, then step 7 with both routes written and the `Tooling` domains' open entries

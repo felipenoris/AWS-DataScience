@@ -2498,8 +2498,7 @@ is owed to a later sitting with `bedrock-base` raised.
    Claude marks its start and end in UTC as the user reports them and reads `./aws/bedrock-usage.py` after
    the channels' publication lag. The token volume goes to Stage 12 decision due 2's ceiling, where 6e
    decision 6, taken 2026-11-17, leaves it. Stage 17's 10.4 reading 6, which the user deferred on
-   2026-11-22, rides the same sitting outside the window, after the account guardrail's configuration is
-   redesigned with nothing up (`SUP-466`).
+   2026-11-22, is moot since 2026-12-04 (Stage 17 10.4 step 6).
 3. Stage 17's sitting C: each tar and its `.env` file from `$HOME/tmp/stage17-day3/` uploaded into its
    project's space and unpacked there, the file sourced before the deploy; 9.6, `app-ml` trained,
    registered and scored in `app-ml-dev` (verification lx); then 10.4's deploy and its readings 1 to 6,

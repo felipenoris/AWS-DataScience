@@ -751,10 +751,10 @@ change; §U is the other half.
 
 | What | Where it is declared | State |
 |---|---|---|
-| the private path | [`terraform-live/sandbox/egress/`](../../../terraform-live/sandbox/egress), the `bedrock-base` group of `vpc-egress-v0.19.0` (the pin read 2026-11-17) | applied as always-on 2026-09-12, step 4.2; an optional group since 2026-10-09 |
+| the private path | [`terraform-live/sandbox/egress/`](../../../terraform-live/sandbox/egress), the `bedrock-base` group of `vpc-egress-v0.20.0` (the pin read 2026-12-04) | applied as always-on 2026-09-12, step 4.2; an optional group since 2026-10-09 |
 | the endpoint policy | `endpoint_action_scopes`, in the same caller | applied with it, step 4.4 |
 | the grant | [`terraform-live/sandbox/bedrock/`](../../../terraform-live/sandbox/bedrock), rank 52, `[P]` | applied 2026-09-11, step 3 |
-| the client's configuration | [`gitlab/awsds/dev-env/dev-env/claude-code/managed-settings.json`](../../../gitlab/awsds/dev-env/dev-env/claude-code/managed-settings.json) | shipped since `default-v0.4.0`, image version 4, 2026-09-12, and unchanged in versions 11 and 12, `default-v0.10.0` and `default-v0.10.1` — `v0.3.0` shipped the same file pinning `claude-opus-5` and `claude-sonnet-5`, which AWS refuses for this account |
+| the client's configuration | [`gitlab/awsds/dev-env/dev-env/claude-code/managed-settings.json`](../../../gitlab/awsds/dev-env/dev-env/claude-code/managed-settings.json) | shipped since `default-v0.4.0`, image version 4, 2026-09-12, and unchanged in versions 11 to 13, `default-v0.10.0`, `default-v0.10.1` and `default-v0.11.0` — `v0.3.0` shipped the same file pinning `claude-opus-5` and `claude-sonnet-5`, which AWS refuses for this account |
 
 ### The private path
 
