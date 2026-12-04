@@ -10,10 +10,10 @@ for each, Feature Store's runtime endpoint service and the quotas that bound the
 Generative AI objects and the roles behind them, the doors a session opens (the interface
 endpoints, the S3 gateway's allow-list, the DNS Firewall list), and CloudTrail's record of
 who created each object, and through which door. Passes 9 and 10's applications in their
-`dev` projects: app-ml's jobs, its leftover model, its candidate, the version it proposed and
-its MLflow run (ML-10); app-genai's guardrail against the checkout's definition, its inference
-profile, its two reports, the deny on its role and the account-level guardrail configuration
-(ML-11).
+`dev` projects: app-ml's jobs, the model a scoring run and the endpoint, configuration and model an
+endpoint run leave, its candidate, the version it proposed and its MLflow run (ML-10); app-genai's
+guardrail against the checkout's definition, its inference profile, its two reports, the deny
+on its role and the account-level guardrail configuration (ML-11).
 
 needs:    a live SSO session, the only prerequisite:
 
@@ -235,6 +235,14 @@ APP_ML_HASH_MARK = "sha256:"
 # A model resolve created and cleanup has not deleted: younger, a run in progress or one that
 # failed; older, a failed run no run has followed (9.9).
 MODEL_MAX_AGE = timedelta(days=1)
+# app-ml-endpoint's objects in a project (step 9.8): the endpoint, its configuration and its model,
+# each named app-ml-endpoint-<project id>. resolve and create make them, delete removes them, and the
+# next run's clear removes what a failed run left.
+APP_ML_ENDPOINT_PREFIX = "app-ml-endpoint-"
+# Older than this, an endpoint belongs to no run in progress: resolve, create, invoke and delete each
+# run for at most 3,600 s (serverless-workflows.md), and the endpoint bills while it stands, so it gets
+# no day's grace. Its configuration and its model bill nothing and keep MODEL_MAX_AGE.
+ENDPOINT_RUN_MAX_AGE = timedelta(hours=4)
 # No gate reads a `dev` version's status, and 9.6 approves one by hand.
 DEV_VERSION_STATUSES = ("PendingManualApproval", "Approved")
 # track logs the evaluation as the run's artifact evaluation.json, which MLflow keeps under
@@ -636,6 +644,97 @@ def hours_text(age: timedelta) -> str:
     return f"{hours:.0f} h" if hours < 48 else f"{hours / 24:.1f} days"
 
 
+def endpoint_run_lines(
+    endpoints: list | None, configs: list | None, models: list | None, now: datetime
+) -> list:
+    """ML-10's (verdict, subject, detail) lines on what app-ml-endpoint leaves in a project (9.8).
+    A list is None when its call did not answer, which is a note and never "none". An endpoint older
+    than ENDPOINT_RUN_MAX_AGE fails; a configuration or a model older than MODEL_MAX_AGE fails."""
+    lines = []
+    listings = (
+        ("endpoints", "list-endpoints", endpoints, "EndpointName"),
+        ("endpoint configurations", "list-endpoint-configs", configs, "EndpointConfigName"),
+        ("models", "list-models", models, "ModelName"),
+    )
+    found = 0
+    for noun, call, items, field in listings:
+        if items is None:
+            lines.append(
+                (
+                    "note",
+                    f"{noun} {APP_ML_ENDPOINT_PREFIX}*",
+                    f"{call} did not answer (section 15): a leftover would go unseen.",
+                )
+            )
+            continue
+        for item in items:
+            name = item.get(field, "")
+            if not name.startswith(APP_ML_ENDPOINT_PREFIX):
+                continue
+            found += 1
+            created = item.get("CreationTime", "-")
+            age = age_of(created, now)
+            if field == "EndpointName":
+                what = f"endpoint {name}"
+                status = item.get("EndpointStatus", "-")
+                hourly = sum(
+                    HOSTING_USD_PER_HOUR.get(itype, 0.0) * (count or 0)
+                    for _variant, itype, count in item.get("_variants") or []
+                )
+                bills = f"; {hourly:.3f} USD/h while InService" if hourly else ""
+                if age is None:
+                    lines.append(
+                        ("note", what, f"{status}, created {created}, of unread age{bills}.")
+                    )
+                elif age > ENDPOINT_RUN_MAX_AGE:
+                    lines.append(
+                        (
+                            "fail",
+                            what,
+                            f"{status}, {hours_text(age)} old{bills}: older than any run of "
+                            "app-ml-endpoint, so a failed run's - the next run's clear deletes it, "
+                            "or delete-endpoint.",
+                        )
+                    )
+                else:
+                    lines.append(
+                        (
+                            "note",
+                            what,
+                            f"{status}, {hours_text(age)} old{bills}: a run in progress, or a failed "
+                            "one whose endpoint the next run's clear deletes.",
+                        )
+                    )
+                continue
+            kind = "configuration" if field == "EndpointConfigName" else "model"
+            what = f"endpoint {kind} {name}" if kind == "configuration" else f"model {name}"
+            if age is None:
+                lines.append(("note", what, f"created {created}, of unread age."))
+            elif age > MODEL_MAX_AGE:
+                lines.append(
+                    (
+                        "fail",
+                        what,
+                        f"{hours_text(age)} old: a failed run's {kind} no run has followed, billing "
+                        "nothing - the next app-ml-endpoint run's clear deletes it.",
+                    )
+                )
+            else:
+                lines.append(
+                    (
+                        "note",
+                        what,
+                        f"{hours_text(age)} old: a run in progress, or a failed one whose {kind} "
+                        "the next run's clear deletes.",
+                    )
+                )
+    if not found and all(items is not None for _noun, _call, items, _field in listings):
+        lines.append(
+            ("ok", f"endpoints, configurations and models {APP_ML_ENDPOINT_PREFIX}*", "none")
+        )
+    return lines
+
+
 def principal_name(arn: str | None) -> str:
     """The role an assumed-role or role ARN names, without its session, or '-'."""
     arn = arn or ""
@@ -976,7 +1075,9 @@ def main(argv: list) -> int:
                 model_data[url] = head.get("SSEKMSKeyId", head.get("ServerSideEncryption", "-"))
 
     # ------------------------------------------------------------------ serving
-    endpoints = (run_json("sagemaker", "list-endpoints") or {}).get("Endpoints", [])
+    # Each listing's raw answer is kept, so ML-10 tells a call that did not answer from an empty list.
+    listed_endpoints = run_json("sagemaker", "list-endpoints")
+    endpoints = (listed_endpoints or {}).get("Endpoints", [])
     for e in endpoints:
         # The instance type is the configuration's, the count the endpoint's (decision 6's price).
         desc = run_json("sagemaker", "describe-endpoint", "--endpoint-name", e["EndpointName"])
@@ -1002,11 +1103,11 @@ def main(argv: list) -> int:
                 for v in config.get("ProductionVariants", [])
             ]
         )
-    endpoint_configs = (run_json("sagemaker", "list-endpoint-configs") or {}).get(
-        "EndpointConfigs", []
-    )
+    listed_configs = run_json("sagemaker", "list-endpoint-configs")
+    endpoint_configs = (listed_configs or {}).get("EndpointConfigs", [])
     models = []
-    for summary in (run_json("sagemaker", "list-models") or {}).get("Models", []):
+    listed_models = run_json("sagemaker", "list-models")
+    for summary in (listed_models or {}).get("Models", []):
         desc = run_json("sagemaker", "describe-model", "--model-name", summary["ModelName"])
         models.append(desc or summary)
     transforms = []
@@ -2391,6 +2492,15 @@ def main(argv: list) -> int:
             )
     if not leftovers:
         checks.ok("ML-10", f"models {APP_ML_MODEL_PREFIX}*", "none")
+    # app-ml-endpoint's leftovers: ML-5 notes every endpoint (decision 6), and make status does not
+    # see one, so an endpoint a failed run left would bill unseen past make down.
+    for verdict, what, detail in endpoint_run_lines(
+        None if listed_endpoints is None else endpoints,
+        None if listed_configs is None else endpoint_configs,
+        None if listed_models is None else models,
+        now,
+    ):
+        getattr(checks, verdict)("ML-10", what, detail)
     if ml_dev is None:
         checks.note(
             "ML-10",
