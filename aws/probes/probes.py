@@ -31,8 +31,8 @@
 #                             snapshot, a bucket). Remove the deny and the call still fails,
 #                             one step later. The reason is written next to it.
 #                    creates  mutating, and it would really do something if the deny were
-#                             absent. **The driver refuses to run these outside Policy
-#                             Canary.** There are nine in this file and each is argued:
+#                             absent. The driver refuses to run these outside Policy
+#                             Canary. There are nine in this file and each is argued:
 #                             five in `root`, four in `decl`.
 #
 #     @AMI@ @SUBNET@ @ACCT@ are substituted with real ids from the probed account.
@@ -150,9 +150,8 @@ probe("root", "canary", "deny", None, "creates", "iam:CreateUser",
 
 # --- `creates` #3. DenyEcrPublicEntirely. Same shape, and the resource it would create is
 #     world-readable, which is what the statement exists to prevent. Canary only.
-#     The interlock: ecr-public is a us-east-1-only API, so once CT.MULTISERVICE.PV.1 is
-#     enabled the region control may deny it first. The policy id in the outcome column tells
-#     the two apart (Lesson 20).
+#     ecr-public is a us-east-1-only API, and the Region control does not deny it:
+#     CT.MULTISERVICE.PV.1 exempts ecr-public entirely (SUP-024).
 probe("root", "canary", "deny", None, "creates", "ecr-public:CreateRepository",
       ["ecr-public", "create-repository", "--repository-name", "awsds-canary-probe",
        "--region", "us-east-1"])
@@ -241,13 +240,13 @@ probe("root", "canary", "deny", None, "blocked",
 #     something if a workgroup existed there - it does not, and the account the battery empties is
 #     also the account that never gets one.
 #
-#     THE RESOURCE IS NOT NAMED BY ARN, IN THE STATEMENT OR HERE, and 5b 1.9 is why: a workgroup's
+#     The resource is not named by ARN, in the statement or here, and 5b 1.9 is why: a workgroup's
 #     ARN carries a service-minted UUID that changes on every destroy and re-create under the same
 #     name, and the compute slice is [E].
-#     UpdateWorkgroup IS NOT PROBED, and that is a measurement rather than an omission (2026-09-20,
+#     UpdateWorkgroup is not probed, and that is a measurement rather than an omission (2026-09-20,
 #     Stage 5b step 3.3). With the statement attached, `update-workgroup --workgroup-name
 #     awsds-canary-probe` still answers `ResourceNotFoundException: Serverless workgroup
-#     awsds-canary-probe not found` - the action VALIDATES BEFORE IT AUTHORIZES, which is Lesson
+#     awsds-canary-probe not found` - the action validates before it authorizes, which is Lesson
 #     21's shape, and Lesson 21's remedy ("retry with a real id") has nowhere to go: Policy Canary
 #     holds no workgroup and the statement exists so that it never will. A probe that can only ever
 #     report UNTESTED is Lesson 50's permanently-red check, so it is absent and the reason is here.
@@ -348,8 +347,8 @@ probe("ou", "prod", "deny", "ValidationException|does not exist", "blocked",
 # The second Workloads account asks a different question from the rows above: those ask whether
 # the Workloads document is in force, this one whether the account Stage 6b moved actually
 # acquired it - a membership question rather than a policy one, kept permanently because this
-# account will hold deploy credentials. `datazone:ListDomains` is the decisive row: it is `ro`,
-# it costs nothing, and DataZone is the surface Stage 6b pass 1 removed from the account by hand.
+# account will hold deploy credentials. `datazone:ListDomains` is the decisive row: it is `ro`
+# and it costs nothing.
 probe("ou", "staging", "allow", None, "ro",
       "workloads: datazone:ListDomains answers the infrastructure user in the account Stage 6b moved",
       ["datazone", "list-domains", "--region", "us-west-2"])
@@ -557,9 +556,8 @@ probe("ou", "sandbox1", "deny", "ValidationException|does not exist", "blocked",
 #     reports `note`. No wording fixes that; the attribution is carried by the `canary` row.
 #
 #     Why the contrast is an account and not a policy read: it has to be an account the
-#     amendment does not reach, where the same call is otherwise authorized. `prod` was that
-#     account until 3.8 put DenyAthenaSparkStartSession into the Workloads document too, and
-#     the contrast moved to `canary` with it - the block below carries the move. Data
+#     amendment does not reach, where the same call is otherwise authorized: `canary`, since 3.8
+#     put DenyAthenaSparkStartSession into the Workloads document too. Data
 #     Governance and Identity were never usable: 4e put athena:StartQueryExecution into their
 #     DenyUserCompute, and an account already carrying an athena deny is the worst possible
 #     control for an athena probe, even for another action.
@@ -870,9 +868,8 @@ probe("ou", "prod", "allow", None, "ro", "floor: ec2:DescribeVpcs",
 
 # ==========================================================================
 # phase: region - CT.MULTISERVICE.PV.1 (step 7.7, decision 6). Meaningless
-# until the control is enabled on the probed OU; until then the us-east-1 row
-# reads "deny expected, ALLOWED" and that FAIL is the before-reading, not a
-# bug.
+# on an OU where the control is not enabled: there the us-east-1 row reads
+# "deny expected, ALLOWED".
 #
 # Both rows are needed: a deny in us-east-1 alone is also what the loose
 # construction (adding us-east-1 to the allowed list) would produce, so the
@@ -986,20 +983,21 @@ probe("region", "canary", "allow", None, "ro",
 # probe that passes for three reasons proves none of them (Lesson 20).
 #
 # What is measurable is the half that breaks things. This RCP names s3,
-# dynamodb, sqs, kms, secretsmanager, ecr and five sts actions with a condition
+# dynamodb, sqs, kms, secretsmanager, ecr and two sts actions with a condition
 # keyed on a value that is absent for whole classes of caller. A mistake does
 # not show up as a hole; it shows up as the organization losing access to its
 # own data stores, which is what the rows below detect.
 # ==========================================================================
 
 # The sts half, and the reason the RCP is attached to Policy Test before the root.
-# EnforceOrgIdentitiesOnRoleAssumption covers AssumeRoleWithSAML and AssumeRoleWithWebIdentity,
-# where the caller has no AWS principal yet, so aws:PrincipalOrgID cannot populate and the
-# IfExists form denies unconditionally. Nothing here federates that way today - Identity
-# Center vends through sso:GetRoleCredentials - but "today" is the claim being tested, and the
-# instrument is whether a session can still be obtained per account. ensure_session runs before
-# each probe below and aborts the battery (exit 2) if it cannot, so these rows are the
-# AssumeRole floor even though the call they make is trivial.
+# EnforceOrgIdentitiesOnRoleAssumption names sts:AssumeRole and sts:SetContext, the two
+# CT.STS.PV.1 names. The four it excludes (AssumeRoleWithSAML, AssumeRoleWithWebIdentity,
+# SetSourceIdentity, TagSession) carry no AWS principal, so aws:PrincipalOrgID cannot populate
+# and the IfExists form denies unconditionally: with them, Identity Center's SAML sign-in was
+# refused in every member account on 2026-08-14 (SUP-012). The instrument is whether a session
+# can still be obtained per account. ensure_session runs before each probe below and aborts the
+# battery (exit 2) if it cannot, so these rows are the AssumeRole floor even though the call
+# they make is trivial.
 probe("rcp", "canary", "allow", None, "ro",
       "rcp floor: credentials still vend in Policy Canary",
       ["sts", "get-caller-identity"])

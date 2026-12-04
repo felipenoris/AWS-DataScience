@@ -1,20 +1,10 @@
 # The ten documents - Stage 2 step 5.5, imported and never created.
 #
-# All ten already exist: written by hand in Stage 1c step 7 and pasted into the Management
-# console as `AWS Control Tower Admin`. This stage adopts them. The import ids are emitted by
-# ./aws/import-ids.py section 5a and are never typed; the address it suggests is
-# `aws_organizations_policy.this["<name>"]`, which is what the for_each below computes.
-#
-# The apply that follows the import is not a no-op. Two things change on it:
-#
-#   - Five tags on ten policies. All ten carry none (measured 2026-08-16), and `default_tags`
-#     adds the mandatory five. This is the first exercise of step 5.1's third delegation
-#     statement, organizations:TagResource.
-#   - Four descriptions. Three are empty or absent in AWS and one carries literal double quotes;
-#     locals.tf names which. Authoring them here makes the repository the source of truth for an
-#     attribute no tracked file held before.
-#
-# What must not change is `content` and `type`.
+# Each was written by hand in Stage 1c step 7 and pasted into the Management console as
+# `AWS Control Tower Admin`. The import ids are emitted by ./aws/import-ids.py section 5a and are
+# never typed; the address it suggests is `aws_organizations_policy.this["<name>"]`, which is what
+# the for_each below computes. The descriptions are authored in locals.tf, which makes the
+# repository their source of truth.
 
 resource "aws_organizations_policy" "this" {
   for_each = local.policy_documents

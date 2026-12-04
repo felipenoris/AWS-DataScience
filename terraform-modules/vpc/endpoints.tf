@@ -4,8 +4,8 @@
 # make up and anchor nothing.
 #
 # Their policies live here rather than in egress/: the policy is an attribute of the endpoint,
-# the endpoint is [P], and Stage 4's WireGuard host installs packages through this endpoint
-# while egress/ may be down - an allow-list that vanished with make down would leave the
+# the endpoint is [P], and the WireGuard host installs packages through this endpoint while
+# egress/ may be down - an allow-list that vanished with make down would leave the
 # gateway on the default full-access document exactly when the [D] host can boot. The
 # interface-endpoint policies stay [E] with their endpoints, in egress/.
 

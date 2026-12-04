@@ -1,31 +1,18 @@
-# Route 53 Resolver DNS Firewall - design A's control, and what makes "limited internet"
-# different from "internet" (Stage 6 step 4.1, D5(A), architecture.md 4.3).
-#
-# A private subnet used to have a default route to a NAT gateway, and a NAT is not a filter:
-# anything in the subnet can reach any address on the internet. The endpoint policies do not see
-# that traffic (it is not going to an endpoint), the bucket policies do not see it (it is not
-# going to S3), and the flow logs record it after the fact. DNS Firewall acts before the
-# connection: a name that does not resolve is a host nobody reaches.
-#
-# Name filtering is bypassable by raw IP (step 6.1). A process that already knows an address
-# never asks the resolver, so design A's exfiltration story is "inconvenient" and design B's is
-# "there is no path" - the difference D5 exists to price.
+# Route 53 Resolver DNS Firewall (Stage 6 step 4.1, 6c step 5.7). Filtering the internet is the
+# proxy's allow-list under D38, and the proxy resolves the names its clients fetch. The firewall
+# closes the VPC's recursive resolver as an exfiltration channel, which exists with or without a
+# default route.
 #
 # Cost: ~USD 0.03/month for the domain lists plus USD 0.60 per million queries (measured,
-# docs/PRICING.md 7). It is in this module rather than in foundation/ because it only means
-# anything while there is a default route, and that route is [E].
+# docs/PRICING.md 7).
 #
-# The query log is [E] with the rest of the slice: `make down` destroys the log group and the
-# blocked-lookup evidence with it. Read 4.3's findings during the session, not after it.
+# The firewall and its query log are [E] with the rest of the slice, beside the interface
+# endpoints whose names the coverage precondition reads (no-proxy.tf): `make down` destroys the log
+# group and the blocked-lookup evidence with it. Read the blocked lookups during the session.
 
 locals {
-  # The firewall is on where the caller says so, and nowhere else. This condition once carried a
-  # second clause, `&& var.egress_mode == "A"`, so one condition served two intents (Lesson 51):
-  # *the firewall only matters where a default route exists* and *the firewall is on*. The first
-  # is false under design B - the firewall's job stopped being *filter the internet* the moment
-  # the internet became the proxy's allow-list. What it does here is close the recursive resolver
-  # as an exfiltration channel, and that channel exists with or without a default route (6c step
-  # 5.1; step 5.7 is what says the firewall must stay).
+  # The firewall is on where the caller says so, and nowhere else: closing the resolver does not
+  # depend on a default route (6c steps 5.1 and 5.7).
   dns_firewall_enabled = var.dns_firewall
 
   # An empty allow-list is a valid configuration and this module's default, so the allow half
@@ -37,9 +24,8 @@ locals {
   dns_firewall_allow_enabled = local.dns_firewall_enabled && length(var.dns_firewall_allow_domains) > 0
 }
 
-# The allow-list. The names are not here and not in variables.tf: the default is empty and every
-# caller declares its own set. What each entry has to satisfy is below, because it is the part
-# that cannot be inferred from a hostname.
+# The allow-list. The default is empty and every caller declares its own set; what an entry has to
+# satisfy is in variables.tf.
 #
 # How an entry is matched. A domain list entry matches the name exactly; `*.name` matches every
 # nesting level beneath it (`*.example.com` matches `a.b.example.com`) and never the apex, so a
@@ -47,55 +33,33 @@ locals {
 # leftmost label: `*prod.example.com` is rejected. A wildcard never crosses into a sibling
 # registrable domain.
 #
-# DNS Firewall evaluates the whole resolution chain, not the queried name (measured 2026-08-23,
-# Stage 6 step 4.3). If a listed name is a CNAME to a target that is not also listed, the lookup
-# is blocked - and the log reports the block against the original name with the catch-all list
-# id, which reads exactly like "that name was not on the allow-list" and is not. The proof is a
-# pair measured under the same wildcard shape: `blobs.duckdb.org` (A records) resolved while
-# `index.crates.io` (CNAME to Fastly) did not.
-#
-# The consequence was read for a day as design A's ceiling: every package ecosystem serves its
-# artifacts from a shared CDN, so an allow-list could carry every index and still have no
-# download path, and the only apparent repair was to allow `*.fastly.net`, `*.cloudfront.net`,
-# `*.cdn.cloudflare.net` and friends - self-service namespaces anyone can publish into, so
-# allowing them ends this control.
-#
-# That ceiling was the default, not the mechanism. `firewall_domain_redirection_action` on the
-# ALLOW rule below is a per-rule setting with two values, and this module had never set it, so
-# it took the API default:
+# How a chain is matched is the ALLOW rule's `firewall_domain_redirection_action`, the caller's;
+# the module keeps the API's default:
 #
 #   INSPECT_REDIRECTION_DOMAIN   the default - evaluate every domain in the chain
 #   TRUST_REDIRECTION_DOMAIN     evaluate the first domain only, trust the rest of the chain
 #
-# It is an input, and the module's default stays INSPECT: the caller decides, in the slice where
-# that account's reach is decided, exactly as it decides the list itself. What the second value
-# buys is what an allow-list of hostnames means to the person writing it:
-# `julialang-s3.julialang.org` is listed, its CNAME into Fastly is not, and does not need to be.
-# Everything below describes the TRUST reading, because that is what both Interactive slices
-# pass; under the default the whole-chain rule above still governs.
+# Under INSPECT a listed name whose CNAME target is not also listed is blocked, and the query log
+# reports the block against the original name with the catch-all list id, which reads exactly like
+# "that name was not on the allow-list" and is not (SUP-077, measured 2026-08-23): `blobs.duckdb.org`
+# (A records) resolved while `index.crates.io` (CNAME to Fastly) did not. Listing `*.fastly.net`,
+# `*.cloudfront.net` or `*.cdn.cloudflare.net` to repair that would end this control: anyone can
+# publish into those namespaces.
 #
-# TRUST is not "allowing the CDN": it holds inside one query transaction. A process that queries
+# TRUST holds inside one query transaction (SUP-077, read, not measured). A process that queries
 # the redirection target itself - `dualstack.j2.shared.global.fastly.net` - is evaluated as an
-# independent query with no trust carried over, matches nothing on the allow-list, falls to the
-# catch-all below and is blocked. So the estate gains the artifact hosts without gaining the
-# namespace they sit in.
+# independent query, matches nothing on the allow-list and falls to the catch-all, so a caller
+# gains the hosts it lists without the namespace they sit in. The control then rests on who owns
+# each listed name: a hostile or compromised authoritative side can point the chain anywhere and
+# the firewall follows. That was already true of an A record, so the delta is narrow.
 #
-# What a caller trades for it: the control then rests entirely on who owns the listed name. If
-# the authoritative side of a listed name is hostile or compromised, it can point the chain
-# anywhere and the firewall will follow. That was already true of an A record - a listed name
-# could always answer with any address - so the delta is narrow, but it is a delta.
-#
-# What this does not repair: the two bypasses of a name-based control are untouched. A process
-# that already knows an address never asks the resolver, and a process that asks a resolver other
-# than the VPC's - `1.1.1.1:53` over the NAT, or DoH on 443 - is not inspected here at all,
-# because this firewall only sees what the VPC resolver answers. Both need an L7 control
-# (SNI/Host) to close, which is Network Firewall or a proxy, and neither is built. Design A
-# remains a control against accident.
+# The firewall sees only what the VPC resolver answers. A process that already knows an address
+# never asks it, and one that asks another resolver - `1.1.1.1:53`, or DoH on 443 - is not
+# inspected here; those paths are D38's routes and proxy to close.
 #
 # The list rule for a caller that passes TRUST: list the name your tools query, and never a
-# redirection target. A hop on such a list is not merely redundant - it is a widening, because it
-# is what makes the CDN name resolvable on its own. A caller left on the default keeps the older
-# rule, where every hop has to be listed and the whole chain is the unit.
+# redirection target - listing one is what makes the CDN name resolvable on its own. A caller left
+# on the default lists every hop, and the whole chain is the unit.
 resource "aws_route53_resolver_firewall_domain_list" "allow" {
   count = local.dns_firewall_allow_enabled ? 1 : 0
 
@@ -129,22 +93,15 @@ resource "aws_route53_resolver_firewall_domain_list" "allow" {
   }
 }
 
-# The catch-all. `*` matches every name, which is what turns the rule group into a default-deny
-# instead of a list of blocked sites (Lesson 5: an allow-list that is not the last word is a
-# suggestion).
+# The catch-all. `*` matches every name, which turns the rule group into a default-deny instead of
+# a list of blocked sites (Lesson 5).
 #
-# `"*."` rather than `"*"`: the trailing dot is the whole of `EXC-04`'s repair (6c step 5.7,
-# 2026-09-06). Route 53 Resolver canonicalises every domain-list entry as an FQDN -
-# `list-firewall-domains` returns `pypi.org.`, `*.amazonaws.com.` and, for this list, `*.` -
-# while this module wrote them without one. The provider was comparing two spellings of the same
-# list, re-issued `UpdateFirewallDomains` on every apply, and the diff never converged:
-# `terraform plan` read `0 to add, 2 to change` immediately after a successful apply of the same
-# code, forever. That cost this repository's closing check for every change - *"re-plan reads `No
-# changes`"* - on the two slices that carry a firewall.
-#
-# Measured on a live Sandbox list before the fix was written: with the caller's ten entries
-# dotted and this one still bare, the plan went from `2 to change` to `1 to change` - the allow
-# list settled and this one did not.
+# `"*."` rather than `"*"` (EXC-04, SUP-315): Route 53 Resolver returns every domain-list entry as an
+# FQDN - `list-firewall-domains` returns `pypi.org.`, `*.amazonaws.com.` and, for this list, `*.` -
+# and an undotted entry makes the provider re-issue `UpdateFirewallDomains` on every apply:
+# `terraform plan` read `0 to add, 2 to change` right after a successful apply. Measured on a live
+# Sandbox list on 2026-09-06: with the caller's ten entries dotted and this one still bare, the plan
+# went from `2 to change` to `1 to change`.
 resource "aws_route53_resolver_firewall_domain_list" "everything" {
   count = local.dns_firewall_enabled ? 1 : 0
 
@@ -177,18 +134,14 @@ resource "aws_route53_resolver_firewall_rule" "allow" {
   firewall_rule_group_id  = aws_route53_resolver_firewall_rule_group.this[0].id
   priority                = 100
 
-  # The header's argument, in one field, and the value is the caller's (variables.tf). The
-  # module defaults to INSPECT_REDIRECTION_DOMAIN, the API's own default and the stricter
-  # reading; both Interactive slices pass TRUST_REDIRECTION_DOMAIN. It goes on this rule and not
-  # on the catch-all below: `*` matches at the first domain of every query, so the block rule
-  # never has a chain left to inspect, and giving it a redirection setting would describe a path
-  # evaluation cannot take.
+  # The caller's value (variables.tf); the module defaults to INSPECT_REDIRECTION_DOMAIN, the API's
+  # own default. It goes on this rule and not on the catch-all: `*` matches at the first domain of
+  # every query, so the block rule never has a chain left to inspect.
   firewall_domain_redirection_action = var.firewall_domain_redirection_action
 }
 
-# NXDOMAIN rather than NODATA, for the failure mode a person sees: a blocked package install
-# should look like "no such host", which every tool reports clearly, rather than like an empty
-# answer, which several retry against for a minute first.
+# NXDOMAIN rather than NODATA: a blocked lookup reads as "no such host", which every tool reports
+# clearly, rather than as an empty answer, which several retry against for a minute first.
 resource "aws_route53_resolver_firewall_rule" "block_everything_else" {
   count = local.dns_firewall_enabled ? 1 : 0
 
@@ -213,9 +166,8 @@ resource "aws_route53_resolver_firewall_rule_group_association" "this" {
 
 # ----------------------------------------------------------------- the block, made readable
 #
-# A block nobody can see is indistinguishable from a network fault (Lesson 13): the person whose
-# `pip install` failed needs to tell "the firewall refused this name" from "the NAT is down".
-# Resolver query logging is what writes the rule action beside the name.
+# A block nobody can see is indistinguishable from a network fault (Lesson 13). Resolver query
+# logging writes the rule action beside the name.
 
 resource "aws_cloudwatch_log_group" "dns_firewall" {
   # checkov:skip=CKV_AWS_158:default (AWS-managed) encryption - the same call Stage 3 made for the flow logs; this group holds DNS names, and it is [E]

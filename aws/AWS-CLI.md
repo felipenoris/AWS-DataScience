@@ -1,7 +1,5 @@
 # AWS CLI
 
-Use CloudShell at AWS Console.
-
 **Before typing a listing by hand, check [`aws/INDEX.md`](INDEX.md).** The read-only scripts there
 capture the Organization tree, the accounts and the whole Identity Center directory into `aws/output/`,
 from a named local profile rather than from CloudShell. This file holds the one-off recipes and what the
@@ -15,11 +13,11 @@ profile that names that session. This configuration has one session per person, 
 | `sso-session` | Who signs in | Profiles it covers |
 |---|---|---|
 | `awsds` | the **infrastructure user** | every `awsds-infra-*`, plus `awsds-policy-canary` |
-| `awsds-ctadmin` | **`AWS Control Tower Admin`** (added 2026-08-15) | `awsds-ctadmin-orgfull-*` — `AWSOrganizationsFullAccess` in a member account, the only CLI this user has |
-| `awsds-scientist` | **Data Scientist User** (added 2026-08-17, Stage 4 step 8.3) | `awsds-scientist-sandbox` (`DataScientistAccess`) and `awsds-scientist-prod` (`DataScientistProdAccess`) — two permission sets, one person, one session |
-| `awsds-deploy` | **Deployment Manager User** (idem) | `awsds-deploy-*` — `DeploymentManagerAccess` |
-| `awsds-governance` | **Governance Manager User** (idem) | `awsds-governance-*` — `GovernanceManagerAccess` |
-| `awsds-devenv` | **Dev Env Steward User** (idem) | `awsds-devenv-*` — `DevEnvStewardAccess` |
+| `awsds-ctadmin` | **`AWS Control Tower Admin`** | `awsds-ctadmin-orgfull-*` — `AWSOrganizationsFullAccess` in a member account, the only CLI this user has |
+| `awsds-scientist` | **Data Scientist User** | `awsds-scientist-sandbox` (`DataScientistAccess`) and `awsds-scientist-prod` (`DataScientistProdAccess`) — two permission sets, one person, one session |
+| `awsds-deploy` | **Deployment Manager User** | `awsds-deploy-*` — `DeploymentManagerAccess` |
+| `awsds-governance` | **Governance Manager User** | `awsds-governance-*` — `GovernanceManagerAccess` |
+| `awsds-devenv` | **Dev Env Steward User** | `awsds-devenv-*` — `DevEnvStewardAccess` |
 
 ```bash
 aws sso login --sso-session awsds
@@ -33,9 +31,8 @@ assumed-role ARN it prints is the evidence of which permission set answered (`do
 
 That check reads the CLI's cache, never the token Terraform reads. Past the SSO token's `expiresAt` the
 CLI answers from cached role credentials, which live four hours from their vend (`SUP-012`), while
-Terraform refreshes the token itself, and the refresh failed with `InvalidGrantException` on 2026-11-22
-(`SUP-465`). Before a plan or an apply, the infrastructure session's token is read; a time ahead of the
-clock is the one Terraform signs in with:
+Terraform refreshes the token itself and fails (`SUP-465`). Before a plan or an apply, read the
+infrastructure session's token; a time ahead of the clock is the one Terraform signs in with:
 
 ```bash
 jq -r .expiresAt ~/.aws/sso/cache/$(printf %s awsds | shasum | cut -c1-40).json
@@ -57,20 +54,20 @@ Lesson 25 is the general form.
 
 `aws sso logout` clears the cache for every session, not only the one named, so switching persona by
 persona costs the infrastructure user's token too. That is a re-login, never a lockout: every
-permission set signs in and calls AWS from any network (D39).
+permission set signs in and calls AWS from any network (D39; `SUP-015`).
 
 **The login's browser step is a sign-in of that browser.** Answered in the browser that holds the
 SageMaker portal as another user, it ends the portal session, and the next portal act lands on the
-sign-in page (seen twice on 2026-10-11, each time right after the infrastructure user's login, with the
-Data Scientist User's portal open; the shared browser is the inferred cause, not an isolated one). `./aws/login.py` therefore passes `--no-browser`: the CLI prints the URL and the code,
-and the URL goes to another browser or a private window.
+sign-in page (`SUP-016`). `./aws/login.py` therefore passes `--no-browser`: the CLI prints the URL and the
+code, and the URL goes to another browser or a private window.
 
 ## Account names and ids
 
-Login as `AWS Control Tower Admin User`.
+Run as the **infrastructure user** on **Identity**, where Organizations reads answer;
+`./aws/list-identities.py` section 2.4 holds the same listing.
 
 ```
-aws organizations list-accounts --query 'Accounts[].[Name,Id]' --output table
+aws organizations list-accounts --profile awsds-infra-identity --query 'Accounts[].[Name,Id]' --output table
 ```
 
 A variable inside an ARN is braced under zsh: `arn:aws:iam::${ACCOUNT}:role/NAME`. Unbraced,
@@ -79,8 +76,10 @@ lookup by it answered no event (2026-10-21).
 
 ## Identity Store id
 
+Run as the **infrastructure user** on **Identity**, the Identity Center delegated administrator (D10).
+
 ```
-aws sso-admin list-instances
+aws sso-admin list-instances --profile awsds-infra-identity
 ```
 
 ## The statements attached to each OU
@@ -125,6 +124,9 @@ the identity layer under it is read by giving the context the SCP's carve-out. T
 `docs/AWS_SUPPLEMENT.md`.
 
 ## Identity Center change alerts
+
+Run in CloudShell on **Management**, as `AWS Control Tower Admin`: the metric filter and the alarm live
+there (Stage 1b step 8.3).
 
 Metric:
 

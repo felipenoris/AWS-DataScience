@@ -17,8 +17,8 @@ reads:    in Sandbox - ec2:DescribeVpcEndpoints, sagemaker:ListDomains, ListSpac
 exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 """
 
-# WHAT THE CHANNEL IS, as Stage 6d step 7 measured it (2026-09-07/11). `sagemaker:StartSession` is
-# called by the client AS THE PROJECT ROLE, so the persona sets' deny pair never evaluates on it. What scopes the call is therefore AWS's managed policy on the project role -
+# What the channel is, as Stage 6d step 7 measured it (2026-09-07/11). `sagemaker:StartSession` is
+# called by the client as the project role, so the persona sets' deny pair never evaluates on it. What scopes the call is therefore AWS's managed policy on the project role -
 # an Allow conditioned on two tag pairs - and that policy is AWS's, versioned, and moves without this
 # repository. The pair in the persona sets is ours and matches it key for key today. RI-3 and RI-4 read
 # both, because the day they diverge the scoping this estate relies on is the one it did not write.

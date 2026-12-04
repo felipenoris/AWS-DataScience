@@ -1,19 +1,18 @@
-# production/vpn/ - the tunnel endpoint, in the hub (Stage 6c step 4.7). It is Stage 4's Sandbox
-# slice moved one account and one design across.
+# production/vpn/ - the tunnel endpoint, in the hub (Stage 6c step 4.7).
 #
-# It reads networking/ and not foundation/. Production holds three VPCs since 6c, so "the account's
-# VPC" names nothing: the anchors this slice consumes are in VPC-Networking, the only VPC in the
-# estate whose public tier routes to an internet gateway, and a tunnel endpoint has to sit where
-# the internet is.
+# It reads networking/ and not foundation/. Production holds three VPCs, so "the account's VPC"
+# names nothing: the anchors this slice consumes are in VPC-Networking, the only VPC in the estate
+# whose public tier routes to an internet gateway, and a tunnel endpoint has to sit where the
+# internet is.
 #
-# The host is no longer a NAT and is not an internet door either. Under D38 a VPN client is a
-# private-network client, and its whole internet crosses the Squid proxy next door, by name, over
-# an explicit CONNECT. This host forwards to the private address space, rejects the rest, and stops
-# masquerading the one destination whose log has to tell two devices apart. Both are module inputs,
+# The host is neither a NAT nor an internet door. Under D38 a VPN client is a private-network
+# client, and its whole internet crosses the Squid proxy next door, by name, over an explicit
+# CONNECT. This host forwards to the private address space, rejects the rest, and does not
+# masquerade the one destination whose log has to tell two devices apart. Both are module inputs,
 # argued at their site below.
 #
-# The Elastic IP did not change. It is the same address the Sandbox slice held, transferred at 4.5
-# and imported at 4.6, so no client `.conf` moved: every one pins it as `Endpoint`.
+# The Elastic IP is the address Stage 4's Sandbox slice held, transferred at 6c 4.5 and imported at
+# 4.6, so no client `.conf` changed: every one pins it as `Endpoint`.
 #
 # The module arrives by git tag, never by branch (conventions 6; Stage 3 step 1.1a), and the tag is
 # cut between two commits: the validate hook inits from origin, so a module and its first caller
@@ -29,11 +28,11 @@ data "terraform_remote_state" "networking" {
   }
 }
 
-# The public tier's address ranges, read from the subnets themselves - the idiom sandbox/vpn/ uses
-# for the isolated tier, applied to the tier the proxy lives in. networking/ exports subnet ids and
-# not their CIDRs, and this data source is the repair rather than a new output: a CIDR is a
-# property of the subnet, `aws_subnet` already reports it, and an output would be a second place
-# for the same fact to live (Lesson 14). A literal here would be a third.
+# The public tier's address ranges, read from the subnets themselves: the proxy lives in that
+# tier. networking/ exports subnet ids and not their CIDRs, and this data source is the repair
+# rather than a new output: a CIDR is a property of the subnet, `aws_subnet` already reports it,
+# and an output would be a second place for the same fact to live (Lesson 14). A literal here
+# would be a third.
 data "aws_subnet" "public" {
   for_each = data.terraform_remote_state.networking.outputs.public_subnet_ids
 
@@ -57,10 +56,10 @@ module "wireguard" {
   security_group_id = data.terraform_remote_state.networking.outputs.wireguard_security_group_id
   eip_allocation_id = data.terraform_remote_state.networking.outputs.wireguard_eip_allocation_id
 
-  # The pointer, never the key (decision 4, third review): the module grants its instance role
-  # GetSecretValue on exactly this ARN and the host fetches the value at first boot. The value was
-  # copied in by hand at 4.3, the one act of pass 4 that is the user's alone, because a new key
-  # would silently invalidate every client's `PublicKey =` line.
+  # The pointer, never the key (Stage 4 decision 4): the module grants its instance role
+  # GetSecretValue on exactly this ARN and the host fetches the value at first boot. The value is
+  # the user's, put in by hand (6c step 4.3), because a new key would silently invalidate every
+  # client's `PublicKey =` line.
   host_key_secret_arn = data.terraform_remote_state.networking.outputs.wireguard_host_key_secret_arn
 
   # A private-network client, enforced on the host (D38). The tunnel reaches the private address
@@ -77,7 +76,7 @@ module "wireguard" {
   # The proxy must see which device is talking to it (Stage 11's egress evidence, 4.11). Squid's
   # access log is the estate's record of what left, and a log in which every line reads "the VPN
   # host" identifies nothing. Packets bound for the public tier, where the proxy is, keep their
-  # `10.90.0.x` source; every other destination is masqueraded as before.
+  # `10.90.0.x` source; every other destination is masqueraded.
   #
   # The public subnets and not the VPC CIDR: the VPC resolver at `.2` sits inside the VPC range
   # too, and the Amazon DNS server answers requests from within the VPC's own addresses, which a
@@ -117,18 +116,11 @@ resource "aws_route" "tunnel_return" {
   network_interface_id   = module.wireguard.primary_network_interface_id
 }
 
-# ------------------------------------------------- the name (6c step 2.1, written here at 4.7)
+# --------------------------------------------------------------- the name (6c step 2.1)
 #
 # `vpn.awsds.internal`. The apex zone is production/foundation/'s and carries the shared names only
-# - gitlab, proxy, vpn - so this record and the proxy's are the tunnel's half of that set.
-#
-# Step 2.1 said this record and the proxy's are "written by pass 4 from the two hosts' private
-# addresses", and pass 4 did not write them: the zone was created at 2.1 and no record was ever
-# declared, so both names were NXDOMAIN from the zone's creation until 4.7 and 4.8 declared them
-# here. Found 2026-09-06 while 5.7 was re-cutting the firewall lists to include `.awsds.internal`,
-# a family whose only content was, at that moment, nothing. Step 6.1 asks a client to reach
-# `proxy.awsds.internal:3128` by name, and that reading was unrunnable with nothing saying so - an
-# obligation recorded only at the deferring end (Lesson 34).
+# - gitlab, proxy, vpn - so this record and the proxy's are the tunnel's half of that set. The zone
+# holds no record of its own: without this one the name is NXDOMAIN (6c log, 2026-09-06).
 #
 # The record is [D] and lives with the host: the zone is [P], while the address is a property of an
 # instance this slice may replace, so the record is declared beside the thing that owns the value.

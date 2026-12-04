@@ -108,9 +108,8 @@ data "aws_organizations_organization" "this" {}
 # every profile on the `awsds` sso-session. The state object is SSE-KMS, so the read also needs
 # kms:Decrypt on that account's state key, which its InfrastructureAccess holds.
 #
-# There is no consumer_data read and no workgroup or derived-bucket ARN: the derived zone
-# re-homed onto the SMUS project path and the persona's query surface is a SMUS project
-# (D19 revised).
+# There is no consumer_data read and no workgroup or derived-bucket ARN: the derived zone is the
+# SMUS project path and the persona's query surface is a SMUS project (D19).
 data "terraform_remote_state" "lake_data" {
   for_each = var.lake
 

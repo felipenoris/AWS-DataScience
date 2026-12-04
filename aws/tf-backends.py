@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --quiet
 """tf-backends.py - the Terraform state buckets and their keys, one row per account, side by
-side. The preflight for Stage 2 steps 2 and 3, and the standing regression after them.
+side. The preflight before a bootstrap slice's first apply, and the standing regression after it.
 
 needs:    a live SSO session, the only prerequisite:
 
@@ -26,13 +26,13 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 #
 # What it is for:
 #
-#   Before Stage 2 steps 2 and 3: "is anything already there". A bucket that already exists
-#   under the name the bootstrap slice is about to claim turns the first apply into either a
+#   Before a bootstrap slice's first apply: "is anything already there". A bucket that already
+#   exists under the name the slice is about to claim turns the first apply into either a
 #   BucketAlreadyOwnedByYou or - worse, if somebody else owns the name - a create that fails
 #   after the KMS key was made.
 #
-#   After them: "did every bootstrapped account get the same treatment". That is otherwise
-#   one `terraform plan` per account, in six directories, with six profiles.
+#   After it: "did every bootstrapped account get the same treatment". That is otherwise
+#   one `terraform plan` per account, each in its own directory with its own profile.
 #
 # Stage 2 step 3.4's two keys are visible here and nowhere else. "The PKI key" is two
 # different objects: the key that encrypts the production/pki/ state file, and whatever key

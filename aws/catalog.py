@@ -24,7 +24,7 @@ exits:    0 every check passed | 1 a call failed | 2 a check FAILED, or a --self
           read otherwise
 """
 
-# THE TWO ROADS AN ACCESS ACT CAN TAKE, which is what this script exists to keep apart. On the
+# The two roads an access act can take, which this script exists to keep apart. On the
 # catalog road a subscription or a direct Share is approved in the portal and DataZone writes a Lake
 # Formation grant in the account that owns the table (INT-23). On the register road a grant is
 # written by Terraform and carries a row in docs/AWS_STATE.md's grant register. Since Stage 6f
@@ -53,7 +53,7 @@ exits:    0 every check passed | 1 a call failed | 2 a check FAILED, or a --self
 #         setting is checked. The portal's Publish to Catalog creates its source with the flag on,
 #         so each publish is followed by update-data-source. Sources over a project's own
 #         database are the project's choice and are listed in the detail.
-#   CT-6  every scheduled data source run is one somebody chose, AND succeeds. A blueprint-created
+#   CT-6  every scheduled data source run is one somebody chose, and succeeds. A blueprint-created
 #         data source on a cron nobody wrote is Lesson 17's shape; one whose completed runs have all
 #         failed is EXC-11's, and the live `status` field does not show it - a run's stoppedAt is its
 #         successor's startedAt, so a daily source reads RUNNING however long it has been failing.

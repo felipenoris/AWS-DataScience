@@ -4,10 +4,8 @@
 # the rule is uniform, not because a catalog attribute carries it: no AWS mechanism ties a tag
 # to a CMK, and the binding is the bucket's default-encryption configuration below.
 #
-# The derived zone this key was created for is gone (D19 as revised, 2026-08-26, re-homes the
-# zone onto the SMUS project path). The key survives on later consumers: the sandbox lake
-# (Stage 16) and the Sandbox warehouse namespace (Stage 5b) encrypt under it, each admitted
-# through the additional-statements input below.
+# The derived zone is not under this key: D19 as revised (2026-08-26) puts it on the SMUS project
+# path. Each caller admits its own readers through the additional-statements input below.
 #
 # It is a different key from the lake's. The alternative, declined 2026-08-19, was to encrypt
 # these buckets with the lake's own key:
@@ -87,22 +85,18 @@ module "data_key" {
         Resource = "*"
       },
       ],
-      # No persona statement: AllowDataScientistUseViaS3 granted DataScientistAccess
-      # Decrypt/GenerateDataKey via S3 for the derived zone (D31) and left with it on
-      # 2026-08-26. The only bucket under this key now is the sandbox lake, which the persona
-      # reaches only through vended, prefix-scoped access-role credentials (Stage 16 SS-G); the
-      # statement would be a KMS-layer path around that vending door.
+      # No persona statement: the persona reaches the sandbox lake only through vended,
+      # prefix-scoped access-role credentials (Stage 16 SS-G), and a Decrypt here would be a
+      # KMS-layer path around that vending door. The derived zone's AllowDataScientistUseViaS3
+      # (D31) left with the zone on 2026-08-26.
       #
-      # The extension point arrived with Stage 16 pass 2.2 as a second statement rather than a
-      # second element in a Principal list: the new reader is an account-local service role
-      # whose ViaService pin and action set are its own, and folding it in would have made one
-      # statement mean two things.
+      # The extension point takes whole statements rather than principals (Stage 16 pass 2.2):
+      # each reader carries its own ViaService pin and action set, and folding one into another's
+      # Principal list would make one statement mean two things.
       #
-      # Structure in the module, values in the slice - the split vpc-egress-v0.3.0 made for the
-      # DNS allow-list: every consumer shares the shape of this key policy and none of them
-      # shares its extra readers. The default is empty, so a consumer that adds nothing is
-      # byte-identical to what it had before the input existed, and its plan after the tag bump
-      # reads `No changes`.
+      # Structure in the module, values in the slice, as for vpc-egress's DNS allow-list: every
+      # consumer shares the shape of this key policy and none shares its extra readers. The
+      # default is empty.
       var.additional_data_key_policy_statements,
     )
   })

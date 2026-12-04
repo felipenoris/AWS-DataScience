@@ -5,8 +5,8 @@ A small Python library (boto3 as the only runtime dependency) that lets a data s
 storage of their SMUS project — the same `awsds-sandbox-smus-projects` paths the Studio file
 browser shows.
 
-Strategy decided 2026-08-23 (option 1-A of the analysis): **credential vending via S3 Access
-Grants**, the surface SMUS itself provisions. No bucket-policy statement, no KMS-policy edit
+The library uses **credential vending via S3 Access Grants**, the surface SMUS itself provisions
+(the user's decision of 2026-08-23, strategy 1-A). No bucket-policy statement, no KMS-policy edit
 and no static persona grant on the projects bucket exists or is needed — the laptop borrows
 the **project role**, scoped down to the project's prefix, for the lifetime of one vended
 session.
@@ -37,12 +37,13 @@ S3 Access Grants instance ──assumes──▶ datazone_usr_role_<project>_<en
 
 ## Prerequisites — administered outside this library
 
-1. **The persona's vending permission applied** — two slices, **members first**: the
-   customer-managed policy `awsds-org-project-storage-vending` in each member account's
-   [`foundation/`](../terraform-live/sandbox/foundation/persona-vending.tf), then the reference
-   to it from `DataScientistAccess` in
+1. **The persona's vending permission applied** — two slices, the object first: the
+   customer-managed policy `awsds-org-project-storage-vending` in
+   [`sandbox/foundation/`](../terraform-live/sandbox/foundation/persona-vending.tf), one per
+   account in `backend.py`'s `PERSONA_VENDING_ACCOUNTS` (Sandbox alone), then the reference to it
+   from `DataScientistAccess` in
    [`terraform-live/identity/sso/`](../terraform-live/identity/sso/permission-sets.tf). Applied
-   in the other order, the permission set fails to provision until the objects exist.
+   in the other order, the permission set fails to provision until the object exists.
 2. **One grant per project** on the SMUS-provisioned location — a write to AWS, authorized per
    occurrence. Recipe (infrastructure user, Sandbox):
 
@@ -97,11 +98,10 @@ Each step distinguishes a different failure, in order:
 | 1 | `aws s3control list-caller-access-grants --account-id <sandbox-account-id> --profile awsds-scientist-sandbox` | `AccessDenied` | empty list | the grant's row |
 | 2 | `uv run examples/demo.py --profile awsds-scientist-sandbox` | fails at discovery | fails: "No grants found" | full read/write/list cycle |
 
-The demo prints the vended identity — expect `assumed-role/datazone_usr_role_...`. **First full
-run, 2026-08-23:** the identity came back as
-`assumed-role/datazone_usr_role_<project>_<env>/access-grants-<uuid>`, and the write/list/read-back
-cycle passed. SSE-KMS under the project CMK works through a vended, scope-reduced session, with
-nothing granted to the persona on either the bucket or the key.
+The demo prints the vended identity,
+`assumed-role/datazone_usr_role_<project>_<env>/access-grants-<uuid>` (measured 2026-08-23, with the
+write/list/read-back cycle passing): SSE-KMS under the project CMK works through a vended,
+scope-reduced session, with nothing granted to the persona on either the bucket or the key.
 
 ## Usage
 
@@ -113,8 +113,7 @@ persona = boto3.Session(profile_name="awsds-scientist-sandbox")
 
 # Which prefixes can I reach? (no ids needed up front)
 grants = vending.list_caller_grants(persona)
-target = grants[0]["grant_scope"]  # fine with ONE grant - read the caveat below
-
+target = grants[0]["grant_scope"]  # fine with one grant; read the caveat below
 
 # Trade the persona session for a prefix-scoped project-role session.
 project = vending.scoped_session(persona, target)
@@ -148,10 +147,10 @@ expires).
 - **Vended credentials are bearer tokens** for their lifetime (default 3600 s, min 900): once
   issued they work wherever they are presented, the same accepted shape as the remote-IDE
   sessions (open question 14). Prefer short durations.
-- **Both member accounts, one object each.** Each copy of the policy names its **own** account's
-  Access Grants instance, so nothing here is Sandbox-specific. Development's instance does not
-  exist until that account's first project is born — until then the policy is inert there (an
-  IAM policy may name a resource that does not exist).
+- **One object per account the permission set reaches** (prerequisite 1). The policy names its
+  **own** account's Access Grants instance, read from the caller, so nothing in it is
+  Sandbox-specific; before an account's first project creates the instance, the policy matches
+  nothing there (an IAM policy may name a resource that does not exist).
 - **One grant = one project × one persona role.** The grain is the persona role (every data
   scientist), this estate's declared entitlement grain — per-user attribution was declined by
   design (`docs/GOVERNANCE.md`, "the grain rule"). Access Grants never consults SMUS project

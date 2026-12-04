@@ -29,10 +29,6 @@ locals {
   # reads like a permissions problem. account_ids below filters on ACTIVE as a second line of
   # defence; the primary one is that the name is written out in full.
   #
-  # `staging` is here since Stage 6b renamed `Development` into it (2026-09-06). The account 1b
-  # step 3.2 held on the quota was never vended; this one arrived by rename, and 1b step 3.1's
-  # Staging cells are filled by the assignments below.
-  #
   # The key is the account folder of terraform-live/, not a slug invented here. That vocabulary
   # already exists - scripts/tfhygiene/backend.py's ENV_TOKENS is keyed on it, and every path
   # in this repository is `terraform-live/<key>/...`. Using it means the for_each key of an
@@ -88,19 +84,14 @@ locals {
   #     Policy Canary                                     - it judges a container image
   #   - every persona on Identity, Audit, Log Archive, Policy Canary, and Management
   #
-  # Staging exists since Stage 6b renamed `Development` into it (2026-09-06), the quota having
-  # refused the vend. It carries exactly two personas - DataScientistStagingAccess (D18,
-  # read-only) and DeploymentManagerAccess - and the steward's absence above is an absence for
-  # its own reason.
+  # Staging carries exactly two personas - DataScientistStagingAccess (D18, read-only) and
+  # DeploymentManagerAccess - and the steward's absence above is an absence for its own reason.
   assignments = {
-    # DataScientistAccess - Sandbox only since Stage 6b step 2.1. D21 said "one set, two
-    # accounts, policy-identical because they share an OU"; the accounts no longer share an OU
-    # and are no longer policy-identical, which is why the row below is a different set.
+    # DataScientistAccess - Sandbox only (Stage 6b step 2.1). Sandbox and Staging share no OU and
+    # are not policy-identical, which is why the row below is a different set.
     "data-scientist@sandbox" = { set = "data_scientist", group = "data_scientists", account = "sandbox" }
-    # Swapped by Stage 6b step 2.1 and re-keyed by step 4.6 (both 2026-09-06). The two halves
-    # were separate: 2.1 changed which permission set the account gets, 4.6 changed the address,
-    # and an address change is a destroy-and-create unless a moved {} block says otherwise -
-    # moved.tf carries it. D18: Staging is read-only and nothing else.
+    # D18: Staging is read-only and nothing else. moved.tf carries this key's rename (Stage 6b
+    # step 4.6), which would otherwise destroy and re-create the assignment.
     "data-scientist-staging@staging" = { set = "data_scientist_staging", group = "data_scientists", account = "staging" }
 
     # DataScientistProdAccess - Production only (D18). A different shape, not a weaker copy.
@@ -119,10 +110,9 @@ locals {
     # everywhere by construction, so "read-only on Sandbox" is a property of
     # the policy rather than of the assignment (1b 3.3: one set object is one policy, however
     # many accounts it reaches).
-    # Stage 6b step 2.1 (2026-09-06) removed it from this account. The reason is D14's, not "a
-    # Workload account has no image steward" - Production is a Workload account and holds the
-    # seat. The steward curates images, the registry is ECR in Production, and Staging has no
-    # registry to steward. The set survives; two assignments are what leave.
+    # Not on Staging, for D14's reason, not "a Workload account has no image steward" -
+    # Production is a Workload account and holds the seat. The steward curates images, the
+    # registry is ECR in Production, and Staging has no registry to steward.
     "dev-env-steward@production" = { set = "dev_env_steward", group = "dev_env_stewards", account = "production" }
     "dev-env-steward@sandbox"    = { set = "dev_env_steward", group = "dev_env_stewards", account = "sandbox" }
   }

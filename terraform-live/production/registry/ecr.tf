@@ -1,17 +1,12 @@
-# The two repositories Stage 6 step 5.0 pushes into (Stage 7 step 5.1, the 5.a half).
+# The base and dev-env repositories (Stage 7 step 5.1, the 5.a half), both built by Stage 8's
+# pipeline. The pull-through cache rules are in cache.tf.
 #
-#   base      every application image is FROM base, so it gets a repository of its own even
-#             though nothing pulls it cross-account today - Stage 8 builds both.
-#   dev-env   the SMUS custom image (BYOI): the one artifact in this plan that reaches an
-#             account without a pipeline, once, at Stage 6 step 5.0, and is replaced by Stage
-#             8's pipeline building the same Dockerfile.
-#
-# 5.b (Stage 7, 2026-10-12) added the pull-through cache rules (cache.tf) and awsds-prod-ecr-app-etl
-# below: Stage 7 step 6.4's first pipeline is what pushes into it.
+#   base      every application image is FROM base, so it gets a repository of its own.
+#   dev-env   the SMUS custom image (BYOI).
 #
 # Both carry the consumer pull policy. `base` carries it although design B's rebuild loop is `FROM
-# base` on a runner in Production today: the moment a project builds its own image, the missing
-# grant would read as a network fault. It is one list (locals.tf).
+# base` on a runner in Production: the moment a project builds its own image, the missing grant
+# would read as a network fault. It is one list (locals.tf).
 
 module "ecr_base" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move

@@ -165,8 +165,8 @@ account having no reason to hold one rather than by this document.
 
 ## `awsds-org-scp-ou-interactive.json` → **`Interactive`** OU
 
-Development plus the nested `Sandboxes`, which carries no set of its own and inherits this one (D23, D35);
-attaching it twice is how two copies diverge.
+It reaches every Sandbox account through the nested `Sandboxes`, which carries no set of its own and
+inherits this one (D23, D35); attaching it twice is how two copies diverge.
 
 | `Sid` | Effect |
 |---|---|

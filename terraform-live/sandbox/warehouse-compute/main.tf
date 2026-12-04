@@ -1,26 +1,25 @@
-# sandbox/warehouse-compute/ - the COMPUTE half of the Redshift Serverless warehouse (Stage 5b pass
+# sandbox/warehouse-compute/ - the compute half of the Redshift Serverless warehouse (Stage 5b pass
 # 1), layer [E]. Two resources and nothing else: the workgroup and its usage limit.
 #
-# WHY [E] AND NOT [D]. Redshift Serverless has `create-workgroup` and `delete-workgroup` and nothing
-# in between - no stop, no suspend, no zero-capacity setting. A provisioned cluster can be paused; a
-# serverless workgroup cannot. So "powered off" means "does not exist", which is the definition of
-# [E] (conventions 5.1), and it is also the strongest guarantee available: an object that does not
-# exist cannot receive a query, so none of D40's three ways an idle warehouse bills anyway - an open
-# transaction (up to 6 hours before the idle-transaction timeout ends it, 8.64 USD at 4 RPUs), a
-# connection pool's `SELECT 1`, a cancelled query that billed for the time it ran - has anything to
-# arrive at.
+# The slice is [E], not [D]: Redshift Serverless has `create-workgroup` and `delete-workgroup` and
+# nothing in between - no stop, no suspend, no zero-capacity setting. A provisioned cluster can be
+# paused; a serverless workgroup cannot. So "powered off" means "does not exist", which is the
+# definition of [E] (conventions 5.1), and it is also the strongest guarantee available: an object
+# that does not exist cannot receive a query, so none of D40's three ways an idle warehouse bills
+# anyway - an open transaction (up to 6 hours before the idle-transaction timeout ends it, 8.64 USD
+# at 4 RPUs), a connection pool's `SELECT 1`, a cancelled query that billed for the time it ran - has
+# anything to arrive at.
 #
-# WHY THE USAGE LIMIT IS IN THE SAME SLICE AND THE SAME APPLY. A workgroup that exists for even one
+# The usage limit is in the same slice and the same apply: a workgroup that exists for even one
 # plan cycle without its ceiling is a workgroup with no ceiling, and that window is exactly when a
 # mistake is most likely. The two guards are one hard and one soft: `make down` removes the compute,
 # and the usage limit bounds it while it exists.
 #
-# WHAT SURVIVES A `make down`. Everything in sandbox/warehouse/: the namespace and its data, the
-# schemas, the database users, the database roles and every GRANT, the admin secret, the three audit
-# log groups, the security group and both alarms. Step 1.9 reads that back rather than trusting it,
-# and it also reads THE ENDPOINT HOST, because 6h's SMUS connection stores that address as a field:
-# if the host does not survive a delete and re-create under the same name, every `make down`
-# silently breaks every connection and 5b decision 8 is the fallback.
+# Everything in sandbox/warehouse/ survives a `make down`: the namespace and its data, the schemas,
+# the database users, the database roles and every GRANT, the admin secret, the three audit log
+# groups, the security group and both alarms. Step 1.9 read that back (5b verification xiv), and the
+# endpoint host survives a delete and re-create under the same name, which 6h's SMUS connection
+# needs because it stores that address as a field; the `workgroupId` does not survive.
 
 data "terraform_remote_state" "foundation" {
   backend = "s3"
@@ -55,9 +54,9 @@ locals {
   projects         = data.terraform_remote_state.warehouse.outputs.projects
   all_projects_tag = data.terraform_remote_state.warehouse.outputs.all_projects_tag
 
-  # THE TWO PRIVATE SUBNETS, SELECTED BY ZONE ID. AWS's own considerations page: "Two subnets
+  # The two private subnets, selected by zone id. AWS's own considerations page: "Two subnets
   # (without EVR) - You must have at least two subnets, and they must span across two Availability
-  # Zones"; three only WITH Enhanced VPC Routing, which is off below. The Terraform provider's own
+  # Zones"; three only with Enhanced VPC Routing, which is off below. The Terraform provider's own
   # documentation page says three, and its code has no validator at all - `subnet_ids` is a plain
   # optional/computed TypeSet - so the service is the only authority and the apply is the reading
   # (Lesson 30: a tool's failure is not a property of the world).
@@ -72,8 +71,8 @@ resource "aws_redshiftserverless_workgroup" "this" {
 
   base_capacity = local.capacity.base_capacity
   # AWS: "Max capacity and Max RPU-hours ... are the controls to limit the maximum RPUs that Amazon
-  # Redshift Serverless allows the data warehouse to scale ... Amazon Redshift Serverless ALWAYS
-  # HONORS AND ENFORCES THESE SETTINGS, REGARDLESS OF THE PRICE-PERFORMANCE TARGET SETTING." Both
+  # Redshift Serverless allows the data warehouse to scale ... Amazon Redshift Serverless always
+  # honors and enforces these settings, regardless of the price-performance target setting." Both
   # are set here: this field and the usage limit below.
   max_capacity = local.capacity.max_capacity
 
@@ -90,15 +89,15 @@ resource "aws_redshiftserverless_workgroup" "this" {
   # here does COPY or UNLOAD at all, because the namespace role reaches no bucket (5b decision 5).
   enhanced_vpc_routing = false
 
-  # AI-DRIVEN SCALING OFF, EXPLICITLY, AND THIS CORRECTS 5b DECISION 2'S LETTER. That decision said
+  # AI-driven scaling is off, explicitly, which corrects 5b decision 2's letter. That decision said
   # "the target set to Optimizes for cost, because AWS does not recommend AI-driven scaling at 4
-  # base RPUs" - two halves that cannot both be done, because "Optimizes for cost" IS the feature.
+  # base RPUs" - two halves that cannot both be done, because "Optimizes for cost" is the feature.
   # The reading (AWS, "Compute capacity for Amazon Redshift Serverless", 2026-09-20): the target "is
   # enabled by default for all new Serverless workgroups and is set to Balanced", its `level` takes
   # 1, 25, 50, 75 or 100 (LOW_COST, ECONOMICAL, BALANCED, RESOURCEFUL, HIGH_PERFORMANCE), and "We do
-  # not recommend using this feature for 4 Base RPU". So the decision's INTENT - do not let the
+  # not recommend using this feature for 4 Base RPU". So the decision's intent - do not let the
   # service scale on its own judgement at the capacity floor - is `enabled = false`, and the default
-  # being ENABLED is what makes writing it explicitly necessary rather than tidy.
+  # being enabled is what makes writing it explicitly necessary.
   price_performance_target {
     enabled = false
   }
@@ -123,14 +122,14 @@ resource "aws_redshiftserverless_workgroup" "this" {
   # 9.44 USD. The client had stopped polling after 242 s; the Data API does not cancel a statement when
   # its client goes away, and nothing else stopped it either.
   #
-  # THE UNIT IS SECONDS, settled from three readings (2026-09-20): the quotas page gives the service
+  # The unit is seconds, settled from three readings (2026-09-20): the quotas page gives the service
   # maximum as "86,399 seconds (24 hours)", which is also this value's validation ceiling; the
   # serverless query-queues page's own QMR examples read `query_execution_time > 60` as "more than 60
   # seconds" and `> 3600` as "more than an hour"; and the millisecond parameter in this family,
   # `statement_timeout`, is a different one and is not in the Serverless config_parameters list at all.
-  # **120 SINCE 2026-09-20**, lowered by the user from 1800 in the same sitting: two minutes, bounding
-  # one query at 0.048 USD. sandbox/warehouse/variables.tf carries what a 2-minute ceiling can abort -
-  # VACUUM above all - and why nothing needs more than that yet.
+  # 120 since 2026-09-20, lowered by the user from 1800 in the same sitting: two minutes, bounding
+  # one query at 0.048 USD. sandbox/warehouse/variables.tf carries what a 2-minute ceiling can abort,
+  # VACUUM above all.
   #
   # It is enforced as a Query Monitoring Rule named `max_query_execution_time`, about ten seconds past
   # its value, and a superuser is not exempt (5b step 3, 2026-11-22): a query over a user table was
@@ -146,19 +145,18 @@ resource "aws_redshiftserverless_workgroup" "this" {
   }
 
   # The six parameters the service sets, declared so their values are pinned. Redshift fills its own
-  # defaults, so a workgroup created with three parameters reads back with nine. Provider 6.66.0 and
-  # later keep only the declared keys in state and ignore the rest; 6.64.0 kept the whole set and
-  # planned to remove the six on every plan (measured 2026-09-20, the first re-plan after the apply).
+  # defaults, so a workgroup created with three parameters reads back with nine (SUP-124), and the
+  # provider the lock file holds (versions.tf) keeps only the declared keys in state.
   # `enable_large_strings_opt_in`, which the service returns from 2026-10-13, is left undeclared and
   # takes the service's default.
   #
   # These are the values a query runs under. All six are the service's defaults, read back from
   # `get-workgroup` after the first apply. Two are worth a sentence:
   #
-  #   auto_mv      automatic materialized views. ON by default, and it is COMPUTE the estate did
+  #   auto_mv      automatic materialized views. On by default, and it is compute the estate did
   #                not ask for: Redshift decides on its own to build and refresh materialized
-  #                views, and a refresh is a query on a 1.44 USD/hour meter. Left at the default
-  #                for now and named here so turning it off is a decision somebody can find.
+  #                views, and a refresh is a query on a 1.44 USD/hour meter. Left at the default,
+  #                and named here so turning it off is a decision somebody can find.
   #   search_path  `"$user, public"`. It resolves an unqualified table name in `public`, where
   #                PUBLIC holds USAGE and no CREATE in all three databases (read 2026-09-21), so an
   #                unqualified CREATE TABLE by a non-superuser fails rather than landing somewhere
@@ -218,7 +216,7 @@ resource "aws_redshiftserverless_workgroup" "this" {
     }
 
     # The floor, asserted where it cannot be edited away by accident. A base capacity above 4 is not
-    # PREVENTABLE by any IAM condition key - none exists - so the guards are this precondition, the
+    # preventable by any IAM condition key - none exists - so the guards are this precondition, the
     # workgroup's own max_capacity, the usage limit and the ComputeCapacity alarm. The ratchet is why
     # it matters: past 4 the warehouse never returns to 4 on its own.
     precondition {
@@ -230,18 +228,18 @@ resource "aws_redshiftserverless_workgroup" "this" {
 
 # ---------------------------------------------------------------- the hard ceiling the service enforces
 #
-# `breach_action = deactivate` and NOT the default. The API's default is `log`, which refuses nothing
+# `breach_action = deactivate` and not the default. The API's default is `log`, which refuses nothing
 # - a limit whose action was left alone reads as a ceiling and is not one (WH-3 is the check for
 # exactly that). The other two actions are `emit-metric` and `log`.
 #
-# The amount is in RPU-HOURS for `serverless-compute`, so the arithmetic is: 4 RPUs x 1 hour of query
-# time = 4 RPU-hours = 1.44 USD. **10 RPU-hours since 2026-09-20** - 2.5 hours of query time a month,
+# The amount is in RPU-hours for `serverless-compute`, so the arithmetic is: 4 RPUs x 1 hour of query
+# time = 4 RPU-hours = 1.44 USD. 10 RPU-hours since 2026-09-20 - 2.5 hours of query time a month,
 # 3.60 USD, 7% of the D12 ceiling. It was 40, and it moved because one forgotten statement reached
 # 26.3 RPU-hours in an afternoon: sandbox/warehouse/variables.tf carries the argument, and the reason
 # a low value is cheap is that `deactivate` costs an interruption rather than money and recovery is
 # immediate on raising the amount.
 #
-# WHAT IT DOES NOT BOUND, said here because the name suggests otherwise: storage. A schema filled to
+# The limit does not bound storage, whatever its name suggests. A schema filled to
 # its 1 TB quota is 24.58 USD/month whether this limit has fired or not, and whether a workgroup
 # exists at all. The storage guard is sandbox/warehouse/'s DataStorage alarm.
 resource "aws_redshiftserverless_usage_limit" "compute" {

@@ -19,10 +19,10 @@ repos:
         exclude: ^gitlab/[^/]+/[^/]+/
       - id: check-merge-conflict
       # The image's managed-settings.json reaches /etc/claude-code/ by COPY, and Claude Code
-      # IGNORES AN UNPARSEABLE ONE SILENTLY: every key in it stops applying and the session runs
-      # on the client's own defaults, against api.anthropic.com. A trailing comma that reached the
-      # copy of the recipe fails here (Stage 6e step 5.2); scripts/check-gitlab-mirror.py GM-6 reads
-      # the same file.
+      # ignores an unparseable one silently: every key in it stops applying and the session runs
+      # on the client's own defaults, against api.anthropic.com. A trailing comma in the copy of
+      # the recipe fails here (Stage 6e step 5.2); scripts/check-gitlab-mirror.py GM-6 reads the
+      # same file.
       - id: check-json
         files: ^gitlab/.*\.json$
       - id: check-added-large-files
@@ -58,19 +58,17 @@ repos:
         args:
           - --args=--config=__GIT_WORKING_DIR__/.tflint.hcl
 
-  # checkov is a REQUIRED gate, not an advisory one (6.5) - a policy check that can be skipped
-  # is one that will be skipped on the day it would have mattered. Suppressions are inline
+  # checkov is a required gate, not an advisory one (6.5). Suppressions are inline
   # `# checkov:skip=CKV_... reason` on the resource, never a global exclusion here, so every
   # one of them is a line somebody wrote on purpose and a reviewer can see.
   #
-  # `language: system` binds to the checkov on PATH - the uv-installed one recorded in
-  # CLAUDE.md - rather than letting pre-commit build a second copy at a version nobody chose.
+  # `language: system` binds to the checkov on PATH, the uv-installed one CLAUDE.md records,
+  # rather than letting pre-commit build a second copy at a version nobody chose.
   - repo: local
     hooks:
       # -------------------------------------------------- the Python scripts' own gate
-      # The repository's scripts are Python on the uv project in pyproject.toml
-      # (2026-08-15), so they get the same treatment the Terraform tree gets: a linter and
-      # a formatter, at the version the lock file pins (`uv run` binds to the project
+      # The repository's scripts are Python on the uv project in pyproject.toml, linted and
+      # formatted by ruff at the version the lock file pins (`uv run` binds to the project
       # environment, never to whatever ruff is on PATH).
       - id: ruff-check
         name: ruff (lint)
@@ -86,11 +84,12 @@ repos:
         types: [python]
         exclude: ^gitlab/[^/]+/[^/]+/
 
-      # ---------------------------------------------------------------- step 9's own checks
-      # THE SAME SCRIPTS `make check` CALLS, and that is the point: a commit gate and a target
-      # that disagree are two rules. The third caller is .github/workflows/offline-gates.yml
-      # (Stage 8 step 6.2), which runs `pre-commit run --all-files` and `make check`. Step 9.3 is deliberately absent: it needs an SSO session,
-      # and a commit gate that demands one is a gate nobody can run offline (`make check-ou`).
+      # ------------------------------------------------- the scripts `make check` also calls
+      # The same scripts `make check` calls (Stage 2 step 9): a commit gate and a target that
+      # disagree are two rules. The third caller is .github/workflows/offline-gates.yml (Stage 8
+      # step 6.2), which runs `pre-commit run --all-files` and `make check`. Step 9.3 is
+      # deliberately absent: it needs an SSO session, and a commit gate that demands one is a gate
+      # nobody can run offline (`make check-ou`).
       - id: check-tf-conventions
         name: no region literals, indexed AZs or account-level BPA (9.1)
         entry: ./scripts/check-tf-conventions.py
@@ -145,9 +144,9 @@ repos:
         pass_filenames: false
         files: ^(examples/app-(etl|ml|genai|dbt)/(workflows/.*|manifest\.yaml)|scripts/deploy-application\.py|scripts/tfhygiene/projects\.py)$
 
-      # Stage 19 step 6.1 - the product road's rules in aws/catalog.py, on sample records and
-      # with no AWS call. Production lists no product before step 4.12, so a rule that stopped
-      # failing on a Share, or on a grant no subscription explains, fails here.
+      # Stage 19 step 6.1 - the product road's rules in aws/catalog.py, judged on sample records
+      # with no AWS call: a rule that stopped failing on a Share, or on a grant no subscription
+      # explains, fails here.
       - id: catalog-self-check
         name: the catalog's product road judges its sample records as written
         entry: ./aws/catalog.py --self-check
@@ -169,7 +168,7 @@ repos:
       # 8.1 - every slice on disk declares its D11 layer in scripts/tfhygiene/layers.py. The
       # direction that costs money is a slice with no row: `make down` skips it in silence,
       # and for an [E] slice that is a bill nobody is told about. It fires on any .tf under
-      # terraform-live/ so that CREATING a slice trips it, not only editing the table.
+      # terraform-live/ so that creating a slice trips it, not only editing the table.
       - id: check-slice-layers
         name: every slice declares its [P]/[D]/[E] layer (8.1)
         entry: ./scripts/slices.py check
@@ -177,12 +176,11 @@ repos:
         pass_filenames: false
         files: ^(terraform-live/[^/]+/[^/]+/.*\.tf|scripts/tfhygiene/layers\.py)$
 
-      # Stage 4's second design review (2026-08-16) - the WireGuard peers roster is a TRACKED
-      # tfvars (public halves only), the one deliberate exception to "tfvars are never
-      # committed". An exception without a shape check is how the host's private key ends up
-      # on GitHub: WireGuard public and private keys are INDISTINGUISHABLE by format (44-char
-      # base64), so the gate validates STRUCTURE - which keys a tracked tfvars may assign -
-      # never content.
+      # Stage 4's second design review - the WireGuard peers roster is a tracked tfvars (public
+      # halves only), an exception to "tfvars are never committed". An exception without a shape
+      # check is how the host's private key ends up on GitHub: WireGuard public and private keys
+      # are indistinguishable by format (44-char base64), so the gate validates structure, which
+      # keys a tracked tfvars may assign, never content.
       - id: check-tfvars-shape
         name: tracked tfvars match their allowlisted shape (Stage 4)
         entry: ./scripts/check-tfvars-shape.py
@@ -190,9 +188,8 @@ repos:
         pass_filenames: false
         files: (\.tfvars(\.json)?|scripts/check-tfvars-shape\.py)$
 
-      # 9.4 - it already existed and was run by hand, which is exactly the state step 9 ends.
-      # Once org-policies/ manages these documents, a statement added in Terraform with no row
-      # in POLICIES.md is a control nobody can explain a year later.
+      # 9.4 - a statement added to policies/ with no row in POLICIES.md is a control nobody can
+      # explain.
       - id: check-policies-index
         name: POLICIES.md still describes policies/ (9.4)
         entry: ./scripts/check-index.py
@@ -200,12 +197,11 @@ repos:
         pass_filenames: false
         files: ^terraform-live/identity/org-policies/(policies/.*\.json|POLICIES\.md)$
 
-      # 2026-08-23 - docs/NETWORK.md is the ONE picture of the whole network, written to be read
-      # INSTEAD of opening six slices, which is exactly what makes a stale copy expensive: a
-      # reader who trusts it does not go and check. The `files` filter names EVERY slice and not
-      # only the network ones on purpose - the failure this defends against is a NEW slice
-      # (Stage 7's GitLab, Stage 9's targets, Stage 13's web tier) putting a host on the wire
-      # with nothing saying the picture is now incomplete.
+      # docs/NETWORK.md is the one picture of the whole network, written to be read instead of
+      # opening the slices, so a stale copy is expensive: a reader who trusts it does not go and
+      # check. The `files` filter names every slice, not only the network ones: the failure this
+      # defends against is a new slice putting a host on the wire with nothing saying the picture
+      # is incomplete.
       - id: check-network-doc
         name: docs/NETWORK.md still describes the network the code builds
         entry: ./scripts/check-network-doc.py
@@ -213,23 +209,22 @@ repos:
         pass_filenames: false
         files: ^(terraform-live/[^/]+/[^/]+/.*\.tf|terraform-modules/(vpc|vpc-egress|wireguard)/.*\.tf|scripts/tfhygiene/backend\.py|docs/NETWORK\.md)$
 
-      # 2026-08-17 - no account id and no e-mail address in a tracked file (CLAUDE.md's upkeep
-      # table, aws/INDEX.md rule 1). It carries NO `files` filter on purpose: the rule is about
-      # what reaches git, and restricting it to the paths that leaked last time is how the next
-      # leak arrives through a path nobody listed. Same argument as detect-private-key above -
-      # both guard a mistake that a later commit cannot undo, only a rewritten history can.
+      # No account id and no e-mail address in a tracked file (CLAUDE.md's upkeep table,
+      # aws/INDEX.md rule 1). It carries no `files` filter: the rule is about what reaches git, and
+      # a filter naming the paths that leaked last time lets the next leak through a path nobody
+      # listed. Like detect-private-key above, it guards a mistake a later commit cannot undo, only
+      # a rewritten history can.
       - id: check-identifiers
         name: no account id or e-mail address in a tracked file
         entry: ./scripts/check-identifiers.py
         language: system
         pass_filenames: false
 
-      # 2026-08-21, from the Stage 6 plan review - Stage 2 step 6.3's requirement, which had
-      # been held by attention alone and had already been missed in three slices. A committed
-      # lock file with one platform in it fails `terraform init` outright on a Linux runner
-      # under the TF_PLUGIN_CACHE_DIR this repository mandates, and silently rewrites itself
-      # without the cache. It fires on versions.tf too, because the constraint and the lock are
-      # one question: a slice whose constraint drifts resolves a different provider build.
+      # Stage 2 step 6.3's requirement. A committed lock file with one platform in it fails
+      # `terraform init` outright on a Linux runner under the TF_PLUGIN_CACHE_DIR this repository
+      # mandates, and silently rewrites itself without the cache. It fires on versions.tf too,
+      # because the constraint and the lock are one question: a slice whose constraint drifts
+      # resolves a different provider build.
       - id: check-provider-locks
         name: every lock file carries the three platforms (6.3)
         entry: ./scripts/check-provider-locks.py
@@ -248,8 +243,8 @@ repos:
         pass_filenames: false
         files: (\.ya?ml|scripts/check-gitlab-ci\.py)$
 
-      # 2026-10-14 - EC2 takes a group or rule description from one character set, and `validate`
-      # holds only the inline blocks and aws_security_group_rule to it. A refused description on
+      # EC2 takes a group or rule description from one character set, and `validate` holds only
+      # the inline blocks and aws_security_group_rule to it (SUP-064). A refused description on
       # the group itself or on an aws_vpc_security_group_*_rule fails at apply, after the resources
       # ahead of it exist: sandbox/app/app-etl/'s first apply stopped there on an apostrophe. The
       # hook fires on the script and its HCL reader too, so a change to either runs before it lands.

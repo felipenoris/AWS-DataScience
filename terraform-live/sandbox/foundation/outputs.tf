@@ -60,13 +60,8 @@ output "tier_security_group_ids" {
   value       = module.vpc.tier_security_group_ids
 }
 
-# This slice no longer reports the Stage 4 VPN anchors (6c step 6.5): the Elastic IP is transferred
-# and forgotten by the `removed` block in vpn-anchors.tf, and the security group and the host-key
-# secret container are destroyed. Nothing reads them: sandbox/vpn/ is retired, and no policy names
-# a hub address (D39).
-
-# Stage 6c step 2.5 reads this from Production, to associate VPC-Networking after this account
-# has authorized it. The authorization is written here; the association is not.
+# Not read by another slice: production/networking/ finds this zone by name and writes both halves
+# of the association handshake, the authorization through its `sandbox` provider alias (6c step 2.5).
 output "sandbox_awsds_internal_zone_id" {
   description = "sandbox.awsds.internal - associated with this VPC and with VPC-Networking (INT-22)."
   value       = aws_route53_zone.sandbox_awsds_internal.zone_id

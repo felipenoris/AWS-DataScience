@@ -35,8 +35,8 @@ read access to it, so the four persona groups are its members (Reporter at least
 
 The test runner (tag `awsds-test`) holds no AWS identity its jobs can reach (decision 11); the scan gate is
 untagged, so it lands on the build runner, the protected runner whose role reads the scan. Each rule is
-decision 1's, recorded in the stage file. The scan gate informs since the user amended decision 1 on
-2026-10-14: the operator reads its log before a deployment, and a red scan job never stops one.
+decision 1's, recorded in the stage file. The scan gate informs, by decision 1 as the user amended it: the
+operator reads its log before a deployment, and a red scan job never stops one.
 
 ## The baselines
 
@@ -50,13 +50,13 @@ for the reader. The repository an image was pushed to chooses the list, never th
 
 pip-audit's accepted lists follow the same rule, chosen by the project's path, which GitLab sets
 (`CI_PROJECT_PATH`), and never by the gated pipeline. Their `<finding>` may be any of the vulnerability's
-ids: since `gates-v0.4.0` the gate compares the finding's id and each of its aliases, because pip-audit
-reports one id per alias group and OSV's records decide which (fsspec's `CVE-2026-104851` came back as
-`PYSEC-2026-4217` on 2026-10-15):
+ids: the gate compares the finding's id and each of its aliases, because pip-audit reports one id per
+alias group and OSV's records decide which (fsspec's `CVE-2026-104851` came back as `PYSEC-2026-4217` on
+2026-10-15):
 
 | List | Project | Seeded from |
 |---|---|---|
-| `GATES_PIP_AUDIT_ACCEPTED_DEV_ENV` | `awsds/dev-env`, its `dev-env/python/uv.lock` | the lock a targeted `uv lock --upgrade-package` left on 2026-10-14: 8 findings whose fixed version another package of the environment forbids (fsspec, setuptools, sqlparse), accepted by name by the user as the Dev Env Steward; 42 more read the same way on 2026-10-25 for `gates-v0.5.0`, when the lock of 2026-10-16 met 73 blocking findings at `default-v0.9.0`'s gate: pillow 12.3.0's 41, their fix 13.0.0 forbidden by autogluon-multimodal 1.6.1's `Pillow<13`, and setuptools' second, 84.1.0 behind the same `<82`; pillow's `CVE-2026-128066` and `CVE-2026-128067`, read 2026-11-22 from the lock that left ten packages' findings, accepted by name the same day for `gates-v0.7.0`, autogluon-multimodal 1.6.3 still requiring `Pillow<13` |
+| `GATES_PIP_AUDIT_ACCEPTED_DEV_ENV` | `awsds/dev-env`, its `dev-env/python/uv.lock` | the locks a targeted `uv lock --upgrade-package` left: fsspec, setuptools and sqlparse read 2026-10-14; pillow and setuptools' second 2026-10-25, for `gates-v0.5.0`; a pillow pair 2026-11-22, for `gates-v0.7.0`. Each finding's fixed version is one another package of the environment forbids, named on its line, and the user accepted each by name as the Dev Env Steward. The list's comment holds the provenance |
 
 **A finding enters a list by name**, in a reviewed commit whose message says who accepted it and why; for
 the SageMaker Distribution lineage that is the Dev Env Steward approving the release that carries it

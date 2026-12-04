@@ -83,29 +83,19 @@ AWS_PROFILE=awsds-infra-identity terraform plan
 A session anywhere else fails the profile precondition in `policies.tf` by name, rather than at the
 Organizations API with an `AccessDenied` that reads like a broken delegation.
 
-### The first apply is not a no-op
+### Importing a document
 
-Step 5.5's gate — *after the import, `terraform plan` must come back empty* — applies to `content` and to
-`type`. Two other things do change on the first apply, both measured on 2026-08-16:
+The import gate is a `terraform plan` that comes back empty on `content` and `type` (Stage 2 step 5.5).
+The import of 2026-08-16 also added the five mandatory tags to all ten policies, the first exercise of the
+delegation's `organizations:TagResource` statement, and repaired four descriptions a console paste had left
+empty or quoted. **Any other diff is a finding**: a diff on `content` means the document differs from what
+is attached — a control that does not say what it appears to say.
 
-- **Five tags on ten policies.** All ten carry none today, and `default_tags` adds the mandatory five. This
-  is the first exercise of the delegation's `organizations:TagResource` statement.
-- **Four descriptions.** `awsds-org-scp-tag-enforcement` holds an empty string, `awsds-org-tag-policy` and
-  `awsds-org-declarative-ec2` hold none, and `awsds-org-rcp-perimeter` holds its text wrapped in literal
-  double quotes — a console paste that kept its quoting. The slice authors clean ones and the apply repairs
-  all four.
-
-**Anything else in that plan is a finding.** A diff on `content` means the document differs from what is
-attached — a control that does not say what it appears to say.
-
-### One template had to change so the import could be faithful
-
-`awsds-org-rcp-perimeter.json` wrote `EnforceOrgIdentitiesOnRegistry`'s single action as `["ecr:*"]`;
-Organizations holds `"ecr:*"`. The two are identical to IAM and **different to the provider**, which
-compares `content` structurally rather than semantically, so the array form would have produced a
-permanently dirty plan on a document nobody had changed. It was the only one-element action array in the
-ten documents; every other single-action statement here was already a scalar, so the fix moved the file
-toward the folder's own convention.
+The provider compares `content` structurally rather than semantically. `["ecr:*"]` and `"ecr:*"` are
+identical to IAM and different to the provider, so a one-element action array against the scalar
+Organizations holds produces a permanently dirty plan on a document nobody changed. A single action is a
+scalar in every document here; `awsds-org-rcp-perimeter.json`'s `EnforceOrgIdentitiesOnRegistry` was
+rewritten to that form for the import.
 
 ### `prevent_destroy` is on both resources, and the attachment is the one that matters
 
@@ -138,8 +128,8 @@ checked and chose not to" and "we forgot" are indistinguishable a year later.
 ### `policies/awsds-org-scp-perimeter.json` → organization **root**
 
 The `aws:ResourceOrgID` write deny, S3 and ECR only. It is a separate document **because it is the one
-most likely to be amended**: Stage 6 and Stage 9 both come back to it, and it is detached and re-attached
-on its own rather than inside the document that also holds `iam:CreateUser`.
+most likely to be amended**, and it is detached and re-attached on its own rather than inside the
+document that also holds `iam:CreateUser`.
 
 Three properties of its shape, invisible in review and obvious in the canary:
 

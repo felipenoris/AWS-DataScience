@@ -4,18 +4,15 @@ variable "env" {
   nullable    = false
 }
 
-# 6c step 0.4 - the one input that exists because an account can hold more than one VPC. Until
-# D38 every account had exactly one, so `awsds-<env>-` was unambiguous and two of the names
-# below are account-unique rather than VPC-unique: the flow-log log group is a hard create-time
-# conflict, and every `Name` tag is what ./aws/networking.py reads to tell one object from
-# another. Security-group names would not have collided - they are scoped to a VPC - but their
-# tags would, which is the same failure one layer up.
+# 6c step 0.4 - the input that tells apart several VPCs in one account. Two of the names this
+# module builds are account-unique rather than VPC-unique: the flow-log log group is a hard
+# create-time conflict, and every `Name` tag is what ./aws/networking.py reads to tell one object
+# from another. Security-group names are scoped to a VPC, but their tags would collide.
 #
-# The default is empty, so every existing caller is untouched. `sandbox/foundation/` and
-# `staging/foundation/` pass nothing and keep `awsds-sandbox-*` and `awsds-staging-*`; only
-# Production's three VPCs carry a suffix (`shared`, `networking`, `workloads`). A suffix is part
-# of a security group's `name`, so adding one to a live slice replaces its security groups -
-# which is why 6c step 1.1 reads that plan rather than assuming it.
+# `sandbox/foundation/` and `staging/foundation/` pass nothing and keep `awsds-sandbox-*` and
+# `awsds-staging-*`; Production's VPCs carry a suffix (`shared`, `networking`, `workloads`). A
+# suffix is part of a security group's `name`, so adding one to a live slice replaces its security
+# groups.
 variable "name_suffix" {
   description = "Distinguishes VPCs inside one account: names become awsds-<env>-<suffix>-*. Empty for an account with a single VPC, which is every account but Production."
   type        = string
@@ -23,9 +20,8 @@ variable "name_suffix" {
   nullable    = false
 }
 
-# 6c step 1.3 - this input exists because that step needs a VPC whose public tier reaches
-# nothing. Under D38 exactly one VPC in the estate routes to an internet gateway; every other
-# one is private by the absence of this route, not by lacking a gateway.
+# 6c step 1.3 - false leaves the public tier with no route to the internet gateway, so the VPC is
+# private by the absence of this route, not by lacking a gateway.
 #
 # The gateway is still created when this is false. A module that varied its resource set per
 # caller would make "is this VPC private?" a question about which code path ran, answerable only

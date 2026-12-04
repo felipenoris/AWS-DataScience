@@ -33,7 +33,7 @@ exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 
 # The subject spans accounts, so this script is multi-profile: under D26 one account holds the
 # registry and other accounts hold the compute it provisions, so "the domain is a registry, not
-# a runtime" is only readable with Data Governance and the two Interactive accounts side by
+# a runtime" is only readable with Data Governance and the Interactive accounts side by
 # side, and a SageMaker domain in the wrong column is the finding. Section 1 prints the caller
 # ARN of every profile.
 #
@@ -72,19 +72,16 @@ INTERACTIVE_PROFILES = ("awsds-infra-sandbox-1",)
 # A member account whose association was removed on purpose: its blueprint configurations are
 # destroyed and the domain is no longer shared into it, but its OU has not changed yet, so
 # `datazone:*` is not denied and it is not headless either. Without this list the two "nothing
-# here" notes below read `correct BEFORE this account's association` - green, while describing
-# the wrong side of the event. Empty again since 2026-09-06: the one row it ever held was held
-# for the few hours between step 1.5 (the association removed) and step 3.4 (the OU moved), and
-# that account is a Workloads member now, denied `datazone:*` and carried by HEADLESS_PROFILES
-# below. The state is not hypothetical - any member retired this way passes through it.
+# here" notes below read `correct before this account's association` - green, while describing
+# the wrong side of the event. Any member retired this way passes through that state, as Staging
+# did between Stage 6b step 1.5 (the association removed) and step 3.4 (the OU moved).
 RETIRED_MEMBER_PROFILES: tuple[str, ...] = ()
 IDENTITY_PROFILE = "awsds-infra-identity"
 # The deployment targets: no person works there and no SageMaker AI domain may appear (D17). Since
 # Stage 19 decision 6 (b) each is associated to the domain and holds one deployment project, born
 # of its own profile, with two blueprint configurations (DEPLOYMENT_BLUEPRINTS); the Workloads SCP
-# admits this script's InfrastructureAccess session to DataZone there once that stage's step 4.1 is
-# applied, and before it the refusal reads as that step pending. `awsds-infra-staging` resolves
-# since Stage 6b step 5.0; the account behind it is the renamed `Development`.
+# admits this script's InfrastructureAccess session to DataZone there (that stage's step 4.1), and
+# a refusal reads as that amendment missing.
 HEADLESS_PROFILES = ("awsds-infra-prod", "awsds-infra-staging")
 # What <env>/studio/ configures in a deployment target (Stage 19 step 4.4): Tooling, with spaces off
 # in the deployment profile, and DataLake, the home of an application's product database.
@@ -127,13 +124,13 @@ BLUEPRINT_ALLOWLIST = (
     "MLflowApp",
     # Out of category 2 at Stage 17 step 7.0a (decision 1).
     "AmazonBedrockKnowledgeBase",
-    # Out of `undefined` at 6d decision due 15 (b), 2026-10-30: the pilot's spaces domain, RStudio on.
+    # Out of `undefined` at 6d decision due 15 (b), 2026-10-30: the project's spaces domain since 6d
+    # decision 16 (a), with `enableRStudio` false and locked (data-governance/governance/locals.tf).
     "SageMakerAIDomain",
 )
-# `experimentation` provisions into Sandbox. `engineering` was retired at Stage 6b step 1.1:
-# Development became the headless `Staging`, so nothing provisions a Studio project there. The
-# retired name is kept so that `engineering` reappearing reads as the finding it is, rather than
-# as a profile this file has no opinion about.
+# `experimentation` provisions into Sandbox. `engineering`, retired at Stage 6b step 1.1 with the
+# interactive account it provisioned into, is kept so that its reappearing reads as the finding it
+# is, rather than as a profile this file has no opinion about.
 PROJECT_PROFILE_NAMES = ("experimentation",)
 # A profile admitted for a stage's window alone. Empty since Stage 18 step 8.2, which deleted
 # `deployment`, so a `deployment` profile reappearing reads as an uncontracted one.
@@ -521,9 +518,8 @@ def main(argv: list) -> int:
     # the owning account separates "a domain was created here" (the violation) from "this
     # account can see the one domain" (step 1.3 working). The id alone cannot tell those apart
     # (Lesson 31).
-    # In the deployment targets the Workloads OU denied datazone:* in full until Stage 19 step 4.1
-    # excepted InfrastructureAccess, so an SCP denial there is that step not applied yet, not a
-    # failed call.
+    # In the deployment targets the Workloads OU's datazone:* deny excepts InfrastructureAccess
+    # (Stage 19 step 4.1), so an SCP denial there is that amendment missing, not a failed call.
     SCP_DENIED = "SCP_DENIED"
     dz_domains: dict = {}  # profile -> [(id, name, version, status, owner)] | None | SCP_DENIED
     for p in live:

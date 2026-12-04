@@ -8,7 +8,6 @@ output "interface_endpoint_ids" {
   value       = { for s, ep in aws_vpc_endpoint.interface : s => ep.id }
 }
 
-# No `nat_gateway_id` and no `nat_public_ip`: the NAT is gone (5.1). The address the internet sees
-# for this estate is the proxy's, a [P] output of `production/networking/` - the difference D38
-# bought, an egress address that survives `make down` and can therefore be named by a condition,
-# which neither of those ever could.
+# No NAT output: this module creates no NAT (5.1). The address the internet sees for this estate is
+# the proxy's, a [P] output of `production/networking/` that survives `make down` and can therefore
+# be named by a condition (D38).

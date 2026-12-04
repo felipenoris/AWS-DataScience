@@ -67,8 +67,8 @@ resource "aws_redshiftserverless_namespace" "this" {
   # secret rides the `aws/secretsmanager` key.
   #
   # The rotation runs with no workgroup attached: Sandbox's first scheduled rotation succeeded on
-  # 2026-10-20 against AWS's page (EXC-13), and this secret rotates on the same schedule, so EXC-13
-  # gains a Production row (step 9.8).
+  # 2026-10-20 against AWS's page (EXC-13), and this secret rotates on the same schedule; EXC-13
+  # holds Production's reading of 2026-11-22 (step 9.8).
 
   # The namespace is born with a database whether one is wanted or not; the service default is `dev`,
   # and a database nobody named is a database nobody revoked PUBLIC on (README.md, "The REVOKE this

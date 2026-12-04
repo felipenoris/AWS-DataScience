@@ -6725,7 +6725,7 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
 
 - `SUP-320` **`aws_sfn_state_machine` calls `states:ValidateStateMachineDefinition` while it plans a new or
   changed definition, and the action takes no resource** (read 2026-10-24 in the provider's source,
-  Staging's trail and the policy simulator, Stage 10 3.8 replay, `hashicorp/aws` v6.70.0, Terraform 1.15.8).
+  Staging's trail and the policy simulator, Stage 10 1.5's replay of Stage 8 3.8, `hashicorp/aws` v6.70.0, Terraform 1.15.8).
   The provider's `stateMachineDefinitionValidate` runs in `CustomizeDiff` when the definition is new or
   changed, so at plan and again at apply, and returns any error from the call. Staging's trail holds the
   call at 22:47:58 on 2026-10-23, beside `CreateStateMachine`. `iam simulate-principal-policy` read

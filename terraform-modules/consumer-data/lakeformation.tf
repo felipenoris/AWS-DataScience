@@ -1,5 +1,5 @@
-# Lake Formation, consumer side (Stage 5a pass 4). Three things in dependency order; the first is
-# a prerequisite pass 3 discovered rather than planned.
+# Lake Formation, consumer side (Stage 5a pass 4), in dependency order: the settings, the resource
+# links, the re-grants and the filtered re-grants.
 
 # --------------------------------------------------- the settings: the account joins LF at all
 #
@@ -8,20 +8,18 @@
 # least one data lake administrator in the receiving account before a shared resource is visible
 # there at all, so an empty consumer catalog has two causes that look identical (the share never
 # arrived, or the account is not yet a Lake Formation account) and only the RAM side separates
-# them. DL-7 reports the two branches apart since pass 3.
+# them. DL-7 reports the two branches apart.
 #
-# This resource carries the same two hazards the producer side met, neither expressible in the
-# plan, so the apply is two steps here as well (Recipe D, Lesson 27):
+# This resource carries hazards the plan cannot express, as on the producer side, so the apply is
+# two steps here as well (Recipe D, Lesson 27):
 #
-#   1. Parameters are replaced wholesale (INT-11). This resource writes the entire
-#      DataLakeSettings structure: naming admins and omitting `parameters` resets
-#      CROSS_ACCOUNT_VERSION to 1. Both consumer accounts were read on 2026-08-19 and both
-#      already carry 4/TRUE - set by nobody in this repository, and defended by nobody until
-#      now. The values below come from that reading, not from memory. INT-11 was written about
-#      the producer, and the hazard turns out to be symmetric.
+#   1. Parameters are replaced wholesale (INT-11, which holds on both sides). This resource writes
+#      the entire DataLakeSettings structure: naming admins and omitting `parameters` resets
+#      CROSS_ACCOUNT_VERSION to 1. The two consumer accounts read on 2026-08-19 already carried
+#      4/TRUE, set by nobody in this repository; the values below come from that reading.
 #
-#   2. The create-defaults act at creation time (step 5.2's finding, generalised). Both
-#      accounts read IAM_ALLOWED_PRINCIPALS/ALL on both blocks today. Omission is the only
+#   2. The create-defaults act at creation time (step 5.2's finding, generalised). An account
+#      that never set them reads IAM_ALLOWED_PRINCIPALS/ALL on both blocks. Omission is the only
 #      expressible form - `= []` is refused because they are blocks, and a `{}` block declares
 #      one entry rather than zero - so whether omission clears them or leaves them standing is
 #      a property of the provider that the plan does not state.
@@ -32,38 +30,31 @@
 #      against the account, and only then the rest. If DL-6 still names IAM_ALLOWED_PRINCIPALS,
 #      stop and revoke before applying the remainder.
 #
-#      Pass 1 measured that omission clears, in this provider version. That reading did not
-#      retire the split (Lesson 27) and does not retire it here either.
-
-#   3. A third hazard, found 2026-08-26: the two above are about what this resource omits, this
-#      one about what it displaces. `admins` is a list, replaced wholesale like `parameters`, and
-#      SageMaker Unified Studio adds itself to it. The first project created in Sandbox
-#      (2026-08-22) left awsds-sandbox-smus-manage-access and awsds-sandbox-smus-provisioning
-#      standing as data lake administrators, and set allow_full_table_external_data_access to
-#      true beside them. Nobody in this repository asked for either (Lesson 17), and no gate here
-#      could see it: DL-5 reads `parameters` and not `admins`, so the drift surfaced only because
-#      Stage 16 ran a plan for an unrelated reason (Lesson 31). Development, which has no project
-#      yet, still re-plans `No changes`, which is what attributes the cause.
+#      Pass 1 measured that omission clears, in that provider version; the split stays
+#      (Lesson 27).
 #
-#      The answer is the lifecycle block below. Adopting the two seats as inputs stopped the
-#      deletion and was still wrong: it froze the list as it stood, so a seat the service adds
-#      tomorrow is deleted by the next apply of this slice - the same failure one seat further
-#      out. Adoption answered "which values" when the question was "whose attribute", so the
-#      inputs are gone and the ownership is declared instead.
+#   3. What this resource displaces (found 2026-08-26). `admins` is a list, replaced wholesale
+#      like `parameters`, and SageMaker Unified Studio adds itself to it. The first project
+#      created in Sandbox (2026-08-22) left awsds-sandbox-smus-manage-access and
+#      awsds-sandbox-smus-provisioning standing as data lake administrators, and set
+#      allow_full_table_external_data_access to true beside them. Nobody in this repository
+#      asked for either (Lesson 17). No gate saw it - DL-5 reads `parameters` and not `admins` -
+#      and an unrelated plan found it (Stage 16, Lesson 31). Development, with no project,
+#      re-planned `No changes`, which attributes the cause.
 #
-#      What the lifecycle block costs: Terraform stops defending the list. An administrator
-#      nobody granted no longer appears as a plan diff - which is where it never appeared anyway,
-#      DL-5 reading `parameters` and not `admins` - and the loss of var.data_lake_admin_role_arn
-#      itself would go unnoticed here, a seat that is load-bearing (measured 2026-08-19: an
-#      account with no administrator sees an empty catalog while holding its shares). So the
-#      plan's defence is replaced, not dropped: ./aws/datalake.py DL-13 reads the list, fails on
-#      the required seat's absence and reports every other one. A check is the better instrument
-#      regardless - a plan diff only appears when somebody happens to plan this slice.
+#      The answer is the lifecycle block below: the service owns the list. Adopting its seats as
+#      inputs would freeze the list as it stood, and the next apply would delete a seat the
+#      service added after.
 #
-#      What none of this settles: whether a SMUS provisioning role should be a Lake Formation
-#      administrator - an administrator can grant itself anything in the local catalog, the
-#      resource links to the governed lake included. That is open question 24, filed against
-#      Stage 6, whose act created them.
+#      What the lifecycle block costs: Terraform stops defending the list, so the loss of
+#      var.data_lake_admin_role_arn itself would go unnoticed here, and that seat is load-bearing
+#      (measured 2026-08-19: an account with no administrator sees an empty catalog while holding
+#      its shares). ./aws/datalake.py DL-13 reads the list instead, fails on the required seat's
+#      absence and reports every other one.
+#
+#      Whether a SMUS provisioning role should be a Lake Formation administrator - one can grant
+#      itself anything in the local catalog, the resource links to the governed lake included -
+#      is open question 24.
 
 resource "aws_lakeformation_data_lake_settings" "this" {
   # The create-time list, and only that. One administrator is what a consumer account needs to
@@ -99,14 +90,12 @@ resource "aws_lakeformation_data_lake_settings" "this" {
 # lake's `raw` and `curated` addressable from an Athena query in this account; without it the
 # share is held and unusable.
 #
-# The local name is the target name, so a query written in Sandbox and one written in Development
-# read identically, and identically to one written against the lake itself. A prefixed local name
-# would give the same table three spellings.
+# The local name is the target name, so a query reads identically in every consumer account and
+# against the lake itself. A prefixed local name would give the same table a spelling per account.
 #
-# The drop-box is not here (Lesson 29): the default share is gated on `layer IN (raw, curated)`,
-# so the letterbox never travelled. var.lake_databases comes from the lake slice's own output, so
-# a drop-box key appearing in this map means the gate has been changed on the producer side - a
-# finding, not a convenience.
+# The drop-box gets no link (Lesson 29): the default share is gated on `layer IN (raw, curated)`,
+# so the letterbox never travelled. var.lake_databases is the lake slice's own output, which names
+# the drop-box too, and the filter below leaves it out.
 
 resource "aws_glue_catalog_database" "link" {
   for_each = { for k, name in var.lake_databases : k => name if k != "dropbox" }
@@ -188,7 +177,7 @@ resource "aws_lakeformation_permissions" "shared_tables" {
 
   # SELECT is the read; DESCRIBE is what makes the table enumerable. No INSERT, DELETE, ALTER or
   # DROP: this persona writes through the drop-box and its own derived zone, never into raw or
-  # curated (D18, D19). The governed write is Stage 9's, in Production, to a different principal.
+  # curated (D18, D19). The governed write is Production's, to a different principal (Stage 9).
   permissions = ["SELECT", "DESCRIBE"]
 
   lf_tag_policy {

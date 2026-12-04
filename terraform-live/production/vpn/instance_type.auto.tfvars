@@ -28,7 +28,7 @@
 # APPLY EITHER WITH NO FLAG IN ANY DIRECTION - the `.auto.` in the name is what makes Terraform
 # load the file by itself:
 #
-#   AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn apply
+#   AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn apply -input=false
 #
 # THE FULL PROCEDURE - pre-flight readings, what the plan must say, what survives the stop/start,
 # how to confirm the filesystem actually grew rather than assuming it did, and the cost

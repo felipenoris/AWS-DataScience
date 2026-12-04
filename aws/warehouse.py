@@ -17,32 +17,32 @@ reads:    redshift-serverless Get*/List*, redshift DescribeDataShares, logs:Desc
 exits:    0 every check passed | 1 a call failed | 2 a check FAILED
 """
 
-# WHY THIS FILE EXISTS. The warehouse is the most expensive object per unit of time in this estate
+# Why this file exists. The warehouse is the most expensive object per unit of time in this estate
 # - 1.44 USD for every hour a query runs at 4 base RPUs (docs/PRICING.md 5) - and three of the
 # things that bound it are not visible in any single console page:
 #
-#   - THE USAGE LIMIT'S ACTION. `breach_action` defaults to `log`, which refuses nothing. A limit
+#   - The usage limit's action. `breach_action` defaults to `log`, which refuses nothing. A limit
 #     whose action was left alone reads exactly like a ceiling and is not one. WH-3.
-#   - THE RATCHET. AWS: "Once you scale your data warehouse beyond 4 RPUs ... Amazon Redshift
+#   - The ratchet. AWS: "Once you scale your data warehouse beyond 4 RPUs ... Amazon Redshift
 #     won't scale your data warehouse back down to 4 RPUs." No IAM condition key exists for base
-#     capacity, so nothing PREVENTS it; WH-1 and the ComputeCapacity alarm are the detection.
-#   - THE GRANTS. A Redshift GRANT is a fourth permission system with no LF-Tag, no
+#     capacity, so nothing prevents it; WH-1 and the ComputeCapacity alarm are the detection.
+#   - The grants. A Redshift GRANT is a fourth permission system with no LF-Tag, no
 #     GetDataAccess and no list-permissions API. It is readable only from a database session,
 #     which is why this script has one.
 #
-# THE ONE CALL THAT IS NOT A DESCRIBE. WH-6 and WH-12..WH-14 need SQL, so this script runs
+# The one call that is not a describe. WH-6 and WH-12..WH-14 need SQL, so this script runs
 # `redshift-data execute-statement` with the namespace's admin secret. Every statement it sends is
 # a SELECT against a catalog view; it creates nothing and changes nothing. Two things follow:
 #
 #   - `redshift-data:ExecuteStatement` is a write-shaped API and `secretsmanager:GetSecretValue`
 #     reads a credential, so this half runs only with --sql (off by default). Without it the
 #     database checks report `note` rather than passing on no evidence.
-#   - THE DATA API NEEDS NO NETWORK PATH. Measured 2026-09-20 from a laptop outside every VPC: it
+#   - The Data API needs no network path. Measured 2026-09-20 from a laptop outside every VPC: it
 #     reaches the database with an IAM identity and the secret alone. That is convenient here and
 #     it is also why identity/sso denies the whole redshift-data family to DataScientistAccess -
 #     a persona holding ExecuteStatement has a query path from anywhere.
 #
-# WHAT IT CANNOT SEE. Whether a SageMaker project can actually reach the warehouse: that is an
+# What it cannot see. Whether a SageMaker project can actually reach the warehouse: that is an
 # intersection of three layers in three systems (Lesson 28) and only a connection answers it.
 
 from __future__ import annotations
@@ -511,7 +511,7 @@ def read_account(
             facts["exec_attached"] = attached.text.split()
             facts["exec_inline"] = inline.text.split()
 
-    # LAYER 2, ONE ROLE PER ADMITTED PROJECT. The role is SMUS's, not this repository's, so all
+    # Layer 2, one role per admitted project. The role is SMUS's, not this repository's, so all
     # three readings can fail independently: the project can be deleted, the boundary can be
     # detached by whoever recreates the role, and the attachment can be lost without the tag
     # moving. `NoSuchEntity` is tolerated so a deleted project reads as `found: False` rather
@@ -593,7 +593,7 @@ def read_account(
         "text",
         tolerate="",
     )
-    # THE SERIES, NOT THE DAY'S SUM, and the reason is a mistake this file's own stage made three
+    # The series, not the day's sum, because of a mistake this file's own stage made three
     # times: a `Sum` over a 24-hour window answers a question about the window, and reading it as
     # "what is happening now" is how a query that ran for 6 h 33 min went unnoticed while the same
     # metric was being quoted. `ComputeSeconds` publishes per 30-minute interval, so the series shows
@@ -696,7 +696,7 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
             "workgroup(s), all expected",
         )
 
-    # THE COMPUTE SLICE IS [E], so its absence is the normal state between sessions and must not
+    # The compute slice is [E], so its absence is the normal state between sessions and must not
     # read as a fault (Lesson 50). Everything that needs a workgroup becomes a note.
     if wg is None:
         checks.note(
@@ -800,11 +800,11 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
 
     # ---------------------------------------------- WH-15: is the meter turning, and should it be?
     #
-    # THIS IS A CHECK AND NOT ONLY A REPORT LINE, because on 2026-09-20 the burn was in the body of
+    # This is a check and not only a report line, because on 2026-09-20 the burn was in the body of
     # this file's own report and nobody read it while a query ran for 6 h 33 min at base capacity. The
     # checks table is what gets scanned; a verdict that is not in it is a verdict nobody sees.
     #
-    # It FAILS at or above 3.5 RPU sustained over a whole published interval, and that threshold is a
+    # It fails at or above 3.5 RPU sustained over a whole published interval, and that threshold is a
     # judgement worth stating. A legitimately busy warehouse is not a defect - but this one carries
     # `max_query_execution_time = 120`, so no single query is supposed to span a 30-minute interval at
     # all, and the estate's use is interactive rather than batch. A whole interval pinned at base
@@ -979,7 +979,8 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
             f"namespace={ns_tags.get('AmazonDataZoneProject', '-')}",
         )
     elif env != "sandbox":
-        # D26 keeps a deployment target out of the domain, so Production carries NO project tag.
+        # A governed database gets no project connection (D26, 6h's opening paragraph), so
+        # Production's warehouse carries no project tag.
         present = [
             o
             for o, t in (("workgroup", wg_tags), ("namespace", ns_tags))
@@ -1311,9 +1312,9 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
 
     # ---------------------------------- WH-14: a shared schema whose tables nobody else can read
     #
-    # THE REQUIREMENT IS A SHARED SCHEMA AND OWNERSHIP IS SINGULAR. `sbx_<theme>_rw` carries
+    # The requirement is a shared schema, and ownership is singular. `sbx_<theme>_rw` carries
     # `USAGE, CREATE ON SCHEMA`, which lets every admitted project create its own tables - and
-    # carries nothing on a table somebody else created. So a second project reads NOTHING of the
+    # carries nothing on a table somebody else created. So a second project reads nothing of the
     # first's unless either the relation grants SELECT to the role, or the creating user has a
     # default privilege that does it for every future table.
     #
@@ -1364,7 +1365,7 @@ def judge(checks: Checks, facts: dict, authored: dict | None, want_sql: bool) ->
     # a superuser - through the Data API (measured 2026-09-20: "permission denied for relation
     # svv_schema_quota_state"). The view the plan named as this check's instrument is not readable,
     # and no other catalog view carries a schema's quota, so WH-13 is a note that says so rather
-    # than a check that passes on nothing (Lesson 13). What IS measured is the enforcement: a
+    # than a check that passes on nothing (Lesson 13). What is measured is the enforcement: a
     # breach aborts the transaction with its own wording, recorded in the Stage 5b log.
     checks.note(
         "WH-13",

@@ -1,8 +1,3 @@
-# `sandbox.internal` - Stage 3 step 4.2's zone, the last of the retired `*.internal` family - was
-# destroyed at 6c step 6.5; its siblings `prod.internal` and `pages.internal` had gone at 2.6.
-# Nothing resolved it and nothing pointed at it: this unit's names live in `sandbox.awsds.internal`
-# below (INT-22).
-
 # ---------------------------------------------------------- Stage 6c pass 2: the child zone
 #
 # `sandbox.awsds.internal` - this account's half of the `awsds.internal` family (step 2.2). Private

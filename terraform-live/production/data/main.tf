@@ -12,7 +12,7 @@
 # action, so delegation to IAM is impossible and every principal that decrypts is named here (D31).
 # The approvers decrypt no object: their one statement is a workflow run, by the workflow's encryption
 # context. Every role is matched by aws:PrincipalArn under the account root, which KMS does not validate,
-# so a role Stage 10 creates later is admitted by its name.
+# so a role is admitted by its name whether it is created before the key or after it.
 
 module "consumer_data" {
   # checkov:skip=CKV_TF_1:pinned by git TAG by convention (conventions §6, Stage 3 step 1.1a) - a repository-internal tag only the repo owner can move

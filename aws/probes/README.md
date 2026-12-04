@@ -45,17 +45,19 @@ just been attached or amended.
 
 ## The script measures, the human attaches
 
-`scp-battery.py` never creates, updates, attaches or detaches a policy. Policy changes are made by hand in
-the Management console, as `AWS Control Tower Admin`; the script only measures what the attached ceiling
-does. A tool that could both change the ceiling and report on it could report on a ceiling it had just
-changed, and the preventive layer rests on the report being independent of the change.
+`scp-battery.py` never creates, updates, attaches or detaches a policy. A document changes by an apply of
+[`identity/org-policies/`](../../terraform-live/identity/org-policies/README.md), and a candidate is
+attached to `Policy Test` by hand on Management, as `AWS Control Tower Admin` (the runbook, "The
+identities the battery runs as"); the script only measures what the attached ceiling does. A tool that
+could both change the ceiling and report on it could report on a ceiling it had just changed, and the
+preventive layer rests on the report being independent of the change.
 
 ## The outcomes of a run
 
 ```
 ok   ou   data   deny   DENY-SCP   p-gl01bcdm   data: ec2:CreateFleet (7.6a)
 ok   ou   identity allow ALLOWED   reached-authorization   identity: glue:StartCrawler is ALLOWED here
-FAIL region canary deny ALLOWED    dry-run      region: ec2:RunInstances in us-east-1 must be denied
+FAIL region canary deny ALLOWED    dry-run      region: ec2 in us-east-1 must be denied
 ```
 
 | Outcome | Means |
@@ -70,12 +72,12 @@ FAIL region canary deny ALLOWED    dry-run      region: ec2:RunInstances in us-e
 `FAIL` marks a row whose outcome contradicts its expectation, in either direction: a `deny` that came back
 `ALLOWED` is a hole in the ceiling; an `allow` that came back denied is the ceiling reaching something it
 should not. Either exits 1. A dead SSO session exits 2 and records nothing: it makes every probe read
-exactly like a deny, which happened twice in one hand-run sitting.
+exactly like a deny.
 
 A third kind of `FAIL` is not a probe result: `NO-CREDENTIALS`. Credentials that will not vend are not
-always an expired token — on 2026-08-14 the RCP denied the Identity Center sign-in itself, in all six
-member accounts at once. The two cases share an exit code and differ only in the wording, so the driver
-reads it: an expiry still exits 2; anything else is recorded once per account as a floor breach, and the
+always an expired token — on 2026-08-14 the RCP denied the Identity Center sign-in itself, in every
+member account at once (`SUP-012`). The two cases share an exit code and differ only in the wording, so
+the driver reads it: an expiry still exits 2; anything else is recorded once per account as a floor breach, and the
 probes behind it are marked `UNTESTED` rather than dropped, so the totals stay honest and *which* accounts
 failed becomes the diagnosis (Lesson 24).
 
@@ -98,10 +100,10 @@ probe(<phase>, <account>, <expect>, <allowed-regex or None>, <safety>, <label>,
   is reported `UNTESTED` rather than assumed allowed. Getting this field wrong is the one way to make the
   script lie, and it lies in the flattering direction.
 - **`safety`** — `creates` for a creation-shaped probe with no `--dry-run`. The driver refuses to run
-  those outside `Policy Canary`; give it a `--dry-run` form or leave it on the canary. There are nine,
-  and `--dry-run` is not always the safer choice: a declarative policy is enforced in the service's
-  control plane, so a dry-run form returns `DryRunOperation` whether or not the policy is attached — it
-  would report a hole in the ceiling on every run.
+  those outside `Policy Canary`; give it a `--dry-run` form or leave it on the canary. `--dry-run` is not
+  always the safer choice: a declarative policy is enforced in the service's control plane, so a dry-run
+  form returns `DryRunOperation` whether or not the policy is attached — it would report a hole in the
+  ceiling on every run.
 - **`@AMI@`, `@SUBNET@`, `@ACCT@`** are substituted with real ids read from the account being probed. Use
   them wherever an invented id would be rejected before authorization.
 

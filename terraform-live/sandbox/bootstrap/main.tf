@@ -1,11 +1,9 @@
 # The state bucket, its encryption and the policy that names its readers, and nothing else - Stage 2
 # step 2.1.
 #
-# This slice consumes no module (step 2.3). terraform-modules/s3-bucket and kms-key arrive at step
-# 7, and docs/plan/conventions.md requires modules to be consumed by git tag, which cannot exist
-# before the module does. Beyond the ordering, bootstrap is the slice that makes every other slice
+# This slice consumes no module (step 2.3): bootstrap is the slice that makes every other slice
 # possible, and a dependency on the tree it bootstraps is how a repository acquires a cycle nobody
-# can unwind at 23:00. Plain resources, and they stay that way after step 7 exists.
+# can unwind at 23:00. Plain resources.
 #
 # Layer [P] (D11). Nothing here is destroyed between sessions and `make down` cannot reach it: the
 # bucket holds its own state, so destroying it is a two-phase operation in reverse, which is what
@@ -56,10 +54,10 @@ resource "aws_kms_alias" "tfstate" {
 
 # ------------------------------------------------------------------------- the state bucket
 
-# The checkov suppressions, decided here rather than discovered at the keyboard (step 6.5). A state
-# bucket trips each of them by construction, and each reason is structural:
+# The checkov suppressions. A state bucket trips each of them by construction, and each reason is
+# structural:
 #
-#   CKV_AWS_18  server access logging would be a SECOND bucket in this account holding a
+#   CKV_AWS_18  server access logging would be a second bucket in this account holding a
 #               record of every read of the state - the same secrets, one governance layer
 #               thinner (Lesson 1). CloudTrail already records the API calls that matter and
 #               Stage 11 owns S3 data events.
@@ -215,9 +213,8 @@ data "aws_iam_policy_document" "tfstate" {
   }
 }
 
-# Every apply writes a version, and a lifecycle rule added later does not reach what has already
-# accumulated, which is why this is here on day one rather than at Stage 12. The retention is a
-# cost choice (step 2, decision 3), not a compliance one.
+# Every apply writes a version. The retention is a cost choice (step 2, decision 3), not a
+# compliance one.
 resource "aws_s3_bucket_lifecycle_configuration" "tfstate" {
   bucket = aws_s3_bucket.tfstate.id
 

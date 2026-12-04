@@ -1,16 +1,14 @@
 # Runbook — The VPN
 
 The WireGuard host runs in `VPC-Networking`'s public tier in **Production** since
-[Stage 6c](../stages/stage-06c-networking-hub.md) pass 4 (2026-09-06): profile `awsds-infra-prod`, tag
-`awsds-prod-vpn`, slice `production/vpn/`, with the `[P]` security group, the host-key secret and the log
-group `/awsds/prod/vpn` beside it. The Elastic IP `52.89.212.1` was transferred between accounts and the
-host key was copied by hand (step 4.3), so no client's `Endpoint` or `PublicKey` line changed and no peer
-was re-enrolled. The one client edit the move needed is `DNS = 10.31.0.2`, `VPC-Networking`'s resolver
-(client runbook §3.3); without it the tunnel comes up and nothing resolves, because a VPC's `.2` resolver
-answers only queries born inside that VPC, never across a peering. The host is not a NAT (`vpc_nat_cidrs`
-is gone at `wireguard-v0.5.0`): it rejects every tunnel packet not bound for an RFC1918 address, and a
-client's internet is the proxy's, by name ([D38](../decisions/D38-single-egress-hub.md)). The tunnel is
-required for the private network only; AWS is reached by identity, from any network (§S4).
+[Stage 6c](../stages/stage-06c-networking-hub.md) (2026-09-06): profile `awsds-infra-prod`, tag
+`awsds-prod-vpn`, slice `production/vpn/`, with its `[P]` anchors (the Elastic IP `52.89.212.1`, the
+security group and the host-key secret) in `production/networking/` (§S1). A client's `DNS` is
+`10.31.0.2`, `VPC-Networking`'s resolver (client runbook §3.3): a VPC's `.2` resolver answers only
+queries born inside that VPC, never across a peering, so with any other value the tunnel comes up and
+nothing resolves. The host is not a NAT: it rejects every tunnel packet not bound for an RFC1918 address,
+and a client's internet is the proxy's, by name ([D38](../decisions/D38-single-egress-hub.md)). The
+tunnel is required for the private network only; AWS is reached by identity, from any network (§S4).
 
 Every reading in this file was taken under the **monitored** profile; the split-tunnel profile is §C7.
 The procedures a device's owner follows — the session up and down, the `.conf`, up with its four checks,
@@ -19,7 +17,7 @@ down, and the proxy on macOS and Linux — are
 
 | | |
 |---|---|
-| **Scope** | The whole VPN surface. **Part S — the system**: the pieces and which slice owns each, how a packet travels, what the VPN is not (the `egress/` slices, the NAT), the host-only start and stop (§S5; the session order is the client runbook's §1 and §2) and the host's shape (§S6). **Part C — the client**: what an enrolled device may reach (§C5a), the failure modes WireGuard is silent about (§C4), the cost (§C5), the IPv6 address that routes nowhere (§C6) and the two profiles (§C7); the procedure itself (the `.conf`, up, the four checks, down) is [`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §3. **Part K — the server**: the shell on the host (§K0a), the two kinds of key pair, and the procedures — recovery, revocation, host rotation, device rotation (the last also being how a device is *added*) |
+| **Scope** | The whole VPN surface. **Part S — the system**: the pieces and which slice owns each, how a packet travels, what the VPN is not (the `egress/` slices), the host-only start and stop (§S5; the session order is the client runbook's §1 and §2) and the host's shape (§S6). **Part C — the client**: what an enrolled device may reach (§C5a), the failure modes WireGuard is silent about (§C4), the cost (§C5), the IPv6 address that routes nowhere (§C6) and the two profiles (§C7); the procedure itself (the `.conf`, up, the four checks, down) is [`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §3. **Part K — the server**: the shell on the host (§K0a), the two kinds of key pair, and the procedures — recovery, revocation, host rotation, device rotation (the last also being how a device is *added*) |
 | **Operator** | Parts S and K: the **infrastructure user**, profile `awsds-infra-prod` (`InfrastructureAccess` in `Production`). Part C: the device's owner, on the device — no AWS profile and no SSO session; nothing in that part calls an AWS API |
 | **The standing rules** | **Loss is answered by recovery, never by rotation** (Part K): a new host key forces an instance replacement and breaks every client config at once, because each pins the server's public key. Rotate for compromise (§K3), recover for loss (§K1); Secrets Manager's own rotation feature is the mechanised violation, off forever (§K5, `VP-9`). **Full tunnel in the monitored profile** (Part C): `AllowedIPs = 0.0.0.0/0, ::/0`, both families. Under [D38](../decisions/D38-single-egress-hub.md) the tunnel host reaches no public address, so the laptop's whole internet, AWS calls included, travels tunnel → proxy and is logged. The split-tunnel profile (§C7) sends the internet out the laptop's own uplink on purpose |
 | **The picture around it** | [`docs/NETWORK.md`](../../NETWORK.md) — every VPC, subnet, route table and address in the estate, and where this host sits. This file is the procedure; that one is a packet's whole path |
@@ -28,38 +26,38 @@ down, and the proxy on macOS and Linux — are
 
 ## Part S — the system: components, topology, and the host's power state
 
-*Everything in this part was measured in the account (route tables, endpoint ids, bucket-policy
-conditions read back), not inferred from the code; the dates mark the readings.*
+*The readings in this part were taken in the account (route tables, endpoint ids, bucket-policy
+conditions read back), not inferred from the code; the dates mark them.*
 
 ### S1. The components, and which slice owns each
 
-The VPN is two slices plus a tracked roster, split along the `[P]`/`[D]` line — what must survive
-forever versus what is powered off between sessions (D11). All of it is in Production, in
-`VPC-Networking`, beside the proxy.
+The VPN is two slices plus a tracked roster, split along the `[P]`/`[D]` line (D11): what must survive
+forever, and what is powered off between sessions. All of it is in Production, in `VPC-Networking`,
+beside the proxy.
 
 | Piece | Where · layer | What it is |
 |---|---|---|
-| The **Elastic IP** allocation | `production/networking/` · `[P]` | `52.89.212.1`, the one stable address. It was transferred between accounts, not reallocated, so no client config moved with the host. Every client pins it (`Endpoint =`). It survives every host stop, start and replacement; only its *association* follows the instance. No policy names it (§S4) |
-| The **security group** `awsds-prod-vpn` | `production/networking/` · `[P]` | carries the only world-open rule this account has, UDP/51820 (`VP-3`). The private ingress rule the isolated tier needed is gone with the buildbox's move (§S3). Sandbox's `[P]` VPN anchors, which carried a second world-open group, were destroyed at Stage 6c step 6.5 on 2026-09-08 (4.13's second half), and `VP-3` reads every account's security groups since: one world-open rule in the estate |
-| The **host-key secret** `awsds-prod-vpn-host-key` | `production/networking/` · `[P]` | the container for the host's private key. The value was copied by hand from the Sandbox secret at step 4.3, which is why every client's `PublicKey` line still matches. Read by the instance at boot; resource-policy deny on every other reader (§K0) |
+| The **Elastic IP** allocation | `production/networking/` · `[P]` | `52.89.212.1`, the one stable address, pinned by every client (`Endpoint =`). It survives every host stop, start and replacement; only its *association* follows the instance. No policy names it (§S4) |
+| The **security group** `awsds-prod-vpn` | `production/networking/` · `[P]` | carries the estate's only world-open rule, UDP/51820; `VP-3` reads every account's security groups and expects exactly that one |
+| The **host-key secret** `awsds-prod-vpn-host-key` | `production/networking/` · `[P]` | the container for the host's private key, read by the instance at boot; resource-policy deny on every other reader (§K0) |
 | The **WireGuard host** | `production/vpn/` · `[D]` | one **x86_64** burstable instance in `VPC-Networking`'s public subnet, `usw2-az1`. `t3.nano` by default, the size a slice parameter (§S6), tag `Name=awsds-prod-vpn` — the tag is what everything looks the host up by (§K0a). `wg0` at `10.90.0.1/24`, MTU 1280, IMDSv2 required, no port 22, no key pair; the shell is SSM (§K0a) |
-| Its **name** `vpn.awsds.internal` | `production/vpn/` · `[D]` | an A record at the host's private address, in the `[P]` apex zone. It did not exist until 2026-09-06: step 2.1 said pass 4 would write it and pass 4 did not (§S2) |
+| Its **name** `vpn.awsds.internal` | `production/vpn/` · `[D]` | an A record at the host's private address, in the `[P]` apex zone |
 | The **handshake log + alarm** | `production/vpn/` · `[D]` | log group `/awsds/prod/vpn` (30 days) with per-peer named lines, and the health alarm `awsds-prod-vpn-health` |
 | The **roster** `peers.auto.tfvars` | the repository (tracked) | every enrolled device's public key and `host` number. Public halves only; the shape gate `./scripts/check-tfvars-shape.py` refuses the regressions it can see (§K5). Each entry costs the host's user data about 160 bytes, and the plan refuses a user data over EC2's 16,384: 1,928 bytes were free on 2026-11-22, and `module.wireguard.user_data_bytes` in `terraform console` reads the count |
-| **The proxy** — not part of the VPN | `production/proxy/` · `[D]` + `production/networking/` · `[P]` | a second `[D]` host in the same subnet: Squid, at `proxy.awsds.internal:3128`, wearing the public address its instance is given at start. It is the estate's only way to the internet, and therefore the client's; it is a separate slice with its own instrument (`./aws/proxy.py`, `PX-1`..`PX-4`). It is listed here because a VPN session that cannot reach it has no internet, and because `make hub-up` starts both (§S5) |
+| **The proxy** — not part of the VPN | `production/proxy/` · `[D]` + `production/networking/` · `[P]` | a second `[D]` host in the same subnet: Squid, at `proxy.awsds.internal:3128`, on the public address its instance is given at start. It is the estate's only way to the internet, and therefore the client's, with its own instrument (`./aws/proxy.py`, `PX-1`..`PX-5`). It is listed here because a VPN session that cannot reach it has no internet, and because `make hub-up` starts both (§S5) |
 
-`./aws/vpn.py` reads all of it, `VP-1` through `VP-9`, and is the first thing to run when a question
-about this system comes up. It reads Production (step 4.7 re-homed `VPN_HOME_PROFILE`).
+`./aws/vpn.py` reads all of it, `VP-1` through `VP-9`, with Production as its VPN home
+(`VPN_HOME_PROFILE`), and is the first thing to run when a question about this system comes up.
 
 ### S2. The topology — how a packet travels
 
-Measured 2026-09-06 (Stage 6c pass 4). The host sits in the public subnet of `VPC-Networking`, and since
-that date it is no longer a way out.
+The host sits in the public subnet of `VPC-Networking` and is not a way out (measured 2026-09-06, Stage
+6c pass 4).
 
 ```
 laptop 10.90.0.2 ──wg0──▶ host 10.31.160.x  (wg0 at 10.90.0.1)
                               │
-                              │  FORWARD chain, and it is the whole of D38 in three rules:
+                              │  FORWARD chain, D38's perimeter:
                               │    -d 10.0.0.0/8, 172.16/12, 192.168/16   ACCEPT
                               │    anything else                          REJECT icmp-admin-prohibited
                               ▼
@@ -78,20 +76,20 @@ Three mechanisms, which must not be confused:
   for RFC1918 and rejects the rest with `icmp-admin-prohibited`. There is no route to remove: the host
   has an IGW default in its subnet because it needs one itself (the SSM agent, the CloudWatch agent, its
   own `dnf`), and it carries no tunnel packet there.
-  The host refuses and the client sees a timeout, and the two agree (measured 2026-09-07). The rejection
-  is real — `FORWARD` rule 4 counted **8453** rejected packets in its first hours — but the host
-  rate-limits the ICMP errors it sends, per destination (`icmp_ratelimit`, 1000 ms), and a laptop whose
-  background applications are refused several times a second drains the bucket: step 6.4 read **23318**
-  of 27681 refusals silenced (`OutRateLimitHost`). The sender usually retransmits until it gives up, and
-  fails fast (`curl: (7) … after 194 ms`) when a token happens to be free; macOS honours the ICMP the
-  moment it arrives. The counters are the only place the refusal is legible — the rule's, and
-  `/proc/net/snmp`'s `Icmp` line — which is why §C4's escalation path is `iptables -L FORWARD -n -v`
-  over an SSM session rather than a better reading of the client's error. The rejected-packet count also
-  measures how much the laptop tries to send straight to the internet while a full tunnel is up.
+  The host refuses and the client usually sees a timeout (measured 2026-09-07): the host rate-limits the
+  ICMP errors it sends, per destination, and a laptop whose background applications are refused several
+  times a second drains the bucket — **23318** of 27681 refusals silenced at Stage 6c step 6.4
+  (`SUP-335`). The sender retransmits until it gives up, and fails fast (`curl: (7) … after 194 ms`)
+  when a token happens to be free; macOS honours the ICMP the moment it arrives. The counters are the
+  only place the refusal is legible — the
+  rule's, and `/proc/net/snmp`'s `Icmp` line — which is why §C4's escalation path is
+  `iptables -L FORWARD -n -v` over an SSM session rather than a better reading of the client's error. The
+  rejected-packet count also measures how much the laptop tries to send straight to the internet while a
+  full tunnel is up.
 - **The masquerade has a hole in it.** Everything forwarded is source-NATed to the host's own address
-  except traffic bound for the public tier, so Squid sees `10.90.0.x` and the proxy's access log (6c step
-  4.11) carries a per-device address. It costs the ENI's `source_dest_check`, which is off, and it needs
-  the route below.
+  except traffic bound for the public tier, so Squid sees `10.90.0.x` and the proxy's access log carries
+  a per-device address. It costs the ENI's `source_dest_check`, which is off, and it needs the route
+  below.
   Do not widen the exemption to the whole VPC CIDR. The resolver at `10.31.0.2` lives inside
   `10.31.0.0/16` and is not in a public subnet; exempting the `/16` would stop masquerading DNS, the
   resolver would see a `10.90.0.x` source it does not serve, and the tunnel's DNS would die with
@@ -105,11 +103,7 @@ A client can reach three things: RFC1918 addresses the peerings carry, the priva
 resolver answers for, and whatever the proxy's `tunnel` plane allows. The third is a policy list in
 `production/networking/`'s SSM parameter; `./aws/dns-allowlist.py` resolves every name on it.
 
-Until 2026-09-06 the host masqueraded everything and tunnel traffic left through its Elastic IP, so
-`curl checkip` from a client printed `52.89.212.1`. Through the proxy it prints the proxy's address
-(client runbook §3.4, check 4).
-
-### S3. The `egress/` slices and the retired NAT
+### S3. The `egress/` slices, outside the VPN path
 
 No `egress/` slice is part of the VPN path, and starting one for a VPN session is pure cost. The split
 is topological:
@@ -117,22 +111,17 @@ is topological:
 | | The VPN host (`production/vpn/`, `[D]`) | An `egress/` slice (`[E]`) |
 |---|---|---|
 | Serves | devices **outside** AWS, over the tunnel | resources **inside** a private subnet, with no public address |
-| Exit | none for tunnel traffic: the client's internet is the **proxy**, a separate `[D]` host | none. There are zero NAT gateways in this estate (D38); an `egress/` slice is interface endpoints and, in the two compute VPCs, a DNS firewall |
+| Exit | none for tunnel traffic: the client's internet is the **proxy**, a separate `[D]` host | none. There are zero NAT gateways in this estate (D38); an `egress/` slice is interface endpoints and, in Sandbox, Staging and `VPC-Workloads`, a DNS Firewall |
 | Endpoints | the `[P]` **gateway** endpoints of the hub (free, always there) | the `[E]` **interface** endpoints, billed hourly, new ids every `make up` |
 | Who needs it | a laptop reaching a private address or name, and the monitored profile's internet (§S4) | Stage 6's notebooks, Stage 7's GitLab host and runners — anything that lives in a private subnet, whose only management path is the `ssm` trio |
-| At-rest burn | USD 0.0052/h running on D4's `t3.nano` (0.0416 while the host ran `t3.medium`, #353 to #356); plus the proxy's 0.0208 and its public IPv4's 0.005 | 0.180 (Sandbox) · 0.080 (Staging) · 0.120 (`VPC-SharedServices`) · 0.080 (`VPC-Workloads`), the endpoints alone (`scripts/tfhygiene/layers.py`, read 2026-11-17) |
+| At-rest burn | USD 0.0052/h on D4's `t3.nano`, plus the proxy's 0.0208 and its public IPv4's 0.005 | 0.010/h per interface endpoint; `make status` prices each slice by the endpoints its state holds |
 
-A session that needs only the tunnel starts only the hub (§S5): `make hub-up`, 0.0310/h against the 0.08 to
-0.18/h an account's `egress/` slice would raise.
+A session that needs only the tunnel starts only the hub (§S5): `make hub-up`, 0.0310/h
+(`scripts/tfhygiene/layers.py`).
 
-The host's second job is gone. From 2026-08-21 to 2026-09-06 it was also a NAT instance for the Sandbox
-isolated tier — `vpc_nat_cidrs`, `source_dest_check` off, a masquerade for those ranges, and a
-`0.0.0.0/0` route the `[E]` build host created and destroyed with its session. All of it was retired
-when the build host moved to `production/buildbox/`: a route target cannot live in another VPC. The
-input is deleted at `wireguard-v0.5.0`. What the episode left is Lesson 28, reach is an intersection:
-the route, the masquerade and the security group lived in three slices, and the missing one made a
-build look like a broken package mirror. The same shape now applies to the proxy: a spoke its security
-group admits and its allow-list has never heard of is reachable and mute.
+The host is a NAT for no subnet: the isolated-tier NAT it carried until 2026-09-06 is retired, and its
+input `vpc_nat_cidrs` with it at `wireguard-v0.5.0`. Lesson 28, reach is an intersection, applies to the
+proxy: a spoke its security group admits and its allow-list has never heard of is reachable and mute.
 
 ### S4. What the tunnel is required for
 
@@ -158,14 +147,12 @@ or down, with or without the proxy.
 ### S5. Start and stop the host
 
 The session lifecycle — `make hub-up`, a spoke's `make up ENV=…`, and the order down — is
-[`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §1 and §2. This section keeps
-what `[D]` means for this host, the host-only start for when the tooling is unavailable, the capacity
-signal, and the floor that bills while everything is stopped.
+[`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §1 and §2.
 
 `[D]` means the host is stopped between sessions and started for one — never destroyed, never re-applied
 by a lifecycle target (refusal 5 in `scripts/tfhygiene/layers.py`). Across stop/start nothing moves: the
-Elastic IP stays associated (Stage 4 verification (ii); re-measured 2026-08-19, `VP-2`), the EBS volume
-keeps `/etc/wireguard/`, and every client config stays valid.
+Elastic IP stays associated (Stage 4 verification (ii), `VP-2`), the EBS volume keeps `/etc/wireguard/`,
+and every client config stays valid.
 
 **The host-only start**, when the tooling is unavailable or the question is exactly one host: two
 commands as the infrastructure user in Production (`InfrastructureAccess`). Neither needs the tunnel,
@@ -207,13 +194,9 @@ configuration problem), and the retry succeeding minutes later. If it persists f
 fallback is `t3.micro`, an admitted value of the slice's `instance_type` parameter (§S6): the interface
 key comes from the `[P]` secret and the address from the `[P]` allocation, so client configs do not move
 (measured at Stage 4 step 4.2). Never an AZ change — the subnets anchor on `zone_id` in `[P]`
-`foundation/` — and never a configuration change on the first transient signal.
-
-> That measurement was taken on Graviton (`t4g.nano`, the family this host carried until 2026-08-20). It
-> establishes that a start re-contests capacity and that the first signal is transient, which is EC2
-> behaviour and not a property of an architecture; it does not establish that the x86_64 pool behaves
-> the same way in this zone. Carry the procedure — retry, then `t3.micro`, never an AZ change — and not
-> "the nano pool here runs dry" as a measured claim about `t3`.
+`production/networking/` — and never a configuration change on the first transient signal. The reading
+was taken on Graviton (`t4g.nano`, the host's family until 2026-08-20): it carries the procedure, which
+is EC2 behaviour, and not a claim that the `t3` pool in this zone runs dry the same way.
 
 **After the start**: `./aws/vpn.py` must read `running` with everything passing; the SSM agent needs a
 further minute before a shell works (§K0a's `Online` check); the tunnel itself needs only the handshake
@@ -238,71 +221,47 @@ The host's shape is two parameters of `production/vpn/`, both held in one tracke
 `instance_type` — `t3.nano` (D4's shape, the default) for a tunnel that only forwards, `t3.medium`
 (2 vCPU, 4 GiB) when the host needs room to work in, `t3.micro` as §S5's capacity fallback — and
 `root_volume_size`, GiB of gp3 root disk, `8` by default. They are not symmetrical: the type switches in
-both directions, the disk only grows. The pre-flight reads are common to both; the disk's own
-asymmetries have their own subsection, and the switch procedure is written for the type, with the disk's
-differences called out where they land.
+both directions, the disk only grows.
 
-**The nano builds again from `wireguard-v0.8.1`.** On v0.7.0 a `t3.nano`'s first boot stopped at step
-(1): the AL2023 repository's metadata, 91 MB on 2026-11-21, takes a cold `dnf` to about 620 MiB, the
-nano holds 415 MiB of RAM and as much zram, and the OOM killer took the install (`SUP-405`, `SUP-406`).
-The host was rebuilt on `t3.medium` (#353) and went back to the nano with #356. v0.8.1's step (0)
-writes a 1 GiB swap file and masks update-motd, whose `dnf check-update` runs at every boot, before the
-first `dnf`, so the first boot fits every admitted size. Measured on 2026-11-22: the nano's first boot
-on v0.8.1 finished step (1)'s `dnf` in 65 s and reached `END` 86 s after power-on, with no OOM line.
-The first apply on v0.8.1 replaces the host, because the user data changed; the size it builds is still
-the tracked file's selection, and after that a size switch is the stop and start below, with the swap
-file already on the disk.
+**Every admitted size builds from `wireguard-v0.8.1`, the nano included.** A cold `dnf` on AL2023 peaks
+at about 620 MiB (the repository's metadata was 91 MB on 2026-11-21), the nano holds 415 MiB of RAM and
+as much zram, and on v0.7.0 the OOM killer took its first boot's install (`SUP-405`, `SUP-406`). The user
+data's step (0) writes a 1 GiB swap file and masks update-motd, whose `dnf check-update` runs at every
+boot, before the first `dnf`. Measured on 2026-11-22: the nano's first boot on v0.8.1 finished step (1)'s
+`dnf` in 65 s and reached `END` 86 s after power-on, with no OOM line. The swap file stays on the disk,
+so a size switch is the stop and start below.
 
 **The AMI decides the family; the parameter decides only the size within it.** The `wireguard` module
 pins the Amazon Linux 2023 x86_64 image by SSM parameter —
 `/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64` — and an AMI is specific to its
 processor architecture, so every value the variable admits is an Intel/AMD one. `t3.medium` and
 `t4g.medium` are the same 2 vCPU / 4 GiB shape and are not interchangeable here: `t4g` is arm64, and EC2
-refuses the request rather than handing back a host that boots badly. Graviton is not a value of this
-parameter: it is an AMI change inside the module (a different SSM parameter), which replaces the
-instance and re-runs its user data — a host replacement, under Part K's rules. The variable's
-`validation` block encodes the closed list; widening it is a decision taken with the two pre-flight
-reads below.
+refuses the request rather than handing back a host that boots badly. The variable's `validation` block
+encodes the closed list; widening it is a decision taken with the two pre-flight reads below.
 
-#### The architecture move of 2026-08-20
-
-The host was arm64 from D4 until 2026-08-20, when the user moved it to amd64: the module's SSM parameter
-went `…-arm64` → `…-x86_64` (`wireguard-v0.3.0`), and every admitted value of `instance_type` went
-`t4g.*` → `t3.*` as a consequence — the list follows the image, never the other way. Three things follow
-from it:
-
-- **It is a replacement, not a switch.** "A stop and a start", `~ instance_type` with `1 to change` and
-  "the instance id survives" all describe moving within a family, and none of that move. The plan reads
-  `must be replaced`, which everywhere else in this section is the signal to stop and read §K2/§K4.
-- **What survives is the same list**, for the same `[P]` reasons: the address (the Elastic IP is
-  `foundation/`'s) and the server's public key (its private half is `foundation/`'s secret, re-fetched
-  at first boot by the new host). No client `.conf` changes and no device is re-enrolled.
-- **The root volume does not survive**, nor anything ever put on the host by hand. `/etc/wireguard/` is
-  rebuilt by the user data from the `[P]` secret and the tracked roster; a working copy, a capture or a
-  container image on the old disk is gone. A `root_volume_size` already grown is re-created at its
-  assigned size: the disk's "up only" rule is about `ModifyVolume`, and a replacement is not one.
-
-Nothing had to be re-measured: the user data names no architecture. It installs `wireguard-tools`,
-`iptables-nft` and `amazon-cloudwatch-agent` by name from the AL2023 repository, derives the uplink
-interface (`ip route`) instead of assuming `ens5`/`enX0` per generation, and downloads no binary of its
-own. The 2026-08-16 package measurement was read off the repository's `/x86_64/` mirror path
-(`docs/REFERENCES.md`), so it applies to the new host directly. §S5's capacity note was measured on the
-Graviton pool; its box says so.
+**A change of architecture is a host replacement, never a switch.** Graviton is not a value of this
+parameter: it is an AMI change inside the module (a different SSM parameter), as the move from arm64 to
+x86_64 was on 2026-08-20 (`wireguard-v0.3.0`, D4 amended). The plan reads `must be replaced`, the signal
+to stop and read §K2/§K4. What survives is what is `[P]`: the address (`production/networking/`'s
+Elastic IP) and the server's public key (its private half in `production/networking/`'s secret,
+re-fetched at first boot), so no client `.conf` changes and no device is re-enrolled. The root volume
+does not survive, nor anything ever put on the host by hand: `/etc/wireguard/` is rebuilt by the user
+data from the `[P]` secret and the tracked roster. A `root_volume_size` already grown is re-created at
+its assigned size, since a replacement is not a `ModifyVolume`. The user data is architecture-neutral
+(the module's header).
 
 #### How the shape is selected — `instance_type.auto.tfvars`
 
-`terraform-live/production/vpn/instance_type.auto.tfvars` is committed to the repository, and is the
-only tfvars in this tree a person edits to change what is running. Its name is narrower than its
-contents — it also holds the disk key — because a rename costs the `.gitignore` negation,
-`check-tfvars-shape.py`'s `SIZE` constant and every path written about the file. The file's own header
-says so.
+`terraform-live/production/vpn/instance_type.auto.tfvars` is tracked, and is the only tfvars in this
+tree a person edits to change what is running. Its name is narrower than its contents — it also holds
+the disk key — and its header says why it is not renamed.
 
 | To | Do | Then |
 |---|---|---|
 | **Switch the type up** | assign it: `instance_type = "t3.medium"` | `terraform apply` on the slice |
 | **Go back to the default type** | **comment the assignment out** | `terraform apply` on the slice |
 | **Grow the disk** | assign it: `root_volume_size = 64` | `terraform apply` on the slice |
-| **~~Shrink the disk~~** | **not this file, and not an apply** | EBS cannot shrink a volume — see below |
+| **Shrink the disk** | **not an apply of this file**: a host replacement | EBS cannot shrink a volume — see below |
 
 With nothing assigned, `variables.tf`'s defaults govern — `t3.nano`, D4's shape, on 8 GiB — so for the
 type, commenting the line out is the way back, and the plan reads `~ instance_type` with `1 to change`
@@ -315,25 +274,15 @@ Three properties of this arrangement, each chosen against a specific failure:
   working directory, so the file is read by a bare apply:
 
   ```bash
-  AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn apply
+  AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn apply -input=false
   ```
 
-  Named `instance_type.tfvars` instead, it would have to be passed on every plan and apply —
-  `-var-file` is an option of those subcommands and goes after the subcommand, where `-chdir` is an
-  option of `terraform` itself and goes before it:
-
-  ```bash
-  AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn apply -var-file=instance_type.tfvars
-  ```
-
-  Forgetting that flag once plans the host back to the default with nothing to warn you; the plan reads
-  `1 to change` either way. Here there is no flag to forget.
-- **It is tracked, and `.gitignore` names it** rather than leaving it to a `git add -f` (the peers
-  roster's older arrangement). A `git add -f` says nothing to whoever creates the file the next time
-  this pattern reaches another account's `vpn/` slice, and the way back to the default is a
-  commented-out line, a change that has to reach the repository as reliably as the one that set it. The
-  negation names the file in full so it cannot admit the generated `terraform.auto.tfvars` beside it,
-  which holds the region and the CIDR.
+  There is no `-var-file` to forget. A forgotten one would plan the host back to the default with
+  nothing to warn you: the plan reads `1 to change` either way.
+- **It is tracked, and `.gitignore` names it in full.** The way back to the default is a commented-out
+  line, a change that has to reach the repository as reliably as the one that set it, and the negation
+  names the file in full so it cannot admit the generated `terraform.auto.tfvars` beside it, which holds
+  the region and the CIDR.
 - **`./scripts/check-tfvars-shape.py` allows it exactly the two keys above.** The file is committable
   because both are sizes — no id, no address, no key material; the gate keeps that true when somebody
   adds `zone_index` or a CIDR. A key belongs in this file only if it is a size.
@@ -344,14 +293,13 @@ Three properties of this arrangement, each chosen against a specific failure:
 #### The disk — `root_volume_size`, and how it differs from the type
 
 **It only goes up.** An EBS volume is grown in place — the provider issues `ModifyVolume`, without even
-stopping the instance — but EBS cannot shrink a volume. Commenting the assignment out asks for a shrink
-the API refuses. Going smaller is a host replacement — a new instance on a new root volume,
-`/etc/wireguard/` rebuilt from the `[P]` secret and the roster — which is Part K's territory. Assign the
-disk expecting to keep it.
-
-> Documented, not measured (Lesson 30, in reverse): the shrink rule is EBS's, and what `plan` prints
-> before such an apply fails has not been read here, because nothing in this repository should ever
-> produce it. Carry "down is a replacement" as the rule; do not carry any particular error text.
+stopping the instance — but EBS cannot shrink a volume. Commenting the assignment out plans the shrink as
+an in-place change, `~ volume_size 64 -> 8` with `1 to change`, and the apply fails at `ModifyVolume`
+with *"InvalidParameterValue: New size cannot be smaller than existing size"*; no flag, re-run or `force`
+completes it (measured 2026-08-21, `SUP-314`). Going smaller is a host replacement, an explicit
+`-replace` of the instance (§K3 step 4's form), which read `2 to add, 1 to change, 2 to destroy` and
+deleted the old volume with the old instance: a new root volume, `/etc/wireguard/` rebuilt from the `[P]`
+secret and the roster — Part K's territory. Assign the disk expecting to keep it.
 
 **Growing the volume is not growing the filesystem.** `ModifyVolume` hands the instance more block
 device; the partition and the XFS filesystem on top of it are untouched until something grows them, and
@@ -376,7 +324,7 @@ gp3 rate of **0.08 USD/GB-mo** (`docs/PRICING.md` §8):
 | `root_volume_size` | USD/month, standing, tunnel up or down |
 |---|---|
 | 8 GiB — the default, and what the cost tables are written against | ~0.64 |
-| 64 GiB — assigned 2026-08-20 | ~5.12 |
+| 64 GiB | ~5.12 |
 | 128 GiB — the validation's ceiling | ~10.24 |
 
 The ceiling is where a fat-fingered `640` — ~51 USD/month, D12's whole budget, on a host that may never
@@ -388,23 +336,20 @@ budget, with this table in hand.
 **The cost model stays written against `t3.nano` on 8 GiB.** `scripts/tfhygiene/layers.py` carries
 `0.0052` for the slice and `docs/PRICING.md` §3's WireGuard row prices the nano, and neither follows the
 parameter. While a larger host runs, `make status` understates the passive burn: a `t3.medium` is
-**0.0416 USD/h**, eight times the figure quoted (measured 2026-08-20; `docs/PRICING.md` §8's `t3.medium`
-row is the same reading). One baseline in the cost tables beats a table that drifts with a knob.
-
-Both figures moved with the architecture, by the same fraction: the amd64 host is **+23.8%** on the
-Graviton one it replaced at every size measured — `0.0052` against `0.0042` at the nano, `0.0416`
-against `0.0336` at the medium (`docs/PRICING.md` §8, both regions, one sitting). The ratio this section
-quotes is untouched, and the disk table is unaffected: EBS is priced per GB, not per architecture.
+**0.0416 USD/h**, eight times the figure quoted (`docs/PRICING.md` §8, beside the Graviton rates the
+host left). One baseline in the cost tables beats a table that drifts with a knob.
 
 The disk understates in a worse direction. `docs/PRICING.md` §2's `WireGuard EBS (8 GB) + CloudWatch
 logs` row prices the default and does not follow this file either, so at 64 GiB the monthly floor is
 understated by **~4.50 USD**, and that gap accrues while the lab is shut down. `docs/PRICING.md` prices
 what a fresh clone builds; what a particular host was grown to is this section's table, and the log's.
 
-**`./aws/vpn.py` reports the size, it does not judge it.** `VP-1` passes at any admitted type and, when
-the host is not the `BASELINE_INSTANCE_TYPE` baseline, names the type it found and says the hourly
-figures understate the burn. A check that failed here would go red about a change somebody made on
-purpose (Lesson 31); a check that stayed silent would leave the cost gap with nowhere to surface.
+**`./aws/vpn.py` reports the shape, it does not judge it.** `VP-1` passes at any admitted shape and,
+when the type or the root volume is not the baseline (`BASELINE_INSTANCE_TYPE`,
+`BASELINE_ROOT_VOLUME_SIZE_GIB`), names what it found and the cost line it understates: the hourly
+figures for the type, the monthly floor for the disk. A check that failed here would go red about a
+change somebody made on purpose (Lesson 31); a check that stayed silent would leave the cost gap with
+nowhere to surface.
 
 #### Before the switch — the pre-flight reads
 
@@ -419,11 +364,11 @@ AWS_PROFILE=awsds-infra-prod aws ec2 describe-instance-type-offerings --region u
 ```
 
 The first is the architecture check: `x86_64`, or stop here. The second is the one people skip: the host
-is pinned to one zone id by `zone_index`, and the subnets it may use are `[P]` in `foundation/`, so a
-type not offered in that zone is a type this host cannot have — the symptom arrives later, as an
-`InsufficientInstanceCapacity` that looks like §S5's transient one and never clears. `t4g.medium` was
-read as offered in all four `us-west-2` zone ids on 2026-08-20, on the Graviton family the host carried
-that morning; run this read again for the `t3` size being selected rather than inheriting it.
+is pinned to one zone id by `zone_index`, and the subnets it may use are `[P]` in
+`production/networking/`, so a type not offered in that zone is a type this host cannot have — the
+symptom arrives later, as an `InsufficientInstanceCapacity` that looks like §S5's transient one and
+never clears. Run it for the size being selected: `t4g.medium`, read as offered in all four `us-west-2`
+zone ids on 2026-08-20, says nothing about a `t3` size.
 
 The price, when the size being selected has no row yet — `us-east-1` regardless of where the instance
 runs, because that is where the endpoint lives, and it needs a session like any other call
@@ -436,24 +381,24 @@ AWS_PROFILE=awsds-infra-prod aws pricing get-products --region us-east-1 --servi
 #### The switch itself — a stop and a start, performed by Terraform
 
 EC2 requires the instance to be stopped before its type changes; the AWS provider does the stop, the
-modify and the start itself, in one apply. Read the plan and confirm which of the two shapes it is:
+modify and the start itself, in one apply. Read the plan and confirm which shape it is:
 
 ```bash
-AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn plan
+AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn plan -input=false
 ```
 
-That command is complete as written — no `-var 'instance_type=…'` and no
-`-var-file=instance_type.tfvars` appended after `plan`, because the tfvars is auto-loaded.
+No `-var` and no `-var-file` follows `plan`: the tfvars is auto-loaded.
 
 - **`~ instance_type` with `Plan: 0 to add, 1 to change, 0 to destroy`** — the switch, the expected
   reading in either direction.
 - **`~ root_block_device[0].volume_size`, and still `1 to change`** — the disk. `root_block_device` is a
   block inside `aws_instance`, not a resource of its own, so moving both keys in one apply still counts
-  one changed resource. `1 to change` is not by itself proof that only the type moved: read the
-  attribute lines, not the tally.
-- **anything `must be replaced`** — not a shape change. Something else moved with it (the AMI parameter,
-  the user data, the roster), and the consequences are §K2/§K4's. On a disk change, `must be replaced`
-  says the plan is shrinking the volume rather than growing it.
+  one changed resource. `1 to change` is not by itself proof that only the type moved, and a shrink reads
+  the same way until its apply fails (`SUP-314`): read the attribute lines and the arrow's direction, not
+  the tally.
+- **anything `must be replaced`** — not a shape change. Something else moved with it — the user data,
+  the roster, or the AMI parameter, which the plan prints as `ami = (sensitive value) # forces
+  replacement` (`SUP-312`) — and the consequences are §K2/§K4's.
 
 Then the apply, in the order the session teardown establishes:
 
@@ -475,13 +420,14 @@ Then the apply, in the order the session teardown establishes:
 | The **private IPv4**, and with it the security group, the subnet and the AZ | stop/start keeps the primary ENI |
 
 **After — the readings, in the order they become answerable.** `./aws/vpn.py` first: `VP-1` must name the
-new type with `state running`, and `VP-2` must still read the Elastic IP associated (the one loss that
+new shape with `state running`, and `VP-2` must still read the Elastic IP associated (the one loss that
 would be silent until a client tried to connect). The SSM agent needs a further minute before a shell
 works (§K0a's `Online` check). The tunnel itself needs only the handshake (client runbook §3.4). `make
 status` keeps quoting the nano rate — expected, per the coupling note above.
 
-**If the disk moved, one more reading, and `./aws/vpn.py` is not it**: `VP-1` reports the instance type
-and says nothing about the volume, so the disk is confirmed in a shell (§K0a) or not at all:
+**If the disk moved, read both halves.** `VP-1` and section 2's `ROOT DISK` column report the block
+device (`DescribeVolumes`); the filesystem is read inside the host, by `./aws/vpn.py --on-host` (section
+2a) or in a shell (§K0a):
 
 ```bash
 lsblk && df -h /
@@ -501,14 +447,12 @@ parameter, so the fallback is this same procedure with a different value in the 
 
 ## Part C — the client: what it may reach, and when it does not work
 
-*Stage 4 step 5 is the requirement, step 9.1 the deliverable. The procedure — the values, writing the
-`.conf`, up with its checks, down — is
+*The procedure — the values, writing the `.conf`, up with its checks, down — is
 [`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §3, beside the proxy
-configuration of the same laptop (its §4). What stays here is what a device's owner needs after the
+configuration of the same laptop (its §4). This part holds what a device's owner needs once the
 procedure has been followed: the failure modes WireGuard is silent about by design (§C4), the cost
-(§C5), the two planes (§C5a), and the IPv6 address that routes nowhere (§C6). The operator is the
-device's owner, on the device: nothing in this part calls an AWS API. Bare step numbers in this part
-are Stage 4's.*
+(§C5), the planes (§C5a), the IPv6 address that routes nowhere (§C6) and the two profiles (§C7). The
+operator is the device's owner, on the device: nothing in this part calls an AWS API.*
 
 ### C0-C3. The values, the config, up with its checks, and down
 
@@ -516,28 +460,25 @@ All four are [`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuratio
 stay here because they belong to the design rather than to the procedure. **Full tunnel in the
 monitored profile** — the standing rules above say what it carries, and §C7 is the split-tunnel
 profile beside it. And if `PublicKey` or `Endpoint` ever changes without §K3 having been run, that is a
-finding, not a reconnection problem: on 2026-09-06 the host
-changed *account* and neither line moved.
+finding, not a reconnection problem.
 
 ### C4. When it does not work
 
 - **The handshake works, `wg show` counts traffic both ways, DNS answers — and no site loads.** This is
-  **MTU** (measured 2026-08-17, on phone tethering, Stage 4 pass 2). The symptom is graded by packet
-  size, which is what makes it look like something else: the handshake is 148 bytes and succeeds, a DNS
-  query is one small UDP exchange and succeeds, and TLS needs a full-MSS certificate chain and times out.
-  WireGuard sets DF on its outer packets, so an oversized one is dropped with no error at either end, and
-  the natural suspicion is a broken NAT on the host. Two answered `dig`s rule the host out on their own:
-  the VPC resolver replies only if the packet was forwarded *and* source-NATed to an address inside the
-  VPC, so DNS working means the whole server side is working.
+  **MTU** (measured 2026-08-17, on phone tethering; `SUP-329`). The symptom is graded by packet size: the
+  148-byte handshake and a DNS query succeed, a TLS exchange's full-MSS certificate chain times out, and
+  WireGuard's DF bit drops the oversized packet with no error at either end, so the natural suspicion is
+  a broken host. Two answered `dig`s rule the host out on their own: the VPC
+  resolver replies only if the packet was forwarded *and* source-NATed to an address inside the VPC, so
+  DNS working means the whole server side is working.
   The fix is `MTU = 1280` under `[Interface]` (already in the client runbook's template, §3.3 — if a
   config predates it, this is what to add). Take the tunnel down and up: editing the file while the
   interface is up does not change its MTU.
-  Since 2026-08-18 the symptom is one-sided rather than absent: the server pins 1280 as well, so a config
-  missing the line still receives fine and stalls on what it *sends* — large uploads, a `git push`, a
-  form with an attachment. A device with no `MTU` line stalling in both directions is a finding about the
-  server's pin, not a client problem: read `ip link show wg0` on the host (§2a of `./aws/vpn.py
-  --on-host`, or a Session Manager shell) and expect `mtu 1280`. To confirm it was MTU rather than assume
-  it, before and after:
+  The server pins 1280 as well, so a config missing the line still receives fine and stalls on what it
+  *sends* — large uploads, a `git push`, a form with an attachment. A device with no `MTU` line stalling
+  in both directions is a finding about the server's pin, not a client problem: read `ip link show wg0`
+  on the host in a Session Manager shell (§K0a; `./aws/vpn.py --on-host` does not read it) and expect
+  `mtu 1280`. To confirm it was MTU rather than assume it, before and after:
 
   ```bash
   ping -D -s 1372 -c 3 10.90.0.1 ; ping -D -s 1200 -c 3 10.90.0.1
@@ -545,23 +486,23 @@ changed *account* and neither line moved.
 
   `-D` sets don't-fragment; 1372 of payload is 1400 bytes on the wire. 1200 passing while 1372 fails is
   the proof; both failing means the problem is elsewhere and the next bullet is where to look.
-  The target is `10.90.0.1` and not a public address: since 2026-09-06 the host rejects every forwarded
-  packet not bound for an RFC1918 address, so against `1.1.1.1` both sizes fail identically and the
-  reading says nothing. `10.90.0.1` is `wg0`'s own address, the tunnel's far end, so it isolates the
-  tunnel from everything beyond it and is reached by the host's INPUT path rather than its FORWARD chain,
-  where the rejection rule does not apply.
+  The target is `10.90.0.1` and not a public address: the host rejects every forwarded packet not bound
+  for an RFC1918 address, so against `1.1.1.1` both sizes fail identically and the reading says nothing.
+  `10.90.0.1` is `wg0`'s own address, the tunnel's far end, so it isolates the tunnel from everything
+  beyond it and is reached by the host's INPUT path rather than its FORWARD chain, where the rejection
+  rule does not apply.
   *First use of this form is also its first verification: if both sizes fail here, say so rather than
   concluding MTU.*
 - **No handshake ever appears, and there is no error.** The network is dropping **outbound UDP/51820** —
   common on corporate and café Wi-Fi. WireGuard is silent about it by design: it is a UDP protocol that
   never answers unauthenticated packets, so there is nothing to time out visibly. Test from another
   network before suspecting anything in AWS.
-- **IPv6 appears broken while connected — and it must.** Since `wireguard-v0.6.0` (2026-09-07) the
-  tunnel carries a ULA (`fd90::/64`) so that the client's `AllowedIPs = ::/0` is a real route, and the
-  host rejects every IPv6 packet it receives (§C6). Without the ULA the directive was inert — `wg-quick`
-  installs a route only for a family the interface has an address in — so every IPv6 app left outside the
-  tunnel and outside the proxy's log (Lesson 56, measured). Happy Eyeballs falls back to IPv4; a site
-  may pause a moment first.
+- **IPv6 appears broken while connected — and it must.** The tunnel carries a ULA (`fd90::/64`) so that
+  the client's `AllowedIPs = ::/0` is a real route, and the host refuses every IPv6 packet it receives
+  (§C6). Without the ULA the directive is inert — `wg-quick` installs a route only for a family the
+  interface has an address in (`SUP-332`) — so every IPv6 application leaves outside the tunnel and
+  outside the proxy's log (Lesson 56, measured). Happy Eyeballs falls back to IPv4; a site may pause a
+  moment first.
 - **`handshake_age_s` grows without resetting** in the log group `/awsds/prod/vpn`. With
   `PersistentKeepalive = 25` the keepalives count as data, so a live tunnel renegotiates about every two
   minutes and the age returns to zero on its own. **An age that only grows means the client stopped
@@ -569,20 +510,23 @@ changed *account* and neither line moved.
   or a NAT expired the UDP mapping. The log cannot tell those apart; the device can.
 - **`peer=unknown` in that log** is not a client problem at all: it is a peer the roster does not know
   about (§K4).
-- **Everything resolves, the proxy answers — and one particular site does not.** That is the proxy's
-  `tunnel` allow-list, and the answer is a **403 naming the host**.
-  `./aws/dns-allowlist.py` lists every name on every plane without an AWS session; `/awsds/prod/proxy`
-  carries what was actually refused. Adding a name is an edit to `production/networking/`'s SSM
-  parameter and reaches the running host on a half-hour schedule — no host replacement, no outage.
+- **Everything resolves, the proxy answers — and one particular site does not.** The `tunnel` plane is
+  `open` (§C5a), so a refusal by the proxy is one of the three global denies or an entry on the plane's
+  deny list, which is empty by decision. `/awsds/prod/proxy` carries what was actually refused, and
+  `./aws/dns-allowlist.py` lists every name on every plane without an AWS session. Over HTTPS a proxy
+  refusal reads `000` at `curl`, and a `403` at the client can be the origin's, inside a tunnel the proxy
+  admitted (`SUP-339`). Changing a list is an edit to `production/networking/`'s SSM parameter, and it
+  reaches the running host on a half-hour schedule — no host replacement, no outage.
 - **The browser has no internet while `curl -x` works.** The proxy is not transparent: a client that has
   not been *told* about it does not fail over to it, it hangs. On macOS the browser reads the **system**
-  proxy setting, which is per network service and may or may not be consulted while a NetworkExtension
-  tunnel is primary — `scutil --proxy`, run with the tunnel up, is what settles it.
+  proxy setting, which is not consulted while a NetworkExtension tunnel is primary (`SUP-334`);
+  `scutil --proxy`, run with the tunnel up, shows what applications are handed. The working paths are
+  the client runbook's §4.1 [b] and [c].
 - **Nothing above settled it, and the suspicion has moved to the server.** That is where this part
-  stops by design — the checks in the client runbook's §3.4 exist to rule the device in or out *before* anybody signs in
-  to AWS. A shell on the host is an SSM session, opened by the **infrastructure user** and not by the
-  device's owner: §K0a, which is also where the `--target` instance id comes
-  from. It works with this tunnel down, which is the whole point of it.
+  stops by design — the checks in the client runbook's §3.4 exist to rule the device in or out *before*
+  anybody signs in to AWS. A shell on the host is an SSM session, opened by the **infrastructure user**
+  and not by the device's owner: §K0a, which is also where the `--target` instance id comes from. It
+  works with this tunnel down.
 
 ### C5. What it costs
 
@@ -596,8 +540,7 @@ Connect for lab sessions; this is not an always-on VPN (Stage 4 step 5.3). And t
 
 ### C5a. What the tunnel may reach — the client's plane, and the compute's beside it
 
-*The two filters the objectives ask for are not the same kind of list; until 2026-09-07 the client's
-was the wrong kind, a defect the first browser to try the proxy exposed.*
+The two filters the objectives ask for are not the same kind of list.
 
 **The client plane is `open`: everything is permitted and everything is logged.** That is
 `objectives.md`, twice — *"all internet access will be monitored … the user can therefore use
@@ -608,52 +551,30 @@ the word *monitored* names.
 
 | plane | source | mode | list | an entry means |
 |---|---|---|---|---|
-| **`tunnel`** — this runbook's subject | `10.90.0.0/24` | **`open`** | **empty** | a name the estate's people may **not** reach |
-| `sandbox-foundation` — **SageMaker's** | `10.20.0.0/16` | `allowlist` | 41 † | the only kind of name that plane **may** reach |
-| `production-foundation` — GitLab and its runners | `10.30.0.0/16` | **`open`** † | **empty** | a name a build may **not** fetch |
-| `production-workloads` | `10.32.0.0/16` | `allowlist` | 0 | nothing may be reached — empty by decision |
-| `staging-foundation` | `10.50.0.0/16` | `allowlist` | 0 | as above |
+| **`tunnel`** — this runbook's subject | `10.90.0.0/24` | **`open`** | **empty** (`proxy_deny_tunnel`) | a name the estate's people may **not** reach |
+| `sandbox-foundation` — **SageMaker's** | `10.20.0.0/16` | `allowlist` | `proxy_allow_sandbox` | the only kind of name that plane **may** reach |
+| `production-foundation` — GitLab and its runners | `10.30.0.0/16` | **`open`** | **empty** (`proxy_deny_shared`) | a name a build may **not** fetch |
+| `production-workloads` | `10.32.0.0/16` | `allowlist` | empty by decision | nothing may be reached |
+| `staging-foundation` | `10.50.0.0/16` | `allowlist` | empty | as above |
 
 **Empty means opposite things in the two modes.** An empty **allow**-list emits no rule at all, so the
 source falls to `squid.conf`'s final `http_access deny all` and is refused by name. An empty
-**deny**-list emits a bare `http_access allow`, so everything passes. `./aws/dns-allowlist.py` `DN-4` is the check that a compute plane never becomes
-`open`.
+**deny**-list emits a bare `http_access allow`, so everything passes. `./aws/dns-allowlist.py` `DN-4`
+fails the moment a plane goes `open` without being named among the script's decided exceptions.
 
-† **Applied 2026-09-08** (6d steps 8.3/9.3): `open-vsx.org` onto the Sandbox plane, and the build plane's
-allow-list deleted outright — D38 §6 amended, because a build host's control is the reviewed Dockerfile
-rather than a hostname list. `DN-3` (code → parameter) passes; the running `squid.conf` follows on the
-State Manager half-hour, and `PX-3` is what speaks for it.
+**The build plane is `open`** because a build host's control is the reviewed Dockerfile rather than a
+hostname list (D38 §6, amended at Stage 6d steps 8.3/9.3): it reaches any public name, every one is
+logged, and the three global denies below still apply to it.
 
-**SageMaker's list, in full** — the names a notebook may reach, which is D5's *"short list"* under
-[D38](../decisions/D38-single-egress-hub.md), read from `proxy_allow_sandbox` on 2026-11-17. The IDE
-names beside `open-vsx.org` joined on 2026-09-09 (6d step 8.5, [`sg-proxy.md`](sg-proxy.md)); R
-(2026-09-11), the four Anthropic names and the GitHub family (2026-09-19) carry their dates in
-[`NETWORK.md`](../../NETWORK.md)'s footnotes ‡, ¶ and ‖ to the plane table:
-
-| what | names |
-|---|---|
-| AWS | `.amazonaws.com` |
-| containers | `public.ecr.aws` |
-| OS packages | `archive.ubuntu.com` · `security.ubuntu.com` |
-| Python | `astral.sh` · `releases.astral.sh` · `pypi.org` · `files.pythonhosted.org` |
-| DuckDB | `blobs.duckdb.org` · `extensions.duckdb.org` |
-| Julia | `install.julialang.org` · `julialang-s3.julialang.org` · `pkg.julialang.org` · `storage.julialang.net` · `us-west.pkg.julialang.org` |
-| Rust | `sh.rustup.rs` · `index.crates.io` · `static.crates.io` · `static.rust-lang.org` |
-| R | `cloud.r-project.org` |
-| source | `github.com` · `api.github.com` · `raw.githubusercontent.com` · `release-assets.githubusercontent.com` · `cli.github.com` · `gist.github.com` · `objects.githubusercontent.com` · `codeload.github.com` · `uploads.github.com` · `github-cloud.githubusercontent.com` · `pipelines.actions.githubusercontent.com` · `ghcr.io` |
-| IDE | `idetoolkits.amazonwebservices.com` · `ide-toolkits.app-composer.aws.dev` · `sagemaker-unified-studio-mcp.<region>.api.aws` · `open-vsx.org` † · `openvsx.eclipsecontent.org` |
-| Anthropic | `api.anthropic.com` · `platform.claude.com` · `claude.ai` · `claude.com` |
-
-`production-foundation` **has no list at all since 2026-09-08**: the plane is `open`, so it reaches any
-public name and every one is logged. Its earlier allow-list was the Sandbox plane's list of that date
-minus `.amazonaws.com`, plus the CloudFront distribution `public.ecr.aws` redirects blob downloads to, which Squid needed by
-name because it matches the hostname the client *requested*. The three global denies below still apply
-to it.
+**SageMaker's list** is D5's *"short list"* under [D38](../decisions/D38-single-egress-hub.md): the local
+`proxy_allow_sandbox` in `hub-anchors.tf` (below), which `./aws/dns-allowlist.py` prints and resolves.
+[`NETWORK.md`](../../NETWORK.md)'s plane table carries when each family joined, in its footnotes; the
+IDE names are [`sg-proxy.md`](sg-proxy.md)'s.
 
 **What these lists match is the name the client requested, and never a DNS answer** (measured
-2026-09-08). Squid reads the `Host:` header, or the target of a `CONNECT`, and then resolves that name
-itself — no CNAME chain is evaluated anywhere in the estate. Two consequences that look alike and are
-opposite:
+2026-09-08, `SUP-331`). Squid reads the `Host:` header, or the target of a `CONNECT`, and then resolves
+that name itself — no CNAME chain is evaluated anywhere in the estate. Consequences that look alike and
+are opposite:
 
 - **A CNAME is invisible.** `static.crates.io` is a CNAME into a CDN, and it works because the CDN's name
   never appears in the request. Nothing about the chain has to be listed.
@@ -661,8 +582,8 @@ opposite:
   CloudFront distribution are two requests, and the second must itself be on the plane. Both were measured
   as `403 TCP_DENIED` before being understood.
 - **A bare entry matches exactly.** `github.com` on the plane does **not** cover `api.github.com` or
-  `raw.githubusercontent.com`; only a leading dot (`.x`) covers a subtree. This is the same syntax note as
-  the collision rule, read from the permissive side.
+  `raw.githubusercontent.com`; only a leading dot (`.x`) covers a subtree, and a list carrying both `.x`
+  and `x` refuses to load (`SUP-331`).
 
 Because the control is *which names may be requested*, an allowed CDN host fronts whatever that CDN
 serves — an accepted residual, recorded in D38 §6 and Stage 11's threat model.
@@ -674,24 +595,20 @@ open to the estate.
 **Where to change one**: the lists are `[P]` locals in
 [`production/networking/hub-anchors.tf`](../../../terraform-live/production/networking/hub-anchors.tf),
 rendered into an SSM parameter. An **edit to a list** reaches the running host on a half-hour State
-Manager schedule — no host replacement. An edit to the **renderer** does not: that script is written
-by user data and needs a new host (learned 2026-09-07, when the association reported `Success` for
-running the old one).
+Manager schedule — no host replacement; `DN-3` reads the code against the parameter, and `PX-3` speaks
+for the running `squid.conf`. An edit to the **renderer** does not: that script is written by user data
+and needs a new host, and the association reports `Success` for running the old one (2026-09-07).
 
 ### C6. The IPv6 half — the ULA address, and what it closes
 
-*Written 2026-09-07, from a leak the user found by asking why a conversation kept working while the
-tunnel was up and nothing else did.*
-
-**An existing config needs one edit** — the `Address` line gains its `fd90::<host>/128` half. The
-template in [`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §3.3 carries it, and it is the same
-shape as the `DNS` edit the account move needed.
-
-**What it fixes.** `AllowedIPs = 0.0.0.0/0, ::/0` had been in every config from the start, and the
-`::/0` half was **inert**: `wg-quick` installs routes only for the address families the interface
-**has an address in**, so an IPv4-only `Address` line means no IPv6 route into the tunnel at all.
-Measured on a live client — nine established connections were on the device's own uplink, four of
-them on a **global IPv6 address**, and *none* on the tunnel:
+**What it fixes.** `AllowedIPs = 0.0.0.0/0, ::/0` beside an IPv4-only `Address` line leaves the `::/0`
+half **inert**: `wg-quick` installs routes only for the address families the interface **has an address
+in** (`SUP-332`), so no IPv6 route enters the tunnel at all. The `Address` line therefore carries its
+`fd90::<host>/128` half; the template in
+[`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §3.3 has it, and a config
+without it is the one edit to make. Measured on a live client without it (2026-09-07) — nine
+established connections were on the device's own uplink, four of them on a **global IPv6 address**, and
+*none* on the tunnel:
 
 ```
    5 connections on 192.168.18.45      the Wi-Fi address (IPv4, interface-scoped route)
@@ -701,41 +618,39 @@ them on a **global IPv6 address**, and *none* on the tunnel:
 
 **It does not carry IPv6 traffic and is not meant to.** Every VPC in this estate is IPv4-only
 (measured), so the host has no IPv6 uplink. With the ULA in place IPv6 enters the tunnel and is refused
-there, but not by the rule that was written for it. One `ip6tables` `REJECT` was added beside the IPv4
-rule so that a dropped packet would leave a counter behind (Lesson 55), and step 6.4 measured the same
-day that it has never fired. The host has no IPv6 route at all, so a tunnelled IPv6 packet is answered
-*no route* at the routing lookup, before the `FORWARD` chain sees it — `ip6tables` reads **0** while
-`Icmp6OutDestUnreachs` reads **191**. The refusal is real and counted, in `/proc/net/snmp6`
-(`./aws/vpn.py --on-host` prints it); the rule stays as the backstop for the day a route exists. Lesson
-56's shape, one layer down: the routing table is the control.
+there, but not by the rule written for it: the host has no IPv6 route at all, so a tunnelled IPv6 packet
+is answered *no route* at the routing lookup, before the `FORWARD` chain sees it (`SUP-338`). The
+`ip6tables` `REJECT` beside the IPv4 rule, added so that a dropped packet would leave a counter behind
+(Lesson 55), read **0** while `Icmp6OutDestUnreachs` read **191**. The refusal is real and counted, in
+`/proc/net/snmp6` (`./aws/vpn.py --on-host` prints it); the rule stays as the backstop for the day a
+route exists. Lesson 56's shape, one layer down: the routing table is the control.
 
 **It is not a control against the device's owner.** `AllowedIPs` on the *client* side is a routing
 directive: whoever holds the laptop can delete the IPv6 `Address` line and have IPv6 leave the tunnel
 again. Nothing on a WireGuard server can compel a peer to send it traffic. What this closes is an
-accidental leak — the config now does what it always claimed — and nothing on the cloud side enforces
-it: an AWS call is admitted by identity from any network (§S4), and the proxy's planes govern only what
-crosses the tunnel. The institutional answer to the client half is an **MDM profile** the owner cannot
-edit ([institutional-delta.md](../institutional-delta.md)), and it is not built here.
+accidental leak — the config does what it claims — and nothing on the cloud side enforces it: an AWS
+call is admitted by identity from any network (§S4), and the proxy's planes govern only what crosses the
+tunnel. The institutional answer to the client half is an **MDM profile** the owner cannot edit
+([institutional-delta.md](../institutional-delta.md)), and it is not built here.
 
-**`fd90::` mirrors `10.90.` on purpose**, a departure from RFC 4193's randomly-generated global ID. The
-RFC's rule exists so two private networks can merge without colliding; this prefix never leaves the
-tunnel and the estate has no other IPv6, so that collision cannot happen, while the readability is real:
-the roster, the handshake log and the proxy's access log all key on the host number.
+**`fd90::` mirrors `10.90.` on purpose**, a departure from RFC 4193's randomly-generated global ID, which
+exists so two private networks can merge without colliding. This prefix never leaves the tunnel and the
+estate has no other IPv6, so that collision cannot happen, and `fd90::2` is the device `10.90.0.2`: the
+roster, the handshake log and the proxy's access log all key on the host number.
 
-**The other IPv4 leak this measurement found, which the ULA does not close.** macOS keeps the physical
-default route as an interface-scoped entry (`I` in `netstat -rn`'s flags), so a socket already
-associated with `en0` keeps using it — a connection established *before* the tunnel came up survives the
-tunnel coming up. New connections take the tunnel and die. Nothing in a WireGuard config changes that;
-bring the tunnel up before starting anything the access log should record, because a socket that
-predates the tunnel leaves by the uplink, unlogged.
+**The IPv4 leak the ULA does not close.** macOS keeps the physical default route as an interface-scoped
+entry (`I` in `netstat -rn`'s flags), so a socket already associated with `en0` keeps using it — a
+connection established *before* the tunnel came up survives the tunnel coming up (`SUP-333`). New
+connections take the tunnel and die. Nothing in a WireGuard config changes that; bring the tunnel up
+before starting anything the access log should record, because a socket that predates the tunnel leaves
+by the uplink, unlogged.
 
 ### C7. The monitored and the split-tunnel profile
 
-*The requirement is `objectives.md`'s VPN bullet, amended by the user on 2026-09-08: two types of VPN
-access. This section is the design's half; the procedure — the second template and the inverted check —
-is [`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §3.3 and §3.4. Written from
-the design and from the client's source code, then measured the same night (6c 8.3 and 8.4;
-`NETWORK.md` §7 carries the readings, profile by profile).*
+*The requirement is `objectives.md`'s VPN bullet: two types of VPN access. This section is the design's
+half; the procedure — the second template and the inverted check — is
+[`client-vpn-proxy-configuration.md`](client-vpn-proxy-configuration.md) §3.3 and §3.4, and
+`NETWORK.md` §7 carries the readings, profile by profile (Stage 6c 8.3 and 8.4).*
 
 **One device, one key, two `.conf` files that differ in one line.**
 
@@ -744,7 +659,7 @@ the design and from the client's source code, then measured the same night (6c 8
 | `AllowedIPs` | `0.0.0.0/0, ::/0` | the five VPC CIDRs of `NETWORK.md` §1 and the tunnel's own range: `10.20.0.0/16, 10.30.0.0/16, 10.31.0.0/16, 10.32.0.0/16, 10.50.0.0/16, 10.90.0.0/24` |
 | the private address space | through the tunnel | through the tunnel — **the same** |
 | the client's internet | enters the tunnel, is refused by the host's `FORWARD` chain (§S2), and exists only through the proxy — by name, HTTP/HTTPS, logged (§C5a) | leaves through the laptop's own uplink — any protocol, both families, **unmonitored, by decision** |
-| DNS | the hub's `.2`, every query | **the same** (decision due 6, taken 2026-09-08): the App Store client applies a `DNS` line to every query whatever `AllowedIPs` says — `matchDomains = [""]` in its source, read 2026-09-08 and **measured the same night** (`scutil --dns`: the tunnel's resolver first, no domain restriction) — and `wg-quick` writes it on every network service. One tunnel round trip per uncached name (194 ms, measured at 6.4) and CDN answers geolocated to Oregon; the refinement is a scoped resolver with no `DNS` line (`/etc/resolver/awsds.internal` → `10.31.0.2`; `resolvectl domain %i ~awsds.internal ~awsds-pages.internal` on Linux), documented and not exercised — `dig` cannot read it, `dscacheutil -q host -a name proxy.awsds.internal` can |
+| DNS | the hub's `.2`, every query | **the same** (Stage 6c decision due 6): the App Store client applies a `DNS` line to every query whatever `AllowedIPs` says (`SUP-336`: `matchDomains = [""]` in its source, and `scutil --dns` showing the tunnel's resolver first, with no domain restriction), and `wg-quick` writes it on every network service. One tunnel round trip per uncached name (194 ms, measured at 6c step 6.4) and CDN answers geolocated to Oregon; the refinement is a scoped resolver with no `DNS` line (`/etc/resolver/awsds.internal` → `10.31.0.2`; `resolvectl domain %i ~awsds.internal ~awsds-pages.internal` on Linux), documented and not exercised — `dig` cannot read it, `dscacheutil -q host -a name proxy.awsds.internal` can |
 | AWS calls, every permission set | through the proxy, because everything is | **direct — no proxy anywhere**: the console, a persona's CLI, Terraform, `make`, every `aws/` script. No policy tests the network a person calls from (§S4) |
 | SSH to `github.com:22`, non-HTTP protocols, IPv6 | no path (client runbook §4.3) | the laptop's own |
 | the SMUS portal and a space in the browser | through the proxied Chrome | direct, from the laptop's own address |
@@ -756,8 +671,8 @@ the client's own address — identical under both profiles. What decides what *e
 client's `AllowedIPs`, a routing directive of the device's owner (§C6). The `FORWARD` chain, the
 masquerade and its hole, the return route and the proxy's planes are the same for both; under
 split-tunnel the chain's `REJECT` is never reached, because nothing bound for the internet arrives.
-Nothing on the cloud side can tell the two apart, and no policy tests the network a person's call
-arrives from (§S4). No roster row, no Elastic IP, no instance, no apply, and no `aws/vpn.py` check moves.
+Nothing on the cloud side can tell the two apart. No roster row, no Elastic IP, no instance, no apply,
+and no `aws/vpn.py` check moves.
 
 **The one discipline: one profile active at a time.** The same key is one peer on the host. With two
 tunnels live on it, the host answers whichever spoke last, and the symptom is a tunnel that works in
@@ -767,11 +682,11 @@ bursts. Bring one down before the other comes up — in the app, *deactivate* fi
 the proxy"* holds under monitored only; the client runbook's check 3 inverts (a `2xx`/`3xx` is the pass,
 a timeout the finding). §C6's ULA line stays in the file and is inert under split-tunnel by design — the
 client's IPv6 is its own. §S2's rejected-packet counter, which under monitored doubles as *how much the
-laptop tries to send straight to the internet*, must stay flat across a split-tunnel session; 8.4 read
-**82009 → 82009** across a deliberate burst. In `netstat -rn` the tunnel's default route carries the `I`
-flag in both families — interface-scoped, inert — where the monitored profile's has none: the
-discriminator is the flag, not the line. The access log carries nothing of a split-tunnel session except
-what an application was pointed at the proxy for.
+laptop tries to send straight to the internet*, must stay flat across a split-tunnel session; Stage 6c
+step 8.4 read **82009 → 82009** across a deliberate burst. In `netstat -rn` the tunnel's default route
+carries the `I` flag in both families — interface-scoped, inert — where the monitored profile's has
+none: the discriminator is the flag, not the line (`SUP-337`). The access log carries nothing of a
+split-tunnel session except what an application was pointed at the proxy for.
 
 **What it is not.** Not a control, in either direction (§C6): the owner chooses the file, and in the
 institution that line is fixed by MDM and the split-tunnel profile does not exist
@@ -779,59 +694,53 @@ institution that line is fixed by MDM and the split-tunnel profile does not exis
 the institution's and the requirement's. Not a NAT: the host forwards nothing to the internet under
 either profile. And not *open* — that word is the proxy plane's `mode` (§C5a), a different object.
 
-**Decisions it was written on** (Stage 6c decisions due 5 and 6, on their recommendations, confirmed by
-the user on 2026-09-08): one key per device, never one per profile — the alternative names the profile in
-the handshake log at the price of a roster row, an instance replacement (§K4), and a second address per
-device; and `DNS = 10.31.0.2` in both files.
+**The decisions behind it** (Stage 6c decisions due 5 and 6): one key per device, never one per profile —
+a key per profile would name the profile in the handshake log at the price of a roster row, an instance
+replacement (§K4) and a second address per device; and `DNS = 10.31.0.2` in both files.
 
 ---
 
 ## Part K — the server: the shell, the keys, the procedures
 
 *Stage 4 decision 4 names where the keys live. The operator is the infrastructure user,
-**`awsds-infra-prod`**.*
+**`awsds-infra-prod`**. Bare step numbers in this part are Stage 4's.*
 
-> The move of 2026-09-06 is the strongest evidence this part's rule has. The host changed accounts,
-> VPCs, security groups and log groups, and not one client config moved and not one peer was
-> re-enrolled, because the key's *value* was copied by hand into the new `[P]` secret (step 4.3)
-> rather than a new host being allowed to mint one. That is §K1's recovery path, exercised on a
-> migration. Had it been treated as a rotation, every device would have needed a new `.conf` on the same
-> evening the address, the account and the egress design all changed.
+The rule held through the host's move to Production on 2026-09-06: the key's *value* was copied by hand
+into the new `[P]` secret — §K1's recovery path, on a migration — and not one client config moved and
+not one peer was re-enrolled.
 
 ### K0. Where each half lives
 
 | Half | Designed home | Other copies |
 |---|---|---|
-| Host **private** | **The `[P]` Secrets Manager secret `awsds-prod-vpn-host-key`** (Stage 4 step 2.2a) — value written by the user at enrollment (`put-secret-value`, step 4.3), read by the instance role at first boot; its resource policy denies `GetSecretValue` to everything else in the account except `InfrastructureAccess`, and **every read is a CloudTrail management event** | `/etc/wireguard/wg0.conf` on the host's EBS volume, which `[D]` keeps across stop/start. **Not the user data** — it carries the secret's ARN, so `ec2:DescribeInstanceAttribute` yields a pointer; **not the state** — the state stores the rendered script **in full**, and the script has no key in it: the ARN, and a shell variable that receives the fetched value (measured at the first apply, 2026-08-17 — see the note below); **not the laptop** — the enrollment file is scratch, deleted once the tunnel proves (4.3) |
+| Host **private** | **The `[P]` Secrets Manager secret `awsds-prod-vpn-host-key`** (step 2.2a) — value written by the user at enrollment (`put-secret-value`, step 4.3), read by the instance role at first boot; its resource policy denies `GetSecretValue` to everything else in the account except `InfrastructureAccess`, and **every read is a CloudTrail management event** | `/etc/wireguard/wg0.conf` on the host's EBS volume, which `[D]` keeps across stop/start. **Not the user data** — it carries the secret's ARN, so `ec2:DescribeInstanceAttribute` yields a pointer; **not the state** — the state stores the rendered script **in full**, and the script has no key in it: the ARN, and a shell variable that receives the fetched value (below); **not the laptop** — the enrollment file is scratch, deleted once the tunnel proves (4.3) |
 | Host **public** | `host-public.key` on the laptop, written beside the private half at enrollment (step 4.3) — `644`, not secret, and kept after `host-private.key` is deleted | pinned in every client config's `PublicKey =` line — and recoverable **without touching the secret**: any client config, or `wg show wg0 public-key` over SSM |
-| Device **private** | that device, only — it never leaves it (Stage 4 step 4.1) | none, by design |
+| Device **private** | that device, only — it never leaves it (step 4.1) | none, by design |
 | Device **public** | `peers.auto.tfvars` — the **tracked** roster, so git history holds every version of it | EC2's stored user data, the host (`wg show`, `/etc/wireguard/peer-names`), and re-derivable on the device from its private half |
 
 Both halves were confirmed at the first apply (2026-08-17, step 1.4). CloudTrail's event history in the
-VPN home shows the boot's `GetSecretValue` as a management event, principal
-`assumed-role/awsds-prod-vpn/i-…`, no error: the audit half of decision 4, exercised rather than assumed
-(Lesson 20; Stage 4 verification (viii)). `terraform state pull` shows `user_data` as the rendered
-script in full, not a SHA-1 — provider 6.60.0 stores the plaintext, and the hash was the pre-5.0
-behaviour. **There is no key in that script**: what the state holds is the secret's ARN and the line
-`PrivateKey = $HOST_KEY`, a shell variable expanded on the host at boot, three minutes after the state
-was written. Read the mechanism as *the key never crosses Terraform*, never as *the state is a hash*:
-the second sentence would also make anything else in a user data look protected, and nothing is.
+VPN home shows the boot's `GetSecretValue` as a management event, principal `assumed-role/awsds-prod-vpn/i-…`, no
+error: the audit half of decision 4, exercised rather than assumed (Lesson 20; verification (viii)).
+`terraform state pull` shows `user_data` as the rendered script in full, in plaintext (`SUP-310`).
+**There is no key in that script**: what the state holds is the secret's ARN and the line
+`PrivateKey = $HOST_KEY`, a shell variable expanded on the host at boot. Read the mechanism as *the key
+never crosses Terraform*, never as *the state is a hash*: the second would also make anything else in a
+user data look protected, and nothing is.
 
 ### K0a. The shell on the host — an SSM session, and where `--target` comes from
 
-There is no port 22 anywhere in this design (Stage 4 step 3), and no bastion and no key pair
-either. The AL2023 AMI ships the SSM agent, the instance role carries
-`AmazonSSMManagedInstanceCore` and nothing else, and the agent registers itself over its **outbound**
-connection — so a shell is opened *through the agent*, never toward it
-([`terraform-modules/wireguard/iam.tf`](../../../terraform-modules/wireguard/iam.tf)). Every
-`start-session` in this file (§K1's item 2, §K4's stopgap) is this section; so is every "over SSM" in
-Part C.
+There is no port 22 anywhere in this design (step 3), and no bastion and no key pair either. The AL2023
+AMI ships the SSM agent, the instance role carries `AmazonSSMManagedInstanceCore` and nothing else, and
+the agent registers itself over its **outbound** connection — so a shell is opened *through the agent*,
+never toward it ([`terraform-modules/wireguard/iam.tf`](../../../terraform-modules/wireguard/iam.tf)).
+Every `start-session` in this file (§K1's item 2, §K4's stopgap) is this section; so is every "over SSM"
+in Part C.
 
 #### The prerequisites, and the one that is not an AWS grant
 
 | | |
 |---|---|
-| **The plugin, on the laptop** | `session-manager-plugin` — a **local install**, which is why verification (iii) stayed half-open until Stage 4 step 3's laptop half: the network question was answered days earlier. `brew install --cask session-manager-plugin` (1.2.835.0). Without it the call fails on the laptop with `SessionManagerPlugin is not found`, having reached AWS perfectly well |
+| **The plugin, on the laptop** | `session-manager-plugin` — a **local install**: `brew install --cask session-manager-plugin` (1.2.835.0). Without it the call fails on the laptop with `SessionManagerPlugin is not found`, having reached AWS perfectly well |
 | **The identity** | The infrastructure user, profile `awsds-infra-prod` (`InfrastructureAccess` in `Production`), one `aws sso login --sso-session awsds` behind it. Confirm it *before*, not after a confusing denial: `aws sts get-caller-identity` |
 | **A `running` host** | `[D]` means stopped between sessions by design (D11), and a stopped instance is not a target: `TargetNotConnected`. **§S5 is how it is started** — **`make hub-up`**, which starts this host and the proxy and raises no `[E]` slice |
 
@@ -863,8 +772,8 @@ The id is the `INSTANCE` column of section **2. The WireGuard host ([D])** in `a
 the same row answers the third prerequisite in the same glance:
 
 ```
-INSTANCE              TYPE       STATE     SUBNET        PUBLIC IP     IMDS
-i-0…                  t3.nano    running   subnet-0…     <the EIP>     required
+INSTANCE              TYPE       ROOT DISK    STATE     SUBNET        PUBLIC IP     IMDS
+i-0…                  t3.nano    8 GiB gp3    running   subnet-0…     <the EIP>     required
 ```
 
 That file is untracked and carries account ids: read it, never copy out of it
@@ -882,8 +791,8 @@ It reads the **state**, so it needs a slice initialised against its real backend
 ([terraform-changes.md](terraform-changes.md)).
 
 **c. `aws ec2 describe-instances` — the Name-tag contract, direct.** The host is tagged
-`awsds-<env>-vpn`, and that tag is a **documented contract** (Stage 4 step 1.1) — it is what
-`./aws/vpn.py` itself filters on, rather than any id:
+`awsds-<env>-vpn`, and that tag is a **documented contract** (step 1.1) — it is what `./aws/vpn.py`
+itself filters on, rather than any id:
 
 ```bash
 AWS_PROFILE=awsds-infra-prod aws ec2 describe-instances --region us-west-2 --filters 'Name=tag:Name,Values=awsds-*-vpn' 'Name=instance-state-name,Values=running' --query 'Reservations[].Instances[].[InstanceId,State.Name]' --output text
@@ -914,7 +823,7 @@ The shell lands as `ssm-user` with `sudo` available; `exit` or `Ctrl-D` closes i
 CloudTrail event and names who opened the shell**, so this path is audited where port 22 would not be.
 
 **`wg show wg0`, and never `wg show all dump`.** The dump form prints the interface's **private key** on
-its first line. The host's own sampler avoids that form for this reason (Stage 4 step 7), and so does
+its first line. The host's own sampler avoids that form for this reason (step 7), and so does
 `./aws/vpn.py --on-host`; in an interactive shell nothing enforces it but the person typing.
 
 The three reads worth knowing, in the order they answer things:
@@ -925,15 +834,15 @@ sudo wg show wg0
 
 **Which peers the running interface actually holds** — the roster the kernel is enforcing, read
 line by line against the tracked `peers.auto.tfvars`. This is the answer no `describe` call can give
-(Stage 4 verification (iii), 2026-08-17), and a peer here that the roster does not have is §K4's `wg set`
-stopgap or a hand edit — either way, drift that the handshake log has been calling `peer=unknown`.
+(verification (iii)), and a peer here that the roster does not have is §K4's `wg set` stopgap or a hand
+edit — either way, drift that the handshake log has been calling `peer=unknown`.
 
 ```bash
 ip -d link show wg0
 ```
 
-**The server's own MTU** — 8921 on a jumbo-frame VPC when nothing pins it, which is what this read
-found; the module has pinned it since `wireguard-v0.2.0`, and the client half is §C4.
+**The server's own MTU** — `mtu 1280`, the module's pin since `wireguard-v0.2.0`; an unpinned interface
+on a jumbo-frame VPC reads 8921 (`SUP-329`). The client half is §C4.
 
 ```bash
 grep -a AWSDS-VPN /var/log/cloud-init-output.log ; cloud-init status
@@ -941,11 +850,11 @@ grep -a AWSDS-VPN /var/log/cloud-init-output.log ; cloud-init status
 
 **What the boot did** — the first thing to read when the host is up and the tunnel never comes up.
 
-`./aws/vpn.py --on-host` runs those same reads, and neither path is read-only in the API sense:
-`SendCommand` and `StartSession` are both mutating calls and CloudTrail records both. The difference is
-what each leaves behind — the flag captures the output into `aws/output/vpn.txt` beside the rest of
-Stage 4's evidence, a session leaves the reading in a terminal. Take the session when a person is
-asking a question; take the flag when the answer has to be filed.
+`./aws/vpn.py --on-host` runs the first and the last of those reads — not the MTU — beside the roster's
+name map, the sampler, the disk, the `FORWARD` and `nat` counters and the ICMP lines. Neither path is
+read-only in the API sense: `SendCommand` and `StartSession` are both mutating calls and CloudTrail
+records both. The flag captures the output into `aws/output/vpn.txt`, a session leaves the reading in a
+terminal: take the session when a person is asking a question, the flag when the answer has to be filed.
 
 **A session is not a way to change anything.** Whatever is typed here that alters the host is
 state living only inside a `[D]` resource, and it disappears at the next replacement with nobody told
@@ -1012,9 +921,8 @@ none of them is a new key:
    itself never changes. The replacement host re-fetches the **current** secret value at boot, so
    a §K3 rotation already enrolled but not yet applied lands together with the revocation.
 3. Apply, with the tunnel down on the operator's device (§K6). The tunnel drops for the replacement
-   window (minutes). The Elastic IP survives — the allocation is `[P]` in `foundation/`, only the
-   association lives here — so the remaining devices
-   reconnect **with their configs untouched**.
+   window (minutes). The Elastic IP survives — the allocation is `[P]` in `production/networking/`, only
+   the association lives here — so the remaining devices reconnect **with their configs untouched**.
 4. Verify: the handshake log (or `wg show` over SSM) no longer lists the revoked public key;
    `./aws/vpn.py` for the standing checks.
 5. **If the device was stolen rather than lost**, WireGuard is the smaller half of the event: the
@@ -1048,7 +956,7 @@ none of them is a new key:
    user data carries only the ARN — so the rebuild is explicit:
 
    ```bash
-   terraform apply -replace='module.wireguard.aws_instance.this'
+   terraform apply -input=false -replace='module.wireguard.aws_instance.this'
    ```
 
    (from the slice, as `awsds-infra-prod`, per
@@ -1114,14 +1022,14 @@ else pending goes in the same window.
    ```
 
    ```bash
-   AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn plan -out=~/vpn-peer.tfplan
+   AWS_PROFILE=awsds-infra-prod terraform -chdir=terraform-live/production/vpn plan -input=false -out="$HOME/tmp/vpn-peer.tfplan"
    ```
 
    **Expect two resources replaced by one cause** — the instance, because the peer list rides its user
    data, and its `aws_eip_association`, which follows the instance id. **The address does not change**
    (the allocation is `[P]`, a slice away). Read the plan, then apply that exact file. The tunnel drops
    for the replacement window — minutes, and **longer if nano capacity is short in the AZ**: the
-   first build took 11 minutes across 13 refusals (Stage 4 step 1.4). Budget for that before starting.
+   first build took 11 minutes across 13 refusals (step 1.4). Budget for that before starting.
 
 4. **On the device, swap one line.** The config's own `PrivateKey =` becomes the new private half —
    from `laptop-private.key`, or regenerated in place by the phone app. Nothing else in the file

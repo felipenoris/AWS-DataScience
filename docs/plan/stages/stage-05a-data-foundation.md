@@ -2,1195 +2,503 @@
 
 | | |
 |---|---|
-| **Status** | Every pass has run: 0-4e and 6 (2026-08-18/20). Passes 0-3 done 2026-08-18/19: pass 1 `58 to add`, applied in two steps; pass 2 `9 added` (the governance manager's own grants); pass 3 `4 added` (the two cross-account shares — four RAM shares `ACTIVE` and held, zero invitations, INT-11 closed). Pass 4a/4b applied 2026-08-19: `terraform-modules/consumer-data/` v0.1.0 and the two consumer slices, `1 added` + `15 added` per account in Recipe D's two steps, both re-planning `No changes`, `./aws/datalake.py` `0 FAILED`. 4c done 2026-08-19: the seven persona statements applied and read back from both provisioned roles; the drop-box write is cross-account, so pass 1's bucket policy was half of it (6.2 corrected). 4d closed 2026-08-20 by the `DenyControlPlaneOffVpn` amendment and the proofs it unblocked: `0 to add, 6 to change`, re-plan `No changes`, read back on both provisioned roles, `VP-7` both halves; then, as the persona, the drop-box asymmetry in three verbs and D13's own mechanism as the implicit deny it argues from (Lesson 33 closed; Lesson 28 amended to three terms by the `PutObject`'s `SSEKMSKeyId`). 4e done 2026-08-20, closing pass 4: `athena:StartQueryExecution` added to `DenyUserCompute` in both documents by Recipe A, `0/3/0` with one declared rider, re-plan `No changes`, both read back, phase 4b re-probed from both accounts plus the *must still succeed* trio; Athena's denial names no policy, so the attribution is a contrast probe and `probes.py` gained three entries. Pass 6 ran 2026-08-20 in two legs, by hand as `AWS Control Tower Admin` → `AWSAdministratorAccess`, CloudShell: the delegation from Management, then central configuration from Audit — a `NO_REGIONS` aggregator, `ConfigurationType: CENTRAL`, the `awsds-fsbp-only` policy on the root, and Management carved out `SELF_MANAGED_SECURITY_HUB` (13.1c). Sixteen of the eighteen associations settled `SUCCESS` — all seven OUs and all nine live accounts; the suspended `Sandbox` and the `ROOT` above it did not, so `EXC-01` carries a narrower invariant than "every row `SUCCESS`". `./aws/datalake.py` `0 FAILED`: `DL-11` `enabled` + `FSBP on` in all six profiled accounts, `V2 PRODUCT` `absent` everywhere (13.0 holding). `INV-09` restated by 13.4 to nine principals, four delegations — `securityhub` → `Audit Account`, `ACTIVE`, measured. Still open: 13.3's triage, which needs a first report; open question 19, the crawler demander, which no proof can settle. The NFS requirement left `objectives.md` on 2026-08-17 and [D24](../decisions/D24-shared-filesystem.md) with it: pass 5 (steps 10-12, the `sandbox/nfs/` slice), question vii and the EFS cost row are removed; no other step consumed the filesystem |
-| **Prerequisites** | Stage 3 — the `[P]` gateway-endpoint IDs its `foundation/` slices export (INT-05) and the `data-perimeter` shapes of its step 9. Stage 4, for one input: the WireGuard Elastic IP (a branch of step 1's bucket-policy condition); every laptop-side proof below rides the tunnel. Stage 1d step 11 (org-wide RAM sharing; the LF cross-account version read `4`) |
+| **Status** | **Done 2026-08-20**; passes 0 to 4e and 6 ran 2026-08-18/20 ([log](../../log/log-stage-05a-data-foundation.md)). It left the governed lake in Data Governance (`data-governance/data/`: one data CMK, the four lake buckets and the drop-box, the Glue databases `raw`, `curated` and `dropbox`, `curated.sample_trades` with 12 synthetic rows, the maintenance role with two unscheduled crawlers, Glue automatic compaction, Lake Formation enforcing with `InfrastructureAccess` its only administrator); LF-TBAC read shares to Sandbox and Development, received by the `consumer-data` module; the drop-box write's identity half in `DataScientistAccess`; `athena:StartQueryExecution` in `DenyUserCompute`; and Security Hub CSPM organization-wide by central configuration from Audit. Since then D19's revision destroyed the consumers' workgroups and derived buckets (2026-08-26/27), Stage 6b destroyed `development/data/` (2026-09-06), Stage 9 delivered the write share and the drop-box pickup, and the FSBP standard is paused since 2026-10-09 (`EXC-14`). Owed: 13.3's triage, when the standard returns ([`security-hub.md`](../runbooks/security-hub.md) §R), and the crawlers' demander, open question 19, with verification (iv). The NFS requirement left `objectives.md` on 2026-08-17 with [D24](../decisions/D24-shared-filesystem.md), retiring pass 5, steps 10-12 and verification (vii) |
+| **Prerequisites** | Stage 3, the `[P]` gateway-endpoint ids its `foundation/` slices export (INT-05) and the `data-perimeter` shapes of its step 9. Stage 4, the WireGuard Elastic IP, the bucket policy's address branch until Stage 6g removed it. Stage 1d step 11: org-wide RAM sharing, and the LF cross-account version read `4` |
 | **Consumes** | [D6](../decisions/D06-dlp-approach.md), [D13](../decisions/D13-lake-formation-enforcement.md), [D18](../decisions/D18-data-scientist-access.md), [D19](../decisions/D19-derived-zone.md), [D22](../decisions/D22-data-governance-account.md), [D25](../decisions/D25-drop-box-consumer.md), [D26](../decisions/D26-unified-studio.md), [D27](../decisions/D27-catalog-maintenance.md), [D31](../decisions/D31-approver-read.md), [D35](../decisions/D35-sandbox-cardinality.md) |
-| **Proves** | [INT-03](../integrations.md) (the two read shares; the write share waits for Stage 9), [INT-05](../integrations.md), [INT-11](../integrations.md) (its whole remaining half: the version defence and the first grant against the RCP), [INT-10](../integrations.md) in part — the writer and maintenance statements are exercised here; the Production pickup half is Stage 9's |
+| **Proves** | [INT-03](../integrations.md) (the two read shares; the write share is Stage 9's), [INT-05](../integrations.md), [INT-11](../integrations.md) (its remaining half: the version defence and the first grant against the RCP), [INT-10](../integrations.md) in part (the writer and maintenance statements; the Production pickup is Stage 9's) |
 
-*Read with [`docs/plan/conventions.md`](../conventions.md) (naming, layout, `[P]`/`[D]`/`[E]`, IAM rules).*
+*Read with [`docs/plan/conventions.md`](../conventions.md) (naming, layout, `[P]`/`[D]`/`[E]`, IAM rules).
+The lake's model (accounts, buckets, encryption, the LF-Tag ontology, the grants, the drop-box, the derived
+zone) is [`docs/GOVERNANCE.md`](../../GOVERNANCE.md); the slices' indexes are
+[`terraform-live/data-governance/data/README.md`](../../../terraform-live/data-governance/data/README.md)
+and [`terraform-modules/consumer-data/README.md`](../../../terraform-modules/consumer-data/README.md).*
 
-**The consumer side of this stage is per business unit (D35).** `Sandbox` multiplies (N is 1 today),
-so "the Sandbox consumer slice", "the Sandbox share" and every `aws:SourceVpce` entry below are
-*allocations*: the share list is N + 2 in general (INT-03), the bucket-policy endpoint list is a map
-keyed by consumer, and `sandbox/data/` is what [Stage 14](stage-14-sandbox-vending.md)'s `sandbox-unit`
-module composes. Write every list as a map from day one; a literal written for unit 1 is a rewrite at
-unit 2.
+The stage builds where data lives and how it is catalogued: the substrate the domain, the portal and the
+pipelines sit on.
 
----
-
-**Objective:** where data lives and how it is catalogued — the substrate every later storey (the domain,
-the portal, the pipelines) sits on.
+**The consumer side is per business unit (D35).** Sandbox multiplies, so the share list is N + 2 in general
+(INT-03), the bucket policy's endpoint list is a map keyed by consumer (`var.consumers` in
+`data-governance/data/`), and `sandbox/data/` is what [Stage 14](stage-14-sandbox-vending.md)'s
+`sandbox-unit` module composes. A literal written for unit 1 is a rewrite at unit 2.
 
 ## What this stage builds, and in which accounts
 
-The governed lake — buckets, catalog, Lake Formation, classification — is built in the **Data Governance
-account**, not in Sandbox (D22). The environment accounts get their *consumer* side. The lake is written
-once; the consumer slice is applied per Interactive account, which proves the sharing shape before Stage
-9 repeats it for Production.
+The governed lake is built in the Data Governance account, not in Sandbox (D22). The environment accounts
+get its consumer side, which proved the sharing shape before Stage 9 repeated it for Production.
 
 | Where | What | Layer |
 |---|---|---|
-| `data-governance/data/` (new) | the account data CMK, the four lake buckets + drop-box, Glue catalog, crawlers + the maintenance role, Iceberg, Lake Formation (settings, registrations, LF-Tags), the cross-account shares | `[P]` |
-| `sandbox/data/`, `development/data/` (applied 2026-08-19; one module, `consumer-data` v0.1.0 → v0.2.0) | the account's own `DataLakeSettings`, Athena workgroup, LF resource links + the local re-grants, the derived-zone bucket with its three prefix families, the D31 CMK (`alias/awsds-<env>-data`) | `[P]` |
-| `identity/sso/` (amended 2026-08-19, pass 4c) | the persona's identity-side grants: the Athena run family on the two workgroup ARNs, the derived zone's three prefix families, and the drop-box write's identity half + its KMS pair | `[P]` |
-| Management + Audit, by hand | Security Hub CSPM delegated administration, and org-wide enablement through a central-configuration policy on the root (step 13) | — (no slice, no profile) |
+| `data-governance/data/` | the account data CMK, the four lake buckets and the drop-box, the Glue catalog, the crawlers and the maintenance role, Iceberg, Lake Formation (settings, registrations, LF-Tags), the cross-account shares | `[P]` |
+| `sandbox/data/`, `development/data/`, one module (`consumer-data`) | the account's `DataLakeSettings`, the resource links and their local re-grants, the account's data CMK (`alias/awsds-<env>-data`); until 2026-08-26/27 also the enforced Athena workgroup and the derived-zone bucket | `[P]` |
+| `identity/sso/` (pass 4c) | the drop-box write's identity half and its KMS pair; the Athena and derived-zone families it also carried left on 2026-08-26 (D19 revised) | `[P]` |
+| Management and Audit, by hand | Security Hub CSPM delegated administration and central configuration (step 13) | — (no slice, no profile) |
 
-```mermaid
-flowchart LR
-    subgraph DG["Data Governance · the ownership axis · D22<br/>no VPC · no user compute"]
-        LAKE["raw · curated · artifacts · logs<br/>Iceberg on S3 · one account data CMK"]
-        CAT["Glue Data Catalog + Lake Formation<br/>LF-Tags · registrations · admins"]
-        BOX["ingestion drop-box · D18/D25"]
-        CRAWL["crawlers + optimizers<br/>awsds-data-catalog-maintenance · D27"]
-    end
+The drop-box asymmetry (three principals, three statements, nobody holding two) is `GOVERNANCE.md`
+§Drop-box, and the accounts diagram is its §Accounts.
 
-    subgraph SBX["Sandbox (per unit · D35)"]
-        SD["data/: workgroup · links · derived + CMK"]
-    end
-    subgraph DEV["Development"]
-        DD["data/: same module"]
-    end
-    PRD["Production · Stage 9<br/>read + governed write · drop-box pickup"]
+## Passes
 
-    CAT ==>|"LF/RAM share · read · INT-03"| SD
-    CAT ==>|"LF/RAM share · read"| DD
-    CAT -.->|"share · read + write · Stage 9"| PRD
-    SD -.->|"PutObject only"| BOX
-    DD -.->|"PutObject only"| BOX
-    CRAWL -->|"read, to infer schema"| BOX
-    PRD -.->|"read + delete · Stage 9"| BOX
-```
+Pass 4 follows pass 3, because a resource link to a share that does not exist resolves nothing, and pass 3
+follows pass 1's step 5. Pass 6 ran last so its first standards report covered a lake that exists.
 
-**The drop-box asymmetry** (D18, D25, D27): three principals, three statements, and nobody holds two of
-the three — the data scientist writes and cannot read back; the maintenance role reads and cannot
-delete; the Production job role reads and deletes. This keeps the drop-box from becoming the
-general-purpose exchange bucket D18 refuses to build.
-
-## Step numbers are identifiers, not an order
-
-Four of these numbers are stable addresses cited from other files — `step 1` from
-`docs/plan/cost-model.md` (the KMS row) and Stage 3 step 3.2; `step 2` from Stage 11 step 1; `step 7` from
-Stage 1d step 11 (three citations); `step 13` from `docs/plan/cost-model.md` and Stage 1b step 8. The
-sequence to work in is the passes:
-
-| Pass | # | What | Slice · layer | Applied as |
+| Pass | Steps | What | Slice · applied as | Result |
 |---|---|---|---|---|
-| **0** | 2, 5.4-pre | the classification scheme; the INT-11 before-reading | on paper; a CLI read | — |
-| **1** | 1, 3, 4, 5 | the lake: keys, buckets, policies, drop-box; catalog, role, crawlers; Iceberg; Lake Formation. Authored 2026-08-18, `58 to add`; applied in two steps (5.2's callout) | `data-governance/data/` `[P]` | `awsds-infra-data` |
-| **2** | 6 | D13 made real — grants, the grain decision, the sso/ reading. Done 2026-08-19: `9 added`, re-plan `No changes`; the sso/ reading, the grain map and the register rows landed. The behavioural half (can the persona actually tag?) needs a GM session and the tunnel, so it is [Stage 6](stage-06a-unified-studio.md)'s verification (xiii), beside (xii), because both need the same sign-in | idem, plus a reading of `identity/sso/` | idem |
-| **3** | 7 | the two cross-account shares, and the INT-11 after-reading. Done 2026-08-19: `4 added`, re-plan `No changes`; four `LakeFormation-V4-*` shares `ACTIVE` and held by both consumers, zero invitations, `DL-5` bracket holds. Two findings changed what was applied: the grant option is mandatory, and the default expression needed a `layer` gate to keep the drop-box out | `data-governance/data/` (`shares.tf`) + RAM | idem |
-| **4** | 8, 9 | the consumer side: workgroups, links, derived zone + CMK; the pandas proofs — opening with a `DataLakeSettings` per consumer account (7.3's finding). It also carries the behavioural debts pass 1 left, and the 4.3 amendment, listed below. 4a/4b done 2026-08-19: one module (`consumer-data` v0.1.0) applied twice, Recipe D per account, `DL-5`/`DL-6` extended per account in the same sitting, four re-grants per account verified by `list-permissions`, verification (v) closed. `scratch` is a prefix in the derived bucket, not a bucket (D13's own wording, §8 below). 4c done 2026-08-19 (the paragraph below). 4d done 2026-08-20: the `aws:SourceVpce` amendment applied (`0/6/0`, re-plan `No changes`, read back on both provisioned roles, `VP-7` both halves), and the two proofs it had been masking taken from the persona — the drop-box asymmetry in three verbs and D13's pandas negative as an implicit deny. 4e done 2026-08-20, closing the pass: the Athena deny applied by Recipe A in both documents, re-probed in both accounts, its attribution carried by a contrast probe because Athena names no policy | `sandbox/data/`, `development/data/` `[P]` + `identity/sso/` | `awsds-infra-sandbox-1`, `awsds-infra-dev`, `awsds-infra-identity` (4c) — 4c also *reads* state in Sandbox, Development and Data Governance through each account's `InfrastructureAccess`, one sign-in covering all four on the `awsds` sso-session |
-| **6** | 13 | Security Hub org-wide. The product is Security Hub CSPM, not the v2 product beside it, and the org-wide mechanism is central configuration on the root, not auto-enable. Ran 2026-08-20, both legs: `DL-11` `enabled` + `FSBP on` in all six profiled accounts, v2 `absent` everywhere, `securityhub` delegated to `Audit Account` `ACTIVE`. 13.3's triage remains, and it needs findings that do not exist yet | by hand: Management (the delegation), then Audit (everything else) | `AWS Control Tower Admin`, CloudShell rather than the console — 13.1a's linked-Region collision |
-
-Pass 6 sits last so its first standards report covers a lake that exists. Pass 5 was the EFS pass,
-removed 2026-08-17 with the NFS requirement. Pass 4 cannot precede pass 3 (a resource link to a share
-that does not exist resolves nothing), and pass 3 cannot precede pass 1's step 5 (there is nothing to
-share).
-
-**Pass 4's debts.** Pass 1 applied resources whose *behaviour* it never exercised, and an act with no
-owning pass is an act that does not happen (Lesson 5), so pass 4 owns the four items below.
-
-4a, 4b and 4c are done (2026-08-19). 4c — the persona grants in `identity/sso/` — was sequenced *after*
-the slices: the permission set is one document provisioned into many accounts, so before these slices
-existed the derived-bucket and workgroup ARNs could only have been wildcards; sequenced after, they are
-read from the two slices' state and enumerated exactly (`backend.py` emits `data_consumers` + `lake`; the
-slice gained its fifth and sixth cross-account lookups). Applied as seven statements in
-`DataScientistAccess` (`1 changed`, re-plan `No changes`, both provisioned roles read back carrying all 18
-statements with the `$${aws:userid}` policy variable intact): the Athena run family on the two workgroup
-ARNs; the derived zone's bucket/read/write/delete scoping (write per-principal, read at decision 6's
-persona grain, delete in `scratch/` only — `results/` and `derived/` expire by lifecycle alone); and the
-drop-box write's identity half — `s3:PutObject` on the dated prefix plus `GenerateDataKey`/`Decrypt` on
-the lake's data key via S3 — the half whose absence 6.2's correction explains. One Stage 2 ledger line was
-corrected rather than delivered: "s3:GetObject on the governed lake through the share" would be D13's
-bypass — vended access needs no S3 grant at all.
-
-1. **The crawler pair (3.3, verification (iii))** — the phase-4 positive half. `awsds-data-catalog-maintenance`
-   and both crawlers exist since pass 1 and neither has ever run, so the D27 carve-out matches nothing as
-   far as any measurement goes (Lesson 22). Closed 2026-08-19 as far as it can close (4d's act 1): the
-   negative half — `StartCrawler` from `InfrastructureAccess` in the `Data` OU — answered *explicit deny
-   in a service control policy*, the statement's first exercise; the positive half is unreachable by any
-   existing principal (trust admits `glue.amazonaws.com` alone, `Schedule` null; Lesson 22, closed by
-   reading). The missing demander is open question 19; the maintenance-pair deliverable bullet carries
-   the full correction;
-2. **the drop-box asymmetry halves that exist** (the writer's `PutObject`, its denied `GetObject`, the
-   crawler's read) — the Production pickup stays Stage 9's. Closed 2026-08-20. It was blocked in both
-   consumers (4d groups A/B), all three verbs dying on `DenyControlPlaneOffVpn`, until that day's
-   amendment. Measured from the persona in `Sandbox 1`, tunnel up: `PutObject` succeeds; `GetObject` on
-   the object it just wrote, `ListObjectsV2` on `incoming/` and `DeleteObject` on its own object are each
-   denied implicitly — absence of grant, not an intervening rule. `AllowInteractiveWriterPutOnly` moves
-   from attached to exercised (Lesson 20 discharged for it). The success response's `SSEKMSKeyId` showed
-   a third grant on the call — the lake CMK's key policy — which amends Lesson 28's arity; the object it
-   left is uncollectable until Stage 9's pickup exists (`AWS_STATE.md` `EXC-02`). The `Development` leg
-   was not run: the resource half is an `ArnLike` covering both accounts and both provisioned roles were
-   read back, so a second uncollectable object buys weaker evidence. The crawler's read stays with item 1
-   — it has no demander;
-3. **the sample-row decision** (4.1's callout): `sample_trades` was created empty by Terraform, and the
-   only way to put rows in it from inside this account is Athena, which item 4 closes. Decided and done
-   2026-08-19/20 — the user chose rows, against the recommendation, and the attempt measured that the
-   door had never been built: the registration role shipped read-only, its `.tf` comment deferring the
-   write to a Stage 9 step that stage's file never carried (Lesson 34), and the first governed write ever
-   attempted was denied with `kms:GenerateDataKey` named. The write ceiling
-   (`registered-locations-write`) was applied 2026-08-20 and 12 synthetic rows are in, so 4.3 now closes
-   a door that exists;
-4. **4.3's `athena:StartQueryExecution` amendment to `DenyUserCompute`, last**, through battery phase 4b.
-   It binds every principal in Data Governance, `InfrastructureAccess` included, and does not constrain
-   pass 4's consumer queries — those run in Sandbox and Development, under the `Interactive` OU — so the
-   only thing it has to follow is item 3, done 2026-08-20. The sequence, worked out from `POLICIES.md`,
-   the battery runbook and `probes.py`:
-
-   1. **Two documents, one sitting.** `DenyUserCompute` exists identically in
-      `awsds-org-scp-ou-data.json` and `awsds-org-scp-ou-identity.json`, one idea in two files
-      (`POLICIES.md`'s `Identity` section). `./scripts/check-index.py` compares `Sid`s, not action lists,
-      so a one-document amendment passes every gate and leaves the two silently divergent (Lesson 14).
-   2. **The cost of closing it.** `DenyUserCompute` carries no condition: after the amendment, nothing in
-      Data Governance can run an Athena query, `InfrastructureAccess` included. The reading that proved
-      the sample rows exist (`count(*) = 12`, taken in-account on 2026-08-20) stops being reproducible
-      from that account; the equivalent afterwards is a query from Sandbox or Development over the share.
-      D13 says the lake account is not a query surface, but this removes a diagnostic, and a later session
-      debugging the lake will meet the deny.
-   3. **The procedure is [Recipe A](../runbooks/terraform-changes.md)**, not a hand `update-policy`.
-      Stage 2 step 5.5 adopted all ten documents into Terraform (`aws_organizations_policy.this`,
-      imported, `prevent_destroy`), so a hand `update-policy` is drift the next apply reverts, and it
-      skips the four `precondition` blocks that catch a bad amendment (Lesson 11). Uploading the tracked
-      `awsds-org-scp-ou-data.json` raw would leave an `ArnNotEquals` comparing against the literal
-      `<ACCOUNT_ID_DATA>` inside the D27 crawler carve-out — a carve-out matching nothing, with no error
-      anywhere. Recipe A: edit the JSONs, `gen-backend-hcl` + `gen-tfvars`, `init`, plan to a file
-      outside the repository and read it, apply that exact file, re-plan for `No changes`, then read each
-      document back from Organizations as 7.5a/7.6a did. Done 2026-08-20: `0 to add, 3 to change, 0 to
-      destroy` — the two documents, plus a declared rider (commit `6a5bf33`'s message names it: the RCP
-      description, `description` only, no `Statement` touched), which could not be excluded without
-      `-target`, forbidden outside Recipe D. Re-plan `No changes`; both documents read back carrying the
-      action; `CHK-3` still passes, which is the placeholder substitution proving itself.
-   4. **Re-probe in phase 4b, from `awsds-infra-data` and `awsds-infra-identity`** (a document amended
-      and not re-probed is one whose last measurement describes a version that no longer exists), plus
-      the *must still succeed* trio. Probe shape: call `athena:StartQueryExecution` against a workgroup
-      that does not exist, so a not-denied call fails harmlessly — `safety = blocked` in `probes.py`. Two
-      outcomes were expected: `AccessDenied` naming the policy = the amendment landed; a
-      workgroup-not-found/`InvalidRequestException` = untested, because Athena validated before it
-      authorized (Lesson 21, per-action and not knowable in advance). The only escalation from *untested*
-      is a *real* workgroup, which leaves a failed execution record in the account — a cost to accept
-      deliberately and write down.
-
-      Done 2026-08-20, and the fork resolved a third way. Both accounts answered `AccessDeniedException`
-      — so not *untested*: Athena authorizes before it validates for this action. But the message names
-      no policy: a bare *"You are not authorized to perform: `athena:StartQueryExecution` on the
-      resource"*. Every earlier probe hit a service that names the document, and the battery's
-      `classify()` files a policy-less `AccessDenied` as `DENY-NOT-SCP`, *"an IAM/permission-set deny,
-      not the ceiling"*, which here is wrong and which no wording will fix. The attribution moved out of
-      the string and into a contrast probe: the same call, same principal type, same region, one session,
-      from `Sandbox 1` — an account in `Interactive`, which this amendment does not reach — got past
-      authorization and died on `InvalidRequestException: WorkGroup is not found`, so the two denials can
-      only be the per-OU documents. `probes.py` therefore gained three entries, not two, the third an
-      `allow`; the two denies report `note` rather than `ok`, as the comment beside them says. The *must
-      still succeed* trio (`sts:GetCallerIdentity`, `s3 ls`, `ec2:DescribeVpcs`) passed in both accounts.
-   5. **The paperwork the amendment invalidates**: `POLICIES.md`'s Athena non-coverage bullet, both
-      sections; `./aws/org-policies.py` re-run; `probes.py` gains the new entries in the same sitting, or
-      the battery's next run measures the old ceiling. Done 2026-08-20: both `DenyUserCompute` rows carry
-      the action and the names-no-policy caveat; the non-coverage bullet became a blockquote, kept because
-      the shape of the debt outlived it — an allow whose justification had been withdrawn for two days is
-      what that list exists to make visible; the `Identity` row records that what closed there was a
-      shape without content, since that account has no lake. `probes.py` is at 96 entries.
-      `./aws/org-policies.py` re-run: all checks passed, both documents attached, `CHK-3` still passes.
-      `check-index.py` clean, `make check: OK`.
+| **0** | 2, 5.4's first reading | the classification scheme on paper; the INT-11 before-reading | — | 2026-08-18: decisions 1-6 taken |
+| **1** | 1, 3, 4, 5 | the lake: keys, buckets, policies, drop-box; catalog, maintenance role, crawlers; Iceberg; Lake Formation | `data-governance/data/` · `awsds-infra-data` | 2026-08-18, `58 to add`, applied in two steps (5.2) |
+| **2** | 6 | D13 made real: the governance manager's own grants, the grain map, the `identity/sso/` reading | idem | 2026-08-19, `9 added`. Whether the persona can tag went to [Stage 6](stage-06a-unified-studio.md) verification (xiii) |
+| **3** | 7 | the read shares and the INT-11 after-reading | `data-governance/data/` (`shares.tf`) + RAM · idem | 2026-08-19, `4 added`, with two corrections to the decided form (7.2) |
+| **4a/4b** | 8, 9 | `consumer-data` v0.1.0 applied in each consumer | `sandbox/data/`, `development/data/` · `awsds-infra-sandbox-1`, `awsds-infra-dev` | 2026-08-19, Recipe D per account; `DL-5` and `DL-6` extended to every account |
+| **4c** | 6.2, 9.2 | the persona's identity-side grants | `identity/sso/` · `awsds-infra-identity` | 2026-08-19, seven statements in `DataScientistAccess`, their ARNs read from the lake's and the consumers' state (`backend.py`'s `lake` and `data_consumers`), never wildcarded |
+| **4d** | 1.4, 3.3, 8 | the behavioural proofs as the persona, tunnel up: groups A (Sandbox) and B (Development) | `identity/sso/` | 2026-08-19/20. `DenyControlPlaneOffVpn`'s single `aws:SourceIp` test refused every direct S3 call over the tunnel, whose S3 traffic leaves through a gateway endpoint (`SUP-042`); its `aws:SourceVpce` amendment (`0 to add, 6 to change`, 2026-08-20) unmasked the drop-box asymmetry and D13's implicit deny. Stage 6g removed the statement on 2026-09-17 (D39) |
+| **4e** | 4.3 | `athena:StartQueryExecution` into `DenyUserCompute` | `identity/org-policies/`, Recipe A | 2026-08-20 |
+| **5** | 10-12 | the shared EFS | — | removed 2026-08-17 with the NFS requirement |
+| **6** | 13 | Security Hub org-wide | by hand: Management, then Audit, as `AWS Control Tower Admin` | 2026-08-20 |
 
 ---
 
-## To execute
+## Steps
 
 ### `data-governance/data/` — layer `[P]`; the KMS CMKs it uses live in the same account
 
 #### 1. Keys, buckets, the perimeter policy, the drop-box
 
-**1.1 — KMS CMKs per data domain** (aliases `alias/awsds-data-<domain>`), with S3 Bucket Keys on every
-bucket (`docs/plan/cost-model.md` — a data environment issues a KMS request per object operation without
-them). How many domains exist is decision 2 below; the KMS row in `docs/plan/cost-model.md` is a floor,
-not a count. Applied 2026-08-18 as one key, and decision 2's final form is one data CMK per account —
-`alias/awsds-data-data` under every lake bucket; the per-domain alias pattern above was never applied
-([`docs/GOVERNANCE.md`](../../GOVERNANCE.md) §Encryption owns the rule).
+**1.1 — One data CMK, `alias/awsds-data-data`**, under every lake bucket, with S3 Bucket Keys on: without
+them a data environment issues a KMS request per object operation (`docs/plan/cost-model.md`). Applied
+2026-08-18. The per-domain aliases first planned were never applied (decision 2; `GOVERNANCE.md`
+§Encryption).
 
-**1.2 — The four buckets** — `awsds-data-raw`, `awsds-data-curated`, `awsds-data-artifacts`,
-`awsds-data-logs` — from the Stage 3 `s3-bucket` module: versioning, SSE-KMS with the domain CMK,
-lifecycle rules, `prevent_destroy`, public access blocked.
+**1.2 — The four lake buckets**, `awsds-data-raw`, `awsds-data-curated`, `awsds-data-artifacts` and
+`awsds-data-logs`, from the `s3-bucket` module: versioning, SSE-KMS, lifecycle rules, `prevent_destroy`,
+public access blocked. The drop-box (1.4) is the fifth.
 
-> Every bucket created in this account is undeletable while the **`Data` OU SCP** is attached,
-> including the ones created by mistake. `DenyLakeDeletionAndDeregistration` denies `s3:DeleteBucket`
-> unconditionally — no principal carve-out, `InfrastructureAccess` included. It was written for the lake
-> buckets and reaches all of them, so a `terraform destroy` of *anything* here stops at the first bucket,
-> with an `AccessDenied` naming the OU policy. The amendment procedure, when a bucket has to go: detach
-> `awsds-org-scp-ou-data` from the `Data` OU, delete, re-attach, and re-run phase 4 of
-> [`docs/plan/runbooks/scp-battery.md`](../runbooks/scp-battery.md) — the re-attach is not done until the
-> probes have run again. Two consequences: name buckets as if they were permanent, because here they are;
-> and 1c left the `s3:DeleteBucket` half untested because exercising it means creating a bucket that then
-> cannot be deleted.
+> Every bucket in this account is undeletable while `awsds-org-scp-ou-data` is attached to the `Data` OU:
+> `DenyLakeDeletionAndDeregistration` denies `s3:DeleteBucket` with no principal carve-out,
+> `InfrastructureAccess` included, so a `terraform destroy` of anything here stops at the first bucket with
+> an `AccessDenied` naming the OU policy. To delete a bucket: detach the policy from the `Data` OU, delete,
+> re-attach, and re-run phase 4 of [`scp-battery.md`](../runbooks/scp-battery.md); the re-attach is done
+> only when the probes have run again. Buckets here are named as if permanent.
 
-**1.3 — The bucket policy: one deny, three legitimate branches.** The resource-side half of the
-trusted-networks axis (`docs/plan/architecture.md` §4.2), complementing Stage 3's endpoint policies. Take
-the shape from `data-perimeter-policy-examples`; each branch exists because a class of caller would
-otherwise be locked out with an `AccessDenied` that names none of this:
+**1.3 — The bucket policy: one deny, `DenyOutsideTrustedNetworks`, with legitimate branches**, the
+resource-side half of the trusted-networks axis (`docs/plan/architecture.md` §4.2), in the
+`data-perimeter-policy-examples` shape:
 
 | Branch | Who it admits | Why |
 |---|---|---|
-| `aws:SourceVpce ∈ [per-consumer list]` | Sandbox (per unit, D35), Development, Production callers inside their VPCs | the gateway-endpoint IDs from each consumer's `foundation/` outputs — never the `[E]` interface endpoints (Lesson 3, INT-05): those get new IDs on every `make up` and, since D22, live in a different account from this policy. `aws:SourceVpc` is the equally valid alternative anchor. Record the chosen anchor in the module's variable description |
-| `aws:SourceIp = [the WireGuard EIPs]` | the laptop over the tunnel (D18) | a list, per D35 |
-| `aws:PrincipalArn = the maintenance role` (or `aws:PrincipalAccount` = this account, looser and easier to get right) | this account's own catalog-maintenance role (D27) | a Glue crawler, optimizer or statistics run executes in the Glue service with no VPC attachment — no `aws:SourceVpce`, no WireGuard IP. A condition written for "every reader is remote" denies the one reader that is local, so an `AccessDenied` on a crawler is a network-policy bug rather than an IAM one |
+| `aws:SourceVpce` ∈ the consumers' gateway endpoints | callers inside the consumer VPCs | the `[P]` ids from each consumer's `foundation/` outputs, never the `[E]` interface endpoints, which change id on every `make up` (Lesson 3, INT-05) |
+| `aws:SourceIp` = the WireGuard Elastic IPs | the laptop over the tunnel (D18) | removed at Stage 6g step 2.1 on 2026-09-17: no branch names an address (D39) |
+| `aws:PrincipalAccount` = Data Governance | the account's own principals | a Glue crawler, optimizer or statistics run executes in the Glue service with no VPC and no address; chosen over naming the maintenance role alone, so the account's administrator keeps its console path to the lake (`buckets.tf`) |
 
-The whole deny carries the `aws:ViaAWSService` carve-out, or it blocks Athena and Lake Formation vended
-access — the path D13 forces all tabular reads through; a bare `aws:SourceVpce` deny makes step 6
-unusable. The policy also carries an `s3:signatureAge` cap: it bounds the lifetime of any presigned URL,
-the preventive counterpart of the detection Stage 11 sets up.
+The deny carries the `aws:ViaAWSService` carve-out, or it refuses Athena and Lake Formation vended access,
+the path D13 forces every tabular read through. `DenyStalePresignedUrls` caps `s3:signatureAge` at 15
+minutes, the preventive counterpart of Stage 11's presigned-URL detection. `buckets.tf` holds the current
+form. A negative probe runs as another account's principal, because the `aws:PrincipalAccount` branch
+admits the lake's own: on 2026-08-19 Sandbox's `InfrastructureAccess` was refused `GetObject` on
+`awsds-data-curated` by the deny off the tunnel, and implicitly on it.
 
-**1.4 — The ingestion drop-box (D18, D25, D27).** `s3:PutObject` granted by bucket policy to the
-Interactive-OU roles, dated prefix, no read, no list, no delete. Three statements, three principals (the
-asymmetry diagram above):
+**1.4 — The ingestion drop-box (D18, D25, D27)**: its own bucket, `awsds-data-dropbox` (decision 3), and
+three statements for three principals, nobody holding two:
 
-1. the **writer** statement — Interactive-OU roles, `PutObject` only, dated prefixes;
-2. the **reader-deleter** statement — the Production job execution role: `GetObject`, `ListBucket` on
-   the dated prefixes and `DeleteObject`, because a letterbox nobody empties fills up (D25, INT-10). The
-   role does not exist yet — the statement is written against `awsds-prod-job-exec`, the exact name
-   Stage 9 step 3 contracts (its `deploytargets.py` reads both sides), and the pickup half of INT-10
-   stays unexercised until then;
-3. the **reader** statement — the maintenance role (D27): `GetObject`/`ListBucket` on the same prefixes,
-   so the drop-box crawler can read what the writer wrote in order to infer its schema.
+1. the writer, `AllowInteractiveWriterPutOnly`: the consumer accounts' persona roles, `PutObject` on dated
+   prefixes, no read, no list, no delete;
+2. the reader-deleter: the Production job execution role, `GetObject` and `ListBucket` on the dated
+   prefixes and `DeleteObject`, since a letterbox nobody empties fills up (D25, INT-10). It names
+   `awsds-prod-job-exec`, the exact name Stage 9 step 3 contracts, written before the role existed;
+3. the reader: the maintenance role (D27), `GetObject` and `ListBucket` on the same prefixes, so the
+   drop-box crawler can infer a schema.
 
-All three principals need KMS on the lake's data key, and the split is the account line: principals 1
-and 2 are cross-account and need statements on the key policy — `AllowDropBoxWritersViaS3` for the
-writers (`GenerateDataKey` for the SSE-KMS `PutObject`, `Decrypt` for a multipart upload) and
-`AllowProductionPickupDecryptViaS3` for the pickup — each requiring a mirroring identity-side allow in
-the writer's own account (pass 4c's `UseLakeDataKeyViaS3`; Stage 9 owes the pickup's). Principal 3 is
-same-account: the root delegation plus its inline policy cover it, so no key-policy row names it. This
-half is forgotten until the `AccessDenied` arrives, and the error text points at S3, not at KMS. Which
-container the drop-box is — its own bucket with its own CMK, or a prefix of `raw` — is decision 3 below,
-and the key is the argument: a prefix shares `raw`'s CMK, so "a grant on the drop-box key" would reach
-the whole raw domain.
+The writer and the pickup are cross-account, so each needs a statement on the lake data key's policy,
+`AllowDropBoxWritersViaS3` (`GenerateDataKey` for the SSE-KMS `PutObject`, `Decrypt` for a multipart
+upload) and `AllowProductionPickupDecryptViaS3`, mirrored by an identity-side allow in its own account
+(pass 4c's `UseLakeDataKeyViaS3`; Stage 9's job role). The maintenance role is same-account and covered by
+the root delegation. A missing KMS half surfaces as an `AccessDenied` against S3. The asymmetry was measured
+in three verbs on 2026-08-20, with the key policy as a third grant on the write (Lesson 28; `GOVERNANCE.md`
+§Drop-box).
 
-**1.5 — Not created here: an `athena-results` bucket.** Step 8 gives every consuming account its own
-results bucket, local to it and behind its own enforced workgroup configuration (D19). A results bucket
-in this account would let query output accumulate *inside* the governed account, owned by nobody, and
-outside the per-principal prefix scheme the derived zone is built on.
+**1.5 — Not created here: an `athena-results` bucket.** Query output accumulating inside the governed
+account would be a copy zone owned by nobody; each consumer's results land in its own account (D19). Since
+pass 4e no principal here can run a query (4.3).
 
 #### 2. The classification scheme — before the LF-Tags
 
-**Define the data classification scheme before defining LF-Tags.** LF-Tags are the mechanism; the
-classification is the decision — which levels exist (e.g. public / internal / restricted / personal), who
-owns the assignment, and what each level permits. Writing the tags first produces a taxonomy shaped by
-whatever the first table happened to contain, and Stage 11's Macie findings then have nothing to map
-onto. It is pass 0, on paper, before any apply. The owner is the **governance manager** (step 7.4).
-
-The ontology lives in [`docs/GOVERNANCE.md`](../../GOVERNANCE.md) (decisions 1-3): keys
-`classification`, `layer` (formerly `zone`, with a `dropbox` value) and `businessunit` (formerly
-`domain`, reserved). A fourth key, `security-zone` ("the CMK carrier"), was created with the decision and
-withdrawn 2026-08-19: no AWS mechanism ties an LF-Tag to a CMK, and encryption is per account
-(`GOVERNANCE.md` §Encryption). Text below predating the rename reads `zone`. The two dimensions are
-orthogonal: `layer` says where in the pipeline a table sits, `classification` says what its content
-demands, and every grant below is an *expression* over both (step 6.1). Sandbox and Development read
-both layers — a deviation from the raw-zone guidance, decided 2026-08-17 and recorded in
-`docs/plan/institutional-delta.md` ("Raw-zone access"): Sandbox is where data engineers first develop the
-raw→curated ETL routines, so raw access there is the job. The deviation stays governed by the
-classification dimension, which applies regardless of layer. Per-business-unit segregation at N>1 is the
-`businessunit` dimension's job (decision 2 — a third tag key, populated when a second unit exists; no
-separate `unit` dimension). The default the `raw` database carries is part of decision 1: a new table
-inherits its database's tags, so raw's default classification decides what an *unclassified* arrival is
-— fail-open (`internal`, readable until someone says otherwise) or fail-closed (`restricted`, invisible
-until classified). Choose it on paper, not at the first crawl.
+The classification is the decision and the LF-Tags its mechanism, so the scheme was settled on paper first
+(pass 0, decision 1): tags written first take the shape of the first table, and Stage 11's Macie findings
+need levels to map onto. The owner is the governance manager (7.4). The ontology is `GOVERNANCE.md`'s: keys
+`classification`, `layer` (with a `dropbox` value) and `businessunit` (reserved for a second unit). The two
+dimensions are orthogonal, and every grant is an expression over both (6.1). Sandbox and Development read
+both layers, a deviation from the raw-zone guidance decided 2026-08-17 and recorded in
+`docs/plan/institutional-delta.md` ("Raw-zone access"): Sandbox is where the raw→curated ETL is first
+developed. A fourth key, `security-zone`, was created with decision 2 and withdrawn 2026-08-19: no AWS
+mechanism ties an LF-Tag to a CMK.
 
 #### 3. The catalog, the maintenance role, the crawlers
 
-**3.1 — Glue Data Catalog databases** `raw` and `curated`. Applied 2026-08-18 as three — `raw`,
-`curated` and `dropbox`: the drop-box crawler (3.6) needs a database to write inferred tables into, and
-which database that is matters to the share gate (`GOVERNANCE.md` §`layer`).
+**3.1 — Glue Data Catalog databases `raw`, `curated` and `dropbox`**, applied 2026-08-18. The drop-box
+crawler (3.6) writes its inferred tables into `dropbox`, which the share's `layer` gate keeps out.
 
 **3.2 — The maintenance role's name is a contract: `awsds-data-catalog-maintenance`.** The `Data` OU SCP
-attached in [Stage 1c step 7.6](stage-01c-preventive-policies.md) denies `glue:StartCrawler`,
-`StartCrawlerSchedule` and the column-statistics runs to every principal *except* that exact ARN in this
-account. A role under any other name means the crawlers never run — a fail-closed failure that surfaces
-at the first crawl with an `AccessDenied` naming the OU policy, not the role. Trust policy:
-`glue.amazonaws.com` and nothing else — the role is not assumable interactively (D27).
-`./aws/datalake.py` checks both the name and the trust.
+attached in [Stage 1c step 7.6](stage-01c-preventive-policies.md)
+(`DenyCatalogMaintenanceRunsExceptMaintenanceRole`) denies `glue:StartCrawler`, `StartCrawlerSchedule` and
+the column-statistics runs to every principal except that exact ARN in this account. A role under another
+name fails closed at the first crawl, with an `AccessDenied` naming the OU policy, not the role. Its trust
+policy admits `glue.amazonaws.com` alone (statement `GlueServiceOnly`), so nobody assumes it (D27).
+`./aws/datalake.py` `DL-4` checks the name and the trust.
 
-**3.3 — Exercise the carve-out's positive half immediately** — the first thing after the role and the
-raw crawler exist, before anything is wired to trigger it
-([`docs/plan/runbooks/scp-battery.md`](../runbooks/scp-battery.md), phase 4): 1c could only prove that a
-principal outside the carve-out is denied, because the role did not exist yet. A carve-out that silently
-matches nothing is a job that will not run, and it does not announce itself (Lesson 22).
+**3.3 — The carve-out's positive half is unreachable** by any principal that exists (read 2026-08-19, pass
+4d): the SCP admits only the maintenance role or a service principal, the role trusts Glue alone, and both
+crawlers read `Schedule: null` with no trigger and no workflow. The negative half was exercised the same day,
+`StartCrawler` as `InfrastructureAccess` in Data Governance refused *with an explicit deny in a service
+control policy*. Verification (iii) carries both. A file delivered into the drop-box is catalogued by
+nothing: the demander is open question 19.
 
 **3.4 — The carve-out's guard:** the SCP statement carries `BoolIfExists: aws:PrincipalIsAWSService=false`
-beside the ARN test (amended 2026-08-13) — a run *initiated by Glue itself* presents no principal ARN the
-carve-out could match, and without the guard it would land on the deny side of a test it was never meant
-to take. Nothing measured this: the schedule that would provoke it is the one this step refuses to
-create.
+beside the ARN test (amended 2026-08-13), because a run Glue initiates itself presents no principal ARN to
+match. Unmeasured: the schedule that would provoke it does not exist.
 
-**3.5 — The role's own protection is already delivered; this step verifies it by reading.** An SCP
-exemption keyed on a principal ARN belongs to whoever can *become* that principal: anyone holding
-`iam:UpdateAssumeRolePolicy` on `awsds-data-catalog-maintenance` can add themselves to its trust policy
-and inherit the exemption without ever appearing in the SCP. Stage 2's shared deny fragment
-(`identity/sso/`, Sid `DenyIamPrincipalMutation`) denies that action — and all IAM principal mutation —
-to every persona set. Verify the Sid is present (a reading, Lesson 22), and add a resource policy on the
-role only if this account ever gains a second administrator. The same reasoning applies to
-`iam:PassRole` for anything that could run *as* the role — scoped where it is granted, per the
-conventions.
+**3.5 — The role's protection.** Whoever holds `iam:UpdateAssumeRolePolicy` on the maintenance role can add
+themselves to its trust policy and inherit the SCP exemption. Stage 2's shared deny fragment
+(`identity/sso/policies-shared.tf`, `DenyIamPrincipalMutation`) denies it, with all IAM principal mutation,
+to every persona set (verification vi). A resource policy on the role is owed only if this account gains a
+second administrator; `iam:PassRole` for anything that runs as the role is scoped where it is granted.
 
-**3.6 — Crawlers where schema arrives from outside, and only there (D27):** one over the raw zone, one
-over the ingestion drop-box. No crawler ever points at an Iceberg table — Iceberg is catalog-native, and
-a crawler would at best duplicate what the catalog already knows. Never on a standing schedule: a crawler
-run bills per DPU-hour with a 10-minute minimum, so cron-always would out-cost the storage it catalogs.
-The trigger is event-driven or on-demand: EventBridge on drop-box object creation, or a run before a D25
-pickup. How the event starts the crawler is verification (iv) — the `Data` OU denies
-`lambda:CreateFunction`, so the EventBridge→Lambda idiom is not buildable here; the candidate shape is
-S3 → EventBridge → a Glue workflow/trigger, whose run is initiated by Glue itself and therefore lands on
-the service-guard side of 3.4. If no compute-free path works, on-demand-before-pickup is the fallback and
-costs only ordering.
+**3.6 — Crawlers only where schema arrives from outside (D27):** one over the raw zone, one over the
+drop-box, none on an Iceberg table, which is catalog-native. None runs on a standing schedule: a run bills
+per DPU-hour with a 10-minute minimum, so cron-always would out-cost the storage it catalogs; `DL-3` checks
+they are unscheduled. The `Data` OU denies `lambda:CreateFunction`, so an event trigger cannot be
+EventBridge→Lambda; the candidate is S3 → EventBridge → a Glue workflow, whose run Glue initiates and should
+land on 3.4's guard side, which is verification (iv), unanswered.
 
-**3.7 — Lake Formation blueprints are unusable in this account, by construction:** a blueprint workflow
-creates and runs Glue jobs, which `DenyUserCompute` denies. An ingestion path that wants one runs from an
-environment account and writes across the boundary — the shape D25 already uses for the drop-box pickup.
-The SCP is the statement that nothing runs here, and a blueprint is compute.
+**3.7 — Lake Formation blueprints are unusable in this account:** a blueprint workflow creates and runs Glue
+jobs, which `DenyUserCompute` denies. An ingestion that wants one runs from an environment account and
+writes across the boundary, as D25's pickup does.
 
-**3.8 — The ingestion path has no data-quality gate (declared 2026-08-17):** nothing between the drop-box
-and `curated` checks schema drift, nulls, duplicates or freshness — the crawler infers schema, and that
-is the whole check. Glue Data Quality runs as Glue jobs, which `DenyUserCompute` denies in this account
-by design (3.7), so a quality gate belongs to the pipeline side — Stage 8's `app-etl` pipeline (its 2.2)
-carries the hook. The institutional answer is in `docs/plan/institutional-delta.md` ("Data quality").
+**3.8 — The ingestion path has no data-quality gate** (declared 2026-08-17): nothing between the drop-box
+and `curated` checks schema drift, nulls, duplicates or freshness beyond the crawler's schema inference.
+Glue Data Quality runs as Glue jobs, denied here (3.7), so the gate belongs to the pipeline: Stage 8's
+`app-etl` pipeline (its 2.2) carries the hook, and `docs/plan/institutional-delta.md` ("Data quality") the
+institutional answer.
 
 #### 4. Iceberg tables, and their maintenance owner
 
-**4.1 — Iceberg tables on S3, in the catalog.** A sample table in `curated` is the stage's working piece
-— the deliverables query it from both consumers. It carries at least one column tagged
-`classification=restricted` beside ordinary ones: the share deliverable must prove entitlement *scoped by
-the scheme* — the restricted column absent from a default consumer read — not merely that the share
-works.
+**4.1 — `curated.sample_trades`**, applied 2026-08-18 through the Glue API's Iceberg path, with no Athena DDL
+in this account: six columns, `counterparty` tagged `classification=restricted`, so the share's proof is
+entitlement scoped by the scheme (verification x). It holds 12 synthetic rows since 2026-08-20, loaded by
+an in-account Athena `INSERT` on the user's decision, against the recommendation to wait for Stage 9's
+producer path. The first attempt was refused because the registration role shipped read-only (`SUP-105`,
+Lesson 34); the write ceiling `registered-locations-write`, Stage 9's 2.4 prerequisite, was applied the same
+day. The commit stamps Iceberg field parameters onto the columns, so the table ignores column changes
+(`SUP-313`). Production-shaped data arrives only with Stage 9's write.
 
-Applied 2026-08-18 as `curated.sample_trades` — six columns, `counterparty` the restricted one, created
-through the Glue API's Iceberg path so no Athena DDL was needed in this account. It therefore had no
-rows, which is a scheduling fact:
+**4.2 — Table maintenance is Glue's automatic compaction** under the maintenance role (decision 4), the
+table-optimizer runs the D27 carve-out names: an Iceberg table nobody compacts degrades quietly and pays for
+every dead snapshot. Amazon S3 Tables is not used, because D13's registered/unregistered prefix split leans
+on general-purpose buckets (`docs/plan/institutional-delta.md`).
 
-- verification (x) still works — it reads the *column list*, and the three states are distinguishable:
-  `counterparty` absent (the scoped grant holding), present (the scope leaking), or the table not
-  resolving at all (a broken share). Lesson 13 is satisfied without a single row;
-- row-level evidence is not available and cannot be manufactured cheaply. A `SELECT` over an empty
-  table returns nothing whether a filter removed the rows or there were none — the shape Stage 11's
-  data-cells filters need to prove (its verification (iii)). Pass 4 therefore took a decision: load
-  sample rows through Athena in this account *before* 4.3's amendment closes that door, or accept that
-  row-level evidence waits for Stage 9's producer path — the governed cross-account write, the designed
-  way data enters `curated` at all. The recommendation was the second: loading rows by hand uses the one
-  write path the design does not have (D22 makes Production the lake's only producer), it buys evidence
-  nothing needs until Stage 11, and Stage 11's filter proof would inherit a dependency on Stage 9 having
-  written real rows. Decided 2026-08-19: the user took the first option (log, the 2026-08-20 entry). The
-  INSERT was denied — the vended `AWSLF` session lacked `kms:GenerateDataKey`, because the registration
-  role was read-only by its own design, its write half promised to "Stage 9's step 2", a step Stage 9's
-  file never carried (Lesson 34). The write ceiling was applied 2026-08-20 (`registered-locations-write`
-  — also Stage 9's 2.4 prerequisite, delivered early in the one-account configuration instead of failing
-  inside its cross-account job), the 12 synthetic rows landed (`count(*)` 12, metadata `00000→00001`),
-  and Stage 11's dependency on Stage 9's rows is lifted — its row-filter proof has data now, though
-  production-*shaped* data still arrives only with Stage 9's write.
-
-**4.2 — Table maintenance gets an owner on day one**: scheduled `OPTIMIZE` (compaction) and `VACUUM`
-(snapshot expiry) through Athena, or Glue's automatic compaction (the table-optimizer path, whose runs
-the D27 carve-out already names) — an Iceberg table nobody compacts degrades quietly and pays storage for
-every dead snapshot. Which path is decision 4 below, decided 2026-08-18: Glue's automatic compaction.
-Amazon S3 Tables — managed Iceberg with automatic maintenance — is the AWS-native alternative, not used
-here: D13's registered/unregistered prefix split leans on general-purpose buckets. Recorded in
-`docs/plan/institutional-delta.md`.
-
-**4.3 — The Athena branch is why `athena:StartQueryExecution` was not in `DenyUserCompute`, and that
-absence has a cost:** a principal in this account can read any table the catalog exposes and write the
-result to S3, and the perimeter only stops that write when the destination is outside the organization.
-The `Data` OU SCP therefore makes "nothing *runs* here" true and leaves "nothing *reads everything* here"
-to detection ([Stage 11](stage-11-dlp.md)); it is recorded in
-[`POLICIES.md`](../../../terraform-live/identity/org-policies/POLICIES.md) as a stated non-coverage.
-Maintenance is Glue's automatic compaction (decision 4, taken 2026-08-18), so the hole closes: add
-`athena:StartQueryExecution` to the statement — an SCP amendment, run through phase 4b of the battery,
-never straight to the OU. It is sequenced late in the stage, with one dependency: the amendment binds
-every principal in this account, `InfrastructureAccess` included, so if 4.1's sample table is created or
-loaded *through Athena in this account*, that must happen first — after the amendment, writes into the
-lake arrive only through the designed producer paths (the drop-box, and Stage 9's governed write).
+**4.3 — `athena:StartQueryExecution` joined `DenyUserCompute`** on 2026-08-20 (pass 4e), in the `Data` and
+`Identity` OU documents in one sitting, by [Recipe A](../runbooks/terraform-changes.md) and battery phase
+4b: `0 to add, 3 to change, 0 to destroy`, the third a declared rider (the RCP's `description`). While
+Athena was allowed, a principal here could read any table the catalog exposes and write the result to S3;
+decision 4 removed the reason the allow existed. The cost is in
+[`POLICIES.md`](../../../terraform-live/identity/org-policies/POLICIES.md): nothing in Data Governance runs
+an Athena query, `InfrastructureAccess` included, so the `count(*)` over the sample rows runs from a
+consumer over the share. Athena's refusal
+names no policy, so a contrast call from Sandbox attributes it (`SUP-118`), and `probes.py` reports the two
+denies as `note`.
 
 #### 5. Lake Formation — the permission model, made real
 
-**5.1 — Register the S3 locations** (the raw and curated prefixes) and apply the LF-Tags from step 2 —
-both dimensions: `zone` on the two databases, `classification` per table and column.
+**5.1 — The registered locations** are the `raw` and `curated` prefixes, with step 2's LF-Tags: `layer` on
+the databases, `classification` per table and column.
 
-**5.2 — Kill the IAM-fallback defaults, or every grant below is decoration.** A fresh account answers
-every catalog request through the `IAMAllowedPrincipals` virtual group and creates new databases with
-"use only IAM access control" on — Lake Formation is then a bookkeeping layer over plain IAM, and D13 is
-Lesson 5 with a console page. Turn off the two default-IAM settings in
-`aws_lakeformation_data_lake_settings` (`create_database_default_permissions` /
-`create_table_default_permissions` empty), and revoke `IAMAllowedPrincipals` from the two databases and
-every table. INT-03 flags this as version-dependent behaviour — do it before the first share, not after,
-so the share is granted into a model that is actually enforcing.
+**5.2 — The IAM-fallback defaults are cleared**, or every grant is decoration: a fresh account answers
+catalog requests through `IAMAllowedPrincipals` and creates databases with "use only IAM access control"
+on. `aws_lakeformation_data_lake_settings` carries empty `create_database_default_permissions` and
+`create_table_default_permissions`, and no database or table carries an `IAMAllowedPrincipals` grant. The
+provider cannot write the blocks empty and its plan does not say what omitting them does (`SUP-311`), and
+the defaults act at creation, so pass 1 applied the settings alone under `-target`, read them back with
+`./aws/datalake.py` (`DL-5`, `DL-6`), then applied the rest. Omission cleared both lists. Recipe D in
+[`terraform-changes.md`](../runbooks/terraform-changes.md) is the procedure.
 
-> The plan cannot prove this half, so the apply is **two steps** — measured 2026-08-18 while authoring
-> pass 1, in the pinned provider (`aws ~> 6.60`). Both default-permission blocks are Computed, so
-> omitting them plans as `after_unknown: true` — Terraform states no intention about them; and an
-> explicitly empty list is not expressible: `create_database_default_permissions = []` is refused
-> ("did you mean to define a block?"), while a `{}` block declares *one* entry with computed fields,
-> which is not zero. Omission is the only available form, and whether it clears or merely leaves alone
-> is a provider property the plan does not state. The difference is invisible afterwards and expensive —
-> a database created while the defaults still stand is born deferring to IAM, and clearing them later
-> does not reach it. So it is measured rather than assumed:
-> 1. apply `aws_lakeformation_data_lake_settings` alone (`-target`), before any database exists;
-> 2. read the account — `./aws/datalake.py` (`DL-5` for the parameters, `DL-6` for the defaults);
-> 3. if `IAM_ALLOWED_PRINCIPALS` is still there, do 5.2's other half — revoke — and re-read, *before*
->    the second apply;
-> 4. then apply the rest, which is where the first database is created.
->
-> `-target` is the documented "the operator knows an order the graph does not" escape, and this is that
-> case: the graph orders the two correctly — every database `depends_on` the settings — but a graph
-> cannot pause to be read (Lesson 13).
+**5.3 — The data lake administrators**: `InfrastructureAccess` alone (decision 5). The governance manager
+holds LF grants (7.4), not administration (Lesson 9).
 
-**5.3 — Declare the data lake administrators deliberately** — decision 5 below; the recommended answer is
-the `InfrastructureAccess` role alone, with the governance manager holding LF *grants* (step 7.4) rather
-than admin: an approver who can already grant everything is not exercising a control (Lesson 9).
-
-**5.4 — The INT-11 defence lives here, not in step 7.** `aws_lakeformation_data_lake_settings` replaces
-the whole `DataLakeSettings` structure rather than patching it (1d step 11.2's trap, in Terraform). The
-account's parameters already read `CROSS_ACCOUNT_VERSION = 4`, `SET_CONTEXT = TRUE` — values nobody set
-and nobody else is defending — and a resource that names `admins` and omits `parameters` resets both on
-the first apply, after which every grant appears to succeed and no share ever arrives, with nothing
-anywhere reporting an error. So:
-
-- read the parameters before the first apply of this slice
-  (`aws lakeformation get-data-lake-settings --profile awsds-infra-data --query 'DataLakeSettings.Parameters'`),
-- carry them in the resource explicitly — `parameters = { CROSS_ACCOUNT_VERSION = "4", SET_CONTEXT = "TRUE" }`,
-  both keys, written from the read rather than from memory (1d's instruction),
-- read them again after the apply — verifying a setting only before the thing that overwrites it runs
-  is Lesson 13's shape (step 7 repeats this read after the shares, so the value is bracketed by three
-  readings in total). `./aws/datalake.py` `DL-5` is this reading, mechanised.
+**5.4 — The INT-11 defence lives here.** `aws_lakeformation_data_lake_settings` replaces the whole
+`DataLakeSettings`, and the account already read `CROSS_ACCOUNT_VERSION = 4`, `SET_CONTEXT = TRUE`, values
+nobody set: a resource that names `admins` and omits `parameters` resets both, after which every grant
+appears to succeed and no share arrives, with no error anywhere (`SUP-101`). The slice carries
+`parameters = { CROSS_ACCOUNT_VERSION = "4", SET_CONTEXT = "TRUE" }`, written from a read, and every apply
+is bracketed by readings before and after:
+`aws lakeformation get-data-lake-settings --profile awsds-infra-data --query 'DataLakeSettings.Parameters'`,
+mechanised as `./aws/datalake.py` `DL-5`. This stage took three: before pass 1, after the settings apply,
+after the first share (verification i).
 
 #### 6. Implement D13 — make Lake Formation enforceable
 
-**6.1 — The grant model.** The environment accounts do not contain the lake buckets. The SageMaker
-execution roles and the `DataScientistAccess` permission set hold **no S3 permission of any kind on Data
-Governance buckets** (except the drop-box `PutObject`) — tabular access goes through Athena, Glue
-interactive sessions or EMR runtime roles, which ask Lake Formation across the account boundary. This
-step decides whether the fine-grained access control objective in `CLAUDE.md` is a control or a
-decoration.
+**6.1 — The grant model.** The environment accounts do not contain the lake buckets, and neither the
+SageMaker execution roles nor the persona sets hold any S3 permission on Data Governance buckets except the
+drop-box `PutObject`: tabular access goes through Athena, Glue or EMR, which ask Lake Formation across the
+account boundary. The grants are LF-TBAC expressions over step 2's dimensions (decision 5): the consumer
+default reaches `layer ∈ {raw, curated}` and `classification ∈ {public, internal}`, and `restricted` and
+`personal` travel only on explicit grants to enumerated principals, recorded in the log and in
+`docs/AWS_STATE.md`'s grant register. The applied form is 7.2's. The scheme is a control from Stage 6 on,
+and Stage 11's filters narrow within the restricted grants rather than begin enforcement.
 
-The grants themselves are LF-TBAC expressions over the step 2 dimensions, not named-resource lists (the
-method is decision 5's second half): the consumer grant is
-`zone ∈ {raw, curated} AND classification ∈ {public, internal}` — `restricted` and `personal` travel
-**only on explicit grants** to enumerated principals, recorded in the log and in the grant register
-(`docs/AWS_STATE.md`). The decided form of 2026-08-18 (`GOVERNANCE.md`) dropped the `layer` gate; the
-apply of 2026-08-19 brought it back, because without it the expression matched the drop-box (7.2). This
-makes the scheme a control during Stages 6-10 rather than paper until Stage 11 (Lesson 5): the cell/row
-filters Stage 11 adds narrow *within* the restricted grants instead of beginning enforcement.
-Named-resource grants stay available for the exceptions hybrid mode covers (6.3).
+**6.2 — The permission-set half, read 2026-08-19:** every `s3:` mention in the persona sets sat inside a
+`Deny` (`DenyTerraformStateAccess`, `DenyMakingStorageOrImagesPublic`, the data scientists'
+`DenyEveryWrite`, the approvers' `DenyReadingTheRows`), so D13's premise held by absence. The drop-box
+`PutObject`, granted by bucket policy, was half a write: the persona and the bucket sit in different
+accounts, and a cross-account write needs an allow on both sides (Lesson 28). Pass 4c added
+`WriteIngestionDropBox` and `UseLakeDataKeyViaS3` to `DataScientistAccess`. The execution-role half waited
+for Stage 6 (INT-15).
 
-**6.2 — Verify the permission-set half by reading:** the six persona sets in `identity/sso/` were
-written narrow in Stage 2 — confirm none carries an S3 grant that reaches this account's buckets. (The
-execution-role half cannot be verified yet: those roles are blueprint-provisioned at Stage 6, which is
-INT-15's whole subject.)
+**6.3 — Exceptions go through Lake Formation hybrid access mode**, recorded, never by widening a role.
 
-Read 2026-08-19, and it comes back clean in the strongest form available: every `s3:` mention across
-the four policy files is inside a `Deny`. There is no `s3:Get*` Allow anywhere in the six sets — not
-scoped, not wildcarded, not on another account's buckets. The four are `DenyTerraformStateAccess`
-(`s3:*` on `awsds-*-tfstate`, the wildcard read in the closing direction),
-`DenyMakingStorageOrImagesPublic`, the data scientists' `DenyEveryWrite` (`s3:Delete*`/`Put*`/`Restore*`)
-and the two approvers' `DenyReadingTheRows`/its deployment-manager twin (`s3:Get*` whole). So D13's
-premise holds by *absence* rather than by exclusion: 6.1's "no S3 permission of any kind on Data
-Governance buckets" needed no carve-out written anywhere, because there was never a grant to carve out
-of — what D22's account split bought. The drop-box `PutObject` exception 6.1 names is granted by bucket
-policy to the Interactive-OU roles, so it does not appear in a permission set — but that half alone was
-never a working write (found 2026-08-19, at 4c's authoring): the persona and the bucket sit in different
-accounts, and cross-account evaluation requires both an allow in the trusting account's resource policy
-and one in the trusted account's identity policy, so a 4d attempt would have returned `AccessDenied`
-with nothing misconfigured on the resource side. The reading itself stands — on 2026-08-19 the sets
-carried no S3 allow — but the absence was a debt, not a design. 4c pays it: `WriteIngestionDropBox` +
-`UseLakeDataKeyViaS3` in `DataScientistAccess`, PutObject on the dated prefix and the two KMS actions
-via S3, mirroring the resource side exactly (Lesson 28, applied to plain S3 across an account line,
-where same-account intuition says one half suffices).
-
-**6.3 — Exceptions go through Lake Formation hybrid access mode**, recorded, rather than by quietly
-widening a role.
-
-**6.4 — The objective's *grain*** (decision 6; `docs/plan/open-questions.md` item 13) is decided here
-rather than assumed. Decision 6 landed 2026-08-18: entitlement to roles/projects per the toolset's
-practice, per-user as mapped exploration (the decision row carries it). The reasoning that framed the
-question: `CLAUDE.md` asks to "restrict who can read which database, table, column and row" — a
-statement about a **person** — while Unified Studio notebooks do not support trusted identity
-propagation: in an Identity Center domain they fall back to *compatibility permission mode*, so the
-principal Lake Formation actually sees is the project/compute role, not the human. Either per-user
-filtering exists on the SQL path and not on the notebook path — a two-grain design that has to be
-stated, not discovered — or the grain is the **project**, and the objective is met at that grain with
-the difference written down. A row filter that silently applies to a role shared by four people is
-Lesson 5 with a `WHERE` clause.
+**6.4 — The grain** (decision 6, open question 13). `objectives.md` asks to restrict who can read which
+database, table, column and row, a statement about a person, while Unified Studio notebooks do not support
+trusted identity propagation: the principal Lake Formation sees there is the project role. A row filter on a
+role shared by four people is Lesson 5 with a `WHERE` clause. The per-user options are mapped in
+`GOVERNANCE.md` §"The grain" (verification viii).
 
 #### 7. The cross-account shares (D22, INT-03, INT-11)
 
-**7.1 — Prerequisites, two already true and one fragile:** Stage 1d step 11 enabled org-wide RAM sharing
-(measured, `INV-09`) and the cross-account version reads 4 — 5.4 is what keeps the second one true
-through this stage's applies. Without them the grant appears to succeed on this side and the resource
-never appears on the consumer side — the least diagnosable failure in the whole plan, because nothing
-errors. A third prerequisite arrives with the grant method: cross-account LF-TBAC requires additions to
-the Data Catalog resource policy — the documented cross-account prerequisites page
-(`docs/REFERENCES.md`) — and a miss fails exactly like the other two: the TBAC share appears to succeed
-where a named-resource share would have worked. Read the policy before the first grant.
+**7.1 — Prerequisites:** org-wide RAM sharing (Stage 1d step 11, `INV-09`) and cross-account version 4,
+which 5.4 keeps; without them a grant appears to succeed and nothing arrives, with no error. A Glue Data
+Catalog resource policy is not needed (`SUP-104`): `glue:GetResourcePolicy` read `EntityNotFoundException`
+on 2026-08-19, so none exists and nothing is set to `EnableHybrid`. One added to be safe would be a real
+permission surface.
 
-Resolved 2026-08-19: the third prerequisite is conditional, and no policy was written. Two AWS pages
-differ in emphasis: the LF-TBAC considerations page states the requirement flatly, while the
-Prerequisites page scopes it — the `glue:ShareResource` statement is required of an account **already**
-sharing through an AWS Glue Data Catalog resource policy (the version 1/2 path), and "is not required if
-your account has made no cross-account grants using the AWS Glue Data Catalog resource policy". Measured
-in Data Governance: `glue:GetResourcePolicy` → `EntityNotFoundException`. The condition does not hold, so
-no `aws_glue_resource_policy` exists in this slice and nothing is set to `EnableHybrid` — a policy added
-"to be safe" would be a real permission surface and a hybrid-mode interaction adopted for a case that
-does not apply. The reading was falsifiable and the falsifier did not fire: had the flat statement been
-the operative one, the grant would have applied cleanly and no RAM share would have appeared. Four
-appeared, `ACTIVE`, held on both sides (7.3).
+**7.2 — The read shares to Sandbox and Development**, applied 2026-08-19 to the accounts, not the OU
+(decision 5), as two grants each: `DESCRIBE` on databases matching `layer ∈ {raw, curated}`, and `SELECT` +
+`DESCRIBE` on tables matching that and `classification ∈ {public, internal}`. The apply corrected the decided
+form twice (`GOVERNANCE.md` §Grants):
 
-**7.2 — Grant the read share to the Sandbox and Development accounts** through Lake Formation/RAM, as
-the classification-scoped LF-TBAC expressions of 6.1 — both zones, `public`/`internal`; the explicit
-`restricted` grants are separate, enumerated acts. The resource links land on the consumer side in step
-8. The Production share, including the governed write, waits for Stage 9 — no consumer exists for it
-yet. Grant to **accounts** or to the **OU** — the version supports OU grants, and which to use is part of
-decision 5; per-account is the INT-11 fallback either way.
+- every cross-account grant carries the grant option: it lands on the account, whose data lake
+  administrator can pass on only what it received with the option. Omitted, the apply succeeds, the RAM
+  share appears, and every grant to a person fails a pass later, in another account;
+- the `layer` gate keeps the drop-box out: its database carries `classification=internal` (decision 1), so a
+  classification-only expression shared the letterbox's metadata. The database grant carries no
+  classification gate, because `curated`'s database has none and a database that does not match cannot be
+  resource-linked.
 
-Applied 2026-08-19 as four grants — two consumer accounts × two resource types — and two things about
-the form above were wrong, both found at the apply:
+Verified against the API: four rows, the grant option on each. Development's grant was revoked at Stage 6b
+step 2.3 (2026-09-06).
 
-- **Every cross-account grant carries the grant option**, not only Production's. A
-  cross-account grant lands on the **account**, and nothing inside it can use the share until that
-  account's own data lake administrator passes it on — an administrator can only pass on what it
-  received with the option, and AWS states it as an imperative. Omitting it fails mutely and *late*: the
-  apply succeeds, the RAM share appears, the resource shows in the consumer's catalog, and every later
-  grant to a person fails, one pass away, in another account. It is not a delegation of the share — a
-  resource shared *with* an account may be granted only to principals *in* that account. `GOVERNANCE.md`
-  §Grants carries the corrected rule;
-- **The expression needed a `layer` gate**, or the share included the drop-box. The decided form
-  (`classification ∈ {public, internal}` alone) matched the drop-box database, which carries
-  `classification=internal` for decision 1's fail-open reason — the letterbox whose entire contract is
-  *write, never read back*. No row would have travelled (the drop-box bucket is unregistered, so a query
-  falls back to plain IAM and no consumer holds `s3:Get` on it) but the metadata would have. The applied
-  form is two grants with different expressions: `DESCRIBE` on databases matching
-  `layer ∈ {raw, curated}`, and `SELECT`+`DESCRIBE` on tables matching that **AND**
-  `classification ∈ {public, internal}`. The database grant may not carry the classification gate —
-  `curated`'s database has no classification by design, and a database that does not match cannot be
-  resource-linked, which is the whole of step 8.
+**7.3 — The readings around the first grant**, 2026-08-19: the parameters held (verification i); four
+`LakeFormation-V4-*` RAM shares owned by Data Governance were `ACTIVE`, each consumer's RAM holding its two,
+and `ram get-resource-share-invitations` found none anywhere, so the org-sharing path did the work (INT-11);
+the RCP's `sts:SetContext` statement left version-4 vending untouched (verification ii), read with a fresh
+session because the CLI's credential cache serves stale successes. The consumer catalogs read empty,
+correctly: neither account had a data lake administrator (`SUP-102`; `DL-7` reports held shares and
+administrator counts as separate branches). Stage 1d 11.4's two items were not needed: the grantor,
+`InfrastructureAccess`, already holds what `AWSLakeFormationCrossAccountManager` grants, and no invitation
+was left to accept.
 
-Verified against the API rather than the code: four rows, both accounts, grant option on every one, the
-`AND` present on the table rows.
-
-**7.3 — Three readings around the first grant, because two different things can silently fail:**
-
-- the parameters read of 5.4, repeated **after** the first share is created (the third bracket);
-- the first grant is also the RCP's first contact with `sts:SetContext` (1d 11.2): version 4 vends
-  cross-account credentials through exactly the action `awsds-org-rcp-perimeter` names. In-org consumers
-  populate `aws:PrincipalOrgID`, so the expected answer is "no effect" — but that is the same reasoning
-  that failed for `AssumeRoleWithSAML` and locked every SSO user out of the member accounts (Lesson 24).
-  Run the consumer-side read with a *fresh* session (the four-hour CLI cache serves stale successes),
-  and if the share fails, the RCP is the first suspect — and no `sts:` action is touched in that
-  document without re-reading `CT.STS.PV.1`'s exclusion note;
-- `ram get-resource-share-invitations` from each consumer: a pending invitation is the org-sharing path
-  not working — the share "arrived" through the fallback tax INT-11 describes, and it will reappear at
-  every rebuild.
-
-Read 2026-08-19, all three, and the third turned up something the plan did not have:
-
-- the parameters bracket holds — `CROSS_ACCOUNT_VERSION=4`, `SET_CONTEXT=TRUE` after the shares exist,
-  the third of the three readings verification (i) asks for;
-- the shares travelled: four `LakeFormation-V4-*` resource shares owned by Data Governance, all
-  `ACTIVE`, and each consumer's own RAM holds its two. Zero invitations anywhere — the org-sharing path
-  is doing the work and INT-11's fallback tax is not being paid;
-- the consumer catalogs are **empty**, which is correct rather than the silent failure it resembles.
-  `glue:GetDatabases` and `list-lf-tags` return nothing in either account because neither has a data
-  lake administrator (`DataLakeAdmins: []`), and AWS requires at least one before a shared resource is
-  visible there at all. This is the discriminator the instrument lacked: an empty consumer catalog means
-  *the share has not been received into Lake Formation yet*, while a share the consumer's RAM does not
-  hold is the real INT-11 failure. `./aws/datalake.py` now reads the consumer side's held shares and
-  admin counts, and `DL-7` reports the two branches separately (Lesson 13).
-
-So step 8 owes each consumer account a `DataLakeSettings` of its own, before any resource link can
-resolve — with both hazards this stage already met on the producer side: the `Parameters` map that a
-settings apply replaces wholesale (INT-11), and the `Create*DefaultPermissions` that must be cleared
-**before** the first local database exists (Lesson 27, and no plan will state it).
-
-`sts:SetContext` is only half-tested by the above. The metadata path travelled with the RCP in place,
-which is the good sign; but version 4 vends *data* credentials through that action, and no data has been
-read yet. Verification (ii) closes at pass 4's first query, not here.
-
-1d 11.4's two items land here too: the `AWSLakeFormationCrossAccountManager` managed policy on the
-grantor principal, and — only if the org path fails — `ram:AcceptResourceShareInvitation` on the
-consumer-side roles. Neither was needed (2026-08-19): the grantor is `InfrastructureAccess`, which is
-`AdministratorAccess`, so the managed policy is a subset of what it already holds — attaching it would be
-decoration; and the org path left no invitation to accept.
-
-**7.4 — The catalog gains a second storey in Stage 6 (D26):** SageMaker Catalog — the DataZone layer of
-the unified domain — sits on top of this Glue/LF substrate. Publishing an asset and approving a
-subscription happen in the portal, and for managed assets the *fulfilment* of an approval is a Lake
-Formation grant that DataZone writes. Nothing in this stage is replaced by that: the LF-Tags, the
-registrations and the shares built here are what the portal's approvals resolve to, which is why this
-stage comes first. The approvals are the **governance manager's**. That persona also owns the
-classification scheme from step 2 and the LF-Tag assignments — the same person, because a taxonomy owned
-by someone who does not answer for the grants is decoration.
+**7.4 — The catalog's second storey is SageMaker Catalog** (D26, Stage 6). For managed assets an approved
+subscription is fulfilled by a Lake Formation grant DataZone writes, so the LF-Tags, registrations and
+shares built here are what the portal's approvals resolve to. The approvals are the governance manager's,
+who also owns the classification scheme and the LF-Tag assignments: a taxonomy owned by someone who does
+not answer for the grants is decoration.
 
 ### `sandbox/data/` and `development/data/` — the consumer side, layer `[P]`, one module for both
 
 #### 8. Workgroup, resource links, the derived zone's prefixes
 
-**Each consumer account needs its own data lake administrator** before anything below resolves
-(established 2026-08-19 at 7.3). AWS requires at least one in the receiving account for a
-shared resource to be visible there at all, and both accounts read `DataLakeAdmins: []` — their RAM held
-the shares while their catalogs were empty. So each `sandbox/data/` and `development/data/` opens with an
-`aws_lakeformation_data_lake_settings` of its own, carrying the same two hazards the producer side met:
-`Parameters` is replaced wholesale by that resource (INT-11 — read the account's current map first and
-carry it), and the two `Create*DefaultPermissions` act **at creation time**, so they must be cleared
-before the first local database, which here is the first resource link. The plan will not state either
-(Lesson 27); Recipe D in the terraform-changes runbook is the procedure.
+Applied 2026-08-19 as `terraform-modules/consumer-data/` v0.1.0, called by both slices; the module's README
+indexes what it builds today. Each consumer opens with its own `aws_lakeformation_data_lake_settings`,
+because a share is invisible in an account with no data lake administrator (7.3), and meets the producer's
+two hazards: `Parameters` is replaced wholesale (both consumers already read `CROSS_ACCOUNT_VERSION=4` /
+`SET_CONTEXT=TRUE`, so INT-11's reset is symmetric), and the create-defaults must be cleared before the first
+local catalog object, the first resource link (Recipe D per account). `DL-5` and `DL-6` read every account
+since 2026-08-19: `DL-6` had read Data Governance alone, reporting `pass` over both consumers' uncleared
+defaults. Then come the resource links to `raw` and `curated` and their local re-grants.
 
-The instrument did not cover this, and was extended in the same sitting (2026-08-19). `DL-6` was scoped
-to Data Governance alone (`DATA_PROFILE`) and was therefore reporting `pass` while **both** consumers sat
-in exactly the state it exists to fail. Both checks are now per account. `DL-5` was extended with it:
-the before-reading found both consumer accounts already carrying `CROSS_ACCOUNT_VERSION=4` /
-`SET_CONTEXT=TRUE`, so INT-11's reset is symmetric and was never a producer-only hazard. In a consumer
-`DL-6` carries no *databases exist* guard — the reading is only actionable before the first link. The
-reading is per account and per catalog object: the two defaults `[]`, and no database carrying an
-`IAMAllowedPrincipals` grant. `DL-7` already reads the consumer side correctly (rebuilt at pass 3): held
-shares and admin count, reported as separate branches.
+The enforced workgroup (`awsds-<env>-athena`) and the derived bucket (`awsds-<env>-derived`) were destroyed
+on 2026-08-26/27, when D19's revision re-homed the derived zone onto the SMUS project path (`consumer-data`
+v0.6.0, Stage 6 step 2.6); `DL-8` and `DL-9` check their absence. What they established:
 
-Applied 2026-08-19 as `terraform-modules/consumer-data/` v0.1.0, one module called by two slices —
-`sandbox/data/` and `development/data/`, both `[P]`, both at rank `data`. What follows describes what it
-builds.
+- **`scratch` is a prefix, not a bucket.** Its origin is D13, not D19: *"non-registered prefixes (scratch,
+  artifacts, model outputs) keep ordinary IAM access"*. The bucket held `results/`,
+  `derived/${aws:userid}/` and `scratch/`.
+- **An enforced workgroup has one result location**, which every holder of the persona set reads, whatever
+  the SQL path filtered: the system's grain is `min(SQL grain, derived-zone grain)`, which decision 6
+  consumes.
+- **`EnforceWorkGroupConfiguration` overrides the client's `OutputLocation` rather than refusing it**
+  (2026-08-19, both consumers: a query asking for `scratch/hijack/` recorded `results/`), so the reading is
+  the execution's `OutputLocation`, never an error code.
 
-> **The enforced workgroup and the derived bucket no longer exist.** `awsds-<env>-athena` and
-> `awsds-<env>-derived` were destroyed on 2026-08-26/27, when the user re-homed the derived zone onto the
-> SMUS project path ([D19 revised](../decisions/D19-derived-zone.md), executed as Stage 6 step 2.6);
-> `consumer-data` v0.6.0 creates neither, and `DL-8`/`DL-9` are absence checks now. The text below is the
-> record of what this stage built, and step 9's reasoning is what the revision was argued against. What
-> survives of this slice: the account data CMK, the `DataLakeSettings`, the two resource links and the
-> four re-grants.
-
-Then, per account: the **Athena workgroup** (`awsds-<env>-athena`) — result location local to the
-account, per-query scan limit (10 GiB applied, ≈ USD 0.05 at Athena's USD 5/TB), and
-`EnforceWorkGroupConfiguration = true` (the setting the console calls "override client-side settings";
-without it the result location is whatever the client asks for, which makes step 9 a suggestion rather
-than a boundary, D19); the LF **resource links** to the shared databases; and the **prefix families** of
-step 9. Point the enforced result location into the derived-zone bucket of step 9, so query output lands
-under the lifecycle, the CMK and the Macie scope designed for it rather than in a second, undesigned copy
-zone.
-
-**`scratch` is one of those prefixes, not a bucket** — settled 2026-08-19 by reading the origin. This
-file, `architecture.md` and `conventions.md` §6 all said "scratch + derived-zone *buckets*" and all
-credited D19, which never mentions `scratch`. The origin is D13: *"non-registered prefixes (scratch,
-artifacts, model outputs) keep ordinary IAM access"* — `scratch` names the class of everything Lake
-Formation does not govern, and every line on the IAM side of the plan says *prefixes* too. A second
-bucket would have needed either a third CMK the cost model does not carry or a key shared for no reason.
-Applied shape: one bucket, three families — `results/` (the workgroup's enforced output, per-persona
-because an enforced workgroup has exactly one), `derived/${aws:userid}/` (per principal), `scratch/`.
-What makes them real is the `s3:PutObject` scoping on the permission set, which is 4c.
-
-**An enforced workgroup has one result location**, a ceiling on the whole design (Stage 9's
-status row measured the same limit for Production): every holder of the persona set can read the results
-zone, so a materialised result is visible within the persona whatever the SQL path filtered. The system's
-real grain is `min(SQL grain, derived-zone grain)` — decision 6 consumes this sentence, and a per-user
-answer there requires 9.2's per-user read scoping to mean anything.
-
-**Prove each share here with the pandas pair**, before Stage 6 builds anything on top: the table reads
-through Athena over the link, and pointing pandas at the same table's S3 path fails. Run it in both
-accounts.
+**The pandas pair**, the evidence that D13 holds with the account boundary underneath it, answered
+2026-08-19/20 in both consumers: the persona's Athena query over the `curated` link returned `SUCCEEDED`,
+and the same session was refused `s3:ListBucket` on `awsds-data-curated`, after pass 4d's amendment by the
+implicit deny (*"because no identity-based policy allows"*), D13's own mechanism. The contrast was
+`GetBucketLocation`, a management event that CloudTrail carries, succeeding on the account's own derived
+bucket; a re-run needs another bucket the account owns and Lake Formation does not govern, such as
+`awsds-sandbox-lake`.
 
 #### 9. The derived zone (D19, D31), in each Interactive account
 
-**9.1 — Why it exists:** D13 makes the *entitlement* real; it does nothing about what happens after the
-read, and after the read people store results — which is the job, not an abuse of it. So the local
-prefixes get designed rather than left over.
+The derived zone built here was re-homed onto the SMUS project path on 2026-08-26/27
+([D19 revised](../decisions/D19-derived-zone.md)); `GOVERNANCE.md` §Derived zone describes it now.
 
-**9.2 — What lands now, in this slice:**
+**9.1 — Why it exists:** D13 makes the entitlement real and does nothing about what happens after the read,
+when people store results, which is the job. So the copy destination was designed rather than left over.
 
-- the derived bucket (`awsds-<env>-derived`), prefixes **per principal on write**
-  (`…/derived/${aws:userid}/`), so a materialised result can only land under its author's prefix — the
-  read is persona-wide (applied at 4c, decision 6's grain), which makes the derived zone containment
-  rather than entitlement, with the account's data CMK (D31) as the control that keeps other personas
-  out;
-- a **lifecycle expiry** (30 days is a reasonable start), so the shadow lake does not silently become
-  permanent;
-- **its own KMS CMK** — D31, and the only default-deny practice on the list: separate from the account's
-  general-purpose key, because a key that also had to serve state and logs cannot express "who may read
-  derived data" without breaking everything else that uses it. The key policy grants `kms:Decrypt` to
-  `DataScientistAccess` and to nobody else today; the `DeploymentManagerAccess` set of D31 is absent, as
-  is any future broad read persona. The alias is `alias/awsds-<env>-data`, not `-derived`: one data CMK
-  per account (`GOVERNANCE.md` §Encryption), uniform with the lake's. The applied policy delegates
-  *administration* to the account root while withholding every cryptographic action — the module's
-  default `kms:*` root statement would have let any IAM policy in the account grant `Decrypt`, which is
-  the state D31 was created by;
-- `s3:PutObject` scoped to exactly these prefixes on the **permission sets**, never `*` — applied
-  2026-08-19 as pass 4c, in `identity/sso/` rather than in this slice (the ARNs are read from this
-  slice's state, which is why 4c is sequenced after it). The per-user `s3:GetObject` variant weighed here
-  is declined: decision 6 put the grain at the role, so read is persona-wide and a colleague can read a
-  materialised copy — accepted, with the account's data CMK (D31) as the control that keeps other
-  personas out. The CMK stays persona-level either way (one key cannot express per-user), a residual
-  written here rather than discovered;
-- the prefixes recorded as **in scope for Macie and CloudTrail data events** in Stage 11, because this is
-  where sensitive data will actually accumulate — *outside* the account Macie primarily watches, so the
-  scope has to be written down.
+**9.2 — What landed**, 2026-08-19: the derived bucket, written per principal (`…/derived/${aws:userid}/`) and
+read persona-wide (decision 6); a 30-day lifecycle expiry, so the shadow lake does not silently become
+permanent; the account's data CMK (`alias/awsds-<env>-data`, D31), granting `kms:Decrypt` to
+`DataScientistAccess` alone and delegating administration to the root with every cryptographic action
+withheld, because a `kms:*` root statement would let any IAM policy in the account grant `Decrypt`;
+`s3:PutObject` scoped to the prefixes on the permission set (pass 4c); and the prefixes in Stage 11's
+Macie and CloudTrail data-event scope, since sensitive copies accumulate outside the account Macie mainly
+watches.
 
-**9.3 — What waits for Stage 6:** the grants to the **project execution roles** — both the key-policy
-`Decrypt` and the scoped `PutObject`. Those roles are blueprint-provisioned (D26) and do not exist yet;
-whether they can be constrained at all is INT-15. Write the key policy with an explicit extension point
-and a comment naming Stage 6 step 2, so the addition is a diff and not a redesign.
+**9.3 — What waited for Stage 6:** the project execution roles' key-policy `Decrypt` and scoped
+`PutObject`, behind an extension point in the key policy naming Stage 6 step 2; whether blueprint-provisioned
+roles can be constrained is INT-15. The re-homing left the extension point unconsumed (Stage 6 step 2.6).
 
-**9.4 — The classification rule alongside:** the output of a query over `restricted` data is
-`restricted`. Nothing enforces that automatically at this scale — it is policy, and
-`docs/plan/institutional-delta.md` records that a catalog with lineage is what enforces it in an
-institution.
-
-**Cost:** one CMK per Interactive account, ~USD 1 each (`docs/plan/cost-model.md`). The zero-cost
-variant, if that ever matters: S3 sets the KMS encryption context to the object ARN, so the account's
-existing key can carry a `kms:EncryptionContext:aws:s3:arn` condition scoped to the derived prefix
-instead of a second key — subtler, more fragile, recorded here as the fallback rather than the default.
+**9.4 — The output of a query over `restricted` data is `restricted`:** a policy nothing enforces at this
+scale; `docs/plan/institutional-delta.md` records that a catalog with lineage enforces it in an institution.
 
 ### `sandbox/nfs/` — removed
 
-Steps 10-12 built the shared EFS here: filesystem + mount targets, the laptop mount over the tunnel,
-persistence as the design. The NFS requirement was withdrawn from `docs/plan/objectives.md` on
-2026-08-17 and [D24](../decisions/D24-shared-filesystem.md) with it — no filesystem is built, in any
-account. File exchange between users, SageMaker and S3 is the graduation path: S3 and git. The step
-numbers stay retired so earlier references cannot collide; `./aws/datalake.py` `DL-10` measures the
-**absence** of any EFS in the VPN home — except the home filesystem a Studio domain creates for itself
-and retains (conventions §5.1 rule 2; the exemption is keyed on the `ManagedByAmazonSageMakerResource`
-tag), which the check names rather than fails.
+Steps 10-12 were the shared EFS. The NFS requirement left `docs/plan/objectives.md` on 2026-08-17 with
+[D24](../decisions/D24-shared-filesystem.md), so no filesystem exists in any account; the step numbers stay
+retired. File exchange is S3 and git. `./aws/datalake.py` `DL-10` checks the absence of any EFS in the VPN
+home, naming rather than failing the home filesystem a Studio domain creates and retains (conventions §5.1
+rule 2, the `ManagedByAmazonSageMakerResource` tag).
 
 ### Security Hub — outside the data foundation, enabled at this stage
 
 #### 13. Enable Security Hub org-wide — by hand, from Management and Audit
 
-This stage is the trigger because Security Hub's value is its *standards* — automated checks against the
-AWS Foundational Security Best Practices — and before this stage there were barely any resources to
-check. Turning it on here means its first report is about a lake, a catalog and a set of buckets that
-will still exist next month, rather than about scaffolding (principle 9, as amended).
+Security Hub's value is its standards, so it was enabled once its first report would cover resources that
+last (principle 9). Management and Audit hold no CLI profile (D33/D34): every act was the user's, as
+`AWS Control Tower Admin` → `AWSAdministratorAccess`, CloudShell, `us-west-2`, on 2026-08-20. The service's
+life since is [`security-hub.md`](../runbooks/security-hub.md), and the documentation read for this step is
+in [`docs/REFERENCES.md`](../../REFERENCES.md) under Security Hub CSPM.
 
-> **"Security Hub" is two products, and auto-enable is not the org-wide mechanism.** Auto-enable reaches
-> new accounts only, so on this organization, where every account already exists, it would have enabled
-> Security Hub in zero of them (read against the service 2026-08-20, before the step ran). The numbers
-> 13.1-13.4 are stable identifiers — Stage 15's prerequisites row cites 13.2 by number — and the lettered
-> sub-steps carry the mechanism that exists.
+**13.0 — The product is AWS Security Hub CSPM**, the one that runs standards; the CLI carries both API
+generations (`describe-hub` beside `describe-security-hub-v2`). The v2 product is not enabled: with both on,
+CSPM creates a service-linked recorder, `AWSConfigurationRecorderForSecurityHubCSPM`, in every account and
+Region and stops using the customer-managed one, here Control Tower's
+`aws-controltower-BaselineConfigRecorder`, a recorder nobody chose with its own bill (Lesson 17). Turning v2
+on is a Config-recorder decision, Stage 12's. `./aws/datalake.py` `DL-11` fails on v2's arrival.
 
-**Who runs every act below, and from where** — the same sentence Stage 15 step 1 carries, because it is
-the same two accounts: both hold **no CLI profile** (D33/D34), so every AWS act here is **[user]** as
-`AWS Control Tower Admin` → `AWSAdministratorAccess`, console or CloudShell, in `us-west-2`. The
-delegated administrator must be the same account in every Region, so a second Region later repeats
-13.1's command and never picks a different account.
+**13.0a — The Config prerequisite**, read 2026-08-20 in every governed account holding a profile:
+`aws-controltower-BaselineConfigRecorder`, `allSupported: true`, `includeGlobalResourceTypes: true`,
+`CONTINUOUS`, status `SUCCESS`. Without recording, CSPM's controls return `WARNING` findings that evaluate
+nothing.
 
-**13.0 — Which product.** This is a decision, not a console click, and it is the first act. The console
-offers **AWS Security Hub CSPM** and **AWS Security Hub**; the installed CLI carries both API generations
-side by side (`enable-security-hub` beside `enable-security-hub-v2`, `describe-hub` beside
-`describe-security-hub-v2`), which is how the split was noticed. Only CSPM runs security standards —
-FSBP, CIS, PCI — and standards are this step's entire reason to exist. Enable CSPM. Do not enable the v2
-product:
+**13.1 — Audit is the delegated administrator**, designated from Management in `us-west-2`, beside its
+`access-analyzer` and `config` delegations; the management account cannot be one. `securityhub` appears in
+no policy of this organization (checked 2026-08-20). The designation enabled the hub in Audit and turned on
+trusted access for `securityhub.amazonaws.com` (`SUP-036`). A second Region repeats it with the same account.
 
-> **Enabling *both* silently takes the Config recorder away from Control Tower.** AWS documents it: with
-> both enabled, CSPM creates a service-linked recorder named
-> `AWSConfigurationRecorderForSecurityHubCSPM` in every account and Region, and *"Security Hub does not
-> use the customer-managed configuration recorder in AWS Config"*. The customer-managed recorder here is
-> `aws-controltower-BaselineConfigRecorder`, which the landing zone owns and which this plan has a
-> standing decision to leave alone until Stage 12. A second recorder nobody chose, displacing a
-> Control-Tower-owned object, with its own bill (Lesson 17). The v2 product is not refused on merit; it is
-> deferred because turning it on is a Config-recorder decision, and that decision belongs to Stage 12.
+**13.1a — Central configuration, from Audit.** Local configuration, the default, auto-enables only new
+accounts in the current Region (verification ix); central configuration reaches existing and future accounts
+through one policy on the root. Home Region `us-west-2`, aggregator `NO_REGIONS`. CloudShell, not the
+console: the console's workflow requires a Region linked to the home Region, where the policy would try to
+enable Security Hub and the `us-west-2` ceiling refuses it, while the CLI takes no linked Region.
 
-**13.0a — The Config prerequisite, measured 2026-08-20.** CSPM generates control findings through
-service-linked AWS Config rules, and AWS is explicit that without recording you get `WARNING` findings
-that *"[do not] actually evaluate the configuration state of the resource"* — a dashboard that looks
-answered and is not (Lesson 13). Read across every governed account that holds a profile: each one
-carries `aws-controltower-BaselineConfigRecorder` with `allSupported: true`,
-`includeGlobalResourceTypes: true`, `CONTINUOUS`, status `SUCCESS`. The prerequisite is met, and it is
-met *because Control Tower did it* — the second reason 13.0 leaves that recorder alone. Management is
-the exception, by standing decision (unrecorded until Stage 12), which is what 13.1c is about.
+**13.1b — The configuration policy, `awsds-fsbp-only`, on the root**: Security Hub CSPM on, the FSBP
+standard (`arn:aws:securityhub:us-west-2::standards/aws-foundational-security-best-practices/v/1.0.0`) and
+nothing else, with an empty `DisabledSecurityControlIdentifiers` so future FSBP controls arrive enabled.
+That is AWS's recommended policy, offered only by the console; over the CLI a delegated administrator writes
+the same content as a custom policy. `describe-standards` also lists
+`azure-foundational-security-best-practices`, a multicloud standard a configuration policy cannot carry:
+read the ARN, never match the word *foundational*. Every OU and every live account settled `SUCCESS`; the
+root row and the suspended `Sandbox` stay `PENDING` (`SUP-037`, `EXC-01`).
 
-**13.1 — The delegation, from Management.** Designate **Audit** as the Security Hub CSPM delegated
-administrator, in `us-west-2` — the Region control does not exempt Security Hub, and `securityhub`
-appears in no policy of this organization (checked 2026-08-20), so nothing in the ceiling shapes these
-calls. The management account cannot be the delegated administrator; Audit is the same account that
-already holds `access-analyzer` and `config`.
+**13.1c — Management is self-managed** (`SELF_MANAGED_SECURITY_HUB`), decided by the user 2026-08-20. It is
+unrecorded by AWS Config (Stage 1d decision 8; `INV-13`), and enabling CSPM records nothing, so the root
+policy would give it a bill and controls returning `WARNING`: apparent coverage, worse than a declared gap
+(Lesson 5). Management stays outside Security Hub until Stage 12 takes up the recorder; `DL-11` cannot see
+it, and only Audit's organization view shows the gap. Stage 1d decision 8 names this step as a reason to
+record Management; it does not fire, because only the v2 product creates a recorder, and 13.0 refuses it.
 
-> **"Delegating *is* enabling"** holds here too, documented for *this* service rather than inherited
-> from GuardDuty: designating the delegated administrator *"enables Security Hub CSPM in the current AWS
-> Region for the delegated administrator account"* (`docs/REFERENCES.md`). Two acts assert it, because
-> the central-configuration call in 13.1a separately *"[e]nables Security Hub CSPM in the delegated
-> administrator account"* — so Audit's hub is on either way and the order cannot break it. Still read
-> `describe-hub` in Audit **between** 13.1 and 13.1a: that reading turns two documented sentences into
-> one observed fact, and it costs one command.
+**13.1d — The acts** are in the log's 2026-08-20 transcript (Pass 6, legs 1 and 2), the reusable sequence;
+account ids stay out of the repository (`check-identifiers.py`). In Management: `organizations
+list-roots`, `describe-organization` and `list-accounts` filtered on `Name=='Audit Account' &&
+Status=='ACTIVE'` (an empty answer stops the run), then `securityhub enable-organization-admin-account`.
+Both ids are read there because Audit, a member account, is refused `list-roots`. In Audit: `describe-hub`,
+`create-finding-aggregator --region-linking-mode NO_REGIONS`, `update-organization-configuration
+--no-auto-enable` with `ConfigurationType: CENTRAL`, `create-configuration-policy`, then
+`start-configuration-policy-association` on the root and, with the reserved identifier
+`SELF_MANAGED_SECURITY_HUB`, on Management.
 
-**13.1a — Central configuration, from Audit.** Local configuration (the default) can only auto-enable
-Security Hub and a *default* standards set in new accounts, in the current Region, and cannot express
-"FSBP and no others" from the administrator at all — every other account would need CIS switched off by
-hand, one at a time (Lesson 14). Central configuration is the mechanism that does what 13.1 always
-meant: one policy, associated with the **root**, covering existing accounts, future accounts, and every
-OU.
+**13.2 — Ingestion, nothing yet:** GuardDuty is Stage 15, so the integration starts producing when Stage 15
+enables it, and an empty-findings reading before then is expected.
 
-Its prerequisite is a home Region, which is also the finding-aggregation Region. This organization runs
-one Region, so the home Region is `us-west-2` and nothing is linked to it.
+**13.3 — The first report's triage**: which controls to disable as not applicable, recorded in the log. A
+centrally managed account cannot run `BatchUpdateStandardsControlAssociations` or `UpdateStandardsControl`,
+so a disable is an entry in `awsds-fsbp-only`'s `DisabledSecurityControlIdentifiers`. Never run: the
+standard is paused since 2026-10-09 (`EXC-14`), and the triage waits for its return (`security-hub.md` §R).
 
-> **Prefer CloudShell in Audit over the console for this act.** The console's opt-in workflow instructs
-> *"Select at least one Region to link to the home Region"* — and a linked Region is a Region where the
-> configuration policy would then try to enable Security Hub, which the `us-west-2` ceiling denies
-> (`securityhub` is not in `CT.MULTISERVICE.PV.1`'s `NotAction` list — `docs/AWS_STATE.md`). The CLI
-> path takes no linked-Region argument at all, and the aggregator has an explicit `NO_REGIONS` mode —
-> *"[a]ggregates no data because no Regions are selected"* — which is precisely a single-Region
-> organization. The console pushes toward a configuration the ceiling will refuse.
-
-**13.1b — The configuration policy, on the root.** AWS's own recommended configuration policy is this
-step's wording verbatim — *"Security Hub CSPM, the AWS Foundational Security Best Practices (FSBP)
-standard, and all existing and new FSBP controls are enabled"*, nothing else — and *"all existing and
-new"* is the property that matters most: a control released next year is enabled without anyone
-remembering to. Associate it with the root so it reaches every OU and every later vend. The console has
-an asymmetry here: the recommended policy is offered by the console only; over the CLI a delegated
-administrator can create **custom** policies only, so a CloudShell run authors the same content
-explicitly. Either way the association is what enables Security Hub in the member accounts — the
-`CENTRAL` call by itself enables it in Audit alone.
-
-**13.1c — Management is designated self-managed.** Decided by the user 2026-08-20, before the step ran.
-Management is unrecorded by AWS Config (Stage 1d decision 8, taken 2026-08-14; `INV-13` — the
-organization aggregator lists the governed accounts and Management is correctly not among them).
-A root-associated policy would otherwise reach it, which is the wrong outcome:
-
-> **Enabling Security Hub CSPM does not record an account.** With CSPM alone, AWS requires that *"you
-> must manually enable AWS Config and turn on resource recording"*. So including Management under the
-> root policy would not cover it — it would give it a Security Hub bill and a dashboard whose controls
-> return `WARNING`, the status that *"doesn't actually evaluate the configuration state of the
-> resource"*. Apparent coverage, which is worse than a declared gap (Lesson 5, arrived at by console
-> default).
-
-A finding this decision surfaced belongs to Stage 1d rather than here. Decision 8's own revision trigger
-reads *"if Management becomes recorded for any other reason, the rule costs nothing and goes on then"*,
-and it names *"Stage 5a's Security Hub central configuration"* as the candidate. That candidate does not
-fire. The only Security Hub path that creates a recorder is enabling the v2 product alongside CSPM,
-which manufactures a service-linked recorder in every account — and 13.0 refuses that, because the same
-act takes the recorder away from Control Tower in every governed account. One account's free
-recorder against every governed account's recorder ownership is a trade, and it was invisible while the two facts
-sat in different stages. Stage 1d decision 8 is corrected in place: its trigger now says this candidate
-was checked and does not fire.
-
-What this decision costs: Management is outside Security Hub until Stage 12 takes up the recorder
-question. That absence is recorded in `docs/AWS_STATE.md`. It is invisible to `DL-11`, which measures
-only accounts holding a profile, and Management holds none — so the *only* place this shows is Audit's
-console view of organization coverage, and a reader who has not read this sub-step will read it as a
-gap.
-
-**13.1d — The acts, in order.** Every verb and every field below was read from the installed CLI's own
-help on 2026-08-20, not written from memory. Account ids are not in this repository
-(`check-identifiers.py`); take them from the Organizations console at the keyboard.
-
-> **Collect all three ids while still in Management**: the second leg cannot go back for them. Audit is
-> a member account: it holds no Organizations view, and `list-roots` is refused there unless a
-> resource-based delegation grants it, which nothing in this organization does. Two of the three ids are
-> needed in Audit — the `RootId` and Management's own account id. So the first leg ends with them written
-> down, not with the delegation call.
-
-**In Management** — CloudShell, `us-west-2`. The reads first, then the one write:
-
-```
-aws organizations list-roots --query 'Roots[0].Id' --output text
-aws organizations describe-organization --query 'Organization.MasterAccountId' --output text
-aws organizations list-accounts \
-  --query "Accounts[?Name=='Audit Account' && Status=='ACTIVE'].Id" --output text
-```
-
-The third query carries the standing rule in both halves: the vended name is `Audit Account`, not
-`Audit` (`docs/ORGANIZATION.md`), and `Status=='ACTIVE'` is there because a suspended `Sandbox` sits in
-this roster. If it prints an empty line, stop — do not relax the name to make it match. An empty answer
-means the roster is not what this step assumes, and the next call would delegate to whatever id got
-substituted.
-
-```
-aws securityhub enable-organization-admin-account \
-  --admin-account-id <AUDIT_ACCOUNT_ID> --region us-west-2
-```
-
-**In Audit** — CloudShell, `us-west-2`. First the reading 13.1's callout asks for, then the two calls
-that turn central configuration on:
-
-```
-aws securityhub describe-hub --region us-west-2
-aws securityhub create-finding-aggregator --region-linking-mode NO_REGIONS --region us-west-2
-aws securityhub update-organization-configuration --no-auto-enable \
-  --organization-configuration '{"ConfigurationType":"CENTRAL"}' --region us-west-2
-```
-
-Then the policy. `EnabledStandardIdentifiers` takes the AWS FSBP ARN and there is a near-identical decoy
-beside it — `describe-standards` returns both `aws-foundational-security-best-practices` and
-`azure-foundational-security-best-practices`, and the Azure one is a multicloud standard that a
-configuration policy cannot carry at all. Read the ARN, do not pattern-match the word *foundational*.
-An empty `DisabledSecurityControlIdentifiers` is what makes new FSBP controls arrive enabled — the
-recommended policy's semantics, expressed by hand:
-
-```
-aws securityhub create-configuration-policy --name awsds-fsbp-only \
-  --description 'FSBP only, all controls incl. future ones (Stage 5a step 13.1b)' \
-  --configuration-policy '{"SecurityHub":{"ServiceEnabled":true,"EnabledStandardIdentifiers":["arn:aws:securityhub:us-west-2::standards/aws-foundational-security-best-practices/v/1.0.0"],"SecurityControlsConfiguration":{"DisabledSecurityControlIdentifiers":[]}}}' \
-  --region us-west-2
-```
-
-Associate it with the root, then carve Management out per 13.1c — `SELF_MANAGED_SECURITY_HUB` is a
-reserved value of the same `--configuration-policy-identifier` argument, not a separate call:
-
-```
-aws securityhub start-configuration-policy-association \
-  --configuration-policy-identifier <POLICY_UUID_FROM_THE_PREVIOUS_CALL> \
-  --target '{"RootId":"<ROOT_ID>"}' --region us-west-2
-aws securityhub start-configuration-policy-association \
-  --configuration-policy-identifier SELF_MANAGED_SECURITY_HUB \
-  --target '{"AccountId":"<MANAGEMENT_ACCOUNT_ID>"}' --region us-west-2
-```
-
-**Read back before calling it done:** `list-configuration-policy-associations` from Audit (the root
-associated, Management self-managed), and `./aws/datalake.py` from the infrastructure user — `DL-11`
-should turn from its standing `note` into one `ok` per profiled account, with `V2 PRODUCT` still reading
-`absent` everywhere. `DL-11` cannot see Management; that is 13.1c's recorded cost, not a failure.
-
-**13.2 — Ingest what already flows — nothing yet:** GuardDuty is Stage 15 (the 2026-08-18 split), so at
-this stage's runtime there are no GuardDuty findings to ingest; the integration needs no wiring and
-starts producing when Stage 15 turns the producer on. Record the absence at this step so a later
-empty-findings reading is met as expected rather than diagnosed.
-
-**13.3 — Triage the first report deliberately:** a benchmark run against a freshly built environment
-produces its largest finding count ever, and the useful act is deciding which controls to disable as
-not-applicable rather than carrying a permanently red dashboard. A dashboard nobody believes is worth
-less than no dashboard. Record the disabled-control list in the log.
-
-> **Central configuration changes how this triage is performed**, and 13.1b is what forces it. A
-> centrally managed account cannot run `BatchUpdateStandardsControlAssociations` or
-> `UpdateStandardsControl` — those are refused in the home Region for exactly the accounts a policy
-> governs. So disabling a control is not a console click in the account that reported it: it is an edit
-> to the configuration policy, which means the recommended policy must become a custom one at the first
-> disable. Plan for the triage to produce one custom policy, not a list of per-account exclusions.
-
-**13.4 — Close the paperwork:** restate `INV-09` and re-run `./aws/org-trusted-access-services.py`.
-
-> The count here follows the 2026-08-18 split: GuardDuty moved to Stage 15, after this stage. `INV-09`
-> stands at eight principals and three delegations; Security Hub takes it to nine and four —
-> `securityhub` delegated to Audit, joining `access-analyzer` and `config` there. GuardDuty's
-> ninth-to-tenth is Stage 15's to restate, and Macie's is Stage 11's.
-
-**Cost:** per check and per finding above the free tier (`docs/plan/cost-model.md`). Every account gets a
-30-day free trial on first enablement (AWS, read 2026-08-20), so this step produces no Security Hub line
-on the bill until roughly 2026-09-19 — a reading Stage 11 step 4's "a month of billing" gate should
-expect, not a billing failure. Security Hub's checks run as AWS Config rules, so they add rule
-evaluations on top of the configuration items Control Tower already records — the measured
-~USD 0.5/month Config row is the one to re-read at Stage 12. The precise driver, documented: each
-control's compliance-state change writes an `AWS::Config::ResourceCompliance` configuration item, and
-AWS states that recording that item is not required for the checks to work — a Stage 12 lever, not
-pulled here because the recorder belongs to Control Tower (13.0).
+**13.4 — `INV-09`** gained `securityhub`, delegated to Audit, on 2026-08-20, then its ninth principal and
+fourth delegation (`./aws/org-trusted-access-services.py`); `docs/AWS_STATE.md` holds the current list.
 
 ---
 
-## Deliverables
-
-Each is written so its output differs between working and broken (Lesson 13). The mechanical half is
-`./aws/datalake.py` ([`aws/INDEX.md`](../../../aws/INDEX.md)), written for this stage: buckets and their
-policies, the maintenance role and its trust, crawlers (no schedule, no Iceberg target), the LF settings
-with the parameters read `DL-5` mechanises, shares and pending invitations, resource links, workgroup
-enforcement, the derived zone, the absence of any EFS beyond a Studio domain's own home, and the Security
-Hub state. The behavioural proofs are the stage's own:
-
-- **The share pair, in both consumers:** a sample Iceberg table written in Data Governance queries
-  through Athena from Sandbox **and** Development over the LF share — and pointing pandas at its S3 path
-  fails from either account, the only convincing evidence that D13 holds with the account boundary
-  underneath it. The metadata half landed 2026-08-19 (pass 4b): the resource links resolve and
-  `glue:GetTables` through the `curated` link returns `sample_trades` from both accounts. Both halves
-  answered 2026-08-19 (4d groups A and B), in both consumers and from two different provisioned roles:
-  the persona's Athena query over the link returns `SUCCEEDED` with the result in that account's own
-  `results/` prefix, and the same session is denied `s3:ListBucket` on `awsds-data-curated` — the pandas
-  half. One caveat the reading carried: the S3 denial arrived as an *explicit deny in an identity-based
-  policy* rather than the implicit deny D13 argues from, because `DenyControlPlaneOffVpn` fired on every
-  direct S3 call made from the tunnel (the drop-box bullet below), so D13's own mechanism was masked by a
-  deny that would refuse the call whatever Lake Formation had granted. Resolved 2026-08-20, after the
-  amendment applied: the same call from the persona in both accounts returns *"because no identity-based
-  policy allows the `s3:ListBucket` action"* — the **implicit** deny, absence of grant, the mechanism D13
-  argues from. Taken with a contrast pair rather than alone: `GetBucketLocation` succeeds on the
-  account's own `awsds-<env>-derived` and implicit-denies on `awsds-data-curated`, one action and one
-  session, so *"the network refuses S3"* and *"this bucket is not granted"* stop being the same reading.
-  The pair is no longer reproducible as written, that bucket having been destroyed 2026-08-26/27; a
-  re-run needs some other bucket the account owns and Lake Formation does not govern —
-  `awsds-sandbox-lake` is the one that exists. `GetBucketLocation` was chosen over `ListObjectsV2`
-  because it is a **management** event, so CloudTrail carries it.
-- **The classification pair:** a default consumer session reads the sample table and the `restricted`
-  column is **absent from the column list**; after the explicit restricted grant, present. The absent
-  half answered 2026-08-19, one layer earlier than this bullet assumed: read as each consumer's own
-  `InfrastructureAccess`, the column list is five long against the lake's six — the share's
-  `classification` gate filters `counterparty` at the **account** boundary, before any persona exists,
-  and the consumer's own administrator cannot see it either. The negative control (six columns in Data
-  Governance) came from the same reading. The persona half answered in groups A and B (2026-08-19): five
-  columns from the provisioned role in both consumers. The explicit-grant half answered the same day, at
-  the same account/administrator grain, so the pair is symmetric: a `classification=restricted AND layer
-  IN (curated, raw)` TABLE grant to the **Sandbox account only** took its column list to six with
-  `counterparty` present, while Development, read in the same minute, stayed at five; the grant was then
-  revoked and both returned to five. Granting in one account rather than two is what excludes time,
-  catalog caching and a stale session — the two writes the stage budgeted and did not need were the ones
-  that would have destroyed that control. Not measured: the persona grain — that needs a second,
-  consumer-side re-grant on top of the boundary gate, and `consumer-data`'s re-grants were not touched.
-  Read the column list, never an error code — the negative half must differ from a broken share
-  (Lesson 13); "absent from the result" discriminates nothing, because the table was applied empty
-  (4.1) and the result set is empty in every state.
-- **The carve-out pair:** Athena works *with* the bucket policy attached (the `aws:ViaAWSService` half),
-  and the same read from a caller that satisfies no branch is denied.
-- **The workgroup boundary:** a query whose client asks for a result location outside the derived prefix
-  **still lands in `results/`** — D19's enforced configuration holding. Measured 2026-08-19 (4d group A),
-  and the measurement corrected the mechanism rather than the control: the plan had predicted the query
-  would *fail*, but `EnforceWorkGroupConfiguration` **overrides** the client's `OutputLocation` instead
-  of refusing it, so the reading is the resulting execution's `OutputLocation`, never an error code —
-  and the hijack target must be a prefix the persona can write, so that a failure of enforcement appears
-  as a wrong-place write rather than as a permission error two causes could explain. Answered in both
-  consumers 2026-08-19 (groups A and B), from two different provisioned roles: in Development the hijack
-  asked for `scratch/hijack/` and the execution recorded `results/`, exactly as in Sandbox.
-- **The maintenance pair:** the raw crawler runs as `awsds-data-catalog-maintenance` (the phase-4
-  positive half), and the same `StartCrawler` from a persona session is denied. Measured 2026-08-19 (4d
-  group A): the persona's denial does not name an OU policy and cannot.
-  `DenyCatalogMaintenanceRunsExceptMaintenanceRole` lives in `awsds-org-scp-ou-data`, attached to the
-  **Data** OU, and the personas sit in `Interactive` — whose only statement is
-  `DenyClassicNotebookInstances`. What refuses the call is the absence of any `glue:Start*` allow in the
-  persona's own document, i.e. *"because no identity-based policy allows"*. So the D27 carve-out is not
-  exercised in either direction by this half, and the positive half is the only thing that can measure
-  it. Recorded in passing: `glue:StartCrawler` authorizes before it validates — the denial arrived for a
-  crawler that does not exist in that account (Lesson 21's fork, resolved in the good direction for this
-  action). Closed 2026-08-19 (4d's authorized act), and the positive half is **unreachable** rather than
-  owed. The negative half *is* exercised from a principal that reaches it: `StartCrawler` as
-  `InfrastructureAccess` in Data Governance — an account in the `Data` OU — is refused *with an explicit
-  deny in a service control policy*, so `DenyCatalogMaintenanceRunsExceptMaintenanceRole` fired for the
-  first time since 1c attached it. The positive half cannot be produced by any principal that exists,
-  and three readings close it: the SCP admits only the maintenance role or a service principal; that
-  role's trust policy carries one statement, `GlueServiceOnly` (`Principal.Service =
-  glue.amazonaws.com`), so no human and no other service's role can assume it; and both crawlers read
-  `Schedule: null` with zero triggers and zero workflows. The role is an *execution* role, never an
-  identity anyone becomes — verified by reading (Lesson 22), not by running. The consequence reaches past
-  this bullet: D18/D25's ingestion is `PutObject → crawler catalogues`, and the two halves were broken
-  for unrelated causes — amending `DenyControlPlaneOffVpn` does not make a crawler run. Since 2026-08-20
-  the write half is fixed and measured, so this is the only half left: a file can be delivered into the
-  drop-box and nothing will catalogue it. It surfaces an untaken decision, the crawlers' `Schedule` —
-  whether it exists, at what frequency, and whether the drop-box's cadence differs from `raw`'s. Neither
-  document is at fault; the schedule was never chosen.
-- **The drop-box asymmetry, the halves that exist:** an Interactive-OU session `PutObject`s into the
-  dated prefix and is denied the matching `GetObject`; the crawler reads it. (The Production
-  read-and-delete half is Stage 9's.) Blocked in both consumers 2026-08-19 (4d groups A and B), and the
-  blocker was ours: all three verbs were denied *with an explicit deny in an identity-based policy* —
-  `DenyControlPlaneOffVpn`, whose single `aws:SourceIp` condition cannot see that the tunnel's S3 traffic
-  leaves through the `[P]` **gateway endpoint** and therefore never presents the Elastic IP. Its
-  bucket-policy twin carries three branches for exactly this reason; the identity twin carried one. The
-  log entry of that date carries the elimination and the control that isolates it. Answered 2026-08-20,
-  after the amendment applied, and the asymmetry is real in three directions. From the persona in
-  `Sandbox 1`, tunnel up: `PutObject` into the dated prefix **succeeds**; `GetObject` on that same
-  object, `ListObjectsV2` on `incoming/` and `DeleteObject` on it are each denied **implicitly**. The
-  delete probe is what completes the claim: a writer that can retract is a writer that can launder, so
-  "put-only" is a statement about three verbs, not one. The `PutObject` was sent as a fixed-size file,
-  never stdin: an unknown-length stream goes multipart, and the identity half grants `s3:PutObject` with
-  no multipart companion, so the probe would have failed for a reason that is not the one under test.
-  Its success response carried the finding — `SSEKMSKeyId` naming the lake CMK, a **third** grant on the
-  call (Lesson 28 amended). Still owed here: the crawler's read, which has no demander (the bullet
-  above).
-- **The parameters bracket:** three readings of `DataLakeSettings.Parameters` — before pass 1, after
-  5.4's apply, after the first share — all reading `CROSS_ACCOUNT_VERSION=4, SET_CONTEXT=TRUE`.
-- **The lifecycle:** `make down`/`make up` leaves every `[P]` ID in the three new slices byte-identical
-  (`./aws/datalake.py` diffed across the cycle).
-
-## Validation
-
-1. Diff two runs of `./aws/datalake.py` either side of the lifecycle cycle — only the timestamp may
-   change.
-2. Every deny in the deliverables is read by its **wording** (the policy it names), never its exit code.
-3. Re-run `./aws/org-policies.py` after any SCP amendment this stage causes (4.3's Athena decision) — and
-   that amendment goes through battery phase 4b, never straight to the OU.
-
-## Cost
-
-| Item | Cost | Note |
-|---|---|---|
-| KMS CMKs (1 lake + 2 derived — one data CMK per account) | ~USD 1/key-month, ~USD 3/month total | floor row (`docs/plan/cost-model.md`); count settled 2026-08-18 by decisions 2/3 — the drop-box shares the lake account's key |
-| Lake + derived + scratch storage | ~USD 1/month at lab scale | S3 row of the floor |
-| Crawler runs | USD 0.44/DPU-h, 10-min minimum (`docs/PRICING.md` §5) | event-driven/on-demand only — 3.6 |
-| Iceberg auto-compaction runs | USD 0.44/DPU-h (`docs/PRICING.md` §5, measured) | decision 4 — the optimizer runs D27's carve-out names; config free at rest |
-| Athena | USD 5/TB scanned | the workgroup scan limit is the guard |
-| Security Hub | ~USD 1-2/month + Config-rule evaluations | floor row; enabled at 13. Nothing on the bill for the first 30 days — a per-account free trial on first enablement (13's cost note) |
-| Glue catalog storage/requests | negligible at lab scale | `docs/PRICING.md` §5 |
-
 ## Decisions due while executing
 
-**Blocking questions for the user: none.** Each is decided during the stage and written into
-`docs/log/log-stage-05a-data-foundation.md` (Lesson 16). Recommendations are stated so the keyboard is not
-the decision-maker.
+Each was decided during the stage and written into the log (Lesson 16).
 
-1. **The classification scheme** (step 2) — decided 2026-08-18, by the user; recorded in
-   [`docs/GOVERNANCE.md`](../../GOVERNANCE.md): values `public / internal / restricted / personal`, owner
-   the governance manager; the default consumer grant reaches `public`+`internal` read-only, all else by
-   explicit enumerated grant. The `raw` database default is `internal` — fail-open, chosen against the
-   fail-closed recommendation so ETL development is not gated per dataset; the consequence is named in
-   `GOVERNANCE.md` (an unclassified arrival is readable until reclassified; Macie is the Stage 11
-   backstop). `curated` carries no database default — an untagged table there matches no TBAC
-   expression, fail-closed by absence. The ontology was renamed with the decision: `zone` → `layer`
-   (gaining a `dropbox` value), `domain` → `businessunit`, plus a `security-zone` key (decision 2's
-   carrier), withdrawn 2026-08-19 with decision 2's second amendment below.
-2. **How many data domains, therefore how many CMKs** (1.1) — decided 2026-08-18, by the user, reframed:
-   CMK granularity is the `security-zone` dimension's job ([`docs/GOVERNANCE.md`](../../GOVERNANCE.md)),
-   decoupled from business segregation. One zone today — `zn-lab`, the default for every lake bucket
-   including the drop-box — so one lake CMK; business segregation stays the `businessunit` dimension's
-   job at N>1 (no separate `unit` key). Amended 2026-08-19, by the user, at pass 4: the dimension does
-   not stop at the lake's account line — the consumer accounts' derived-zone CMKs joined it, one CMK per
-   (zone × account); sharing the *lake's* key across the boundary was declined because
-   `AllowProductionPickupDecryptViaS3` carries no bucket scoping. Amended again 2026-08-19, by the user:
-   the `security-zone` dimension is withdrawn. It rested on the premise that the CMK was associated with
-   an LF-Tag, and no AWS mechanism makes that association — the key is assigned per bucket by Terraform.
-   The rule's final form: **one data CMK per account**, aliases `alias/awsds-data-data`,
-   `alias/awsds-sandbox-data`, `alias/awsds-dev-data` (`GOVERNANCE.md` §Encryption holds the model). The
-   declined lake-key sharing stays declined on the same measurement; the KMS count never moved — both
-   amendments renamed keys, neither created one.
-3. **The drop-box container** (1.4) — decided 2026-08-18, by the user: own bucket
-   (`awsds-data-dropbox`), sharing the lake account's CMK — a deviation from the own-CMK recommendation
-   that follows from decision 2's one-key model. The cost: INT-10's key grants (the Production job role,
-   the maintenance role) land on the **account** key, reaching every lake bucket at the KMS layer — the
-   drop-box's isolation rests on the S3 statements and LF alone (`GOVERNANCE.md` §Encryption). Revision
+1. **The classification scheme** (step 2) — decided 2026-08-18 by the user; `docs/GOVERNANCE.md` holds it:
+   values `public / internal / restricted / personal`, owner the governance manager; the default consumer
+   grant reaches `public` and `internal` read-only, all else by explicit enumerated grant. The `raw`
+   database default is `internal`, fail-open, chosen against the fail-closed recommendation so ETL
+   development is not gated per dataset: an unclassified arrival is readable until reclassified, with Macie
+   (Stage 11) the backstop. `curated` carries no database default, so an untagged table there matches no
+   expression. The ontology was renamed with it: `zone` → `layer` (gaining `dropbox`), `domain` →
+   `businessunit`.
+2. **How many data domains, therefore how many CMKs** (1.1) — decided 2026-08-18 by the user, amended twice
+   on 2026-08-19: one data CMK per account, `alias/awsds-data-data` for the lake and `alias/awsds-<env>-data`
+   in each consumer (`GOVERNANCE.md` §Encryption). The `security-zone` LF-Tag that first carried CMK
+   granularity was withdrawn, since no AWS mechanism associates a CMK with an LF-Tag and Terraform assigns
+   the key per bucket. Sharing the lake's key with the consumers was declined: `AllowProductionPickupDecryptViaS3`
+   carries no bucket scoping. Segregation at N>1 is the `businessunit` dimension's.
+3. **The drop-box container** (1.4) — decided 2026-08-18 by the user: its own bucket, `awsds-data-dropbox`,
+   under the lake account's CMK, a deviation from the own-CMK recommendation that follows from decision 2.
+   The cost: INT-10's key grants (the Production job role, the maintenance role) reach every lake bucket at
+   the KMS layer, so the drop-box's isolation rests on the S3 statements and Lake Formation. Revision
    trigger: the first dataset whose blast radius argues for a key of its own.
-4. **The Iceberg maintenance path** (4.2) — decided 2026-08-18, by the user, before pass 1: Glue
-   automatic compaction under the maintenance role (no scheduler needed in a no-compute account) — the
-   table-optimizer runs the D27 carve-out already names. Athena scheduled `OPTIMIZE`/`VACUUM` declined
-   with it. The consequence is accepted with the choice: 4.3's `athena:StartQueryExecution` amendment to
-   `DenyUserCompute` is owed in this stage, through battery phase 4b, sequenced per 4.3. Recorded in the
-   stage log; propagated to `POLICIES.md`, Stage 1c and `institutional-delta.md` the same day.
+4. **The Iceberg maintenance path** (4.2) — decided 2026-08-18 by the user, before pass 1: Glue automatic
+   compaction under the maintenance role, with no scheduler in a no-compute account. Athena's scheduled
+   `OPTIMIZE`/`VACUUM` was declined with it, which let `athena:StartQueryExecution` join `DenyUserCompute`
+   (4.3).
 5. **The data lake administrators, account-vs-OU grants, and the grant method** (5.3, 6.1, 7.2) — decided
-   2026-08-18, by the user, the recommendation adopted whole: admins = `InfrastructureAccess` only — the
-   governance manager is never an admin (an approver who can already grant everything exercises no
-   control, Lesson 9/D31) and receives **specific grants** instead, each in the register; grants to the
-   two named accounts (the OU grant buys nothing at N=1, revisited at Stage 14; per-account is INT-11's
-   fallback shape anyway); LF-TBAC as the default method — `GOVERNANCE.md`'s expressions, with 7.1's
-   resource-policy prerequisite read before the first grant, named-resource reserved for recorded
-   hybrid-mode exceptions (6.3). Revision trigger: Stage 6, when the DataZone fulfilment principal joins
-   the permission plane (D26).
-6. **The grain** (6.4, open question 13) — decided 2026-08-18, by the user, by reframing the target:
-   entitlement follows the toolset's own practice — grants to roles/projects, assumed by people and
-   services — and per-user attribution is an exploration, not a requirement. The objective's "who can
-   read which database, table, column and row" is met at the grain of the assumable role/project, the
-   difference written down (`docs/GOVERNANCE.md` §"The grain") — the outcome 6.4 pre-contemplated,
-   chosen rather than discovered. What survives into pass 2: verification (viii) runs as a **mapping** of
-   what the tools can express — per-user LF filters on the SQL path, TIP against its remote-access cost
-   (open question 13), 9.2's `${aws:userid}` `GetObject` scoping — and the written map is the
-   deliverable. Step 8's ceiling stands as recorded fact: the results zone is per-persona,
-   `min(SQL grain, derived-zone grain)`, and the per-user `GetObject` scoping is an option on the map,
-   not an obligation.
+   2026-08-18 by the user, the recommendation adopted whole: administrators `InfrastructureAccess` only; the
+   governance manager never one (Lesson 9, D31), holding specific grants, each in the register; grants to
+   the named accounts, since an OU grant buys nothing at N=1 (revisited at Stage 14; per-account is INT-11's
+   fallback shape); LF-TBAC by default, named-resource grants reserved for recorded exceptions (6.3).
+   Revision trigger: the DataZone fulfilment principal joining the permission plane at Stage 6 (D26).
+6. **The grain** (6.4, open question 13) — decided 2026-08-18 by the user, by reframing the target:
+   entitlement follows the toolset's practice, grants to roles and projects assumed by people and services,
+   and per-user attribution is an exploration, not a requirement. The objective's "who can read which
+   database, table, column and row" is met at the grain of the assumable role or project, the difference
+   written down (`GOVERNANCE.md` §"The grain"). Pass 2 mapped the per-user options (verification viii), and
+   step 8's ceiling, the results zone per persona, stood as recorded fact.
 
 ## Verifications to answer while executing
 
-Record every answer, including the ones that come out fine.
-
 | # | Question | Step |
 |---|---|---|
-| i | Do the three parameter readings bracket the applies unchanged — before, after 5.4, after the first share? — Answered 2026-08-19, yes, all three: `CROSS_ACCOUNT_VERSION=4` / `SET_CONTEXT=TRUE` before pass 1, after the settings apply, and after the four shares exist | 5.4, 7.3 |
-| ii | Does the first cross-account grant arrive on the consumer side with a **fresh** session — does the RCP's `sts:SetContext` statement leave version-4 vending untouched? — Half answered 2026-08-19: the metadata half travelled (four shares `ACTIVE`, held by both consumers, no invitation); version 4 vends *data* credentials through `sts:SetContext`, and nothing had read a row yet, so the vending half closes at pass 4's first query. Closed in full 2026-08-19 (4d group A), in Sandbox: the persona's first Athena query over the `curated` link returned `SUCCEEDED` with `Reason: null`, so the RCP leaves version-4 credential vending untouched and INT-11's vending half is exercised for the first time. And in Development, 2026-08-19 (group B), from its own `DataLakeSettings` and its own re-grants — the row is closed on the consumer side entirely | 7.3 |
-| iii | Does the maintenance role start the raw crawler (the phase-4 positive half), and is the same call denied for a persona session? — Still open, with an owner: pass 4's debt list. The role and both crawlers exist since pass 1 and neither crawler has ever run, so the D27 carve-out remains unmeasured in the positive direction | 3.3 |
-| iv | Which compute-free trigger shape starts the drop-box crawler on object creation — and does its run land on the service-guard side of the carve-out? | 3.6 |
-| v | Do the resource links appear with **no** pending RAM invitation anywhere — the org-sharing path working end to end? — Answered in full 2026-08-19 (pass 4b): `DL-7` reads *4 share(s) out, 4 resource link(s) on the consumer side, no pending invitation*. The links resolve — `glue:GetTables` through the `curated` link returns `sample_trades` from both accounts — and no invitation ever existed anywhere | 7.3, 8 |
-| vi | Does `DenyIamPrincipalMutation` in fact cover `iam:UpdateAssumeRolePolicy` for all six persona sets (a reading of `identity/sso/`, Lesson 22)? | 3.5 |
-| vii | *(removed — the NFS requirement was withdrawn 2026-08-17; there is no EFS to mount)* | — |
-| viii | Can a per-user LF filter be expressed and observed on the SQL path at all (the grain's raw material)? — Answered 2026-08-19 by the written map (`docs/GOVERNANCE.md` §"The grain"): *expressed* yes, but only through **TIP**, which reaches the SQL path and not JupyterLab and whose documented price is remote access — so it is reachable and not adopted. An LF filter on its own attaches to the role, never the person. `${aws:userid}` prefixes stay the genuinely per-user control, over **copies**. *Observed* is not claimed: nothing was run | 6.4 |
-| ix | Does Security Hub's auto-enable cover existing members and later vends, and which FSBP controls were disabled as not-applicable in the first triage? — The first half is answered by documentation, 2026-08-20, before the step ran, and the answer is **no** (Stage 15 verification (i)'s shape): auto-enable is a **local-configuration** setting and reaches *"new organization accounts"* in the *current Region* only — on this organization, where every account already exists, it covers none of them. The mechanism that covers existing members *and* later vends is central configuration with a policy associated with the **root**, which is why 13.1a exists. The triage half stays open — it needs the first report, and 13.3 records that a disable produces a **custom configuration policy** rather than a per-account exclusion | 13 |
-| x | Does the default consumer grant exclude the `restricted` column (the classification-scoped TBAC holding), and does the explicit grant admit it? — Answered by the **column list**, not by rows: `sample_trades` was applied empty (4.1), so a row count discriminates nothing and the column list discriminates all three states. The exclusion half answered 2026-08-19, one layer earlier than this row assumed: read as each account's own `InfrastructureAccess`, `sample_trades` carries six columns in Data Governance and **five** through the link in both consumers — `counterparty` never crossed the account line, because an account may pass on only what it received and `classification=restricted` was never in the received expression. The negative control is in the same reading. The persona half answered 2026-08-19 (4d group A), in Sandbox, and it says more than the account-level reading did: `glue:GetTable` through the link returns five columns to the persona, and so does `ResultSetMetadata.ColumnInfo` on the query — the filter holds at the **engine**, which the catalog read alone could not establish. Development answered the same way 2026-08-19 (group B), from a different provisioned role. The explicit-grant half answered 2026-08-19 (4d's second authorized act), at the account/administrator grain — a `classification=restricted AND layer IN (curated, raw)` TABLE grant to the **Sandbox account only** took its column list to six with `counterparty` present while Development, read in the same minute, stayed at five; the grant was then revoked and both returned to five. Granting in **one** account rather than two is what excludes time, catalog caching and a stale session — the control is the account that did *not* receive it. The row is closed. Not measured, deliberately: the persona grain of the explicit grant — that needs a consumer-side re-grant on top of the boundary gate, which `consumer-data` does not carry | 6.1, 7.2 |
+| i | Do the three parameter readings bracket the applies unchanged: before pass 1, after 5.4's apply, after the first share? — Yes, 2026-08-19: `CROSS_ACCOUNT_VERSION=4` / `SET_CONTEXT=TRUE` all three times | 5.4, 7.3 |
+| ii | Does the first cross-account grant arrive on the consumer side with a fresh session, the RCP's `sts:SetContext` statement leaving version-4 vending untouched? — Yes, 2026-08-19: the metadata at pass 3 (four shares `ACTIVE`, no invitation), the data at pass 4d's first Athena query over the `curated` link (`SUCCEEDED`, `Reason: null`), in Sandbox and in Development | 7.3 |
+| iii | Does the maintenance role start the raw crawler (the phase-4 positive half), and is the same call denied for a persona session? — The positive half is unreachable by any principal that exists (3.3; open question 19). The persona's `StartCrawler` is refused by the absence of a `glue:Start*` allow, the personas sitting outside the `Data` OU, so the carve-out was exercised as `InfrastructureAccess` in Data Governance, refused by the SCP (2026-08-19). `glue:StartCrawler` authorizes before it validates (`SUP-001`) | 3.3 |
+| iv | Which compute-free trigger shape starts the drop-box crawler on object creation, and does its run land on the service-guard side of the carve-out? — Unanswered; open question 19 holds it | 3.6 |
+| v | Do the resource links appear with no pending RAM invitation anywhere? — Yes, 2026-08-19 (pass 4b): `DL-7` read four shares out, four resource links, no invitation; `glue:GetTables` through the `curated` link returned `sample_trades` from both accounts | 7.3, 8 |
+| vi | Does `DenyIamPrincipalMutation` cover `iam:UpdateAssumeRolePolicy` for all six persona sets (a reading of `identity/sso/`, Lesson 22)? **Yes, read in the code on 2026-12-03**: the statement in `identity/sso/policies-shared.tf` lists the action, and the six persona documents compose `shared_denies`. No sitting of the stage recorded an answer | 3.5 |
+| vii | *(removed: the NFS requirement was withdrawn 2026-08-17)* | — |
+| viii | Can a per-user LF filter be expressed and observed on the SQL path at all? — Answered 2026-08-19 by the written map (`GOVERNANCE.md` §"The grain"): expressed only through TIP, which reaches the SQL path and not JupyterLab and costs remote access, so reachable and not adopted; a filter alone attaches to the role. `${aws:userid}` prefixes are the per-user control, over copies. Observed: not claimed, nothing was run | 6.4 |
+| ix | Does Security Hub's auto-enable cover existing members and later vends, and which FSBP controls were disabled in the first triage? — No, by documentation, 2026-08-20, before the step ran: auto-enable is a local-configuration setting reaching new accounts in the current Region only, and central configuration with a root policy covers both (13.1a). The triage half is open (13.3) | 13 |
+| x | Does the default consumer grant exclude the `restricted` column, and does the explicit grant admit it? — Yes, read on the column list, since the table was empty (2026-08-19). `sample_trades` carries six columns in Data Governance and five through the link in both consumers, as each consumer's `InfrastructureAccess` and as the persona, in `glue:GetTable` and in the query's `ResultSetMetadata.ColumnInfo`: `counterparty` never crosses the account line, and the filter holds at the engine. A `classification=restricted AND layer IN (curated, raw)` table grant to the Sandbox account alone took its list to six while Development, read in the same minute, stayed at five; revoked, both returned to five. Granting in one account excludes time, catalog caching and a stale session. Not measured: the persona grain of an explicit grant, which needs a consumer-side re-grant `consumer-data` does not carry | 6.1, 7.2 |
 
 ## Risks
 
-- **The one silent, cross-stage failure lives at 5.4/7.3:** a reset `CROSS_ACCOUNT_VERSION` breaks every
-  share days later with no error anywhere. The three-reading bracket is the control; `DL-5` keeps it
-  checked from now on.
-- **Everything in this stage is `[P]`**, and in Data Governance `[P]` twice over — the OU SCP makes
-  buckets undeletable (1.2's callout), so a naming mistake is permanent in a way it is nowhere else.
+- **A reset `CROSS_ACCOUNT_VERSION`** breaks every share days later with no error anywhere (5.4); `DL-5`
+  brackets every apply of a slice carrying `aws_lakeformation_data_lake_settings`.
 - **Two contracts are spelled, not enforced:** the maintenance role's exact name (3.2) and the drop-box
-  statement principals (1.4). A typo in either fails closed, later, with an error naming a policy rather
-  than the typo.
-- **The grain decision (6.4) can invalidate a `CLAUDE.md` objective if it is discovered instead of
-  decided** — which is why it is a decision row and a verification row.
+  statements' principals (1.4). A typo fails closed, later, with an error naming a policy rather than the
+  typo.
 
 ---
 

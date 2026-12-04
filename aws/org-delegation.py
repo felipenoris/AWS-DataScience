@@ -20,19 +20,19 @@ exits:    0 the report was produced | 1 a call failed unexpectedly | 2 a check F
 # Permission sets reach the Identity account through the IAM Identity Center delegated
 # administrator (Stage 1b step 1). SCPs, RCPs, tag policies and declarative policies do not: they
 # are AWS Organizations objects, and reaching them needs a resource-based delegation policy on the
-# organization (organizations:PutResourcePolicy), written from Management. Nothing before Stage 2
-# step 5.1 creates it, and INT-20 records the plausible failure as "the delegation works and still
-# cannot touch a root attachment" - which, with six of Stage 1c's ten documents on the root, costs
-# most of terraform-live/identity/org-policies/ rather than a corner of it. Stage 2 answers this
-# before writing a line of that slice.
+# organization (organizations:PutResourcePolicy), written from Management at Stage 2 step 5.1.
+# INT-20 records the plausible failure as "the delegation works and still cannot touch a root
+# attachment" - which, with six of Stage 1c's ten documents on the root, costs most of
+# terraform-live/identity/org-policies/ rather than a corner of it.
 #
 # Organizations reads already answer from the Identity account with no policy delegation at all,
 # measured 2026-08-12/13 (Stage 1c verification (x)): a delegated administrator for any service may
 # read the organization. So `describe-policy` succeeding here proves nothing about the policy
-# delegation - it returns the same answer before and after step 5.1 (Lesson 13). The only decisive
-# read is the delegation document itself, and the only decisive test is a write, which this script
-# does not perform; aws/probes/ draws the same line, and a measurement that changes a policy is a
-# human act on Management. Section 4 is a warning rather than a result for that reason.
+# delegation - it returns the same answer with or without it (Lesson 13). The only decisive
+# read is the delegation document itself, and the only decisive test is a write from the delegate,
+# which this script does not perform (Stage 2 step 5.0 ran it from awsds-infra-identity on
+# 2026-08-15; from Management the write succeeds anyway and proves nothing). Section 4 is a warning
+# rather than a result for that reason.
 #
 # What it decides is scope, by reading: does a delegation exist, does it name this account, which
 # policy types does it admit, and - the half that fails silently - does its Resource list reach the

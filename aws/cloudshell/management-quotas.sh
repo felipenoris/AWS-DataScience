@@ -14,12 +14,10 @@
 #             It never creates, updates or deletes anything, and it never REQUESTS an increase.
 #   exits:    0 the report was produced | 1 a call failed
 #
-# Why this exists, and it is one number. The `Staging` vend is the last item the landing zone
-# left open, and it is held on `Maximum number of accounts` - measured 10 during Stage 1c
-# step 7.0, against the 15 that were requested. Stage 2 step 3.2 skips staging/bootstrap/ for
-# that reason, and Stage 8 is the first stage that needs the account. "Has the increase
-# landed" is a question somebody asks every few weeks, and it should not require remembering
-# which console page shows it.
+# Why this exists, and it is one number: `Maximum number of accounts`, measured 10 during
+# Stage 1c step 7.0 against the 15 that were requested, on which Stage 14's vending is held.
+# "Has the increase landed" is a question somebody asks every few weeks, and it should not
+# require remembering which console page shows it.
 #
 # The measurement only means something from Management, and the script is built around that
 # trap. From a member account the same quota reads 0.0 - Service Quotas answers about the
@@ -38,9 +36,9 @@
 # that Service Quotas publishes no policy-size quota for `organizations`, and that absence is
 # only visible if the list is shown rather than filtered.
 #
-# The quotas of a global service live in us-east-1, measured on the first authoritative run
-# (2026-08-15): from Management, us-west-2 answers NoSuchResourceException for the whole
-# `organizations` service-code - not an empty list. Organizations is homed in N. Virginia,
+# The quotas of a global service live in us-east-1 (measured 2026-08-15): from Management,
+# us-west-2 answers NoSuchResourceException for the whole `organizations` service-code - not an
+# empty list. Organizations is homed in N. Virginia,
 # so the three service-quotas calls below carry `--region us-east-1` explicitly (the last
 # --region on a command wins), while sts/organizations stay on the script's default Region.
 # The 1a log recorded the same fact from the console: the increase had to be requested

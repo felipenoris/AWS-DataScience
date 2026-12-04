@@ -5,11 +5,10 @@
 #   reads:    *.md across the repository. No AWS session, no side effect.
 #   exit:     0 clean | 1 at least one broken reference
 #
-# In `make check` since 2026-09-19; `make check-docs` still runs it alone. It was red until
-# 2026-09-18 on two things: the untracked copies of this repository under `.terraform/` and
-# `.claude/`, which iter_md_files no longer reads, and stage files whose dated measurements were
-# phrased as account counts - the account-count scan cannot tell one of those from a count that goes
-# stale, so those sentences were rewritten to name the set.
+# `make check` runs it, and `make check-docs` runs it alone. iter_md_files skips the untracked
+# copies of this repository under `.terraform/` and `.claude/`. The account-count scan cannot
+# tell a dated measurement phrased as an account count from a count that goes stale, so prose
+# names the set instead.
 
 from __future__ import annotations
 

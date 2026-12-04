@@ -38,9 +38,9 @@ reads:    logs:DescribeLogGroups, ListTagsForResource; cloudtrail:DescribeTrails
 exits:    0 all checks passed | 1 a call failed | 2 a check FAILED
 """
 
-# Steps 2 and 8 are not built. OB-3 reads `note` until some alarm measured carries an SNS action,
-# and OB-4 until the [D] rows' account holds a backup plan; from then on an alarm that notifies
-# nobody, or a volume no plan covers, is a `fail`, so a half-built step is loud (Lesson 50).
+# OB-3 reads `note` until some alarm measured carries an SNS action (step 2), and OB-4 until the
+# [D] rows' account holds a backup plan (step 8); from then on an alarm that notifies nobody, or
+# a volume no plan covers, is a `fail`, so a half-built step is loud (Lesson 50).
 #
 # What it cannot see, since an empty listing and a missing account look alike:
 #   - The CloudTrail bucket is Log Archive's, which holds no CLI profile (D33/D34). OB-2 is

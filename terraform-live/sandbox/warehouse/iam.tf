@@ -4,11 +4,10 @@
 # makes it exactly the role D13 is about: a warehouse that could read a lake prefix directly would
 # be a second producer into the governed lake, outside Lake Formation.
 #
-# IT REACHES NOTHING, AND THAT IS THE DECISION (5b decision 5). No s3:* on any of the five lake
-# buckets, no lakeformation:GetDataAccess, no glue: anything. COPY from awsds-sandbox-lake is the
-# plausible first ask and it has no demander yet; a role with no policy makes the first grant a
-# deliberate act with a named requester, which is how the drop-box's statements were eventually got
-# right.
+# It reaches nothing, by 5b decision 5: no s3:* on any of the five lake buckets, no
+# lakeformation:GetDataAccess, no glue: anything. COPY from awsds-sandbox-lake is the plausible first
+# ask and it has no demander yet; a role with no policy makes the first grant a deliberate act with a
+# named requester.
 #
 # It exists at all because a namespace wants one: `default_iam_role_arn` is what Redshift assumes
 # for those operations, and leaving it unset would have the service pick or refuse rather than have
@@ -53,23 +52,21 @@ data "aws_iam_policy_document" "namespace_trust" {
 
 # ------------------------------------------------------------ layer 2: the project role's reach
 #
-# ONE POLICY PER ADMITTED PROJECT, resource-scoped to this account's workgroups. What it grants is
+# One policy per admitted project, resource-scoped to this account's workgroups. What it grants is
 # AWS's own same-shape list from the SMUS Redshift access-role sample, minus everything that sample
 # asks for and this design refuses:
 #
-#   sqlworkbench:* on *      refused as an unmeasured wildcard, NOT by any gate in this repository:
+#   sqlworkbench:* on *      refused as an unmeasured wildcard, not by any gate in this repository:
 #                            check-iam-wildcards.py matches `arn:aws:iam::*:` and scans the identity
 #                            plane, so it neither sees this slice nor judges an action (read
-#                            2026-09-21, correcting the reason this line first gave). The project
-#                            role already carries SageMakerStudioProjectUserRolePolicy, whose
-#                            sqlworkbench grants are the portal's own; whether that is enough for a
-#                            same-account connection is 6h 3.5's CloudTrail reading. If the portal
-#                            turns out to need it, it goes on the ACCESS ROLE below rather than here.
-#   redshift:*               refused - those are the PROVISIONED cluster APIs. This design has no
-#                            cluster, and 5b 3.1 denies creating one organization-wide. Whether the
-#                            portal calls them anyway is read from CloudTrail at 6h 3.5, which is
-#                            also what decides 5b 1.10's third endpoint.
-#   secretsmanager:*         refused on the ADMIN secret above all: a project role that can read the
+#                            2026-09-21). The project role already carries
+#                            SageMakerStudioProjectUserRolePolicy, whose sqlworkbench grants are the
+#                            portal's own; the sqlworkbench actions the portal calls as the access
+#                            role are that role's portal policy below (6h 3.5, trail of 2026-10-10).
+#   redshift:*               refused - those are the provisioned cluster APIs. This design has no
+#                            cluster, and 5b 3.1 denies creating one organization-wide. The portal
+#                            called none of them (6h 3.5, trail of 2026-10-10).
+#   secretsmanager:*         refused on the admin secret above all: a project role that can read the
 #                            namespace admin's credential has the admin's rights, and layer 3 stops
 #                            meaning anything. A purpose-made secret for the project's own database
 #                            user is a different object and is 6h decision 2's fallback.
@@ -78,8 +75,8 @@ data "aws_iam_policy_document" "namespace_trust" {
 #                            SageMakerStudioProjectUserRolePolicy grants the family to the project
 #                            role on a workgroup tagged with its project (simulated 2026-10-18, 6h 5.3),
 #                            so the omission here closes nothing for that role. The access role, which
-#                            carries no AWS policy, holds only the four metadata reads a data source
-#                            calls, in its portal policy below (SUP-460).
+#                            carries no AWS policy, holds only the Data API calls a data source
+#                            makes, in its portal policy below (SUP-460).
 resource "aws_iam_policy" "project_warehouse" {
   for_each = var.projects
 
@@ -96,8 +93,8 @@ data "aws_iam_policy_document" "project_warehouse" {
   # layer 1's tag off it. All three are scoped to the workgroup ARN pattern of this account and
   # region - never `*`, which would admit a workgroup in any account this role might ever reach.
   #
-  # THE WILDCARD IS ON THE ID AND IT HAS TO BE (measured at 5b step 1.9, 2026-09-20). A workgroup's
-  # ARN carries a SERVICE-MINTED UUID, not its name, and a destroy/re-create under the same name
+  # The wildcard is on the id, and it has to be (measured at 5b step 1.9, 2026-09-20). A workgroup's
+  # ARN carries a service-minted UUID, not its name, and a destroy/re-create under the same name
   # produces a different one: `workgroup/75b926c8-…` became `workgroup/4b0577a2-…` across one
   # `make down`/`make up`. So a policy naming this workgroup's ARN exactly would authorize nothing
   # after the next session, and the failure would arrive as a project whose queries stopped
@@ -119,7 +116,7 @@ data "aws_iam_policy_document" "project_warehouse" {
 
   # ListWorkgroups takes no resource - it is how a client discovers which workgroup it may use
   # instead of being told one. Without it the portal's dropdown is empty and the only path left is a
-  # hand-typed JDBC URL, which is the shape 6h 3.1 is trying to avoid measuring.
+  # hand-typed JDBC URL.
   statement {
     sid       = "ListingWorkgroupsHasNoResource"
     effect    = "Allow"
@@ -127,7 +124,7 @@ data "aws_iam_policy_document" "project_warehouse" {
     resources = ["*"]
   }
 
-  # The project role must be able to ASSUME THE ACCESS ROLE below, and this is stated here rather
+  # The project role must be able to assume the access role below, and this is stated here rather
   # than relied on. AWS's cross-account procedure publishes the access role's trust policy and never
   # mentions granting the project role anything - which implies one of the managed policies the
   # service attaches already carries it. That is a claim about an AWS managed policy's contents, and
@@ -148,7 +145,7 @@ resource "aws_iam_role_policy_attachment" "project_warehouse" {
   policy_arn = aws_iam_policy.project_warehouse[each.key].arn
 
   lifecycle {
-    # THE BOUNDARY IS THE CHECK, and it is checked here rather than trusted. A role that is not
+    # The boundary is the check, and it is checked here rather than trusted. A role that is not
     # under awsds-sandbox-project-boundary is not a project role this estate governs, whatever its
     # name looks like, and giving it GetCredentials would put a database session outside D13 - the
     # exact property the Bedrock grant chose its own shape to keep (Stage 6e decision 8).
@@ -161,9 +158,9 @@ resource "aws_iam_role_policy_attachment" "project_warehouse" {
 
 # ------------------------------------- the access role, one per admitted project (6h 3.1, 3.2)
 #
-# THE PORTAL REQUIRES THIS ROLE AND AWS'S DOCUMENTATION SAYS IT DOES NOT (measured 2026-09-21, by
+# The portal requires this role, and AWS's documentation says it does not (measured 2026-09-21, by
 # the user, in the portal, on a same-account connection). AWS's "Gaining access to Amazon Redshift
-# resources" splits into two procedures: the SAME-ACCOUNT one is three steps and names no access
+# resources" splits into two procedures: the same-account one is three steps and names no access
 # role at all - the admin tags the objects and "must send you a username and password" - while the
 # access role, its trust policy and the `RedshiftDbUser` tag all live under "resources in a
 # different account". The form's own help repeats it: "Access role ARN is optional. Required when
@@ -173,9 +170,9 @@ resource "aws_iam_role_policy_attachment" "project_warehouse" {
 # marked optional beside it and the access role is not. So the implemented form and the documented
 # procedure disagree, and the form is what has to be satisfied.
 #
-# WHY THAT IS THE BETTER OUTCOME ANYWAY. The API's own credential model (`create-connection`'s
+# The role is the better outcome anyway. The API's own credential model (`create-connection`'s
 # `redshiftProperties.credentials`) is a tagged union with exactly two variants, `secretArn` and
-# `usernamePassword` - there is NO IAM variant. The portal's "IAM credentials" is this role plus the
+# `usernamePassword` - there is no IAM variant. The portal's "IAM credentials" is this role plus the
 # `RedshiftDbUser` tag, which is how it reaches a database with no standing credential anywhere.
 # That is what 6h decision 2 asked for and could not find a mechanism for; the mechanism is here,
 # and the purpose-made secret that decision 2 held in reserve is not needed.
@@ -187,22 +184,14 @@ resource "aws_iam_role" "project_access" {
 
   assume_role_policy = data.aws_iam_policy_document.project_access_trust[each.key].json
 
-  # `RedshiftDbUser` DECIDES THE DATABASE USER, which is why the value is the project role's name
+  # `RedshiftDbUser` decides the database user, which is why the value is the project role's name
   # rather than something new. AWS: the tag "determines the federated database user within the
-  # databases". Whether the platform uses it VERBATIM or prefixes it the way an IAM-derived user is
-  # spelled (`IAMR:<role>`) is not stated on any page read on 2026-09-21 - so the value is chosen to
-  # make the two candidate spellings collapse onto the pair of database users layer 3 would have
-  # needed anyway:
+  # databases". No page read on 2026-09-21 said whether the platform uses it verbatim or prefixed;
+  # the trail of 2026-10-10 settled it (6h step 1.4): Redshift prefixes it, so the database user is
+  # `IAMR:datazone_usr_role_<project>_<env>`, which is also what a direct IAM session from JupyterLab
+  # would resolve to.
   #
-  #   verbatim  -> `datazone_usr_role_<project>_<env>`
-  #   prefixed  -> `IAMR:datazone_usr_role_<project>_<env>`, which is also what a direct IAM session
-  #                from JupyterLab would resolve to
-  #
-  # Both exist in the database and both hold `sbx_lab_rw`, so the first connection cannot land on a
-  # user with no grants. Which one it picked is then a readable fact in `pg_user`, and the other is
-  # one `DROP USER` - the same discipline the runbook's section P takes for the identifier itself.
-  #
-  # `RedshiftDbRoles` IS DELIBERATELY ABSENT. It would map a database role at first sign-in and save
+  # `RedshiftDbRoles` is deliberately absent. It would map a database role at first sign-in and save
   # the GRANT, but AWS: "In a case where you pass a role name that doesn't exist in the database,
   # it's ignored" - a typo would produce a session with no privileges and nothing anywhere saying
   # why. Layer 3 stays in SQL, where WH-12 reads it back.
@@ -235,7 +224,7 @@ data "aws_iam_policy_document" "project_access_trust" {
     }
   }
 
-  # The session carries WHO is querying, not just which project. `datazone:userId` is a principal tag
+  # The session carries who is querying, not just which project. `datazone:userId` is a principal tag
   # the portal sets on the project role's session, and propagating it as the source identity is what
   # makes 6h 3.5's CloudTrail reading able to name a person rather than a role - the question 6d
   # step 7 left open when `StartSession` turned out to be called as the project role.
@@ -283,7 +272,7 @@ data "aws_iam_policy_document" "project_access_trust" {
   }
 }
 
-# The access role carries the SAME layer 2 policy as the project role. One authored document, two
+# The access role carries the same layer 2 policy as the project role. One authored document, two
 # holders: the project role for a direct IAM session from JupyterLab, the access role for the
 # portal's connection. Giving the access role its own copy is how the two would drift (Lesson 33).
 resource "aws_iam_role_policy_attachment" "project_access_warehouse" {
@@ -294,41 +283,39 @@ resource "aws_iam_role_policy_attachment" "project_access_warehouse" {
 }
 
 # What the portal's own flow calls, and every action here is in CloudTrail rather than in a sample.
-# This policy is the ACCESS ROLE'S ALONE: the project role reaches the dropdown with the shared
+# This policy is the access role's alone: the project role reaches the dropdown with the shared
 # document above and never makes these calls. Read from the account's trail on 2026-10-10, after the
 # connection was created and read `Available`:
 #
-# THE EVENT NAME IS NOT THE ACTION, and reading one for the other wasted a cycle here. CloudTrail
-# logged events `GetResources` and `ExecuteQuery`; the denial MESSAGE on those same events names the
-# action being authorized, and it is neither:
+# The event name is not the action. CloudTrail logged events `GetResources` and `ExecuteQuery`; the
+# denial message on those same events names the action being authorized, and it is neither:
 #
 #   event GetResources  -> sqlworkbench:CreateConnection   AccessDenied x12  access role
 #   event GetResources  -> sqlworkbench:DriverExecute      AccessDenied x7   access role (lifted)
 #   event GetCatalogs   -> glue:GetCatalogs                AccessDenied x7   access role
 #   event GetNamespace  -> redshift-serverless:GetNamespace AccessDenied x1  access role (lifted)
-#   event GetDatabase   -> LAKE FORMATION, not IAM: "Insufficient Lake Formation permission(s):
-#                          Required Describe on raw"       x8                PROJECT role
+#   event GetDatabase   -> Lake Formation, not IAM: "Insufficient Lake Formation permission(s):
+#                          Required Describe on raw"       x8                project role
 #   redshift-serverless:GetWorkgroup   ok x3   access role
 #   redshift-serverless:GetCredentials ok x4   access role
-#   redshift-serverless:ListWorkgroups ok x1   PROJECT role
+#   redshift-serverless:ListWorkgroups ok x1   project role
 #
-# The `raw` refusal is NOT a gap. The query editor enumerates every Glue database it can see and
+# The `raw` refusal is not a gap. The query editor enumerates every Glue database it can see and
 # meets the lake's raw layer, where this project holds no `DESCRIBE`. Granting it would be a
 # governance change (GOVERNANCE.md's grant rules), not a connection fix, so it stays refused.
 #
-# WHAT IS GRANTED AND WHAT IS WITHHELD. The two real sqlworkbench actions plus the rest of the
-# unconditional set of AmazonRedshiftQueryEditorV2NoSharing v9 - the "operate the editor" surface.
-# That managed policy DOES carry both real actions (`DriverExecute` unconditionally,
-# `CreateConnection` under `aws:RequestTag/sqlworkbench-resource-owner = $${aws:userid}`), so
-# attaching it was a live option; it is not attached because it also brings
-# `redshift:DescribeClusters` for a cluster this design does not have and a secret-creation grant,
-# and because AWS edits a managed policy under its holders (Lesson 49).
+# The policy grants the two real sqlworkbench actions plus the rest of the unconditional set of
+# AmazonRedshiftQueryEditorV2NoSharing v9 - the "operate the editor" surface. That managed policy
+# carries both real actions (`DriverExecute` unconditionally, `CreateConnection` under
+# `aws:RequestTag/sqlworkbench-resource-owner = $${aws:userid}`); it is not attached because it also
+# brings `redshift:DescribeClusters` for a cluster this design does not have and a secret-creation
+# grant, and because AWS edits a managed policy under its holders (Lesson 49).
 #
-# The OWNER-SCOPED half is deliberately NOT granted: saved queries, notebooks and charts carry a
+# The owner-scoped half is deliberately not granted: saved queries, notebooks and charts carry a
 # `sqlworkbench-resource-owner` tag, and `sqlworkbench:*` would let one project's session read and
 # delete another principal's, account-wide, with a second project's access role (6h decision 8)
-# widening it again. `CreateConnection` is unconditional here only until the first SUCCESS shows
-# whether the portal sends that owner tag - which the trail answers, with no further apply cycle.
+# widening it again. `CreateConnection` is unconditional: the portal's request carries no owner tag
+# (6h 3.5's trail), so the managed policy's condition would refuse it.
 resource "aws_iam_policy" "project_access_portal" {
   for_each = var.projects
 
@@ -357,7 +344,7 @@ data "aws_iam_policy_document" "project_access_portal" {
     sid    = "OperateTheQueryEditorSession"
     effect = "Allow"
     actions = [
-      # THE ACTIONS REFUSED, AND THEY ARE NOT THE CLOUDTRAIL EVENT NAMES. The events read
+      # These are the refused actions, not the CloudTrail event names. The events read
       # `GetResources` and `ExecuteQuery`; the actions those events authorize, named in the denial
       # message, are `CreateConnection` and `DriverExecute`. A policy written from the event name
       # grants nothing, and the refusal that follows is identical to the first one.
@@ -399,7 +386,7 @@ data "aws_iam_policy_document" "project_access_portal" {
 
   # A governed table Lake Formation shares to this account from the lake's (Stage 9 9.5's datashare,
   # registered there as the federated database governed_trades), read through the warehouse's consumer
-  # database of the same name. The Redshift consumer calls Glue as THIS role, the session's IAM
+  # database of the same name. The Redshift consumer calls Glue as this role, the session's IAM
   # principal, and never as the project role the database user is named after (refused 2026-10-25,
   # glue:GetTable); Lake Formation's grant to this role decides which tables, and this decides only
   # that the catalog may be read.
@@ -523,7 +510,7 @@ data "aws_iam_policy_document" "project_access_portal" {
   }
 
   # The tag reads AWS names for "signing in using IAM credentials", where the database user comes
-  # from a tag key and value. UNEXERCISED as of 2026-10-10 - the trail shows no `tag:GetResources`,
+  # from a tag key and value. Unexercised as of 2026-10-10 - the trail shows no `tag:GetResources`,
   # and the sqlworkbench refusals may have stopped the flow before it got here. The condition is
   # AmazonRedshiftQueryEditorV2NoSharing's: the read is only permitted when the query editor is the
   # caller, so this cannot become a general tag-enumeration grant on the account.

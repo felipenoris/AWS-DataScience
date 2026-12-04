@@ -15,20 +15,17 @@
 #                                                        update, so the creation templates below say
 #                                                        MUTABLE where every repository this slice
 #                                                        authors says IMMUTABLE (ecr-repo module)
-#   the first pull "may require a route to the internet"  the reading is the deliverable (5.2,
-#                                                        verification vii): the upstreams need no
-#                                                        credential and their pulls are initiated
-#                                                        by AWS addresses, so the requirement may
-#                                                        not bite. If it does, the fallbacks are
-#                                                        ranked in the stage file, a NAT gateway
-#                                                        last
+#   the first pull "may require a route to the internet"  it does not: on 2026-10-12 the first pull
+#                                                        succeeded on all three rules with no route,
+#                                                        ECR fetching the upstreams itself
+#                                                        (verification vii, SUP-086, SUP-087)
 #   the cached repositories are created by ECR           so a consumer grant rides on the
 #                                                        registry-level permission policy, never on
 #                                                        a per-repository one. No cross-account
-#                                                        consumer exists today: the runner pulls in
-#                                                        the registry's own account, by its identity
+#                                                        consumer exists: the runner pulls in the
+#                                                        registry's own account, by its identity
 #                                                        policy (6.1), so no registry policy is
-#                                                        written yet
+#                                                        written
 #
 # The puller needs `ecr:BatchImportUpstreamImage` on the cache prefix, and `ecr:CreateRepository`
 # for a repository that does not exist yet - runners/ grants both, scoped to the three prefixes.

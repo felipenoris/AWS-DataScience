@@ -28,10 +28,8 @@ data "aws_caller_identity" "current" {}
 # authors boundaries (Lesson 18). The role name and the log-group name are one contract: the vpc
 # module creates "<prefix>-vpc-flow-logs" and this policy is scoped to exactly that group.
 #
-# The prefix is derived once (Stage 6c step 0.4, 2026-09-06) and mirrors the vpc module's own
-# local, so the role and the log group keep that contract. An empty suffix reproduces the pre-6c
-# names byte for byte, which is what makes this slice's plan read `No changes` on the version bump
-# alone.
+# The prefix is derived once (Stage 6c step 0.4) and mirrors the vpc module's own local, so the
+# role and the log group keep that contract.
 locals {
   name_prefix = var.name_suffix == "" ? "awsds-${var.env}" : "awsds-${var.env}-${var.name_suffix}"
 }

@@ -80,7 +80,7 @@ variable "tenants" {
 # register, so a project that is gone leaves a row here and §R's second half stays auditable.
 
 variable "wired_projects" {
-  description = "SMUS projects with an S3 connection into this bucket: a free-form key => { project_role_name, project_id }. Empty until step 4.1. Appended by runbooks/sandbox-lake.md W and removed by R - an entry outliving its project is the finding, not the record. The role arrives as a name, never an ARN: the ARN carries the account id, this table lives in a tracked file, and aws/INDEX.md rule 1 forbids the copy - iam.tf builds the ARN from the account this slice already reads."
+  description = "SMUS projects with an S3 connection into this bucket: a free-form key => { project_role_name, project_id }. Appended by runbooks/sandbox-lake.md W and removed by R - an entry outliving its project is the finding, not the record. The role arrives as a name, never an ARN: the ARN carries the account id, this table lives in a tracked file, and aws/INDEX.md rule 1 forbids the copy - iam.tf builds the ARN from the account this slice already reads."
   type = map(object({
     project_role_name = string
     project_id        = string
