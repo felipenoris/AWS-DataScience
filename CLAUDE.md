@@ -514,7 +514,7 @@ request.
   and Production's `us-west-2`, frozen by Stage 6e's 7.5;
   `claude-opus-5`, `claude-sonnet-5` and the 5.5 three are refused for this account (`EXC-08`).
 - **Module pins** are read from the callers (`grep -rn '?ref=' terraform-live`). Abandoned on origin and never
-  pinned (Lesson 46): `vpc-egress` v0.9.0, v0.11.0, v0.12.0 to v0.14.0, `vpc-v0.3.0` and `wireguard-v0.8.0`.
+  pinned (Lesson 46): `vpc-egress` v0.9.0, v0.11.0, v0.12.0 to v0.14.0 and v0.21.0, `vpc-v0.3.0` and `wireguard-v0.8.0`.
 - **The VPN** has two client profiles, monitored and split-tunnel, on one key (`vpn.md` §C7). With the
   tunnel down, macOS's system proxy breaks the `aws` CLI and `gh`, and `NO_PROXY='*'` is the override. A CLI login
   answered in a browser that holds a portal session as another user ends that session, so `aws/login.py`

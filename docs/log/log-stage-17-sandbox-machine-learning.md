@@ -7448,3 +7448,10 @@ no apply.*
   `ecr.us-west-2.api.aws`, `dkr.ecr.us-west-2.amazonaws.com` and `.dkr.ecr.us-west-2.amazonaws.com`,
   `dkr-ecr.us-west-2.on.aws` and `.dkr-ecr.us-west-2.on.aws`. The line is R4's step 3 input
   (`promotion.md` N.11.4).
+- **`vpc-egress-v0.21.1`**: `origin/main` at `a9ada553` carried #467, which edited two comments in
+  `terraform-modules/vpc-egress` (`dns-firewall.tf`, `no-proxy.tf`) after the tag, so the module's tree on
+  the merged branch (`d6192657`) differed from v0.21.0's (`8576ffb1`), which Recipe B's check after a merge
+  treats as a defect. `origin/main` was merged at 20:05 UTC as `8f9ff30c`, `vpc-egress-v0.21.1` tagged on it
+  and pushed, and `git ls-remote` answered `8f9ff30cbfd743680aca6ca3ec3024c94b0f417c`. v0.21.0 is abandoned,
+  never pinned. `check-gitlab-mirror.py --plan` pinned at v0.21.1 printed the same line, 68 entries, sha256
+  `58c06a1f37a000bf`.
