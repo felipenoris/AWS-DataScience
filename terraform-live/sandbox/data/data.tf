@@ -27,9 +27,9 @@ data "aws_partition" "current" {}
 #
 # Cross-account, so the profile rides in the config - the same idiom data-governance/data/ uses in
 # the opposite direction, and the same failure mode: a lake that has not been applied fails by name
-# here instead of resolving to nothing three resources later. Beyond S3 the read needs kms:Decrypt
-# on that account's alias/awsds-data-tfstate key; the profile is that account's InfrastructureAccess,
-# which holds it.
+# here instead of resolving to nothing three resources later. The object is under that account's AWS
+# managed key aws/s3, whose policy admits that account's principals alone, so the read runs as that
+# account's InfrastructureAccess.
 
 data "terraform_remote_state" "lake" {
   backend = "s3"
