@@ -2257,3 +2257,43 @@ próxima sessão prevista no schedule."), with `git` alone and no AWS call.*
   module pin. So 9.2's counts stand for SB2's plans: `sandbox/warehouse/` with the three switches on, *"Plan:
   2 to add, 1 to change, 0 to destroy."*; `sandbox/data/` with the key statement on, *"Plan: 0 to add, 1 to
   change, 0 to destroy."*, and *"No changes."* at its defaults.
+
+## 2026-12-05 — 8.15's Cost Explorer half, and 9.2's counts planned against the state, nothing up
+
+*Claude's hand, in a session the user started with "Faça toda a preparação necessária para a próxima sessão
+prevista no schedule. Antecipe o que for possível antes de eu subir o ambiente.", the infrastructure user
+signed in. Reads only, as the infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`,
+from 15:45 to 16:00, the `awsds` token valid to 16:37:18. The plans ran from this session's worktree, its
+`terraform-live/` equal to `main` at `3c9085db`, with no plan file. Times UTC.*
+
+- **[Claude] 8.15, Sandbox's Cost Explorer** at 15:45:12, 2026-12-03 to 2026-12-05 by service and usage type,
+  every day estimated. 2026-12-04, the day of pass 8's sitting (00:35 to 02:36), reads 1.82 USD:
+  - Glue's `USW2-GlueInteractiveSession-DPU-Hour`, 1.513612 DPU-h and 0.665989 USD, 0.44 USD per DPU-h.
+    `list-sessions` at about 15:50 lists the sitting's five sessions alone that day, their `DPUSeconds`
+    unchanged since 02:40 on 2026-12-04: 60.0 for each of the three `FAILED` at start, 2509.255 and 2758.43,
+    5447.685 in all, 1.513246 DPU-h. The failed sessions bill, the line reading 1.4632 without them; it holds
+    1.3 DPU-seconds more than the sum, 0.0002 USD (`SUP-368`);
+  - no Redshift line: the trial absorbed the warehouse's 0.312 USD and the managed workgroup's 0.768 (the
+    entry of 2026-12-04 on 8.15's Redshift half);
+  - the raise: `VpcEndpoint-Hours` 24 hours and 0.24 USD, twelve endpoints for two hours; the space's
+    `JupyterLab-ml.t3.medium` 1.08 hours, 0.054; the probes' `t4g.nano` 3.73 hours, 0.016; Config 211 items,
+    0.633, the day's other applies among them;
+  - Bedrock's one line, `USW2-TitanEmbeddingV2-Text-input-tokens`, 656.708 thousand tokens and 0.0131 USD:
+    two ingestion jobs of `eighth-experimentation`'s knowledge base `QWDNVYXADH`, at 00:14:53 and 01:04:17,
+    each started by DataZone's environment deployer inside an *Update project*, R3's of about 00:07 and 8.9's
+    second of 00:57:37. Each wrote 1,457 `InvokeModel` calls on `p391nstyc81c` and failed with 20 documents
+    scanned and none indexed (`SUP-524`, `SUP-411`).
+- **[Claude] What it answers**: xxvi. Pass 8's sitting billed 0.666 USD of Glue sessions, about 0.0066 of
+  embeddings for 8.9's second redeploy and the raise's lines; the managed workgroup's 0.768 USD and the
+  warehouse's 0.312 fell inside the trial.
+- **[Claude] 9.2's counts against the state**, 15:46:11 to 15:47:42, `sandbox/data/`'s plans passing the
+  project folder's `terraform.auto.tfvars`:
+  - `sandbox/warehouse/` with pass 8's three switches, *"Plan: 2 to add, 1 to change, 0 to destroy."*:
+    `aws_iam_role.data_transfer[0]` and `aws_iam_role_policy.data_transfer[0]` created,
+    `aws_iam_policy.project_access_portal["avhvbqn37ty7m8"]` updated in place; with
+    `all_projects_tag_enabled=true` alone, *"No changes."*;
+  - `sandbox/data/` with the key statement, *"Plan: 0 to add, 1 to change, 0 to destroy."*,
+    `module.consumer_data.module.data_key.aws_kms_key.this` updated in place; at its defaults,
+    *"No changes."*.
+- **[Claude] What waits**: [user] the free-trial reading the day after the sitting, before SB2's raise (5b
+  0.3a); pass 9's 9.2 to 9.8 in SB2 before 2026-12-19; then section 7's close.
