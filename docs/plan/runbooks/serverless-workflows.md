@@ -57,8 +57,10 @@ of the package has run in a job or on a worker yet.
 | the network | the two private subnets and the project's security group, injected by the portal | no default route: AWS is reached through the VPC endpoints, S3 through the gateway endpoint |
 | the key | the project CMK (`alias/awsds-<env>-project`) | the workflow's encryption, the job's volume and outputs, the bucket |
 
-**The worker** is 1 vCPU and 3 GiB with Python 3.12, Airflow 3.0.6, the Amazon provider 9.32.0 and boto3
-1.43.1. It has no internet and no proxy. A task holds its worker for its whole duration, sensor waits
+**The worker** is 1 vCPU and 3 GiB with Python 3.12, Airflow 3.0.6, the Amazon provider 9.38.0 and boto3
+1.43.1. A task read the provider and Python 3.12.16 on 2026-11-21 (Stage 20 2.2), where 2026-10-11 read
+9.32.0 and 3.12.14; it also read 2 CPUs, `MemTotal` 7,952,724 kB and no cgroup limit file, and what the
+service enforces between the two sizes is unmeasured. It has no internet and no proxy. A task holds its worker for its whole duration, sensor waits
 included, and bills 0.088 USD per task-hour with a one-minute minimum. Measured on 2026-10-11:
 
 - `python3` is `/opt/mwaa-serverless-venv/bin/python3`, 3.12.14, with pip 23.2.1 and boto3 1.43.1, and the

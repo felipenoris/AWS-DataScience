@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Done 2026-08-16** ([log](../../log/log-stage-02-terraform-foundation.md)). The stage left a state bucket in every Terraform-managed account, locked natively by S3, with `production/bootstrap/` holding D36's second key (3.4); the version pin and a three-platform lock file in every slice; the `pre-commit`/`tflint`/`checkov` gate and the checks behind `make check` and `make check-ou` (step 9, 3.5, 8.1); the Organizations policy delegation into Identity, narrowed to the `InfrastructureAccess` role (5.0, 5.1, 5.1a, INT-20); `identity/sso/` with the six persona permission sets written and `InfrastructureAccess` imported; `identity/org-policies/` with the ten documents and their ten attachments imported, no `content` diff; and D11's `make up`/`down`/`status` over a layer table, proven on a throwaway `[E]` slice (the Validation). Step 7 moved to Stage 3 step 1.1a. Later stages changed three outcomes: Stage 6b turned `development/` into `staging/` on `awsds-staging-tfstate`, and Stage 12 decisions due 5 and 6 turned the state keys' rotation off and moved the buckets' default encryption to `aws/s3` (2.1). Left open: verification (i)'s second half; decision 4's boundary object, deferred to Stage 3, which no set carries |
+| **Status** | **Done 2026-08-16** ([log](../../log/log-stage-02-terraform-foundation.md)). The stage left a state bucket in every Terraform-managed account, locked natively by S3, with `production/bootstrap/` holding D36's second key (3.4); the version pin and a three-platform lock file in every slice; the `pre-commit`/`tflint`/`checkov` gate and the checks behind `make check` and `make check-ou` (step 9, 3.5, 8.1); the Organizations policy delegation into Identity, narrowed to the `InfrastructureAccess` role (5.0, 5.1, 5.1a, INT-20); `identity/sso/` with the six persona permission sets written and `InfrastructureAccess` imported; `identity/org-policies/` with the ten documents and their ten attachments imported, no `content` diff; and D11's `make up`/`down`/`status` over a layer table, proven on a throwaway `[E]` slice (the Validation). Step 7 moved to Stage 3 step 1.1a. Later stages changed what it left: Stage 6b turned `development/` into `staging/` on `awsds-staging-tfstate`, and Stage 12 decisions due 5 and 6 turned the state keys' rotation off, moved the buckets' default encryption to `aws/s3` and, at step 11.3.3 on 2026-12-04, scheduled the five account state keys' deletion, D36's `-tfstate-pki` staying (2.1, 3.4). Left open: verification (i)'s second half; decision 4's boundary object, deferred to Stage 3, which no set carries |
 | **Prerequisites** | Stages 1a, 1b, 1c and 1d (the landing zone closed 2026-08-15). `Staging` was unvended when the stage ran, so 3.2 skipped its bootstrap slice and step 5 its assignments; Stage 6b made the account by renaming Development |
 | **Consumes** | [D3](../decisions/D03-terraform-state.md), [D10](../decisions/D10-identity-center-delegation.md), [D11](../decisions/D11-lab-lifecycle.md), [D16](../decisions/D16-break-glass.md), [D23](../decisions/D23-ou-structure.md), [D27](../decisions/D27-catalog-maintenance.md), [D30](../decisions/D30-scp-recovery.md) *(reverted; its surviving consequence is step 5's rationale)*, [D32](../decisions/D32-account-factory-sso-user.md), [D33](../decisions/D33-control-tower-admin-user.md), [D34](../decisions/D34-account-vending.md), [D35](../decisions/D35-sandbox-cardinality.md), [D36](../decisions/D36-internal-pki.md), [D37](../decisions/D37-nested-ou-inheritance.md) *(5.3/9.3 — `Sandboxes` carries nothing)* — plus, for step 5's six permission sets, the design of record in [Stage 1b step 3](stage-01b-identity-and-controls.md) and the decisions it lists (D14, D18-D22, D31): written here, specified there |
 | **Proves** | [INT-20](../integrations.md) — the Organizations policy delegation into the Identity account, which step 5 assumes and no earlier stage creates |
@@ -59,11 +59,11 @@ SSE-KMS with S3 Bucket Keys, Block Public Access on all four flags, a TLS-only b
 multipart uploads (decision 3), `prevent_destroy` and `force_destroy = false` (`conventions.md` §5.1
 rule 1). The provider block, the shape every slice copies, takes `region` from the generated tfvars
 (2.6) and carries the five mandatory tags of `conventions.md` as `default_tags`, because 1c's tag SCP
-names `ec2:RunInstances` alone and nothing else stops an untagged resource. Stage 12 changed three
-things ([`bootstrap/main.tf`](../../../terraform-live/sandbox/bootstrap/main.tf)): rotation is off
-(decision due 5); the default encryption is the AWS managed key `aws/s3` (decision due 6), so the
-account key encrypts only the objects written before and leaves once Stage 12 step 11.3 has rewritten
-them; and the bucket policy's `DenyObjectsToAllButTheStateRoles` decides who reads the state.
+names `ec2:RunInstances` alone and nothing else stops an untagged resource. Stage 12 changed the slice
+([`bootstrap/main.tf`](../../../terraform-live/sandbox/bootstrap/main.tf)): rotation went off (decision
+due 5); the default encryption is the AWS managed key `aws/s3` (decision due 6), and the account key
+left at step 11.3.3 on 2026-12-04, `PendingDeletion` to 2027-01-03, after step 11.3 had rewritten the
+current objects; and the bucket policy's `DenyObjectsToAllButTheStateRoles` decides who reads the state.
 
 **2.2 — The two-phase apply, the documented chicken-and-egg exception.** Phase 1 applies with local
 state and creates the bucket and the key. Phase 2 uncomments `backend.tf`, runs
@@ -80,7 +80,9 @@ cycle. The slice stays plain resources; 3.5 guards the copies.
 `foundation/` does not exist at bootstrap time, and its keys are the account's general-purpose keys for
 data and logs, a separate object, so "who may read the state" and "who may read the data" stay separate
 questions (the D31/D36 reasoning). The key policy delegates to the account's IAM, the shape
-`terraform-modules/kms-key` copies. The audit-granularity cost of S3 Bucket Keys is 2.7.
+`terraform-modules/kms-key` copies. The audit-granularity cost of S3 Bucket Keys is 2.7. No account state
+key exists since Stage 12 step 11.3.3 (2026-12-04): the buckets encrypt under `aws/s3`, and D36's PKI key
+(3.4) is the one state key left.
 
 **2.5 — The backend block, the one place the no-region-literals rule cannot apply.** A `backend` block
 cannot interpolate variables, so each slice keeps an empty `backend "s3" {}` in `backend.tf` (partial
@@ -127,10 +129,10 @@ names *the* sandbox: names arrive as variables (2.6), and the per-unit naming is
 **3.4 — `production/pki/` keeps its state under its own key (D36).** D36 puts the CA's root private key
 in a state file, so "who can read Production state" and "who can mint a certificate for any internal
 name" must be different permissions. The `pki/` slice cannot create that key: a backend is configured at
-`init`, before the slice has applied (2.2's chicken-and-egg again). So `production/bootstrap/` creates
+`init`, before the slice has applied (2.2's chicken-and-egg again). So `production/bootstrap/` created
 two keys, `alias/awsds-prod-tfstate` and `alias/awsds-prod-tfstate-pki`
-([`pki-key.tf`](../../../terraform-live/production/bootstrap/pki-key.tf)), and
-`production/pki/backend.hcl` names the second; a per-object SSE-KMS key overrides the bucket default
+([`pki-key.tf`](../../../terraform-live/production/bootstrap/pki-key.tf)), the first gone since Stage 12
+step 11.3.3 (2026-12-04), and `production/pki/backend.hcl` names the second; a per-object SSE-KMS key overrides the bucket default
 (verification (i)). D36's `kms:Decrypt` alarm hangs on the PKI key, which is meaningful because that key
 encrypts nothing else.
 

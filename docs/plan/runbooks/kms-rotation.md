@@ -4,7 +4,7 @@
 |---|---|
 | **Scope** | The customer managed keys this estate creates, whose automatic rotation is off by [Stage 12](../stages/stage-12-observability-finops.md) decision due 5 (2026-12-02), and the two ways to rotate one by hand: a rotation on demand, new key material under the same key (§R), and a replacement, a new key and the old one deleted once nothing needs it (§M). §X deletes a key, §V reads the state, §U lists what no sitting has measured. Written from AWS's documentation and the code; §M1 and §X ran in Stage 12 step 11, and no other procedure here has |
 | **Operator** | The **infrastructure user**, permission set **`InfrastructureAccess`**, the `awsds-infra-*` profile of the key's account (`aws/AWS-CLI.md`). Everything but §V is a write, run on the user's authorization |
-| **The rules** | A rotation re-encrypts nothing: what a key encrypted stays readable only through that key. A deleted key takes every ciphertext still under it, with no undo after the waiting period. Rotation is a Terraform attribute (`kms-key`'s `enable_key_rotation`, a literal in the bootstrap slices), so it is turned on or off in code, never by CLI |
+| **The rules** | A rotation re-encrypts nothing: what a key encrypted stays readable only through that key. A deleted key takes every ciphertext still under it, with no undo after the waiting period. Rotation is a Terraform attribute (`kms-key`'s `enable_key_rotation`, a literal in `production/bootstrap/pki-key.tf`, the one key outside the module), so it is turned on or off in code, never by CLI |
 
 ## O. The keys
 
@@ -139,7 +139,7 @@ every other state object takes the bucket's default, `aws/s3`, and a replacement
 
 `sagemaker-prereqs` passes the key to the blueprints as `KmsKeyArn`. What a project's environments already
 created stays under the old key, and how those resources take a new key is unmeasured. `awsds-data-project`
-leaves with Stage 6f's 11.12 instead.
+left with Stage 6f's 11.12 instead, `PendingDeletion` since 2026-12-02.
 
 ### M4. The registry key
 
@@ -161,8 +161,8 @@ The old key goes after the last repository and the domain under it.
 
 ### M6. The proxy log key
 
-Stage 12 step 11.1 removes the key: the log group back on CloudWatch Logs' own encryption, in place, and
-the events written before read only until the key's deletion, given up by decision due 6. A key put back
+Stage 12 step 11.1 removed the key on 2026-12-02: the log group back on CloudWatch Logs' own encryption, in
+place, and the events written before read only until the key's deletion, given up by decision due 6. A key put back
 on the group would take new events alone, as an association does.
 
 ## X. Deleting a key

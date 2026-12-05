@@ -740,8 +740,8 @@ account read, so each prints versions, counts, names and paths, never a value of
   zips the module alone as `code/<workflow>.zip`, once per workflow with a Python or Bash task, since
   the manifest's `workflows[].code` names it by the workflow's name. `build-task-code` imports the module from the zip on the runner's Python, so a
   missing import fails the tag before any deploy.
-- The worker is 1 vCPU and 3 GiB, Python 3.12, Airflow 3.0.6, the Amazon provider 9.32.0 and boto3
-  1.43.1, with no internet and no proxy: a task writes against that boto3 and imports nothing the zip
+- The worker is 1 vCPU and 3 GiB, Python 3.12, Airflow 3.0.6, the Amazon provider 9.38.0 (read
+  2026-11-21, `serverless-workflows.md` §O) and boto3 1.43.1, with no internet and no proxy: a task writes against that boto3 and imports nothing the zip
   lacks. A third-party package travels only as a wheel built for the worker, at the zip's root, through
   `awsds-workflows package-task` (`serverless-workflows.md` §C), and a package the worker pre-installs
   wins over the zip's copy; the template needs none.
