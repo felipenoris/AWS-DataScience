@@ -7,10 +7,10 @@ OUT = Path(__file__).parent / "out" / "report.html"
 OUT.parent.mkdir(exist_ok=True)
 
 # The revision the data was read at, and the source it was read from.
-GENERATED = "04/12/2026, 18:32 BRT"
-BRANCH = "claude/schedule-time-estimates-0e7d6f"
-PR = "#473"
-COMMIT = "b08f370a"
+GENERATED = "04/12/2026, 21:12 BRT"
+BRANCH = "claude/review-calendar-0862ec"
+PR = "#472"
+COMMIT = "89afc263"
 
 # Border and fill of each kind of entry; "cond" is a sitting that runs only if its condition holds.
 HUE = {
@@ -363,7 +363,7 @@ SITTINGS = [
         "≈ 45 min",
         f"Antes da subida do SB2. {YOU} O saldo do free trial do Redshift do Sandbox, o dia seguinte à sessão do pass 8 do Stage 21 (5b 0.3a). {CLA} Os tars do <code>app-genai</code> e do <code>app-ml</code> do <code>main</code>, cada um com o seu digest (<code>sagemaker-application.md</code> §D); o do Stage 20 foi feito em 04/12 (9.2). {CLA} Depois do meio-dia UTC (09:00 BRT), o 8.15 do Stage 21, a sua metade de Cost Explorer para 04/12 (xxvi).",
         "—",
-        "o #463 mesclado, que leva os comandos do SB2; o Cost Explorer com 04/12, a partir do meio-dia UTC (<code>SUP-142</code>)",
+        "o Cost Explorer com 04/12, a partir do meio-dia UTC (<code>SUP-142</code>)",
         ["5b", "17", "21"],
     ),
     (
@@ -376,7 +376,7 @@ SITTINGS = [
         raised(
             HUB, sandbox("mwaa", "bedrock-base", "bedrock-agent", "sagemaker-runtime", "redshift")
         ),
-        "a linha acima; os applies do 10.7 e do 9.8 e as declarações do xiv, feitos em 04/12",
+        "a linha acima; o #476 mesclado, o <code>ApplyGuardrail</code> do <code>triage</code> no endpoint <code>bedrock-runtime</code>; os applies do 10.7 e do 9.8 e as declarações do xiv, feitos em 04/12",
         ["19", "20", "21", "6h", "17"],
     ),
     (
@@ -407,7 +407,7 @@ SITTINGS = [
         "none",
         "Sem ambiente",
         "Claude ≈ 8 h, de 6 a 10 h; você ≈ 2 h",
-        f"{CLA} O 10.11 do Stage 17 e o pipeline de ML do 9.8 escritos sobre as leituras de 24/11 (liii, liv, lvii) e o desenho de 04/12: o código do agente e o <code>build-agent-code</code>, os workflows, a tag <code>vpc</code> com o <code>acr-code-*</code> no gateway S3 (liii), o papel de execução, os dois service-linked roles, o boundary, o Transaction Search com o seu preço e a regra do lint que lê um arquivo de definição (lxi). {YOU} A emenda do threat model, cada apply pelo nome, o push e o merge no <code>awsds-workflows</code>; depois do SB1, a imagem da casa, o <i>Update project</i> (6d 2.7 passo 8) e os espaços movidos para ela.",
+        f"{CLA} O 10.11 do Stage 17 e o pipeline de ML do 9.8 escritos sobre as leituras de 24/11 (liii, liv, lvii) e o desenho de 04/12: o código do agente e o <code>build-agent-code</code>, os workflows, a tag <code>vpc</code> com o <code>acr-code-*</code> no gateway S3 (liii), os três slices de egress no <code>vpc-egress-v0.21.1</code>, pelo grupo <code>bedrock-agentcore</code>, com <code>on.aws.</code> e <code>*.on.aws.</code> no DNS Firewall dos alvos, pelo <code>ecr.dkr</code>, o papel de execução, os dois service-linked roles, o boundary, o Transaction Search com o seu preço e a regra do lint que lê um arquivo de definição (lxi). {YOU} A emenda do threat model, cada apply pelo nome, o push e o merge no <code>awsds-workflows</code>; depois do SB1, a imagem da casa, o <i>Update project</i> (6d 2.7 passo 8) e os espaços movidos para ela.",
         "—",
         "as tags do R4, para que nenhum dos incrementos vá nelas; o release da imagem do R4",
         ["17", "6d"],
@@ -420,7 +420,7 @@ SITTINGS = [
         "≈ 5 h no ar, de 4,5 a 8 h",
         "O loop do 10.11 no <code>app-genai-dev</code> (lv, lvi) com o harness do 10.8 e o seu job de avaliação, a exportação dispensada (decisão 29 (b)); o pipeline de ML do 9.8 no <code>app-ml-dev</code>.",
         raised(HUB, sandbox("mwaa", "bedrock-base", "bedrock-agent", "bedrock-agentcore")),
-        "os applies e o pin da imagem de 10/12",
+        "os applies e o pin da imagem de 10/12, e o <code>sandbox/egress</code> no <code>vpc-egress-v0.21.1</code>",
         ["17"],
     ),
     (
@@ -435,7 +435,7 @@ SITTINGS = [
             GITLAB,
             targets("bedrock-base", "bedrock-agent", "bedrock-agentcore", "sagemaker-runtime"),
         ),
-        "os loops do SB3; nos alvos, a tag <code>vpc</code>, o <code>genai.tf</code> e o boundary aplicados, e o teto simulado como cada papel de projeto de deployment (10.11)",
+        "os loops do SB3; nos alvos, o <code>vpc-egress-v0.21.1</code> com <code>on.aws.</code> e <code>*.on.aws.</code> no DNS Firewall, a tag <code>vpc</code>, o <code>genai.tf</code> e o boundary aplicados e o teto simulado como cada papel de projeto de deployment (10.11)",
         ["17"],
     ),
     (
@@ -659,7 +659,7 @@ ORDER = [
 USER_BEFORE = [
     (
         "Antes do SB2 e do R4",
-        "o saldo do free trial do Sandbox (5b 0.3a) e o #463 mesclado, que leva os comandos do SB2; o #451 é mesclado na sessão, no 9.4 do Stage 20. Feitos em 04/12: a emenda do <code>TM-36</code> para o papel de serviço do 10.7, aceita, e os applies do 10.7 e do 9.8; a tabela do xiv, escolhida, e as suas declarações em <code>sandbox/warehouse/</code>, aplicadas do <code>main</code> às 15:51:47 UTC.",
+        "o saldo do free trial do Sandbox (5b 0.3a); o #476 mesclado antes da subida, que põe <code>bedrock:ApplyGuardrail</code> no escopo do endpoint <code>bedrock-runtime</code> do <code>sandbox/egress</code>: o <code>triage</code> do 10.7 o chama primeiro por esse endpoint, e o escopo só admite as duas ações de invoke. O #451 é mesclado na sessão, no 9.4 do Stage 20. Feitos em 04/12: o merge do #463, que leva os comandos do SB2; a emenda do <code>TM-36</code> para o papel de serviço do 10.7, aceita, e os applies do 10.7 e do 9.8; a tabela do xiv, escolhida, e as suas declarações em <code>sandbox/warehouse/</code>, aplicadas do <code>main</code> às 15:51:47 UTC.",
     ),
     (
         "Antes do SB1",
@@ -667,7 +667,7 @@ USER_BEFORE = [
     ),
     (
         "Antes do restante do 6d",
-        "nada novo; nele, o item 1 do passo 12 cria de novo o espaço de acesso remoto do dono, e a flag de proxy do Chrome é digitada na própria janela (<code>client-vpn-proxy-configuration.md</code> §4.1 [c]).",
+        "nada novo; nele, o item 1 do restante cria de novo o espaço de acesso remoto do dono, e a flag de proxy do Chrome é digitada na própria janela (<code>client-vpn-proxy-configuration.md</code> §4.1 [c]).",
     ),
     (
         "Antes do SB3 e do R5",
@@ -958,8 +958,8 @@ td.t { white-space: nowrap; font-weight: 650; width: 21mm; }
 td.t .wdl { font-weight: 400; color: #6b6a66; font-size: 7pt; }
 td.stg { width: 21mm; }
 .sched td { font-size: 7.9pt; }
-.sit td { font-size: 7.1pt; line-height: 1.27; padding: .8mm 1.2mm; }
-.sit td code { font-size: 6.4pt; }
+.sit td { font-size: 6.9pt; line-height: 1.22; padding: .6mm 1.2mm; }
+.sit td code { font-size: 6.2pt; }
 .sit td.when { width: 19mm; }
 .sit td.when .wd { font-weight: 700; white-space: nowrap; }
 .sit td.when .sn { font-weight: 650; color: #3a3936; margin-bottom: .6mm; }

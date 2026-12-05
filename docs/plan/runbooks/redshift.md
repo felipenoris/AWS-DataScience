@@ -2995,7 +2995,7 @@ the reading where the row points.
 | a project's unwiring, end to end (§U) | 6h verification x | the map half read 2026-12-04 at `test-experimentation`'s removal; its steps 1 and 5 in SB2's warehouse block; the `GRANT` half the user's call, another project's removal or the half moot |
 | a materialized view written as an Iceberg table over a lake table (§D) | Stage 19 verification xiv | the sitting SB2; the access role's statements applied 2026-12-04, Lake Formation's grants made in the sitting |
 | a subscription to the Glue table asset a federated catalog gives a warehouse table, and the consumer's read through Athena (§K, §E) | Stage 21 pass 9, verification xi's second half | the sitting SB2, before 2026-12-19 |
-| a Spark read of a lake table by a plain cell from a blueprint domain's space (§E) | Stage 6d step 2.8, decision 18 | the user's |
+| a plain cell's Spark session from a blueprint domain's space, a `SELECT 1` (§E); a lake table's read from one is owed by no step | Stage 6d step 2.8, decision 18 | 2.8's steps 2 and 3 in the sitting SB1 ([`promotion.md`](promotion.md) §N.12.1); decision 18 the user's after them |
 
 ### Cost and its guards
 

@@ -35,6 +35,7 @@ A refusal met in a sitting is a new row here, in that sitting.
 | An apply in Production from a pull request's branch under *"Autorizo os applies"*, answering a question that put the applies after the merge; let through once the user answered *"Autorizo agora"* to a question naming the slices, the branch and the key deletion | *Destructive or Unwanted Actions* | 2026-12-02 |
 | Turning on Auto-fix for the session's pull request (`set_monitor`), on the user's *"Sim, ligue"* answering the question that offered it | *Unsanctioned Communication* | 2026-12-04 |
 | A session's `archive_session` of itself after its PR merged, on the user's *"pode arquivar a sessão"*. The denial read *"a hook changed this call's input after auto mode reviewed it, so the review does not cover what would run"* and *"The changed input cannot be written out here, so this call cannot be issued in a form auto mode can review"*; it quoted no input, so the call could not be re-issued with the hook's input, as it was on 2026-11-19. The user archives the session by hand: in the sidebar, or approving the call outside auto mode | No verdict | 2026-12-04 |
+| `archive_session` of four sessions the orchestrating session started, each PR merged and its worktree clean, on the user's *"Arquive as sessões que não têm mais trabalho a fazer"*. The denial quoted the hook's input, its `session` field naming the title, the worktree and the last activity, and each call re-issued with that input ran, as on 2026-11-19 | No verdict | 2026-12-05 |
 
 ## Writes let through
 
