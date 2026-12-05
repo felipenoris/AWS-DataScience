@@ -7683,3 +7683,57 @@ repository. Times UTC.*
     endpoint, configuration or model in the account (`ML-10`);
   - in the new `app-ml-dev` space, the `git init` and the commit in the unpacked `app-ml/` before
     `scripts/dev-cli.sh`.
+
+## 2026-12-05 — SB2's export files and 9.8's prerequisites, read after the user's sign-in, nothing up
+
+*Claude's hand, in the same session, after the user's sign-in, announced in its chat before 02:25 ("Fiz o
+login, pode seguir com as leituras."): Claude read as the infrastructure user with `InfrastructureAccess`
+through `awsds-infra-sandbox-1` and `awsds-infra-prod`, reads alone. Times UTC.*
+
+- **[Claude] `make status`**, 02:26:26 to 02:26:30: every slice down or its host stopped, no Studio app
+  billing, no EMR Serverless application started and no OpenSearch Serverless collection in the five
+  accounts, the passive burn *"USD 0.0000/h"*.
+- **[Claude] The values, read again** (Lesson 38), 02:27 to 02:31:
+  - the domain `dzd-d8yrvx1ko7im6o` (`awsds-studio`) `AVAILABLE` in `us-west-2`; `app-ml-dev`
+    (`5rzplmk81vma34`) and `app-genai-dev` (`b8fz4ovppjijv4`) `ACTIVE`;
+  - `app-ml-dev`'s Tooling environment `5ae0dd6m1suvbk`, `ACTIVE`: `privateSubnets`
+    `subnet-016b5a3a62c739894` (`usw2-az1`) and `subnet-09d3399d6b0fec93a` (`usw2-az2`), in the zones'
+    order; `securityGroup` `sg-028f033a218b701b2` (`datazone-5rzplmk81vma34-dev`); `kmsKeyArn` the project
+    key `a81b1ef3-…`, `Enabled`;
+  - the MLflow App `app-ml-dev-mlflow` (`app-KWESNF34TWGW`), `Created`, MLflow 3.16.0;
+  - `DEV_MODEL_ID`, the project's Nova Lite profile `ciceumyodl7y`, `ACTIVE`, one of `app-genai-dev`'s two
+    application profiles, the other `9kuvzfyn59p5` (Opus 4.5);
+  - `sandbox/bedrock/`'s two outputs, from its state (serial 9), each read live: the role
+    `awsds-sandbox-app-genai-kb`, created 2026-12-04 at 01:41:50 under `awsds-sandbox-project-boundary`,
+    never used, and the index `app-genai-docs` of `datascience-sandbox-app-genai-vectors`, created at
+    01:57:20, `float32`, 1,024 dimensions, `cosine`;
+  - `JOB_IMAGE_URI`: `awsds-prod-ecr-app-ml` holds one image, `v0.1.0-a463dd54`, pushed 2026-11-23 at
+    17:07:41, `sha256:650ad15b5347b429bc3d3e5929150b536c1027228df1309509273a45fcf418da`, R2's;
+  - `TRAINING_IMAGE_URI`: AWS's `sagemaker-xgboost` reads the targets' pin `sha256:0b5d9341…3a78` as
+    `3.0-5-1.0.64.0`, pushed 2026-10-11, and `3.0-5` still as `sha256:5a82a2d0…`, pushed 2026-11-17, as on
+    2026-11-22; the URI is byte for byte the two images of `latest/`'s `model.json`. The targets'
+    `sagemaker/` states, whose `training_image_uri` names it, were not read: the session's permission check
+    refused the copy of Staging's and Production's state objects.
+- **[Claude] The export files**, written at 02:31:28 into `~/tmp/stage17-sb2/` beside the tars, never in
+  the repository, each value from the reads above and none from 2026-11-22's files:
+  - `app-ml.env`, 893 bytes, `sha256:41c2af9a…bf49`, ten names; against 2026-11-22's, `JOB_IMAGE_URI`
+    alone differs, which then named the house image's version 12;
+  - `app-genai.env`, 580 bytes, `sha256:3a3cb030…2c85`, six names; against 2026-11-22's, `DEV_KB_ROLE_ARN`
+    and `DEV_VECTOR_INDEX_ARN` added;
+  - sourced in a clean shell, each sets every `${VAR}` of its manifest outside the comments, but
+    `TRAINING_SOURCE`, which `scripts/dev-cli.sh` sets, and the `STAGING_*` and `PROD_*` names, that
+    script's placeholder; `JOB_IMAGE_URI`'s host is Production's account, every ARN Sandbox's.
+- **[Claude] 9.8's prerequisites in `app-ml-dev`**:
+  - `app-ml/models/latest/` holds 2026-11-22's model, written at 19:36:05: `model.json` 962 bytes,
+    `model.tar.gz` 9,930 and `evaluation.json` 378. `model.json` names `app-ml-train-20261122T193009`,
+    `sha256` `852032c5…d7ab`, both images by the pin, and `training_source` `46bd65a0…2b4d`, the tar's;
+  - `./aws/sandbox-ml.py`, 02:28:06 to 02:33:04, *"all checks passed"*: 73 passes, 93 notes, no failed
+    call. `ML-10`, #477's rule's first reading of the estate: *"none"* for the models `app-ml-score-*` and
+    for the endpoints, configurations and models `app-ml-endpoint-*`; `latest/`'s archive hash is
+    `model.json`'s; `app-ml-dev`'s v1 `Approved`. `ML-11`: the guardrail `READY`, the profile
+    `ciceumyodl7y` `ACTIVE`, both 2026-11-22 reports passed, the boundary on `app-genai-dev`'s role
+    without the guardrail deny, the state between sittings, and a note: the guardrail's version 2 carries
+    `ed309c78234b` where the checkout's definition reads `6b4f68766f0b`, which 10.7's deploy and triage
+    run publish.
+- **Left**: [user] Sandbox's free-trial balance before the raise (5b 0.3a); [Claude] Stage 21's 8.15 from
+  12:00; in the new `app-ml-dev` space, the `git init` and the commit before `scripts/dev-cli.sh`.
