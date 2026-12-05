@@ -135,7 +135,7 @@ retire, or a decision for the user, named by its number in Decisions due. The re
 |---|---|---|
 | `sagemaker-application.md` §B, §K, §N | the four-step rite for "publishing a product in the lake", line 1140 "its shape open"; §K "no project role holds a grant"; §N "the lake only once the project role holds a grant" | the three stale lines are corrected in this stage's pull request (6f decision 1 and 11.8-11.10); the rite retires for a product under decision 6 (a), step 6.2 |
 | `sagemaker-application.md` §M, §W, §D, §G | the manifest without `catalog`; the render table and its classes (`tables` exists); the loop from a space; the project-side Glue task | **keep and extend**: a `{env.PRODUCT_DATABASE}` variable, a publishing task, `content.catalog` (pass 3), the Iceberg write into the project database |
-| `redshift-connection.md` | §J the notebook's connection; §G the governed share through the access role's grants (Terraform, SQL, an administrator's grant); `awsdatacatalog` "runs as the namespace role, which holds no policy at all (5b decision 5), and `WH-1b` keeps it that way" | **decision 9**; §J reused as written |
+| `redshift-connection.md`, whose §J and §G are [`redshift.md`](../runbooks/redshift.md)'s §J and §G | §J the notebook's connection; §G the governed share through the access role's grants (Terraform, SQL, an administrator's grant); `awsdatacatalog` "runs as the namespace role, which holds no policy at all (5b decision 5), and `WH-1b` keeps it that way" | **decision 9**; §J reused as written |
 | `serverless-workflows.md` | the worker: Python 3.12, boto3 1.43.1, no internet, no proxy, the seven injected variables (`DataZoneDomainId`, `DataZoneProjectId` among them); the code archive; `EnableNetworkIsolation: true` on a processing job | **keep**: the publishing task is a `PythonOperator` on the worker, never a processing job |
 | `sandbox-lake.md` | nothing catalogued, no LF-Tag | **keep**, the bucket out of this stage |
 
@@ -1061,8 +1061,8 @@ and Lake Formation (`SUP-461`). The pieces it needs, read against the code and t
 
 | Piece | Where it lives | On 2026-12-04 |
 |---|---|---|
-| Glue reads on Sandbox's `app_etl` and `app_etl/trades_notional` | `sandbox/warehouse/iam.tf`, beside `ReadTheSubscribedProductsCatalog`, whose producer half names Production's catalog | `implicitDeny` before; `ReadTheMaterializedViewsSources`, planned |
-| `glue:CreateTable`, `UpdateTable` and `DeleteTable` in `glue_db_blerpkhn9nj7o0`: the create, the refresh's conditional commit in the catalog, the drop | the same | `implicitDeny` before; `WriteTheMaterializedViewsTable`, planned |
+| Glue reads on Sandbox's `app_etl` and `app_etl/trades_notional` | `sandbox/warehouse/iam.tf`, beside `ReadTheSubscribedProductsCatalog`, whose producer half names Production's catalog | `implicitDeny` before; `ReadTheMaterializedViewsSources`, applied from `main` at 15:51:47 UTC (the portal policy's `v9`), allowed on the catalog, `app_etl` and the source at 15:52:42 (the log) |
+| `glue:CreateTable`, `UpdateTable` and `DeleteTable` in `glue_db_blerpkhn9nj7o0`: the create, the refresh's conditional commit in the catalog, the drop | the same | `implicitDeny` before; `WriteTheMaterializedViewsTable`, applied with it, allowed on the catalog, the database and `trades_by_desk`; `CreateTable` and `DeleteTable` `implicitDeny` on another table of the database |
 | the write of the view's files: Lake Formation's vend where it holds the location, through `LakeFormationVendsTheSubscribedProductsData`; an S3 statement where it does not | Lake Formation or `iam.tf` | Lake Formation holds `avhvbqn37ty7m8/dev` and the source's `ceweti7jbiu1hs/dev`; `GetDataAccess` allowed, no S3 grant on the role |
 | `DESCRIBE` and `SELECT` on `app_etl.trades_notional`, `CREATE_TABLE` on `glue_db_blerpkhn9nj7o0`, named to the access role | Lake Formation, Sandbox | none; the database's go to `IAMPrincipals` under the project's DataZone context, which Redshift's calls lack (`SUP-461`) |
 | `DATA_LOCATION_ACCESS` on `s3://awsds-sandbox-smus-projects/dzd-d8yrvx1ko7im6o/avhvbqn37ty7m8/dev`, named to the access role: the create of a table whose location Lake Formation holds | Lake Formation, Sandbox | one grant, to `IAMPrincipals` under the same condition |
@@ -1108,7 +1108,9 @@ after its restore (9.7), in [`promotion.md`](../runbooks/promotion.md) §N.12.2'
    view: what an Iceberg view does after a revoke (6.3's *materialized view that outlives a revoke*).
 6. **[user] The block's end**: `DROP MATERIALIZED VIEW` and the asset step 3 imported deleted; then
    **[Claude⚡]** step 1's grants revoked, on the user's word. **[Claude]** reads whether the drop removes
-   the table and the files under the location; the statements leave `iam.tf` at the next apply.
+   the table and the files under the location. The two statements are generated from the default of
+   `iceberg_materialized_views` (`sandbox/warehouse/variables.tf`): the view's entry leaves it, and the
+   statements leave the portal policy at the next apply.
 
 About 50 minutes without step 4: step 1 10, step 2 15, step 3 10, step 5 5, step 6 10. The space's start
 runs beside step 1.
