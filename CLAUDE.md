@@ -162,6 +162,8 @@ Never use external memory to store information. Store all your memory from this 
 
 Use English when writing source code or any files in this repository.
 When responding in chat, always write in Portuguese (Brazil).
+In chat, times are given in Brasília time (UTC−3), the zone named, and a UTC time read from a record is
+converted. The repository's files keep UTC.
 
 ## Expertise
 
@@ -460,7 +462,7 @@ up with what each closes, and the dated deadlines.
 Done: 0, 1a, 1b, 1c, 1d, 2, 3, 4, 5a, 6a, 6b, 6c, 6g, 6i, 7, 8, 9, 10, 16 and 18. Not started: 13, which waits
 on the domain name from the user; and 15, which nothing blocks and whose decisions 1-4 are the user's. 21's
 passes 1 to 5 ran 2026-11-18 to 2026-11-23, `TM-37` accepted, 8.1 to 8.3 and xix on 2026-12-01, and pass 8's
-reads on 2026-12-04, Spark reading neither endpoint; left: 8.15's bill, pass 9 in SB2 and the close. The calendar is `promotion.md` §N.12.1, re-planned 2026-12-04 with Stages 11 to 15 left out at the user's
+reads on 2026-12-04, Spark reading neither endpoint, its bill read 2026-12-05; left: pass 9 in SB2 and the close. The calendar is `promotion.md` §N.12.1, re-planned 2026-12-04 with Stages 11 to 15 left out at the user's
 request.
 
 | Stage | State | What comes next |

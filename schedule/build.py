@@ -361,9 +361,9 @@ SITTINGS = [
         "none",
         "Sem ambiente",
         "≈ 45 min",
-        f"Antes da subida do SB2. {YOU} O saldo do free trial do Redshift do Sandbox, o dia seguinte à sessão do pass 8 do Stage 21 (5b 0.3a). {CLA} Os tars do <code>app-genai</code> e do <code>app-ml</code> do <code>main</code>: feitos em 05/12, 00:52 UTC (o log do Stage 17); os do Stage 20, de 04/12 (9.2), relidos e válidos. {CLA} Depois do meio-dia UTC (09:00 BRT), o 8.15 do Stage 21, a sua metade de Cost Explorer para 04/12 (xxvi).",
+        f"Antes da subida do SB2. {YOU} O saldo do free trial do Redshift do Sandbox, o dia seguinte à sessão do pass 8 do Stage 21 (5b 0.3a). {CLA} Os tars do <code>app-genai</code> e do <code>app-ml</code> do <code>main</code>: feitos em 05/12, 00:52 UTC (o log do Stage 17); os do Stage 20, de 04/12 (9.2), relidos e válidos. {CLA} O 8.15 do Stage 21, a sua metade de Cost Explorer para 04/12 (xxvi): lido em 05/12, 12:45 BRT. {CLA} Os planos da subida e do pass 9 contra o state, os instrumentos e o <code>make status</code>: lidos em 05/12 até 13:17 BRT, cada veredito o que o <code>AWS_STATE.md</code> espera.",
         "—",
-        "o Cost Explorer com 04/12, a partir do meio-dia UTC (<code>SUP-142</code>)",
+        "—",
         ["5b", "17", "21"],
     ),
     (

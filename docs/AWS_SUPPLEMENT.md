@@ -1624,7 +1624,12 @@ missing there.
   `project.spark.fineGrained` in `eighth-experimentation`, `MaxCapacity` 10: three that ended `FAILED` at start
   (`SUP-519`) read `DPUSeconds` 60.0 within minutes, `ExecutionTime` 43.85 to 55.51 s; two stopped sessions
   read 2509.255 and 2758.43 at 02:40 UTC, 44 and 27 minutes after their stops, 2.75 and 2.67 DPU on average over
-  911.9 and 1032.0 s. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-12-04.
+  911.9 and 1032.0 s. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-12-04. Read again 2026-12-05 in
+  Sandbox's Cost Explorer: `USW2-GlueInteractiveSession-DPU-Hour` for 2026-12-04 reads 1.513612 DPU-h and
+  0.665989 USD, against the five sessions' `DPUSeconds`, unchanged at about 15:50 UTC, 1.513246 DPU-h in all.
+  The three sessions that failed at start bill their 60.0 each, the line reading 1.4632 without them, and the
+  line holds 1.3 DPU-seconds more than the field. `list-sessions` lists no other session that day. Where: the
+  same log, 2026-12-05.
 
 - `SUP-453` **A resource link a subscription's fulfilment writes reads back from `glue get-tables` and
   `get-table` with `TableType` present and empty, `CreatedBy` empty and no `StorageDescriptor`,
@@ -5123,6 +5128,31 @@ missing there.
   01:05:51. Data Governance's trail holds both `UpdateProject` from the portal, neither refused. Where:
   `log-stage-17-sandbox-machine-learning.md`, 2026-12-04.
 
+- `SUP-524` **A project's redeploy by *Update project* starts an ingestion job on its Bedrock IDE knowledge
+  base's data source, as the provisioning role, and the job's embeddings bill whether it indexes anything or
+  not** (measured 2026-12-05 in Sandbox's trail, `list-ingestion-jobs` and Cost Explorer, Stage 21's 8.15). The
+  knowledge base `QWDNVYXADH` (`avhvbqn37ty7m8-ml-demo-runbooks`, Stage 17 7.4a, `SUP-411`) holds six jobs.
+  The create's and the user's sync of 2026-11-22 are two. Each of the other four was started by
+  `StartIngestionJob` as `awsds-sandbox-smus-provisioning`, session `AmazonDataZoneEnvironmentDeployer-<n>`,
+  `invokedBy` `datazone.amazonaws.com`, inside a redeploy of `eighth-experimentation`:
+
+  | *Update project* | `StartIngestionJob` |
+  |---|---|
+  | 2026-11-22 05:20:08 | 05:27:51 |
+  | 2026-11-24 01:47:47, `SUCCESSFUL` at 01:58:04 | 01:56:00 |
+  | 2026-12-04 about 00:07, its `UpdateStack` calls 00:07:29 to 00:15:49 | 00:14:53 |
+  | 2026-12-04 00:57:37, `SUCCESSFUL`, `lastUpdatedAt` 01:05:51 | 01:04:17 |
+
+  The two updates of 2026-12-04 that ended `UPDATE_FAILED` on the flow app's environment, at 00:27 and
+  00:42:11 (`SUP-500`), started none. Each of the four scanned 20 documents and failed with none indexed, on
+  `SUP-411`'s index. Each of 2026-12-04's jobs wrote 1,457 `InvokeModel` calls on the project's application
+  inference profile `p391nstyc81c`, over `amazon.titan-embed-text-v2:0`, in an `EmbeddingTask-<id>` session of
+  the project role, and two in `BKB-CP-` sessions at its start (`SUP-426`). Sandbox's only Bedrock line that
+  day is `USW2-TitanEmbeddingV2-Text-input-tokens`, 656.708 thousand tokens and 0.0131 USD: about 0.0066 USD per redeploy for 20 Markdown runbooks. A Bedrock
+  IDE knowledge base is therefore embedded again at each *Update project* that redeploys its project, the
+  house image's pin among them (6d 2.7 step 8). AWS's pages were not read for this behaviour. Where:
+  `log-stage-21-redshift-s3-data-products.md`, 2026-12-05.
+
 ## SageMaker AI spaces and images
 
 ### Custom images and their versions
@@ -6903,6 +6933,13 @@ deployed by each test). `SUP-426`, below, is the endpoint id its knowledge base'
   flow's prompt node, calling `Converse` as the same role on the same profile, carried no `vpcEndpointId`.
   `InvokeFlow`, `Retrieve` and `RetrieveAndGenerate` are data events, as Bedrock's CloudTrail page says, and
   `lookup-events` returns none. Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-22.
+  **Read again 2026-12-05** (Stage 21's 8.15, Sandbox's trail, 2026-12-04's two ingestion jobs of `SUP-524`):
+  each job wrote its 1,457 `EmbeddingTask-<id>` calls in 20 seconds through one id, `vpce-0b4fa34546e3202d4`,
+  a fifth the account does not hold, and `vpce-0d75040e827258f9d` again. Each `StartIngestionJob` wrote two
+  `BKB-CP-` calls a second apart through `vpce-021c8cd79f64c2f84`, where the jobs of 2026-11-22 wrote one.
+  None carries a `vpcEndpointAccountId`. `lookup-events` by resource name finds none of the three ids since
+  2026-11-01, and finds the create and the delete of the account's own Glue endpoint that day. Where:
+  `log-stage-21-redshift-s3-data-products.md`, 2026-12-05.
 
 - `SUP-427` **A Bedrock invocation refused by the commercial gate writes no CloudTrail event and no
   CloudWatch datapoint** (read 2026-11-22 in Sandbox, Stage 6e decision 17). The infrastructure user's six
