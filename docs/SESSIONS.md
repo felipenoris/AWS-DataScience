@@ -2,11 +2,18 @@
 
 The Claude desktop app decides which sessions start and which writes Claude runs: its auto-mode
 classifier refuses a write before it runs, under a label. This file holds each refusal as measured, with
-its label and date, and what let a write through. The rules a session follows because of them are in
+its label and date, what let a write through, and what the app did with a session start. The rules a session follows because of them are in
 `CLAUDE.md`, "What the app refuses". The stage log of the session that met a refusal holds the reading;
 `grep -rn -F 'Protected-Scope IaC Apply' docs/log/` finds the entries by label.
 
 A refusal met in a sitting is a new row here, in that sitting.
+
+## Session starts
+
+| What the app did with a session start | Date |
+|---|---|
+| Refused a start on a turn begun right after `/compact`, on a request the user sent mid-turn and on one sent over Remote Control | 2026-10-18 |
+| Started five sessions (`start_session`, `user_asked`, each in a worktree of its own) on a request the user sent mid-turn: *"abra quantas sessões em paralelo forem necessárias para executar esta tarefa"* | 2026-12-04 |
 
 ## Writes the classifier refused
 
