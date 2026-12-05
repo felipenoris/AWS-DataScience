@@ -3040,3 +3040,20 @@ alone. Times UTC.*
   earlier pre-releases, `2.0.0.dev14` to `2.0.0a4`. `dbt-core`'s latest, 1.12.8, requires
   `dbt-core-experimental-parser<3,>=2.0.11`, so no wheel meets it, and `package-task` still refuses 1.12
   (decision 6 (b)). The reading of 2026-12-15 stands, three days before 1.11's support ends on 2026-12-18.
+
+## 2026-12-05 — 9.2's tars and 9.4's slice read against `main` before SB2, nothing up
+
+*Claude's hand, in the session preparing SB2 on the user's word ("Faça toda a preparação necessária para a
+próxima sessão prevista no schedule."), with `git`, `gh` and `shasum` alone and no AWS call. Times UTC.*
+
+- **[Claude] The reading the stage file asks before 9.3**, at 01:05:09: `git diff --stat d9bbcc20
+  origin/main -- examples/app-etl`, `origin/main` at `c20ba8d6`, lists the four files 2026-12-04's reading
+  named and no other: `.gitlab-ci.yml` (a comment), the README, `glue/load_warehouse.py` (its docstring) and
+  `warehouse/trades.sql` (its comments), by #460 (`8230331a`) and #465 (`30de58db`). No workflow or code
+  changed, so the three tars stand, and `shasum -a 256` in `~/tmp/stage20-9/` reads 2026-12-04's digests:
+  `app-etl-a.tar` `491463b5…585d`, `app-etl-c.tar` `f933a96c…9759` and `app-etl-restore.tar`
+  `9c8ef74e…3d03`.
+- **[Claude] 9.4's slice**: `terraform-live/sandbox/workflows/` changed after 6f 10.2's apply at `724050a8`
+  in one variable's description alone (#468, `a61dd78c`), so 9.4's plan from `main` after #451's merge is
+  expected to carry #451's statement alone, `0 to add, 1 to change, 0 to destroy`. GitHub reads #451
+  `MERGEABLE` against `c20ba8d6`.

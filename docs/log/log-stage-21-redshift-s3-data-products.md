@@ -2245,3 +2245,15 @@ written by that subagent with no AWS call. Times UTC.*
   now carry as `DVARS` in the plans of 8.4, 8.5 and 8.14; 9.5's request expected `ACCEPTED` at creation, one
   SSO user owning both projects (6f's log, 2026-12-04), with no approval to wait for (`SUP-480`), and a read
   of the request; the target's environment and database in pass 9's commands.
+
+## 2026-12-05 — 9.2's counts read against `main` before SB2, nothing up
+
+*Claude's hand, in the session preparing SB2 on the user's word ("Faça toda a preparação necessária para a
+próxima sessão prevista no schedule."), with `git` alone and no AWS call.*
+
+- **[Claude] The tree**: `git diff c7292b8e origin/main`, `origin/main` at `c20ba8d6`, over
+  `terraform-live/sandbox/warehouse/` and `terraform-live/sandbox/data/` changes comments, variables'
+  descriptions and the README alone, by #465 (`30de58db`), #468 (`a61dd78c`) and #471 (`80ec3005`), and no
+  module pin. So 9.2's counts stand for SB2's plans: `sandbox/warehouse/` with the three switches on, *"Plan:
+  2 to add, 1 to change, 0 to destroy."*; `sandbox/data/` with the key statement on, *"Plan: 0 to add, 1 to
+  change, 0 to destroy."*, and *"No changes."* at its defaults.

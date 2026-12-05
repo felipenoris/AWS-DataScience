@@ -7,10 +7,10 @@ OUT = Path(__file__).parent / "out" / "report.html"
 OUT.parent.mkdir(exist_ok=True)
 
 # The revision the data was read at, and the source it was read from.
-GENERATED = "04/12/2026, 21:12 BRT"
-BRANCH = "claude/review-calendar-0862ec"
-PR = "#472"
-COMMIT = "89afc263"
+GENERATED = "04/12/2026, 22:11 BRT"
+BRANCH = "claude/sb2-preparation"
+PR = "#478"
+COMMIT = "e9abf595"
 
 # Border and fill of each kind of entry; "cond" is a sitting that runs only if its condition holds.
 HUE = {
@@ -361,7 +361,7 @@ SITTINGS = [
         "none",
         "Sem ambiente",
         "≈ 45 min",
-        f"Antes da subida do SB2. {YOU} O saldo do free trial do Redshift do Sandbox, o dia seguinte à sessão do pass 8 do Stage 21 (5b 0.3a). {CLA} Os tars do <code>app-genai</code> e do <code>app-ml</code> do <code>main</code>, cada um com o seu digest (<code>sagemaker-application.md</code> §D); o do Stage 20 foi feito em 04/12 (9.2). {CLA} Depois do meio-dia UTC (09:00 BRT), o 8.15 do Stage 21, a sua metade de Cost Explorer para 04/12 (xxvi).",
+        f"Antes da subida do SB2. {YOU} O saldo do free trial do Redshift do Sandbox, o dia seguinte à sessão do pass 8 do Stage 21 (5b 0.3a). {CLA} Os tars do <code>app-genai</code> e do <code>app-ml</code> do <code>main</code>: feitos em 05/12, 00:52 UTC (o log do Stage 17); os do Stage 20, de 04/12 (9.2), relidos e válidos. {CLA} Depois do meio-dia UTC (09:00 BRT), o 8.15 do Stage 21, a sua metade de Cost Explorer para 04/12 (xxvi).",
         "—",
         "o Cost Explorer com 04/12, a partir do meio-dia UTC (<code>SUP-142</code>)",
         ["5b", "17", "21"],
@@ -376,7 +376,7 @@ SITTINGS = [
         raised(
             HUB, sandbox("mwaa", "bedrock-base", "bedrock-agent", "sagemaker-runtime", "redshift")
         ),
-        "a linha acima; o #476 mesclado, o <code>ApplyGuardrail</code> do <code>triage</code> no endpoint <code>bedrock-runtime</code>; os applies do 10.7 e do 9.8 e as declarações do xiv, feitos em 04/12",
+        "a linha acima; feitos: o #476 (o <code>ApplyGuardrail</code> do <code>triage</code> no <code>bedrock-runtime</code>), os applies do 10.7 e do 9.8 e as declarações do xiv",
         ["19", "20", "21", "6h", "17"],
     ),
     (
@@ -659,7 +659,7 @@ ORDER = [
 USER_BEFORE = [
     (
         "Antes do SB2 e do R4",
-        "o saldo do free trial do Sandbox (5b 0.3a); o #476 mesclado antes da subida, que põe <code>bedrock:ApplyGuardrail</code> no escopo do endpoint <code>bedrock-runtime</code> do <code>sandbox/egress</code>: o <code>triage</code> do 10.7 o chama primeiro por esse endpoint, e o escopo só admite as duas ações de invoke. O #451 é mesclado na sessão, no 9.4 do Stage 20. Feitos em 04/12: o merge do #463, que leva os comandos do SB2; a emenda do <code>TM-36</code> para o papel de serviço do 10.7, aceita, e os applies do 10.7 e do 9.8; a tabela do xiv, escolhida, e as suas declarações em <code>sandbox/warehouse/</code>, aplicadas do <code>main</code> às 15:51:47 UTC.",
+        "o saldo do free trial do Sandbox (5b 0.3a). O #451 é mesclado na sessão, no 9.4 do Stage 20. Feito em 05/12, 00:00:38 UTC: o merge do #476, que põe <code>bedrock:ApplyGuardrail</code> no escopo do endpoint <code>bedrock-runtime</code> do <code>sandbox/egress</code>, que o <code>triage</code> do 10.7 chama primeiro. Feitos em 04/12: o merge do #463, que leva os comandos do SB2; a emenda do <code>TM-36</code> para o papel de serviço do 10.7, aceita, e os applies do 10.7 e do 9.8; a tabela do xiv, escolhida, e as suas declarações em <code>sandbox/warehouse/</code>, aplicadas do <code>main</code> às 15:51:47 UTC.",
     ),
     (
         "Antes do SB1",
