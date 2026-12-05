@@ -376,7 +376,7 @@ SITTINGS = [
         raised(
             HUB, sandbox("mwaa", "bedrock-base", "bedrock-agent", "sagemaker-runtime", "redshift")
         ),
-        "a linha acima; o #476 mesclado, que põe <code>bedrock:ApplyGuardrail</code> no escopo do endpoint <code>bedrock-runtime</code> do <code>sandbox/egress</code>, pois o <code>triage</code> do 10.7 o chama primeiro por esse endpoint; os applies do 10.7 e do 9.8 e as declarações do xiv, feitos em 04/12",
+        "a linha acima; o #476 mesclado, o <code>ApplyGuardrail</code> do <code>triage</code> no endpoint <code>bedrock-runtime</code>; os applies do 10.7 e do 9.8 e as declarações do xiv, feitos em 04/12",
         ["19", "20", "21", "6h", "17"],
     ),
     (
@@ -407,7 +407,7 @@ SITTINGS = [
         "none",
         "Sem ambiente",
         "Claude ≈ 8 h, de 6 a 10 h; você ≈ 2 h",
-        f"{CLA} O 10.11 do Stage 17 e o pipeline de ML do 9.8 escritos sobre as leituras de 24/11 (liii, liv, lvii) e o desenho de 04/12: o código do agente e o <code>build-agent-code</code>, os workflows, a tag <code>vpc</code> com o <code>acr-code-*</code> no gateway S3 (liii), os três slices de egress no <code>vpc-egress-v0.21.1</code>, cujo grupo <code>bedrock-agentcore</code> o v0.20.0 recusa, com <code>on.aws.</code> e <code>*.on.aws.</code> nas allow-lists do DNS Firewall dos dois alvos, para o <code>*.dkr-ecr.us-west-2.on.aws</code> do <code>ecr.dkr</code>, o papel de execução, os dois service-linked roles, o boundary, o Transaction Search com o seu preço e a regra do lint que lê um arquivo de definição (lxi). {YOU} A emenda do threat model, cada apply pelo nome, o push e o merge no <code>awsds-workflows</code>; depois do SB1, a imagem da casa, o <i>Update project</i> (6d 2.7 passo 8) e os espaços movidos para ela.",
+        f"{CLA} O 10.11 do Stage 17 e o pipeline de ML do 9.8 escritos sobre as leituras de 24/11 (liii, liv, lvii) e o desenho de 04/12: o código do agente e o <code>build-agent-code</code>, os workflows, a tag <code>vpc</code> com o <code>acr-code-*</code> no gateway S3 (liii), os três slices de egress no <code>vpc-egress-v0.21.1</code>, pelo grupo <code>bedrock-agentcore</code>, com <code>on.aws.</code> e <code>*.on.aws.</code> no DNS Firewall dos alvos, pelo <code>ecr.dkr</code>, o papel de execução, os dois service-linked roles, o boundary, o Transaction Search com o seu preço e a regra do lint que lê um arquivo de definição (lxi). {YOU} A emenda do threat model, cada apply pelo nome, o push e o merge no <code>awsds-workflows</code>; depois do SB1, a imagem da casa, o <i>Update project</i> (6d 2.7 passo 8) e os espaços movidos para ela.",
         "—",
         "as tags do R4, para que nenhum dos incrementos vá nelas; o release da imagem do R4",
         ["17", "6d"],
@@ -435,7 +435,7 @@ SITTINGS = [
             GITLAB,
             targets("bedrock-base", "bedrock-agent", "bedrock-agentcore", "sagemaker-runtime"),
         ),
-        "os loops do SB3; nos alvos, o egress no <code>vpc-egress-v0.21.1</code> com <code>on.aws.</code> e <code>*.on.aws.</code> nas allow-lists do DNS Firewall, a tag <code>vpc</code>, o <code>genai.tf</code> e o boundary aplicados, e o teto simulado como cada papel de projeto de deployment (10.11)",
+        "os loops do SB3; nos alvos, o <code>vpc-egress-v0.21.1</code> com <code>on.aws.</code> e <code>*.on.aws.</code> no DNS Firewall, a tag <code>vpc</code>, o <code>genai.tf</code> e o boundary aplicados e o teto simulado como cada papel de projeto de deployment (10.11)",
         ["17"],
     ),
     (
@@ -958,8 +958,8 @@ td.t { white-space: nowrap; font-weight: 650; width: 21mm; }
 td.t .wdl { font-weight: 400; color: #6b6a66; font-size: 7pt; }
 td.stg { width: 21mm; }
 .sched td { font-size: 7.9pt; }
-.sit td { font-size: 7.1pt; line-height: 1.27; padding: .8mm 1.2mm; }
-.sit td code { font-size: 6.4pt; }
+.sit td { font-size: 6.9pt; line-height: 1.22; padding: .6mm 1.2mm; }
+.sit td code { font-size: 6.2pt; }
 .sit td.when { width: 19mm; }
 .sit td.when .wd { font-weight: 700; white-space: nowrap; }
 .sit td.when .sn { font-weight: 650; color: #3a3936; margin-bottom: .6mm; }
