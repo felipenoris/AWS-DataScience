@@ -114,8 +114,8 @@ reads.
    fails unless each report names the release's hash. `staging-check` refuses the leg where Staging's
    egress holds no `sagemaker.runtime` endpoint: the user raises it with `GROUPS=sagemaker-runtime`.
 4. Production: the deploy's bootstrap runs app-ml-register, which proposes the version; the manual job
-   `production-approve` approves it as Production's deploy role, and Production's chain app-ml-score
-   serves it from then on.
+   `production-approve` approves it as Production's deploy role, and Production's chains app-ml-score
+   and app-ml-endpoint serve it from then on.
 
 `TRAINING_SOURCE` ties the candidate to the code that trained it. `scripts/dev-cli.sh` computes it over
 the checkout on every call and the deploy writes it as `dev`'s stage variable; `publish` copies it into

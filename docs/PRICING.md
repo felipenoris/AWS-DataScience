@@ -1138,7 +1138,7 @@ Paulo that discipline is worth exactly twice as much.
 | SageMaker training / batch transform `ml.m5.xlarge` (USD/h while the job runs) | 0.367 | 0.23 | 1.60 |
 | SageMaker hosting (real-time endpoint) `ml.m5.xlarge` (USD/h while the endpoint exists) | 0.367 | 0.23 | 1.60 |
 | SageMaker Serverless Inference (USD/s **per GB of memory**, 1-6 GB tiers, linear) | 0.00002 | 0.00002 | **1.00** |
-| SageMaker training / batch transform `ml.m5.large` (USD/h while the job runs) — **measured 2026-10-12** (offer file `AmazonSageMaker`, published `2026-10-12T18:05:38Z`), Stage 17's transform size | — | **0.115** | |
+| SageMaker training / batch transform `ml.m5.large` (USD/h while the job runs) — **measured 2026-10-12** (offer file `AmazonSageMaker`, published `2026-10-12T18:05:38Z`), Stage 17's transform size; the training usage type `USW2-Train:ml.m5.large` **measured 2026-12-04** at the same rate (offer published `2026-12-04T21:13:33Z`), pass 9's training size | — | **0.115** | |
 | SageMaker processing `ml.m5.large` — measured 2026-10-12 | — | 0.115 | |
 | SageMaker hosting (real-time endpoint) `ml.m5.large` (USD/h while the endpoint exists) — measured 2026-10-12, Stage 17's endpoint size: 2.76 a day if it survives its sitting | — | **0.115** | |
 | SageMaker HyperPod `ml.m5.large` (`Cluster:ml.m5.large`, USD/h per cluster node) — measured 2026-10-12; read, never created (Stage 17 pass 6) | — | 0.115 | |

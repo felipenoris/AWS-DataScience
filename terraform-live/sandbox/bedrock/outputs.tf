@@ -1,8 +1,9 @@
 # What this slice publishes.
 #
-# Nothing here is read by another slice today. The outputs exist so the state answers the two
-# questions an operator asks without reading the plan: what the policy is called, and which
-# projects currently hold it.
+# No other slice reads these outputs. They answer from the state what an operator asks without
+# reading the plan: each grant's policy and the project roles that hold it, the account's guardrail,
+# the scoped models, and app-genai's knowledge base role and vector index, which the developer
+# exports as DEV_KB_ROLE_ARN and DEV_VECTOR_INDEX_ARN for the dev deploy (Stage 17 step 10.7).
 
 output "policy_arn" {
   description = "The Bedrock grant. Named in the runbook's aws CLI equivalent, so the two forms attach the same policy rather than two copies of one."
