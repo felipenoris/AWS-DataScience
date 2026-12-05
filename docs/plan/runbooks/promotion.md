@@ -3966,6 +3966,44 @@ not. Claude's commands run as the infrastructure user with `InfrastructureAccess
    to 5b's and 6h's logs and `PRICING.md`'s Redshift rows, and `redshift.md` §Z's owed row on the bill is
    struck.
 
+#### N.12.8 What was read with nothing up on 2026-12-05, before SB2
+
+Each reading but the instruments', the endpoint quota's and the raise's plans is in the log of the stage that
+owns it. Claude's reads, as the infrastructure user with `InfrastructureAccess`, the `awsds` token valid to
+16:37:18 UTC; the plans with no plan file, from `main` at `3c9085db`.
+
+- **The raise's plans**, 15:43:34 to 15:44:13 UTC, with `TF_VAR_optional_service_groups` as SB2's `make up`
+  sets it (`mwaa`, `bedrock-base`, `bedrock-agent`, `sagemaker-runtime`, `redshift`): `sandbox/egress/`
+  *"Plan: 27 to add, 0 to change, 0 to destroy."*, 18 interface endpoints, the base set's eleven with
+  `airflow-serverless`, `bedrock`, `bedrock-runtime`, `bedrock-agent`, `bedrock-agent-runtime`,
+  `sagemaker.runtime` and `redshift-serverless`, and the DNS Firewall's nine objects, the `bedrock-runtime`
+  endpoint's two statements naming `bedrock:ApplyGuardrail` (#476); `sandbox/warehouse-compute/` *"Plan: 2
+  to add, 0 to change, 0 to destroy."*, the workgroup and its usage limit; `sandbox/probes/` *"Plan: 4 to
+  add, 0 to change, 0 to destroy."*.
+- **Stage 20's 9.4 and Stage 21's 9.2**, planned against the state: 9.4 *"Plan: 0 to add, 1 to change, 0 to
+  destroy."* with #451's statement on `main`'s tree, #451 `MERGEABLE`; 9.2's counts as the stage file
+  carries them.
+- **Stage 21's 8.15**, Cost Explorer for 2026-12-04 at 15:45 UTC: xxvi answered, and the day's Bedrock line
+  read as two ingestion jobs an *Update project* started in `eighth-experimentation` (`SUP-524`), their model
+  calls through endpoint ids the account does not hold (`SUP-426`).
+- **The tars**, the seven files in `~/tmp/stage17-sb2/` and `~/tmp/stage20-9/`, at the digests their logs
+  carry; `main` changed nothing under `examples/`, `terraform-live/`, `terraform-modules/` or `scripts/` from
+  `c20ba8d6`, where the first were built, to `3c9085db`.
+- **The instruments**, 15:49:49 to 16:16:57 UTC, as every `awsds-infra-*` profile and `awsds-policy-canary`,
+  each verdict one `AWS_STATE.md` expects (pass, note): `studio.py` 56, 7; `remote-ide.py` 2, 3;
+  `warehouse.py` 15, 19; `catalog.py` 17, 8; `cicd.py` 15, 4; `deploytargets.py` 56, 1; `orchestration.py`
+  169, 4, with `OR-2`'s fifteen fails (`EXC-25`) as on 2026-12-04; `devenv.py` 3, 2, with `DE-2`'s fail while
+  `sandbox/egress` is down; `egress.py` 15, 1; `vpn.py` 8, 0; `datalake.py` 24, 8; `sandbox-orchestration.py`
+  47, 16; `sandbox-ml.py` 73, 93; `bedrock-scope.py` 7, 1, `BS-8`'s Sonnet 4.5 `LEGACY` with extended access
+  to 2027-01-08; `bedrock-usage.py` 5, 0, December's 2,918 invocations on `p391nstyc81c` computing 0.0131
+  USD, Cost Explorer's line. The calls that failed are the eleven profiles of the sessions `awsds-ctadmin`,
+  `awsds-deploy`, `awsds-devenv`, `awsds-governance` and `awsds-scientist`, which hold no token. `make
+  status` at 16:16:57: 0.0000 USD/h passive, nothing billing by use.
+- **The endpoint quota** of 10.7 and 9.8, `ml.m5.large for endpoint usage` (`L-614B09FD`): 30.0 in Sandbox,
+  Staging and Production at 16:11:59, as on 2026-11-24.
+- **Left before the raise**: the user's free-trial reading (5b 0.3a), and a new sign-in as the
+  infrastructure user if the raise comes after 16:37:18 UTC, when the token ends (`SUP-465`).
+
 ## Q. After the quotas: Stage 10's pass 3
 
 The quotas are above zero since 2026-10-24 (§0.2), and pass 3 is the data release's (§V steps 3, 6 and 7).

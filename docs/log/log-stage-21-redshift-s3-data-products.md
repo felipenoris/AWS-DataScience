@@ -2295,5 +2295,15 @@ from 15:45 to 16:00, the `awsds` token valid to 16:37:18. The plans ran from thi
   - `sandbox/data/` with the key statement, *"Plan: 0 to add, 1 to change, 0 to destroy."*,
     `module.consumer_data.module.data_key.aws_kms_key.this` updated in place; at its defaults,
     *"No changes."*.
+- **[Claude] The ingestion jobs' doors**, Sandbox's trail at about 16:10 (`lookup-events`): 2026-12-04's 2,918
+  `InvokeModel` events are all invoked by `bedrock.amazonaws.com` in the project role's sessions. Each job
+  wrote 1,457 in one `EmbeddingTask-<id>` session in 20 seconds, 00:15:00 to 00:15:20 through
+  `vpce-0b4fa34546e3202d4` and 01:04:24 to 01:04:44 through `vpce-0d75040e827258f9d`, and two at its
+  `StartIngestionJob`, a second apart, in `BKB-CP-QWDNVYXADH-<suffix>` sessions through
+  `vpce-021c8cd79f64c2f84`. None carries a `vpcEndpointAccountId`. `lookup-events` by resource name finds none
+  of the three ids since 2026-11-01; for the raise's Glue endpoint `vpce-0446f9fbc12818851` it finds the
+  create at 00:28:24 and the delete at 02:29:13. The day's `CreateVpcEndpoint` calls, 00:28:24 to 00:31:31,
+  made twelve endpoints as the infrastructure user and one as `AWSServiceRoleForRedshift`, none of them
+  Bedrock's (`SUP-426`).
 - **[Claude] What waits**: [user] the free-trial reading the day after the sitting, before SB2's raise (5b
   0.3a); pass 9's 9.2 to 9.8 in SB2 before 2026-12-19; then section 7's close.

@@ -5147,8 +5147,8 @@ missing there.
   00:42:11 (`SUP-500`), started none. Each of the four scanned 20 documents and failed with none indexed, on
   `SUP-411`'s index. Each of 2026-12-04's jobs wrote 1,457 `InvokeModel` calls on the project's application
   inference profile `p391nstyc81c`, over `amazon.titan-embed-text-v2:0`, in an `EmbeddingTask-<id>` session of
-  the project role, and Sandbox's only Bedrock line that day is `USW2-TitanEmbeddingV2-Text-input-tokens`,
-  656.708 thousand tokens and 0.0131 USD: about 0.0066 USD per redeploy for 20 Markdown runbooks. A Bedrock
+  the project role, and two in `BKB-CP-` sessions at its start (`SUP-426`). Sandbox's only Bedrock line that
+  day is `USW2-TitanEmbeddingV2-Text-input-tokens`, 656.708 thousand tokens and 0.0131 USD: about 0.0066 USD per redeploy for 20 Markdown runbooks. A Bedrock
   IDE knowledge base is therefore embedded again at each *Update project* that redeploys its project, the
   house image's pin among them (6d 2.7 step 8). AWS's pages were not read for this behaviour. Where:
   `log-stage-21-redshift-s3-data-products.md`, 2026-12-05.
@@ -6933,6 +6933,13 @@ deployed by each test). `SUP-426`, below, is the endpoint id its knowledge base'
   flow's prompt node, calling `Converse` as the same role on the same profile, carried no `vpcEndpointId`.
   `InvokeFlow`, `Retrieve` and `RetrieveAndGenerate` are data events, as Bedrock's CloudTrail page says, and
   `lookup-events` returns none. Where: `log-stage-17-sandbox-machine-learning.md`, 2026-11-22.
+  **Read again 2026-12-05** (Stage 21's 8.15, Sandbox's trail, 2026-12-04's two ingestion jobs of `SUP-524`):
+  each job wrote its 1,457 `EmbeddingTask-<id>` calls in 20 seconds through one id, `vpce-0b4fa34546e3202d4`,
+  a fifth the account does not hold, and `vpce-0d75040e827258f9d` again. Each `StartIngestionJob` wrote two
+  `BKB-CP-` calls a second apart through `vpce-021c8cd79f64c2f84`, where the jobs of 2026-11-22 wrote one.
+  None carries a `vpcEndpointAccountId`. `lookup-events` by resource name finds none of the three ids since
+  2026-11-01, and finds the create and the delete of the account's own Glue endpoint that day. Where:
+  `log-stage-21-redshift-s3-data-products.md`, 2026-12-05.
 
 - `SUP-427` **A Bedrock invocation refused by the commercial gate writes no CloudTrail event and no
   CloudWatch datapoint** (read 2026-11-22 in Sandbox, Stage 6e decision 17). The infrastructure user's six
