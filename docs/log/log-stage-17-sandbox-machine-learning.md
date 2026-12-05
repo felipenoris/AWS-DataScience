@@ -7626,3 +7626,60 @@ deleted. No account id is written. Times UTC.*
 - **[Claude] The gap**: `ML-10` read `app-ml-score`'s leftover model alone, and `ML-5` notes every endpoint (decision 6). An endpoint a failed `app-ml-endpoint` run left in a Sandbox project billed 0.115 USD/h with no check failing, and `make status` does not see it. `invoke` deletes the three on its own failure; a failed `create` or `delete` leaves them. #476's review found it (its item 4).
 - **[Claude] The rule**: `endpoint_run_lines()` in `aws/sandbox-ml.py` reads the endpoint, the configuration and the model named `app-ml-endpoint-*`. An endpoint older than four hours fails, since `resolve`, `create`, `invoke` and `delete` each run for at most 3,600 s. A configuration or a model, which bill nothing, fails past a day, the score model's rule. Younger, a note. A listing that did not answer is a note, never "none".
 - **[Claude] The readings**: `aws/tests/test_sandbox_ml_endpoint.py`, seven cases, and `pytest` 251 passed. A day's grace for the endpoint, as a mutation, fails the four-hour case. `make check` OK; `./aws/sandbox-ml.py --help` exit 0. The first run against the estate is SB2's, after 9.8's endpoint run in `app-ml-dev`.
+
+## 2026-12-05 — SB2's tars of `app-genai` and `app-ml`, built from `main` with nothing up
+
+*Claude's hand, in a session the user started on 2026-12-04 from the phone with "Faça toda a preparação
+necessária para a próxima sessão prevista no schedule.": the tars of N.12.1's block before SB2's raise. No
+AWS call: the SSO token had expired at 2026-12-04 22:04:00Z, and the sign-in is the user's. Built on the
+laptop from the session's worktree at `origin/main` `c20ba8d6` into `~/tmp/stage17-sb2/`, outside the
+repository. Times UTC.*
+
+- **[Claude] The trees**, at 00:52:19: `git archive` of `examples/app-genai` and `examples/app-ml` at
+  `c20ba8d6`, `app-genai-source.tar`
+  `sha256:f6936908f2d479f1fb30dd4ed0ea797b64dad842835be4ae33a997661a0da133` and `app-ml-source.tar`
+  `sha256:bef67039e644c5b6153af3886e0825c3c52024f2754fed00e583073038b8f531`, each carrying the commit as its
+  pax comment. 2026-11-22's tars in `~/tmp/stage17-day3/` predate 10.7 and 9.8 and are not used.
+- **[Claude] The workers' archives**, by each pipeline's `build-task-code` and `sagemaker-application.md` §D,
+  since `bundle` and `deploy` copy and never build; CPython 3.12.13 from uv, the laptop's `python3` being 3.9:
+  - `app-genai`'s `scripts/build_archive.py code/app-genai.zip`: 24,950 bytes, 10 files, imported on 3.12;
+  - `app-ml`'s `awsds-workflows package-task code code/app-ml-train.zip` at the pin `5ea7964`: 15,914,578
+    bytes, 2,998 entries, the wheels of CPython 3.12 on manylinux2014 x86_64, its six `.so` files x86_64;
+  - `app-ml-register.zip`, `app-ml-score.zip` and `app-ml-endpoint.zip`: 15,918 bytes each, the same eight
+    entries of `code/app_ml_tasks` with no `__pycache__`, each imported on 3.12;
+  - all five pass `testzip` and hold no bytecode, and they are the only files the trees hold beyond
+    `git archive`'s.
+- **[Claude] The tars**, at 00:52:22, `COPYFILE_DISABLE=1 tar --no-xattrs --no-acls --no-mac-metadata`
+  (`SUP-348`), neither with a `._` member:
+  - `app-genai.tar`, 333,824 bytes, 52 members, 41 of them files,
+    `sha256:0b97acb933efdfe676d6b33ca5a548be4c24d50e6925e3d9b7467b9a1485dc4d`;
+  - `app-ml.tar`, 16,315,392 bytes, 50 members, 41 of them files,
+    `sha256:32fd8e7870e629c94f7db7a2e5209bee58f2a921bae6b7b2e1ed314d7ac899a0`.
+- **[Claude] The readings**, on a copy of each tree in a uv virtual environment: `pytest` *"155 passed"*
+  (`app-genai`) and *"113 passed"* (`app-ml`); `ruff check` *"All checks passed!"* in both, and
+  `ruff format --check` *"28 files already formatted"* and *"21 files already formatted"*. The lint at each
+  pipeline's pin with its options: `app-genai` at `4401f91`, *"ok: 3 arquivo(s)"*; `app-ml` at `5ea7964`,
+  with `--image-repository awsds-prod-ecr-app-ml --model-item model --algorithm-repository sagemaker-xgboost`
+  and its instance types, *"ok: 7 arquivo(s)"*.
+- **[Claude] `TRAINING_SOURCE`**: `app-ml.tar` unpacked, with a `git init` and one commit, since
+  `scripts/training-source.py` exits 1 where git cannot read the folder (2026-11-22's entry), reads
+  `46bd65a0ea73f8f3a7b01a55f4c793c8a63d7c104dbbb0caebaa39275d0e2b4d`: the value over `examples/app-ml` at
+  `c20ba8d6`, and the `training_source` of the model published on 2026-11-22 at 19:36:04. The paths it hashes
+  last changed in #313 (`13581cd0`, 2026-11-17), so R4's `check-model-bundle.py` reads that model's source
+  as the tag's while `app-ml/models/latest/` in `app-ml-dev` holds it and those paths stay unchanged.
+- **[Claude] Left for SB2's start, after the user's sign-in** as the infrastructure user with
+  `InfrastructureAccess` (`./aws/login.py`, one login for `awsds-infra-sandbox-1` and `awsds-infra-prod`):
+  - the two export files beside the tars, read again rather than copied from 2026-11-22's (Lesson 38), and
+    never written in the repository: `app-genai.env` with `DOMAIN_ID`, `DOMAIN_REGION`, `DEV_PROJECT_NAME`,
+    `DEV_MODEL_ID`, and 10.7's `DEV_KB_ROLE_ARN` and `DEV_VECTOR_INDEX_ARN` from `sandbox/bedrock/`'s
+    outputs `app_genai_knowledge_base_role_arn` and `app_genai_vector_index_arn`; `app-ml.env` with
+    `DOMAIN_ID`, `DOMAIN_REGION`, `DEV_PROJECT_NAME`, `MLFLOW_APP_ARN`, `JOB_IMAGE_URI`,
+    `TRAINING_IMAGE_URI`, `SUBNET_AZ1`, `SUBNET_AZ2`, `DEV_PROJECT_SG` and `DEV_PROJECT_KEY_ARN`;
+  - `JOB_IMAGE_URI`, the image the last release's notes name (the README): `awsds-prod-ecr-app-ml`'s
+    `v0.1.0-a463dd54` by its digest (`sha256:650ad15b…18da` in R2's entry), read from Production's registry
+    with GitLab down, as Stage 20's 9.3 reads `app-etl`'s. `app-ml-endpoint` does not read it, but the CLI
+    refuses a manifest with an unset variable;
+  - before 9.8's run, `app-ml-dev`'s `app-ml/models/latest/` and its `model.json`, and no `app-ml-endpoint-*`
+    endpoint, configuration or model in the account (`ML-10`);
+  - in the new `app-ml-dev` space, the `git init` and the commit in the unpacked `app-ml/` before
+    `scripts/dev-cli.sh`.
