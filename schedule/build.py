@@ -7,10 +7,10 @@ OUT = Path(__file__).parent / "out" / "report.html"
 OUT.parent.mkdir(exist_ok=True)
 
 # The revision the data was read at, and the source it was read from.
-GENERATED = "04/12/2026, 21:12 BRT"
-BRANCH = "claude/review-calendar-0862ec"
-PR = "#472"
-COMMIT = "89afc263"
+GENERATED = "04/12/2026, 22:11 BRT"
+BRANCH = "claude/sb2-preparation"
+PR = "#478"
+COMMIT = "e9abf595"
 
 # Border and fill of each kind of entry; "cond" is a sitting that runs only if its condition holds.
 HUE = {
