@@ -116,6 +116,8 @@ def main(argv: list) -> int:
             return "-"
         if key.startswith("alias/"):
             return key
+        if ":alias/" in key:
+            return "alias/" + key.split(":alias/", 1)[1]
         kid = key.rsplit("/", 1)[-1]
         for p, aname, akey in aliases:
             if p == profile and akey == kid:
@@ -187,8 +189,9 @@ def main(argv: list) -> int:
                 key = f[1] if len(f) > 1 else ""
                 if key == "None":
                     key = ""
-                # The AWS managed key, named by its alias or its ARN, or by no key at all (Stage 12
-                # decision due 6, SUP-492).
+                # The AWS managed key, named by its alias or its alias ARN, or by no key at all
+                # (Stage 12 decision due 6, SUP-492). Its key ARN reads `(no alias)`: only the
+                # awsds-* aliases are listed.
                 key = alias_of(p, key) if key else ""
                 if sse == "aws:kms" and key in ("", "alias/aws/s3"):
                     key = "aws/s3"
@@ -281,6 +284,14 @@ def main(argv: list) -> int:
     for c in live:
         p = c.profile
         mine = [row for row in buckets if row[0] == p]
+        if p not in all_buckets:
+            checks.note(
+                "BK-0",
+                f"{p} holds no state bucket" if p == CANARY_PROFILE else f"{p} has a state bucket",
+                "not read: list-buckets did not answer (section 6). Nothing below is checked "
+                "for this profile.",
+            )
+            continue
         if not mine and p == CANARY_PROFILE:
             checks.ok("BK-0", f"{p} holds no state bucket", "none, by design (D29)")
             continue
@@ -455,7 +466,9 @@ visible rather than absent:
         for c in live:
             rep.h2(c.profile)
             names = all_buckets.get(c.profile, [])
-            if names:
+            if c.profile not in all_buckets:
+                rep.line("  (not read: list-buckets did not answer - section 6)")
+            elif names:
                 for b in names:
                     rep.line(f"  {b}")
             else:
@@ -511,8 +524,9 @@ awsds-staging-tfstate, awsds-data-tfstate, awsds-prod-tfstate and awsds-org-tfst
         if errors:
             rep.line(errors.text())
             rep.text("""
-A NoSuchBucket-shaped error is not listed here: a bucket that does not exist is
-read as "not created yet" by the checks, which is section 3`s BK-0 note.""")
+The per-bucket reads are not listed here: each runs on a bucket list-buckets returned,
+and a refusal or an error reads as NOT SET, no policy, none or off, which section 3
+judges.""")
         else:
             rep.line("None. Every call returned successfully.")
 

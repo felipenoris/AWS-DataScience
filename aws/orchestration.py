@@ -419,8 +419,10 @@ def read_workflows(cli: AwsCli, env: str, logerr) -> dict:
             arn,
             "--query",
             "length(WorkflowVersions)",
+            # JSON: under text the CLI prints the count once per page (SUP-327), and OR-7's int()
+            # would skip the workflow.
             "--output",
-            "text",
+            "json",
         )
         d["versions"] = v.stdout.strip() if v.ok else "?"
         # list-workflow-runs returns RunType null for every run (measured 2026-10-10), so the
@@ -3087,7 +3089,7 @@ SECTIONS
   3. The workflows' network: subnets, AZs, route tables
   4. The workflows' execution roles: the project's role, its boundary and policies
   5. Log groups and retention (D28 item 5)
-  6. The EventBridge rules: failures and the approval rule
+  6. The EventBridge rules, and the chain layer above the workflows
   7. Recent runs
   8. Provisioned MWAA environments - the absence reading
   9. The service-linked role, and the definitions

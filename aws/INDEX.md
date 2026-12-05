@@ -26,6 +26,10 @@ alternative, `ec2:GetConsoleOutput`, cannot answer the peer question and returne
 on the Stage 4 hosts. Without the flag `vpn.py` is read-only like every other
 script here; `--on-host` is run deliberately.
 
+`./aws/proxy.py --on-host` is the same flag on the proxy host, fenced the same way: off by default, its
+command list refused before it is sent if it stops being a read. It reads the running `squid.conf`, the
+plane drop-in and the service state (`PX-2`, `PX-3`), which no `describe` call reaches.
+
 [`dns-allowlist.py`](dns-allowlist.py) needs no AWS identity. Every other file on this page photographs
 AWS; that one photographs the public DNS the proxy's allow-lists depend on, reading this repository's own
 `.tf` and asking a resolver. Its AWS mode (`--from-api`, the deployed lists) is not the default, because
