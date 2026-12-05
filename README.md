@@ -15,8 +15,8 @@ Blueprint for using AWS as a Data Science infrastructure provider.
   working rules themselves.
 - `docs/GENERAL_PLAN.md` — the **plan core**: guiding principles, the route through the stages by
   subject, the decisions that carry the design, and the **write** map that says where new content goes.
-  It carries no status. Read this first. The
-  **read** map — which file answers which question — is kept only in `CLAUDE.md`, "What to read, and when".
+  It carries no status. Read this first. The **read** map by task — which file answers which question — is
+  kept only in `CLAUDE.md`, "What to read, and when"; `AGENTS.md` indexes the same files by service.
 - `docs/plan/` — the plan itself, split so that a task reads only what it needs:
   - `docs/plan/objectives.md` — what the project must achieve, in the user's own words. The specification
     every stage is measured against, copied nowhere.
@@ -150,7 +150,8 @@ Blueprint for using AWS as a Data Science infrastructure provider.
   content is data inside `build.py`; `make schedule` renders `schedule/out/schedule.pdf`.
 - `Makefile` — how those checks are run: `make check` offline, `make check-ou` with an SSO session. The same
   scripts sit behind the `pre-commit` hooks and the CI, so the commit gate, the target and the pull
-  request cannot disagree. `make` itself is a convenience, not a dependency — every target is a direct
+  request cannot disagree; `scripts/check-gates.py` fails when the `check` recipe and the local hooks
+  name different scripts. `make` itself is a convenience, not a dependency — every target is a direct
   call to scripts that also run standalone — and `make clean` returns a clone to its just-cloned state: it
   removes `aws/output/`, `.venv/` and the caches, by name, and never touches `secrets/`. It also carries
   **D11's lifecycle**: `make slices` prints which slice is `[P]`, `[D]` or `[E]`; `make up

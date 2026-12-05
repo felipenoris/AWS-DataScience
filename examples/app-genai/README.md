@@ -195,7 +195,8 @@ The pipeline pins the tooling at `4401f91`, the merge of `awsds-workflows` pull 
 pull request #26 (`37cb5a6`, Stage 17 step 10.3) the rule refuses by name `BedrockInvokeModelOperator`,
 `BedrockRaGOperator` and `BedrockRetrieveOperator`: they write what they send and receive to the task
 log, and their calls name no guardrail. The application calls the model with boto3 and passes the lint
-at `37cb5a6` and at `196acee`, app-etl's pin (read 2026-11-17), and at `4401f91` (read 2026-11-23).
+at `37cb5a6` and at `196acee`, app-etl's pin (read 2026-11-17), and at `4401f91` (read 2026-11-23, and on
+2026-12-04 over the knowledge base's tasks).
 `probes/operator.yaml` uses `BedrockInvokeModelOperator` on purpose and is outside the manifest, so
 `lint .` never reads it; `awsds-workflows lint probes/operator.yaml` passes at `196acee` and is refused
 at `37cb5a6` and at `4401f91`.

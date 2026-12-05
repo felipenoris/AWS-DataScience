@@ -574,6 +574,7 @@ def main(argv: list) -> int:
     projects: list = []  # (name, id, status)
     domain_id = ""
     root_unit = ""  # the domain's root domain unit, the one US-14's grant names
+    domain_bp_read = False  # the domain account's listing answered: US-3's empty means empty
     if data_live and dz_domains.get(DATA_PROFILE):
         cli = cli_for(DATA_PROFILE)
         domain_id = dz_domains[DATA_PROFILE][0][0]
@@ -604,6 +605,7 @@ def main(argv: list) -> int:
         if not res.ok:
             logerr(DATA_PROFILE, "datazone list-environment-blueprint-configurations", res.stderr)
         else:
+            domain_bp_read = True
             doc = json.loads(res.stdout or "{}")
             for c in doc.get("items", []):
                 bpid = c.get("environmentBlueprintId", "?")
@@ -1326,6 +1328,12 @@ def main(argv: list) -> int:
                 f"{', '.join(n for n, *_ in bp_configs[DATA_PROFILE])} - D22 puts no compute in "
                 "Data Governance and the OU's sagemaker:Create* deny is free only because "
                 "nothing is enabled here (Stage 6 step 0.4).",
+            )
+        elif not domain_bp_read:
+            checks.note(
+                "US-3",
+                "no blueprint configured in the domain account",
+                "not read: list-environment-blueprint-configurations did not answer (section 10).",
             )
         else:
             checks.ok(

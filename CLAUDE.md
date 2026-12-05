@@ -74,9 +74,10 @@ The folder `terraform-reference` is in `.gitignore` and contains an alternative 
   and the probes that would act without a deny are refused anywhere but `Policy Canary`. Run it
   deliberately, never to gather information.
 
-- The second exception is the flag `./aws/vpn.py --on-host`: SSM Run Command reads inside the WireGuard
-  host, the only way to learn which peers the running interface holds. Every command it carries is a
-  read, but `ssm:SendCommand` is a write API, so the flag is off by default and is run deliberately.
+- The second exception is the flag `--on-host` of `./aws/vpn.py` and `./aws/proxy.py`: SSM Run Command
+  reads inside the WireGuard and proxy hosts, the only way to learn which peers the running interface
+  holds and which `squid.conf` the proxy serves. Every command it carries is a read, but
+  `ssm:SendCommand` is a write API, so the flag is off by default and is run deliberately.
 
 - before running `aws` commands, check if the current session uses the correct `sso` user using `aws sts get-caller-identity`.
 
@@ -249,9 +250,10 @@ classifier, with its label and date, and what let a write through are [`docs/SES
 a refusal met in a sitting is a row there, and the stage logs hold the readings.
 
 - **Starting a session.** The app starts one only on a turn the user's own message began (measured
-  2026-10-18). A turn begun right after `/compact` is refused, and so are a request the user sends
-  mid-turn and one sent over Remote Control, where a proposed card does not show either. The tasks then
-  run as subagents in worktrees of their own, at the user's choice, and open their own PRs.
+  2026-10-18). A turn begun right after `/compact` is refused, and so is a request sent over Remote
+  Control, where a proposed card does not show either. The tasks then run as subagents in worktrees of
+  their own, at the user's choice, and open their own PRs. A request the user sent mid-turn, refused on
+  2026-10-18, started five sessions on 2026-12-04.
 - **A refused write.** The session the user authorizes in its own chat runs it, and the authorization
   names the act: the apply with its slices and account, the push with its branch, the setting, the
   membership. A blanket authorization and a question (*"você pode executar?"*) were both refused, and so
@@ -328,9 +330,10 @@ fallback where one finds nothing.
 
 ### What to read, and when
 
-These tables are the only routing map; every other file points here rather than repeating it. Where new
-content goes is the write map in `docs/GENERAL_PLAN.md`, and the rule each maintained file obeys is the
-Upkeep table above.
+These tables are the only routing map by task; every other file points here rather than repeating it,
+and `AGENTS.md` indexes the same files by service for an agent outside the project. Where new content
+goes is the write map in `docs/GENERAL_PLAN.md`, and the rule each maintained file obeys is the Upkeep
+table above.
 
 Reference things by stable ID (`D26`, `INT-11`, `Stage 1c step 7`), never by section or row number.
 The `§` numbers inside `docs/plan/` files are historical anchors, not addresses.
@@ -445,7 +448,7 @@ The `§` numbers inside `docs/plan/` files are historical anchors, not addresses
 The chain is Sandbox → Staging → Production: no Development account, ever, and interactive compute is
 Sandbox only. D1-D44 are closed; D41 item 2 was re-decided by Stage 19 decision 6 (b) and run 2026-11-16. Gates:
 `make check`, `make check-ou`. Whether anything is up is read with `make status`, never from this file:
-every sitting ends at zero burn, read 0.0000 USD/h on 2026-12-01 at 01:40 UTC.
+every sitting ends at zero burn, read 0.0000 USD/h on 2026-12-04 at 02:36 UTC.
 
 Before asking the user anything, read
 [`docs/plan/waiting-on-the-user.md`](docs/plan/waiting-on-the-user.md), and remove a row in the sitting
@@ -466,7 +469,7 @@ request.
 | 6d, Unified Studio's remainder | Steps 3, 4, 8 and 9 closed, 2 but 2.8: 2.7's steps 2 to 5 done 2026-11-18, 7 in R1 and 8 read in six projects 2026-11-22 with 2.4's after half (`SUP-380`); 5.1 read and decision 17's deny in the targets applied 2026-11-19; decision 6, 4.7 with `TM-34` (`SUP-396`) and 7.6 closed 2026-11-21; 2.8 and decision 18 written 2026-12-04 (`SUP-519`) | The user's: decision 18, after 2.8; the 1.1, 1.2 and 6.1 (xvii) attempts. 2.8's steps 2 and 3 in SB1 on 2026-12-07 (§N.12.1), and the rest last, on a new remote-access space of the owner's (`code` deleted 2026-11-23): 7.5's monitored half by the deep link alone (`SUP-398`), 7.7, 6.1 (viii) |
 | 6e, Claude Code on Bedrock | A session answered from a space on 2026-09-12 (Haiku 4.5). Decisions 11, 13 and 17 taken; AWS refused the 5.5 three on 2026-11-22 (`EXC-08`), so the 4.5 set stays | The user's: Sonnet 4.5's successor before 2027-01-08 (`BS-8`) and decision 6's budget notification. 6.4's token volume in SB1 on 2026-12-07 (§N.12.1) |
 | 6f, the catalog over the lake | Decision 1 (b)'s pilot, rolled back by 11.12 on 2026-12-02: `governed-lake` and `data-governance/publishing/` gone, `awsds-data-project` `PendingDeletion` to 2027-01-01, the projects bucket and the `dev/` registration kept by the Data OU. Decisions 2 to 6 taken; 2.1 to 2.5, 2.7, 4.3 and 10.1 done, 2.6 moot; 10.2 decided 2026-12-04, a delete | 10.2 after Stage 21's pass 9 and 6d 2.8: the owner's deletion in the portal, the leftovers; then the close |
-| 6h, the Redshift connection | Passes 0-2 done: one project writes and reads the schema `lab` through the Data page and JupyterLab; decision 3 done 2026-11-19, `lineageSync` off, database `sandbox`; §N.10's day 1 ran steps 1 to 10 on 2026-11-22, 8 (a) standing and 6.4 `lab` kept | x's map half read 2026-12-04 (6f 10.2), its `WH-12` with `--sql` at a raise; xii from the bill, a raise on 2026-12-21 (§N.12.1) |
+| 6h, the Redshift connection | Passes 0-2 done: one project writes and reads the schema `lab` through the Data page and JupyterLab; decision 3 done 2026-11-19, `lineageSync` off, database `sandbox`; §N.10's day 1 ran steps 1 to 10 on 2026-11-22, 8 (a) standing and 6.4 `lab` kept | x's map half read 2026-12-04 (6f 10.2), §U's steps 1 and 5 in SB2; xii from the bill, a raise on 2026-12-21 (§N.12.1) |
 | 11, data protection | Pass 0 read; pass 1's data cells filters written, creating nothing. The threat model holds `TM-01`..`TM-40`; `TM-28` controlled and `TM-37` accepted 2026-11-23. Decision 14 applied 2026-11-24: no statement asks for network isolation (`TM-38` accepted), xi yes; the lint's `awsds-workflows` PR #30 merged (7.5). 7.7 read 2026-11-24: an inference component and an Inference Recommender job, outside every statement (`TM-39` accepted) | The user's: decision 12 (the filtered principal), `TM-17`, decisions 1, 2, 5 and 9 (`SUP-437`), a PUBLIC AgentCore runtime in Sandbox. The internal-access analyzer, created after a 1st and deleted before the next: it bills on each 1st |
 | 12, observability and FinOps | Observability applied 2026-10-18, `OB-3` passing in both accounts; 2.4 done in R3. Decisions due 5, 6: rotation off; step 11 done 2026-12-04, nine keys left and eight pending deletion; 7: 11 endpoints cut, the image on 60 names | The user's: 7 (b)'s sitting, 8.4's targets, decision due 3 and D12's revision trigger, fired August, September |
 | 17, machine learning in Sandbox | Pass 0 in progress (7.3, the playground answering); passes 9 and 10 decided (14 to 28). Passes 2, 3 and 5 done, pass 7 on plan B (`SUP-446`); 9.1 to 9.7, 10.1 to 10.3, 10.4's readings 1 to 5, 10.5 and 10.6 done, a trained model promoted: in R2 on 2026-11-23 `app-ml` and `app-genai` `v0.1.0` through both targets (xxxi, xlii, lviii read) and 9.11's application half as `app-etl` `v0.7.0`, no model job in either leg; 9.11's estate applied from `main` on 2026-11-23, lxiv read; pass 6 read 2026-11-24, `ML-7` carrying its API half; 9.8's, 10.7's and 10.11's readings that create nothing and 9.11's loose ends done 2026-11-24, both `data/` slices applied in R3; 10.7 and 9.8 applied 2026-12-04; `SUP-447`'s role under `EXC-27`; `TM-33` and `TM-36` accepted | The user's: 9.11's leftovers (`waiting-on-the-user.md`). Pass 4 in SB1, its endpoint kept up, unseen by `make status` (decisions 5, 6); 10.7 and 9.8's endpoint in SB2 and R4; 10.11 with 10.8 and 9.8's pipeline in SB3 and R5, the targets' S3 gateway owing `acr-code-*` first; pass 8 last (§N.12.1) |

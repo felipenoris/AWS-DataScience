@@ -36,7 +36,7 @@ on 2026-10-28 (Stage 19 0.8).
 | Project | Account | Its part in the records |
 |---|---|---|
 | `eighth-experimentation` (`avhvbqn37ty7m8`) | Sandbox | published `house-price` (2026-09-13); subscribed to the lake's `curated.trades` (6f 11.8, 2026-10-26; revoked 2026-12-02, 11.12); ran `app-etl`'s pass 1 and listed `trades-notional` (Stage 19, 2026-11-10 to 2026-11-14, retired 2026-11-14); owns the form type `classification` |
-| `test-experimentation` (`4gqfau9xuo6e4w`) | Sandbox | the consumer of Stage 19 pass 2 (2026-11-14) |
+| `test-experimentation` (`4gqfau9xuo6e4w`) | Sandbox | the consumer of Stage 19 pass 2 (2026-11-14) and of Stage 21's pass 9 in SB2; out of `sandbox/warehouse/` and `sandbox/workflows/` since 2026-12-04, its deletion due after that pass (6f 10.2) |
 | `app-etl-dev` (`ceweti7jbiu1hs`) | Sandbox | `app-etl`'s `dev` project since 2026-11-14; `trades_notional` curated there (Stage 19 steps 15 and 17, 2026-11-15); its data product deleted 2026-11-16 (Stage 19 decision 26 (b)) |
 | `app-dbt-dev` (`dnl3l158mbhrio`) | Sandbox | `app-dbt`'s `dev` project (Stage 20 decision 7 (b)); its runs posted the dbt and Glue lineage Stage 20 reads (its 2.3, 2026-11-21) |
 | `governed-lake` (`3j4l4xmvz7fggg`) | Data Governance | listed `curated.trades` (6f 11.4 to 11.6, 2026-10-26); the listing withdrawn and the project deleted 2026-12-02 (6f 11.12) |
@@ -263,6 +263,9 @@ form holds that catalog id, the table ARN
 `arn:aws:glue:us-west-2:<account>:table/stage21_warehouse/sandbox/lab/trades_hot` and a *Federated Table* block
 naming the connection `aws:redshift`. Its source identifier is the Glue ARN, so it does not meet a Redshift
 lineage node, named by the Redshift ARN (`SUP-476`). Its publication and a subscription to it are unmeasured.
+The catalog stands only inside a sitting of Stage 21: pass 8 built it and removed it on 2026-12-04, and pass
+9 builds it again in SB2 to publish `lab.stage21_fed` and read a subscription from `test-experimentation`
+in one account (decision 6 (b), 2026-12-04).
 
 ### An S3 Object Collection
 
@@ -855,7 +858,13 @@ jobs, models, endpoints and feature groups are captured by default too, and any 
 post through the Glue transport or `PostLineageEvent`. A Data Catalog dataset resolves to its table's ARN,
 an event is an OpenLineage RunEvent, and a query that only reads is not captured. *"Job roles need the
 `glue:PostLineageEvent` permission"*, which no project policy read grants: the project role's managed
-policy grants `datazone:PostLineageEvent` alone. Glue's `GetLineageNode` reads the graph by a node's id or
+policy grants `datazone:PostLineageEvent` alone. Measured 2026-12-04 in `app-etl-dev` (Stage 20 9.1): its
+role, holding four managed policies and no inline one, simulates `implicitDeny` for `glue:PostLineageEvent` and
+`glue:GetLineageNode`, and the catalog's graph holds no node for `app_etl.trades_notional`
+(`EntityNotFoundException`). The grant is `sandbox/workflows/`'s statement
+`PostTheGlueJobsLineageToTheCatalog`, for every role in `project_roles`, in
+[pull request #451](https://github.com/felipenoris/AWS-DataScience/pull/451), unmerged until Stage 20's 9.4.
+Glue's `GetLineageNode` reads the graph by a node's id or
 its `sourceIdentifier`, and Glue's model holds no operation that deletes an event. An optional read-only
 Iceberg table, `aws-catalog.lineage.events`, keeps each event as a row; the plan leaves it off.
 

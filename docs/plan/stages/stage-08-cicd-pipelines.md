@@ -718,7 +718,8 @@ Each was decided during the stage and written into the log with its recommendati
     >=3.13`). The recipe carries `requires-python = ">=3.12,<3.13"`; the re-lock kept all 453 packages at
     their versions; the first image carrying it is `default-v0.7.0`. This repository's tooling stays on 3.14.
 14. **How a pipeline job reads `production/registry/`'s state** (1.6; 3.2). The deploy runner's own role reads
-    that one object (`s3:GetObject` on its key, `kms:Decrypt` on Production's state key) through a profile
+    that one object (`s3:GetObject` on its key, and `kms:Decrypt` on Production's state key until Stage 12
+    step 11.3.3 removed `DecryptTheRegistryState` on 2026-12-04, the state under `aws/s3`) through a profile
     carrying the instance's credentials, which `gen-tfvars.py --pipeline` emits, taken by the user 2026-10-14;
     the profile's form is `SUP-306`'s. Rejected: the read as `awsds-deploy-prod`, which puts Production's
     deploy role into every Sandbox and Staging leg's CloudTrail (INT-08), and a cross-account grant on

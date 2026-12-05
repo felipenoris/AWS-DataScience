@@ -322,9 +322,10 @@ decision 1 (a)); Redshift and Glue's Spark are a later revision's.
   and the transport call AWS with the worker's boto3 1.43.1. The DataZone transport needs boto3:
   *"The `AmazonDataZoneTransport` requires `boto3` package to be additionally installed."* (OpenLineage's
   client page, read 2026-12-03).
-- **dbt Core 1.12** does not build into an archive today. dbt-core 1.12.7 requires
-  `dbt-core-experimental-parser` from 2.0.11, which PyPI holds as a source distribution alone, and
-  `package-task` installs wheels alone (read 2026-11-16 and 2026-12-01, Stage 20 0.10 and its log). dbt
+- **dbt Core 1.12** does not build into an archive today. dbt-core 1.12.8 requires
+  `dbt-core-experimental-parser` from 2.0.11, and PyPI holds every release of it from `2.0.0a5` to 2.0.15,
+  of 2026-12-03, as a source distribution alone, while `package-task` installs wheels alone (read
+  2026-11-16, 2026-12-01 and 2026-12-04, Stage 20 0.10 and its log). dbt
   Core 1.11's critical support ends on 2026-12-18, and the next reading is 2026-12-15
   ([`waiting-on-the-user.md`](../waiting-on-the-user.md)).
 
@@ -1199,7 +1200,7 @@ No record in this estate holds a run of any of these.
 | A Glue job on DynamicFrames, and settings written in the script | read: the first posts nothing, and Glue may ignore the second | a job of each form |
 | The Glue job's event read for its environment properties | AWS's `sourceIdentifier` rule reads them; the facet's setting has no entry in OpenLineage 1.55.0's parameters page (§L) | `get-lineage-event` on a Glue job's event |
 | A circuit breaker, `spark.openlineage.namespace` and `spark.openlineage.transport.region` on a Glue job | read 2026-12-03 | a job that carries each |
-| Glue 6.1's lineage, and whether a 6.1 job's events still reach the domain | read 2026-12-01: each table write goes to the Glue Data Catalog's own graph by default, under `glue:PostLineageEvent`, which no project policy read grants (§G; [`catalog.md`](catalog.md) §L) | Stage 20's pass 9: `app-etl`'s job on 6.1, its settings kept and removed, both graphs read |
+| Glue 6.1's lineage, and whether a 6.1 job's events still reach the domain | read 2026-12-01: each table write goes to the Glue Data Catalog's own graph by default, under `glue:PostLineageEvent`, which no project policy read grants (§G; [`catalog.md`](catalog.md) §L); measured 2026-12-04 in `app-etl-dev`, `implicitDeny` (Stage 20 9.1), the grant in [pull request #451](https://github.com/felipenoris/AWS-DataScience/pull/451) for 9.4 | Stage 20's pass 9: `app-etl`'s job on 6.1, its settings kept and removed, both graphs read |
 | `dbt-redshift`'s and `dbt-glue`'s dataset names in the domain | read: only the Athena adapter's events carry the Glue symlink ([`catalog.md`](catalog.md) §L) | a model on each adapter |
 | An incremental model, a snapshot and a seed on the service | the seed simulated: no event and no input edge (Stage 20 0.8), where OpenLineage's dbt page gives a pair of events *"for every executed dbt node (model, seed, snapshot, or test)"* (read 2026-12-03) | a `dbt build` holding each |
 | A failing test on the service | simulated: exit code 1 and `FAIL` events (Stage 20 0.16) | a test that fails in `dev` |
@@ -1211,4 +1212,4 @@ No record in this estate holds a run of any of these.
 | What `DeleteLineageEvent` removes, and who may call it | refused to both identities this estate tried (`SUP-401`) | an identity the root domain unit's owners admit |
 | A reader who is a member of the consuming project alone | the reader of 2026-11-22 owned both projects (§N) | the same tab as another member |
 | Whether a lineage post bills as a request | unread in the bill (§C) | a day whose only DataZone calls are posts |
-| dbt Core 1.12 in an archive | its parser has no wheel, read 2026-12-01 (§D) | the reading of 2026-12-15 |
+| dbt Core 1.12 in an archive | its parser has no wheel, read 2026-12-01 and 2026-12-04 (§D) | the reading of 2026-12-15 |

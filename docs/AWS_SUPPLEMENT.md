@@ -3331,7 +3331,8 @@ missing there.
   `DataLake` environment has been `CREATE_FAILED` since 2026-09-13. The Glue policy's ARN carries the
   `service-role/` path, which the SageMaker one does not. The module attaches it since
   `sagemaker-prereqs-v0.8.0` (PR #207), and Staging's `staging/studio/manage-access.tf` until that slice
-  leaves v0.6.0. Where: `log-stage-18-staging-deployment-project.md`, the 7.2 entries of 2026-10-20.
+  leaves v0.6.0; the file left with it on 2026-10-22 (#242). Where:
+  `log-stage-18-staging-deployment-project.md`, the 7.2 entries of 2026-10-20.
 
 - `SUP-174` **Deleting a `Tooling` environment leaves its log group** (measured 2026-10-22, Stage 18 8.1):
   the stack reached `DELETE_COMPLETE` and `datazone-<project>-dev`, at 731 days, stayed. Read again

@@ -88,10 +88,11 @@ repos:
 
       # ------------------------------------------------- the scripts `make check` also calls
       # The same scripts `make check` calls (Stage 2 step 9): a commit gate and a target that
-      # disagree are two rules. The third caller is .github/workflows/offline-gates.yml (Stage 8
-      # step 6.2), which runs `pre-commit run --all-files` and `make check`. Step 9.3 is
-      # deliberately absent: it needs an SSO session, and a commit gate that demands one is a gate
-      # nobody can run offline (`make check-ou`).
+      # disagree are two rules, and the `check-gates` hook below holds the two lists to each other.
+      # The third caller is .github/workflows/offline-gates.yml (Stage 8 step 6.2), which runs
+      # `pre-commit run --all-files` and `make check`. Step 9.3 is deliberately absent: it needs an
+      # SSO session, and a commit gate that demands one is a gate nobody can run offline
+      # (`make check-ou`).
       - id: check-tf-conventions
         name: no region literals, indexed AZs or account-level BPA (9.1)
         entry: ./scripts/check-tf-conventions.py
@@ -289,7 +290,7 @@ repos:
         entry: ./scripts/check-aws-supplement.py
         language: system
         pass_filenames: false
-        files: (\.(md|tf|tftpl|py|sh)|^Makefile)$
+        files: (\.(md|tf|tftpl|py|sh|ya?ml|hcl|json)|^Makefile)$
 
       # AGENTS.md is the index an agent outside the project reads first, and it links files by path
       # and by heading. The hook fires on any Markdown file: a renamed heading, a new runbook or a
@@ -300,6 +301,37 @@ repos:
         language: system
         pass_filenames: false
         files: (\.md|^scripts/check-agents-index\.py|^scripts/repohygiene/identifiers\.py)$
+
+      # The plan's relative links, its D- and INT- references, and the size budgets of the memory files:
+      # CLAUDE.md and its Current position, docs/GENERAL_PLAN.md and the two INDEX files. Every session
+      # edits CLAUDE.md's Current position, which runs a few bytes under its budget, so a commit that
+      # crosses it fails here rather than in the pull request. A link breaks when its target moves,
+      # whatever the target's kind, and a deleted file is in no hook's file list, so the hook runs on
+      # every commit (0.75 s, 2026-12-04).
+      - id: check-plan-refs
+        name: the plan's links and stable ids resolve, and the memory files keep their budgets
+        entry: ./scripts/check-plan-refs.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # Each family of stable ids is defined once, and every TM, EXC, INV, Lesson and OQ number a tracked
+      # text file cites is defined. A citation arrives through the citing file, so the hook fires on every
+      # kind of text the script reads.
+      - id: kb-check
+        name: each stable id is defined once, and every TM, EXC, INV, Lesson and OQ cited resolves
+        entry: ./scripts/kb.py --check
+        language: system
+        pass_filenames: false
+        files: (\.(md|tf|tftpl|py|sh|ya?ml|hcl|json)|^Makefile)$
+
+      # The hooks above and the Makefile's `check` recipe are two copies of one list.
+      - id: check-gates
+        name: the local hooks and `make check` run the same scripts
+        entry: ./scripts/check-gates.py
+        language: system
+        pass_filenames: false
+        files: ^(Makefile|\.pre-commit-config\.yaml|scripts/check-gates\.py)$
 
       - id: checkov
         name: checkov (terraform)

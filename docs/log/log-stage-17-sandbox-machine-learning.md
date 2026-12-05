@@ -7592,3 +7592,37 @@ no apply.*
   assessment billed under the same usage types as the request's guardrail, with no `ApplyGuardrail` in the
   trail (verification l's entry above); `SUP-365` read again on 6f 10.2's revocation; the timestamps' reading
   is `SUP-435`'s.
+
+## 2026-12-04 — The training rate and `clear`'s list calls read with nothing up
+
+*Claude's hand, in a session the orchestrating session started to review Stage 17's remaining sittings.
+Reads only, as the infrastructure user (`InfrastructureAccess`) through `awsds-infra-sandbox-1`,
+`awsds-infra-staging` and `awsds-infra-prod`, the SSO token valid to 22:04:00Z; nothing created, changed or
+deleted. No account id is written. Times UTC.*
+
+- **[Claude] The price list**, 21:20:45 to 21:20:48: `aws pricing get-products --service-code
+  AmazonSageMaker --region us-east-1`, one `usagetype` filter per type, the offer published
+  `2026-12-04T21:13:33Z` and each term effective `2026-12-01T00:00:00Z`:
+  - `USW2-Train:ml.m5.large`, *"$0.115 per Training ml.m5.large hour in US West (Oregon)"*, pass 9's
+    training size, which no entry had read;
+  - `USW2-Tsform:ml.m5.large`, *"$0.115 per BatchTransform Job ml.m5.large hour in US West (Oregon)"*;
+  - `USW2-Host:ml.m5.large`, *"$0.115 per Hosting ml.m5.large hour in US West (Oregon)"*.
+- **[Claude] `clear`'s list calls** (9.8): `iam simulate-principal-policy` on the deployment project roles
+  `datazone_usr_role_5ido8bej1zoeq8_d6nu5aphq1e974` (Staging) and
+  `datazone_usr_role_d7qcazihvr3s7k_59niwej9axztow` (Production), for `sagemaker:ListModels`,
+  `sagemaker:ListEndpoints` and `sagemaker:ListEndpointConfigs`:
+  - at 21:40:19, `aws:RequestedRegion` alone in the context: `implicitDeny` with no statement matched, the
+    three in both, the control `ListEndpoints` included;
+  - at 21:40:40, each of the role's non-empty tags added as `aws:PrincipalTag/<key>` (`SUP-008`): `allowed`,
+    the three in both, by `SageMakerStudioProjectRoleMachineLearningPolicy`.
+  A first attempt at 21:40:08 read `InvalidInput`, *"Invalid ARN provided in the request"*: zsh took `:r` in
+  `$acct:role` as a modifier (Lesson 84).
+- **[Claude] The records**: `docs/PRICING.md` §8's training row and 9.8's `ListModels`, in #476.
+
+## 2026-12-04 — `ML-10` reads what a failed `app-ml-endpoint` run leaves
+
+*Claude's hand, in the orchestrating session of the review of 2026-12-02 to 04, on the user's word in its chat ("Sim, pode implementar"), with no AWS call. The code is pull request #477's commit `cd534653`.*
+
+- **[Claude] The gap**: `ML-10` read `app-ml-score`'s leftover model alone, and `ML-5` notes every endpoint (decision 6). An endpoint a failed `app-ml-endpoint` run left in a Sandbox project billed 0.115 USD/h with no check failing, and `make status` does not see it. `invoke` deletes the three on its own failure; a failed `create` or `delete` leaves them. #476's review found it (its item 4).
+- **[Claude] The rule**: `endpoint_run_lines()` in `aws/sandbox-ml.py` reads the endpoint, the configuration and the model named `app-ml-endpoint-*`. An endpoint older than four hours fails, since `resolve`, `create`, `invoke` and `delete` each run for at most 3,600 s. A configuration or a model, which bill nothing, fails past a day, the score model's rule. Younger, a note. A listing that did not answer is a note, never "none".
+- **[Claude] The readings**: `aws/tests/test_sandbox_ml_endpoint.py`, seven cases, and `pytest` 251 passed. A day's grace for the endpoint, as a mutation, fails the four-hour case. `make check` OK; `./aws/sandbox-ml.py --help` exit 0. The first run against the estate is SB2's, after 9.8's endpoint run in `app-ml-dev`.
