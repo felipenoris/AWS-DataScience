@@ -3559,7 +3559,7 @@ again. Re-planned with nothing up on 2026-12-11, SB2 not raised on 2026-12-05, o
 to 15 have none here, and their rows in the waiting list stand. In N.12.1, N.12.2 and N.12.4 the sittings to
 come are first and the sittings that ran follow them. N.12.3, N.12.5 and N.12.6 hold what was read and built
 with nothing up on 2026-11-20, 2026-11-22 and 2026-12-04, N.12.7 the warehouse's raise after the trial, and
-N.12.8 what was read with nothing up on 2026-12-05, before SB2.
+N.12.8 and N.12.9 what was read with nothing up on 2026-12-05 and 2026-12-11, before SB2.
 
 #### N.12.1 The calendar
 
@@ -4007,6 +4007,37 @@ owns it. Claude's reads, as the infrastructure user with `InfrastructureAccess`,
 - **Left before the raise**: a new sign-in as the infrastructure user once the token ends (`SUP-465`). The
   user's free-trial reading (5b 0.3a) came on 2026-12-11 at about 00:40, 281.57 in Sandbox and 299.15 in
   Production, 2026-12-04's, and SB2 was not raised on 2026-12-05 (Stage 21's log).
+
+#### N.12.9 What was read with nothing up on 2026-12-11, before SB2
+
+Read on SB2's day before the raise, at the user's request: *"Faça toda a preparação necessária para a sessão
+prevista para hoje, SB2. Antecipe para agora tudo o que for possível, e faça toda a preparação de artefatos, no
+que for possível preparar neste momento sem o ambiente no ar."* Each stage's share was read by a session of its
+own and is in that stage's log. Claude's reads here ran as the infrastructure user with `InfrastructureAccess`,
+the `awsds` token valid to 20:56:54 UTC and, after the user's new sign-in, to 21:23:20. The plans ran from a
+tree whose `terraform-live/`, `terraform-modules/` and `scripts/` equal `main` at `5d71e428`, with no plan
+file.
+
+- **The raise's plans**, 20:05:08 to 20:05:49 UTC, with `TF_VAR_optional_service_groups` as SB2's `make up`
+  sets it: `sandbox/egress/` *"Plan: 27 to add, 0 to change, 0 to destroy."*, 2026-12-05's 18 interface
+  endpoints and nine DNS Firewall objects, the `bedrock-runtime` endpoint's two statements naming
+  `bedrock:ApplyGuardrail`; `sandbox/warehouse-compute/` *"Plan: 2 to add, 0 to change, 0 to destroy."*;
+  `sandbox/probes/` *"Plan: 4 to add, 0 to change, 0 to destroy."*.
+- **Stage 21's 9.2 and Stage 20's 9.4**, 20:05:53 to 20:07:16: `sandbox/warehouse/` with pass 8's three
+  switches *"Plan: 2 to add, 1 to change, 0 to destroy."*, with the tag alone *"No changes."*;
+  `sandbox/data/` with the key statement *"Plan: 0 to add, 1 to change, 0 to destroy."*, at its defaults
+  *"No changes."*; `sandbox/workflows/` *"No changes."* on `main`'s tree and *"Plan: 0 to add, 1 to change, 0
+  to destroy."* with #451's diff applied, then reverted. #451 at `a75daeb6` reads `MERGEABLE`, `CLEAN`
+  against `5d71e428`, its check passing.
+- **`make status`** at 20:09:25: every slice down or its host stopped, *"passive burn: USD 0.0000/h"*, no
+  Studio app billing, no EMR Serverless application started and no OpenSearch Serverless collection.
+- **The instruments**, 20:12:28 to 20:18, each verdict one `AWS_STATE.md` expects (pass, note): `studio.py`
+  56, 7, the six Sandbox domains pinned to the house image's version 13, the failed calls those of the
+  profiles whose sessions hold no token, as on 2026-12-05; `devenv.py` 3, 2, with `DE-2`'s fail while
+  `sandbox/egress` is down; `egress.py` 15, 1; `vpn.py` 8, 0 with every `awsds-infra-*` profile.
+- **6h's `redshift.md` §U for `test-experimentation`** (6h's log): no Redshift connection, and the admin
+  secret's next rotation by 2026-12-19 at 01:59:59, after SB2; the reads that precede the `DROP USER`, in 6h's
+  stage file.
 
 ## Q. After the quotas: Stage 10's pass 3
 

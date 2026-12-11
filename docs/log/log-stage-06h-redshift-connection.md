@@ -2905,3 +2905,23 @@ finding's two sides before writing it. No AWS call.*
 - **[Claude] 6.4 in `promotion.md` §N.6 item 9**: its plan put 6.4 on §N.10's day 2, and the day's record,
   pull request #384's, did not name it; after that pull request's merge (`663aee70`) the record says
   `lab` kept (6.4, taken 2026-11-22), as §N.10.4 step 3 does.
+
+## 2026-12-11 — `redshift.md` §U's steps 1 and 5 for `test-experimentation`, prepared for SB2 with nothing up
+
+*Claude's hand, the session orchestrating SB2's preparation on the user's words "Faça toda a preparação
+necessária para a sessão prevista para hoje, SB2. Antecipe para agora tudo o que for possível, e faça toda a
+preparação de artefatos, no que for possível preparar neste momento sem o ambiente no ar.", the
+infrastructure user signed in. Reads only, as the infrastructure user with `InfrastructureAccess` through
+`awsds-infra-sandbox-1`. Times UTC.*
+
+- **[Claude] The project**, at 20:10:36: `test-experimentation` (`4gqfau9xuo6e4w`) `ACTIVE`; `list-connections`
+  lists eleven connections, none of type `REDSHIFT`, so §U's step 4 deletes nothing. The project reads no
+  governed share, so §U's step 2 revokes nothing.
+- **[Claude] The namespace**, at 20:10:43: `awsds-sandbox-warehouse` `AVAILABLE`, no workgroup. Its admin
+  secret last rotated on 2026-11-19 at 00:23:23 with no workgroup (`EXC-13`), and the next rotation falls by
+  2026-12-19 at 01:59:59, after SB2's date.
+- **[Claude] The register** holds one user for the project, user 107 of 2026-11-22, created by 5.2b's direct
+  session and holding nothing since 19:32:34 that day; no per-project user and no environment role.
+- **[Claude] Written in the stage file**: "SB2: `redshift.md` §U's steps 1 and 5 for `test-experimentation`",
+  the reads of every user, role, ownership and privilege of the project, then the `DROP USER` of the user
+  the first read lists, on the user's word, and `./aws/warehouse.py --sql`. Unrun.
