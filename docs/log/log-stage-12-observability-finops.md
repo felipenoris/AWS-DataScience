@@ -2105,3 +2105,39 @@ scratchpad, uncommitted; then Claude's reading of the folder's local files, no A
   `staging/egress`; `sandbox/` `egress`, `warehouse-compute`, `probes`. `production/pki/` holds no `.terraform/`
   there, the previous entry's four folders of retired slices no longer exist, and `git status` lists no changed
   file. The previous entry's bare-`terraform` case no longer applies in that folder.
+
+## 2026-12-11 — Step 11 on the bill: the KMS lines in Cost Explorer after the removals
+
+*Claude in the session "Cobrança KMS diária elevada", as the infrastructure user with `InfrastructureAccess`
+through the five `awsds-infra-*` profiles; reads only, five Cost Explorer requests at 0.01 USD each. Times UTC.*
+
+- **[Claude] The keys at 02:13:54 to 02:14:38**, `list-keys` and `describe-key` in `us-west-2`: nine customer
+  managed keys `Enabled`, the nine [`kms-rotation.md`](../plan/runbooks/kms-rotation.md) §O keeps, and eight
+  `PendingDeletion`, each `DeletionDate` the one its scheduling set on 2026-12-02 or 04. From 02:17:27,
+  `get-key-rotation-status` reads `False` on the nine and `list-key-rotations` none.
+- **[Claude] Cost Explorer at 02:15:04 to 02:15:08**, `get-cost-and-usage` in each account, the service
+  `AWS Key Management Service` by `USAGE_TYPE`, daily from 2026-11-26 to 2026-12-10: two usage types,
+  `us-west-2-KMS-Keys` and `us-west-2-KMS-Requests`. The keys line in USD a day, every December day `Estimated`:
+
+  | Day | Production | Staging | Sandbox | Data Governance | Identity | Sum |
+  |---|---|---|---|---|---|---|
+  | 2026-11-26 to 30, each | 0.2333 | 0.1000 | 0.1000 | 0.1000 | 0.0333 | 0.5667 |
+  | 2026-12-01 | 0.2258 | 0.0968 | 0.0968 | 0.0968 | 0.0323 | 0.5484 |
+  | 2026-12-02 | 0.2258 | 0.0968 | 0.0968 | 0.0941 | 0.0323 | 0.5457 |
+  | 2026-12-03 | 0.1935 | 0.0968 | 0.0968 | 0.0645 | 0.0323 | 0.4839 |
+  | 2026-12-04 | 0.1505 | 0.0860 | 0.0860 | 0.0538 | 0.0215 | 0.3978 |
+  | 2026-12-05 | 0.1290 | 0.0645 | 0.0645 | 0.0323 | 0.0000 | 0.2903 |
+  | 2026-12-06 | 0.1237 | 0.0618 | 0.0618 | 0.0309 | 0.0000 | 0.2782 |
+  | 2026-12-07 | 0.1290 | 0.0618 | 0.0618 | 0.0309 | 0.0000 | 0.2836 |
+  | 2026-12-08 | 0.1237 | 0.0618 | 0.0618 | 0.0309 | 0.0000 | 0.2782 |
+  | 2026-12-09 | 0.1290 | 0.0645 | 0.0645 | 0.0323 | 0.0000 | 0.2903 |
+  | 2026-12-10, partial | 0.0591 | 0.0269 | 0.0269 | 0.0134 | 0.0000 | 0.1263 |
+
+- **[Claude] The key-hours**, the usage quantity times 744: a key bills to the hour of its scheduling and nothing
+  after. Data Governance's 70 on 2026-12-02 are two keys' 48 and `awsds-data-project`'s 22, to 22:00:50;
+  Production's 144 on 2026-12-03 are six keys, the proxy log's key scheduled at 23:31:32 the day before;
+  Identity's 16 on 2026-12-04 end at its state key's scheduling, 15:46:33, and it reads 0 from 2026-12-05. From
+  2026-12-05 the five accounts hold 216 a day, nine keys, except that every key reads 23 on 2026-12-06 and 08,
+  and every key outside Production on 2026-12-07. Whether those hours reach a later day or the month's close is
+  unmeasured.
+- **[Claude] The requests**: 7,244 from 2026-12-01 to 10 in the five accounts, 0.00 USD.
