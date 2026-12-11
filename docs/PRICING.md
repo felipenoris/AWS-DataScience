@@ -214,7 +214,12 @@ and `awsds-prod-data` since 2026-12-03, before any rotation. Eight keys are pend
 `awsds-data-project` and `awsds-prod-proxy-log` since 2026-12-02 (Stage 6f's 11.12, Stage 12 step 11.1),
 `awsds-prod-gitlab` and the five `awsds-<env>-tfstate` keys since 2026-12-04 (steps 11.2.3 and 11.3.3).
 Cost Explorer, read 2026-12-04, has Production's `us-west-2-KMS-Keys` line at 0.2258 USD a day on 2026-12-02
-and 0.1935 on 2026-12-03, the day after the proxy log's key was scheduled. With rotation
+and 0.1935 on 2026-12-03, the day after the proxy log's key was scheduled. The same line, read on 2026-12-11
+in every account with a profile, sums to 0.2903 USD a day on 2026-12-05 and 2026-12-09, nine keys at 1.00
+a month in a 31-day month; Identity's, its one key scheduled at 15:46 UTC on 2026-12-04, bills 16 key-hours that
+day and 0.00 from 2026-12-05. The `Estimated` days 2026-12-06 to 08 read 0.2782 to 0.2836, every key billed 23
+hours but Production's on 2026-12-07, and `us-west-2-KMS-Requests` reads 7,244 requests and 0.00 from 2026-12-01
+to 10 ([log](log/log-stage-12-observability-finops.md), 2026-12-11). With rotation
 off, the count cell above is the monthly fee for as long as the keys exist, and only a rotation by hand
 adds a version (`docs/plan/runbooks/kms-rotation.md` §R). Rotation off costs an inline `CKV_AWS_7` skip on
 each `aws_kms_key` block, and, while the FSBP standard is on (paused since 2026-10-09, `EXC-14`), a failed
