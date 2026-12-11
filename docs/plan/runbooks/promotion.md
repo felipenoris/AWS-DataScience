@@ -4001,8 +4001,9 @@ owns it. Claude's reads, as the infrastructure user with `InfrastructureAccess`,
   status` at 16:16:57: 0.0000 USD/h passive, nothing billing by use.
 - **The endpoint quota** of 10.7 and 9.8, `ml.m5.large for endpoint usage` (`L-614B09FD`): 30.0 in Sandbox,
   Staging and Production at 16:11:59, as on 2026-11-24.
-- **Left before the raise**: the user's free-trial reading (5b 0.3a), and a new sign-in as the
-  infrastructure user if the raise comes after 16:37:18 UTC, when the token ends (`SUP-465`).
+- **Left before the raise**: a new sign-in as the infrastructure user once the token ends (`SUP-465`). The
+  user's free-trial reading (5b 0.3a) came on 2026-12-11 at about 00:40, 281.57 in Sandbox and 299.15 in
+  Production, 2026-12-04's, and SB2 was not raised on 2026-12-05 (Stage 21's log).
 
 ## Q. After the quotas: Stage 10's pass 3
 

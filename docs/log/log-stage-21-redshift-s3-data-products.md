@@ -2307,3 +2307,23 @@ from 15:45 to 16:00, the `awsds` token valid to 16:37:18. The plans ran from thi
   Bedrock's (`SUP-426`).
 - **[Claude] What waits**: [user] the free-trial reading the day after the sitting, before SB2's raise (5b
   0.3a); pass 9's 9.2 to 9.8 in SB2 before 2026-12-19; then section 7's close.
+
+## 2026-12-11 — The free trial's next-day reading, and SB2 not raised, nothing up
+
+*The user's reading, pasted in the session that prepared SB2 (#479) at about 00:40 with "Não vou fazer a subida do
+ambiente neste momento. Vamos interromper esta sessão por aqui."; Claude's hand for the rest, reads only, as the
+infrastructure user with `InfrastructureAccess`, the `awsds` token valid to 01:41:56. Times UTC.*
+
+- **[user] The free trial**, verbatim: *"Production Account"*, *"Free trial credits remaining"*, *"$299.15 out of
+  $300.00"*, *"Free trial expiration"*, *"January 21, 2027"*; *"Sandbox Account"*, *"Free trial  Info"*, *"Free
+  trial credits remaining"*, *"$281.57 out of $300.00"*, *"Free trial expiration"*, *"December 19, 2026"*. Both
+  equal the reading of 2026-12-04 at about 14:43 (computed): pass 8's sitting spent 1.08 USD of Sandbox's credit,
+  and nothing fell after it. This is the next-day reading 5b's 0.3a and verification xiii ask.
+- **[Claude] `make status`** at 00:43:43: every slice down or stopped, *"passive burn: USD 0.0000/h"*, *"active
+  burn:  USD 0.0000"*, no Studio app billing, no EMR Serverless application started and no OpenSearch Serverless
+  collection in the five accounts.
+- **[user] SB2 not raised**: `promotion.md` §N.12.1 planned it for 2026-12-05, and its rows from that date on are
+  past. `main` reads `3c9085db`, as on 2026-12-05, and the open pull requests are #451, held for 9.4 (Stage 20),
+  and #479.
+- **[Claude] What waits**: pass 9's 9.2 to 9.8 in SB2, before 2026-12-19 for its Redshift compute to fall inside
+  Sandbox's trial; §N.12.1's calendar planned again from 2026-12-11; then section 7's close.
