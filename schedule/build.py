@@ -183,8 +183,8 @@ CAL_EVENTS = [
         "5,5 h",
     ),
     (
-        "2026-12-26",
-        "2026-12-26",
+        "2026-12-25",
+        "2026-12-25",
         "none",
         "Sem ambiente",
         "o pass 8 do Stage 17 e os fechamentos",
@@ -192,8 +192,8 @@ CAL_EVENTS = [
         "3 h",
     ),
     (
-        "2026-12-26",
-        "2026-12-26",
+        "2026-12-25",
+        "2026-12-25",
         "warehouse",
         "O warehouse depois do trial",
         "uma hora sem query, depois uma query em <code>lab</code>",
@@ -201,11 +201,11 @@ CAL_EVENTS = [
         "2 h",
     ),
     (
-        "2026-12-27",
-        "2026-12-27",
+        "2026-12-26",
+        "2026-12-26",
         "none",
         "Sem ambiente",
-        "o Cost Explorer de 20 a 26/12",
+        "o Cost Explorer de 20 a 25/12",
         ["5b", "6h"],
         "30 min",
     ),
@@ -280,8 +280,8 @@ def page1(p, n):
   <h1>Cronograma do que falta no plano</h1>
   <p class="sub">Replanejado em 10/12/2026 com o ambiente fora do ar, o SB2 de 05/12 não subido: <code>make status</code>
   leu 0,0000 USD/h às 21:43 BRT (00:43 UTC de 11/12). As datas são as mais cedo possíveis entre as sextas, os sábados e
-  os domingos, os dias em que você pode sentar, cada sessão no primeiro deles depois daquilo que ela espera; a sexta 25/12,
-  Natal, fica livre, e uma sessão pode escorregar. O calendário dá datas e durações estimadas (≈), não horários: cada sessão com ambiente
+  os domingos, os dias em que você pode sentar, cada sessão no primeiro deles depois daquilo que ela espera,
+  e uma sessão pode escorregar. O calendário dá datas e durações estimadas (≈), não horários: cada sessão com ambiente
   começa na sua palavra. A ordem, as datas e as durações são as do <code>promotion.md</code> §N.12, que registra em
   UTC. Os stages 11, 12, 13 e 15 ficam fora deste cronograma, a seu pedido.</p>
   <div class="tiles">
@@ -289,7 +289,7 @@ def page1(p, n):
     <div class="tile"><div class="l">Releases</div><div class="v">12 e 20/12</div><div class="d">o R4 e o R5: <code>app-genai</code> e <code>app-ml</code></div></div>
     <div class="tile"><div class="l">dbt Core 1.11</div><div class="v">18/12</div><div class="d">fim do suporte crítico; o PyPI lido em 13/12</div></div>
     <div class="tile"><div class="l">Trial do Sandbox</div><div class="v">19/12</div><div class="d">281,57 de 300,00 USD em 10/12</div></div>
-    <div class="tile"><div class="l">Última subida</div><div class="v">26/12</div><div class="d">o warehouse, lido em 27/12</div></div>
+    <div class="tile"><div class="l">Última subida</div><div class="v">25/12</div><div class="d">o warehouse, lido em 26/12</div></div>
   </div>
   <h2>O calendário</h2>
   {LEGEND}
@@ -428,7 +428,7 @@ SITTINGS = [
         ["17"],
     ),
     (
-        "2026-12-26",
+        "2026-12-25",
         "",
         "none",
         "Sem ambiente",
@@ -439,7 +439,7 @@ SITTINGS = [
         ["17"],
     ),
     (
-        "2026-12-26",
+        "2026-12-25",
         "",
         "warehouse",
         "Warehouse",
@@ -450,14 +450,14 @@ SITTINGS = [
         ["5b", "6h"],
     ),
     (
-        "2026-12-27",
+        "2026-12-26",
         "",
         "none",
         "Sem ambiente",
         "≈ 30 min",
-        f"{CLA} O Cost Explorer de 20 a 26/12 (§N.12.7): o x do 5b, a linha de compute de 26/12 e o armazenamento de 20 a 25/12; o xii do 6h.",
+        f"{CLA} O Cost Explorer de 20 a 25/12 (§N.12.7): o x do 5b, a linha de compute de 25/12 e o armazenamento de 20 a 24/12; o xii do 6h.",
         "—",
-        "a subida de 26/12",
+        "a subida de 25/12",
         ["5b", "6h"],
     ),
 ]
@@ -620,7 +620,7 @@ ORDER = [
     "Os dois incrementos do 9.8 não dependem de nenhum passo do pass 10, então cada um vai nas sessões de um incremento do pass 10: o endpoint com o 10.7, o pipeline de ML com o 10.11.",
     "O pass 9 do Stage 20 não espera passo de outro stage e só precisa do grupo <code>mwaa</code>; o 9.1 e o 9.2 foram feitos em 04/12.",
     "Sem sexta, sábado ou domingo de 14 a 17/12, o PyPI é lido em 13/12 e uma mudança para o 1.12, se houver wheel, vai em 18/12; um SB2 que escorregue tem só 18/12 dentro do trial, descido antes das 21:00 BRT, já que nenhum registro diz a hora do fim.",
-    "A subida de 26/12 existe só para a primeira metade do x do 5b e o xii do 6h; você pode dispensar as duas, e a segunda metade do x, só o armazenamento, é lida do Cost Explorer de qualquer jeito.",
+    "A subida de 25/12 existe só para a primeira metade do x do 5b e o xii do 6h; você pode dispensar as duas, e a segunda metade do x, só o armazenamento, é lida do Cost Explorer de qualquer jeito.",
 ]
 USER_BEFORE = [
     (
@@ -640,7 +640,7 @@ USER_BEFORE = [
         "a emenda do threat model para o papel de execução do 10.11 e as ferramentas do <code>TM-28</code>, depois cada apply pelo nome, o do Transaction Search em cada conta entre eles; depois do SB1, a versão da imagem da casa aplicada em <code>data-governance/governance</code> e o <i>Update project</i> de cada dono, para que os espaços do SB3 levem os nomes do grupo <code>bedrock-agentcore</code>.",
     ),
     (
-        "Antes de 26/12",
+        "Antes de 25/12",
         "a sua palavra sobre a subida, ou a primeira metade do x do 5b e o xii do 6h dispensados.",
     ),
 ]
@@ -772,8 +772,8 @@ def deadlines():
 STAGE_ROWS = [
     (
         "5b · Warehouse do Sandbox",
-        "o par do SB2 (0.3a), o saldo do dia seguinte ao pass 8 do Stage 21 lido em 10/12; a metade de conta da verificação x depois do fim do trial: a subida de 26/12, lida em 27/12",
-        "11/12; 26 e 27/12",
+        "o par do SB2 (0.3a), o saldo do dia seguinte ao pass 8 do Stage 21 lido em 10/12; a metade de conta da verificação x depois do fim do trial: a subida de 25/12, lida em 26/12",
+        "11/12; 25 e 26/12",
     ),
     (
         "6d · Unified Studio",
@@ -792,13 +792,13 @@ STAGE_ROWS = [
     ),
     (
         "6h · Conexão Redshift",
-        "o x: a metade do mapa lida em 04/12 (6f 10.2), o <code>WH-12</code> com <code>--sql</code> numa subida, e os passos 1 e 5 do §U do <code>redshift.md</code> no SB2; o xii pela conta, na subida de 26/12. Sua: a metade <code>GRANT</code> do x",
-        "11/12; 26 e 27/12",
+        "o x: a metade do mapa lida em 04/12 (6f 10.2), o <code>WH-12</code> com <code>--sql</code> numa subida, e os passos 1 e 5 do §U do <code>redshift.md</code> no SB2; o xii pela conta, na subida de 25/12. Sua: a metade <code>GRANT</code> do x",
+        "11/12; 25 e 26/12",
     ),
     (
         "17 · ML no Sandbox",
         "o 10.7 e o endpoint do 9.8 no SB2 e no R4; o pass 4 no SB1, o endpoint mantido no ar, fora do <code>make status</code> (decisões 5 e 6); o 10.11 com o 10.8 e o pipeline do 9.8 no SB3 e no R5, o gateway S3 dos alvos devendo antes o <code>acr-code-*</code>; o pass 8 por último. Suas: as sobras do 9.11; a metade <code>ApplyGuardrail</code> do l",
-        "11 a 26/12",
+        "11 a 25/12",
     ),
     (
         "19 · Data product nativo",

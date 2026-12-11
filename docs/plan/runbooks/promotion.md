@@ -3564,11 +3564,11 @@ N.12.8 what was read with nothing up on 2026-12-05, before SB2.
 #### N.12.1 The calendar
 
 The earliest dates among Fridays, Saturdays and Sundays, the days the user can sit since 2026-12-11, each
-sitting on the first of them after the one it waits on, Christmas Day left free; a sitting may slip, and the
-dates that bound it are below the table. Every metered sitting starts on the user's word, and N.6's rule
-stands: what needs nothing up runs before the sitting, a sitting that needs no GitLab raises none, and an
-application reaches a Sandbox space as a tar built on the laptop. SB1 to SB3 are the Sandbox sittings, R4 and
-R5 the release sittings after R1 to R3.
+sitting on the first of them after the one it waits on; a sitting may slip, and the dates that bound it are
+below the table. Every metered sitting starts on the user's word, and N.6's rule stands: what needs nothing up
+runs before the sitting, a sitting that needs no GitLab raises none, and an application reaches a Sandbox
+space as a tar built on the laptop. SB1 to SB3 are the Sandbox sittings, R4 and R5 the release sittings after
+R1 to R3.
 
 | Date | Sitting | Raise | Waits on |
 |---|---|---|---|
@@ -3580,9 +3580,9 @@ R5 the release sittings after R1 to R3.
 | 2026-12-18 | If the wheel exists, the user's choice: `app-dbt`'s move to 1.12, its loop in `app-dbt-dev` and its release through both targets, on 1.11's last day of critical support | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa`; then `make gitlab-up BUILD=1` and both targets' egress with no group, Athena in the base set | the reading of 2026-12-13 |
 | 2026-12-19 | SB3: 10.11's loop in `app-genai-dev` (lv, lvi) with 10.8's harness and its evaluation job, the export moot (decision 29 (b)); 9.8's ML pipeline in `app-ml-dev` | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,bedrock-agentcore` | the applies and the image's pin of 2026-12-18, and `sandbox/egress` at `vpc-egress-v0.21.1` |
 | 2026-12-20 | R5: `app-genai` `v0.3.0` (10.11) and `app-ml` `v0.3.0` (9.8's ML pipeline) through both targets; a GitLab backup by hand | R4's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent,bedrock-agentcore,sagemaker-runtime`: Staging's test leg runs `app-ml-endpoint` from R4 on, asking EC2 first for the `sagemaker.runtime` endpoint (9.8) | SB3's loops; the targets' egress at `vpc-egress-v0.21.1` with `on.aws.` and `*.on.aws.` in their DNS Firewall allow-lists, their `vpc` tag, `genai.tf` and the boundary applied, and the ceiling simulated as each deployment project role (Stage 17 10.11) |
-| 2026-12-26 | With nothing up: Stage 17's pass 8, the close, with the MLflow App's and the vector store's bills from Cost Explorer (xx, xxiii); every stage whose items are done closes as Stages 8, 9 and 10 did (N.6 item 12) | — | R5 |
-| 2026-12-26 | The warehouse after the trial (N.12.7): the compute raised for an hour with no query (5b x's first half), then a query on `lab` (6h xii) and the admin secret's database half, then lowered | `make hub-up`, `make up ENV=sandbox GROUPS=redshift` | the trial's end on 2026-12-19 |
-| 2026-12-27 | With nothing up: [Claude] Cost Explorer for 2026-12-20 to 26 (N.12.7): 5b x, 6h xii | — | the raise of 2026-12-26 |
+| 2026-12-25 | With nothing up: Stage 17's pass 8, the close, with the MLflow App's and the vector store's bills from Cost Explorer (xx, xxiii); every stage whose items are done closes as Stages 8, 9 and 10 did (N.6 item 12) | — | R5 |
+| 2026-12-25 | The warehouse after the trial (N.12.7): the compute raised for an hour with no query (5b x's first half), then a query on `lab` (6h xii) and the admin secret's database half, then lowered | `make hub-up`, `make up ENV=sandbox GROUPS=redshift` | the trial's end on 2026-12-19 |
+| 2026-12-26 | With nothing up: [Claude] Cost Explorer for 2026-12-20 to 25 (N.12.7): 5b x, 6h xii | — | the raise of 2026-12-25 |
 
 The order is the dependencies'. SB2 carries what must run inside Sandbox's trial, Stage 19 xiv and Stage 21's
 pass 9, and the two increments R4 releases, since each increment changes its application and its grants in one
@@ -3596,7 +3596,7 @@ endpoint group it needs. SB3 raises no GitLab, so the house image takes the grou
 from `vpc-egress-v0.21.1`, cut 2026-12-04 (Stage 17 10.11). 9.8's two increments depend on no step of pass 10,
 so each rides a pass 10 increment's sittings: the endpoint with 10.7, the ML pipeline with 10.11. Stage 20's
 pass 9 waits on no other stage's step and needs the `mwaa` group alone, 9.1 and 9.2 done on 2026-12-04. The
-raise of 2026-12-26 exists for 5b x's first half and 6h xii alone; the user may make both moot, and 5b x's
+raise of 2026-12-25 exists for 5b x's first half and 6h xii alone; the user may make both moot, and 5b x's
 second half, the storage alone, is read from Cost Explorer either way.
 
 The dates that bound the calendar: 2026-12-18, when dbt Core 1.11's critical support ends with `app-dbt`
@@ -3635,9 +3635,9 @@ against 6.5 planned, to steps met for the first time running over, as N.9's day 
 | 2026-12-18 | If the wheel exists | about 6, 4 of them up | the move about 2 with nothing up; the loop in `app-dbt-dev` about 1.5 up; one application's release through both targets about 2.5 up |
 | 2026-12-19 | SB3 | about 5 up, 4.5 to 8 | 10.11's loop with 10.8's harness about 4 and 9.8's ML pipeline about 2 beside it, both met for the first time in a project; the raise and the lowering about 0.75 |
 | 2026-12-20 | R5 | about 1 with nothing up, then about 4.5 up, 4 to 6 | R4's two applications with no image release, each target meeting its first runtime and its first pipeline |
-| 2026-12-26 | With nothing up | about 3 | pass 8's Cost Explorer readings and each stage's close |
-| 2026-12-26 | The warehouse | about 2 up | N.12.7's hour with no query; the query and its readings, the raise and the lowering, about 1 together |
-| 2026-12-27 | With nothing up | about 0.5 | one Cost Explorer query and the records |
+| 2026-12-25 | With nothing up | about 3 | pass 8's Cost Explorer readings and each stage's close |
+| 2026-12-25 | The warehouse | about 2 up | N.12.7's hour with no query; the query and its readings, the raise and the lowering, about 1 together |
+| 2026-12-26 | With nothing up | about 0.5 | one Cost Explorer query and the records |
 
 The estimates add up to about 27 hours up in six sittings and about 16.5 with nothing up; the move to dbt 1.12,
 if the wheel exists, adds about 6. SB2's reading of the endpoint's time to `InService` (xxxv's `dev` half)
@@ -3834,7 +3834,7 @@ The waiting list holds each as a row. In the calendar's order, the sittings to c
   each apply by name, Transaction Search's in each account among them (Stage 17 10.11); after SB1, the
   house image's version applied in `data-governance/governance` and each project owner's *Update project*,
   so that SB3's spaces carry the `bedrock-agentcore` group's names (Stage 17 10.11).
-- **Before the raise of 2026-12-26**: the user's word on it, or 5b x's first half and 6h xii made moot.
+- **Before the raise of 2026-12-25**: the user's word on it, or 5b x's first half and 6h xii made moot.
 
 The sittings that ran:
 
@@ -3958,14 +3958,14 @@ not. Claude's commands run as the infrastructure user with `InfrastructureAccess
    their half hour.
 5. **[user] The lowering**: `make down ENV=sandbox`, then `make hub-down`. **[Claude]** `make status` reads
    0.0000 USD/h.
-6. **[Claude] On 2026-12-27**, from midday UTC (`SUP-142`), with nothing up:
+6. **[Claude] On 2026-12-26**, from midday UTC (`SUP-142`), with nothing up:
 
    ```bash
-   aws ce get-cost-and-usage --profile awsds-infra-sandbox-1 --time-period Start=2026-12-20,End=2026-12-27 --granularity DAILY --metrics UnblendedCost UsageQuantity --filter '{"Dimensions":{"Key":"SERVICE","Values":["Amazon Redshift"]}}' --group-by Type=DIMENSION,Key=USAGE_TYPE --output json
+   aws ce get-cost-and-usage --profile awsds-infra-sandbox-1 --time-period Start=2026-12-20,End=2026-12-26 --granularity DAILY --metrics UnblendedCost UsageQuantity --filter '{"Dimensions":{"Key":"SERVICE","Values":["Amazon Redshift"]}}' --group-by Type=DIMENSION,Key=USAGE_TYPE --output json
    ```
 
-   2026-12-26's compute line against steps 3 and 4's `ChargedSeconds` times 0.0001 USD, with the 60-second
-   minimum as billed; 2026-12-20 to 2026-12-25 carry the storage alone, 5b x's second half. The readings go
+   2026-12-25's compute line against steps 3 and 4's `ChargedSeconds` times 0.0001 USD, with the 60-second
+   minimum as billed; 2026-12-20 to 2026-12-24 carry the storage alone, 5b x's second half. The readings go
    to 5b's and 6h's logs and `PRICING.md`'s Redshift rows, and `redshift.md` §Z's owed row on the bill is
    struck.
 
