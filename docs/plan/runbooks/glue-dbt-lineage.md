@@ -326,7 +326,7 @@ decision 1 (a)); Redshift and Glue's Spark are a later revision's.
   `dbt-core-experimental-parser` from 2.0.11, and PyPI holds every release of it from `2.0.0a5` to 2.0.15,
   of 2026-12-03, as a source distribution alone, while `package-task` installs wheels alone (read
   2026-11-16, 2026-12-01 and 2026-12-04, Stage 20 0.10 and its log). dbt
-  Core 1.11's critical support ends on 2026-12-18, and the next reading is 2026-12-15
+  Core 1.11's critical support ends on 2026-12-18, and the next reading is 2026-12-13
   ([`waiting-on-the-user.md`](../waiting-on-the-user.md)).
 
 ### The profile
@@ -1212,4 +1212,4 @@ No record in this estate holds a run of any of these.
 | What `DeleteLineageEvent` removes, and who may call it | refused to both identities this estate tried (`SUP-401`) | an identity the root domain unit's owners admit |
 | A reader who is a member of the consuming project alone | the reader of 2026-11-22 owned both projects (§N) | the same tab as another member |
 | Whether a lineage post bills as a request | unread in the bill (§C) | a day whose only DataZone calls are posts |
-| dbt Core 1.12 in an archive | its parser has no wheel, read 2026-12-01 and 2026-12-04 (§D) | the reading of 2026-12-15 |
+| dbt Core 1.12 in an archive | its parser has no wheel, read 2026-12-01 and 2026-12-04 (§D) | the reading of 2026-12-13 |
