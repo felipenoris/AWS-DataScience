@@ -3073,3 +3073,94 @@ Times UTC.*
   `PostTheGlueJobsLineageToTheCatalog` added, `glue:PostLineageEvent` on `*`. 9.4's count stands.
 - **[Claude] #451**: GitHub reads it `MERGEABLE`, `CLEAN`, against `3c9085db` at about 15:50; `main` carries no
   branch protection, so the merge needs no update of the branch.
+
+## 2026-12-11 — Pass 9 read against the state before SB2, nothing up
+
+*Claude's hand, in a session the orchestrating session of SB2's preparation started on the user's word ("Faça
+toda a preparação necessária para a sessão prevista para hoje, SB2. Antecipe para agora tudo o que for
+possível, e faça toda a preparação de artefatos, no que for possível preparar neste momento sem o ambiente no
+ar."). Reads only, as the infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`
+(Sandbox Account 1), `awsds-infra-prod` (Production) for the registry, and the profiles `./aws/catalog.py`
+takes; no space, no run, no plan. Times UTC.*
+
+- **[Claude] The tars**, at 20:10:05: `shasum -a 256` in `~/tmp/stage20-9/` reads 2026-12-04's digests,
+  `app-etl-a.tar` `491463b5…585d`, `app-etl-c.tar` `f933a96c…9759` and `app-etl-restore.tar` `9c8ef74e…3d03`.
+  `git diff --stat d9bbcc20 origin/main -- examples/app-etl`, `origin/main` at `5d71e428`, lists the four files
+  of 2026-12-05 and no other, the last change #465's `30de58db`. Each tar's 37 members, under `app-etl/`, equal
+  the folder it was built from; `workflows/app-etl.yaml` is the one file that differs, the restore and A at
+  `GlueVersion` alone (`"6.0"`, `"6.1"`), A and C at the `--conf` line alone, C's ending at the warehouse's
+  setting.
+- **[Claude] 9.3's image**, at 20:10:29: `awsds-prod-ecr-app-etl`'s newest image is still `v0.7.1-6c4ab636`,
+  `sha256:d2bf05ed…f258`, pushed 2026-12-03 22:39:42, 3,796,515,046 bytes.
+- **[Claude] The job and the workflows**, 20:10:41 to 20:11:06: `app-etl-ceweti7jbiu1hs`, the project's one
+  Glue job, on `6.0`, `G.1X`, two workers, a 50-minute timeout and no retry, unmodified since its creation at
+  2026-11-14 23:49:36; its `--conf` carries the Iceberg settings and the listener's seven. Its newest run,
+  `jr_635ebe…`, `SUCCEEDED` on 6.0 at 2026-11-15 22:27:03, 85 s and 171 DPU-seconds. The workflow
+  `app_etl_app_etl_dev_app_etl` is `READY`, run by hand alone, modified 2026-11-15 22:24:24; its newest run,
+  `bzJIxFT4Hn64Go8`, `SUCCESS` from 22:26:25 to 22:40:03, 817 s: `transform` 111 s, `process` 492, `summarize` 7,
+  `publish` 6, `write_result` 23. Beside it stands `app_etl_app_etl_dev_app_etl_train`, modified 22:24:39 the
+  same day and never run, a workflow `main`'s manifest no longer names.
+- **[Claude] The table and the outputs**, at 20:11:34: `app_etl.trades_notional` at version 1, updated
+  2026-11-15 22:28:31, Iceberg, its metadata `00001-8dfc9699-…`, six columns; `work/glue/trades.csv`, 436 bytes,
+  and `outbox/report.json`, 332 bytes, their newest versions of 22:28:22 and 22:39:22.
+- **[Claude] The domain's graph**, 20:11:43 to 20:13:23: the asset `c6z3pbg3drrs0g`'s node `4n1m4yx1u2kbo0`,
+  its `eventTimestamp` 2026-11-15 23:34:10, that day's scheduled source run, hangs from the table's node
+  `d0m1zl6r8q3uvk`, whose 10 versions run from 2026-11-10 02:01:27 to 2026-11-15 22:28:31 as on 2026-12-04, its
+  upstream the job run's node `566xkwfn1pop74`. Downstream of the table's node are 2 nodes, 3 on 2026-12-04:
+  the asset's, and `aqp9vg9lq7dsb4`, the node of the asset `4j6p77v7dm2840`, deleted (`GetAsset`
+  `ResourceNotFoundException`). The third of 2026-12-04's 15:18 reading was Staging's `trades_notional` asset
+  node `cltnmsd8kfnn68`, whose versions of 2026-12-03 22:46:53 (R3's import) and 2026-12-04 15:37:24 (Staging's
+  source run) re-pointed it to Staging's own table node `d4u98zmb2bfndc` (`SUP-483`, `SUP-454`).
+- **[Claude] The events**, at 20:12:54: 502 in the domain since 2026-11-14, none `FAILED`, the newest at
+  2026-12-04 01:57:45; `app-etl-dev`'s job posted 46, 23 a run, all `SUCCESS`, from 2026-11-14 23:51:05 to
+  23:52:13 and from 2026-11-15 22:27:46 to 22:28:33.
+- **[Claude] The catalog's graph**, at 20:12:44: `GetLineageNode` on the table's ARN, through boto3 1.44.18 in
+  `~/tmp/stage20-9/venv`, answers `EntityNotFoundException` with an empty message, as on 2026-12-04. Glue's
+  model in botocore 1.44.18 holds `GetLineageNode` and `PostLineageEvent` alone as lineage operations, and
+  `GetLineageNode` takes the `Identifier` alone, no time: the catalog keeps no history a reading can ask for,
+  so each run's catalog reading comes before the next run starts.
+- **[Claude] The 6.0 run through the stage file's reading block**: the group `datazone-ceweti7jbiu1hs-dev/error`,
+  no retention, holds 87 matching lines in `jr_635ebe…`'s streams, 86 of them the driver's, 23 *"Successfully
+  posted a LineageEvent"*, none failing, one `ERROR` *"Query execution is null: can't emit event for
+  executionId 1"* and three `WARN` *"Unknown RDD class"*, the listener registered at 22:27:49.893 (20:17:21 to
+  20:17:30). The trail at 20:19:02: 23 `PostLineageEvent` to `datazone.amazonaws.com`, no error code, as
+  `datazone_usr_role_ceweti7jbiu1hs_6kvndq6t2757rk/GlueJobRunnerSession` from 10.20.57.225 through
+  `vpce-0138fb056dc217988`. The run's `StartedOn` passed as `--timestamp-after`, `--event-timestamp-gte` and
+  CloudTrail's `--start-time` read 23 events, 2 versions and 23 records (20:20:27). The block, extracted from
+  the stage file and sourced in zsh at about 20:28, exited 0 with these answers; DataZone's times printed at
+  −03:00, so the values now export `TZ=UTC` (`SUP-435`), and the trail's window held other projects' posts
+  beside `app-etl-dev`'s, which the stage file now says.
+- **[Claude] The project role**, 20:15:38 to 20:19:20: four managed policies, no inline; the simulation reads
+  `implicitDeny` for `glue:PostLineageEvent` and `glue:GetLineageNode`, as on 2026-12-04; `awsds-sandbox-workflows`
+  at `v7`, of 2026-11-21 23:29:46, so 9.4's apply makes `v8`; the boundary `awsds-sandbox-project-boundary` at
+  `v4`, `CeilingIsEverythingTheIdentityPolicyGrants` allowing `*`, its denies on SageMaker, the lake's S3 and KMS
+  alone. No document under `identity/org-policies/policies/` names a lineage action, and `sandbox/egress/`'s
+  `glue` endpoint carries `Action` `*` for the organization (read in the code).
+- **[Claude] The instruments**: `./aws/sandbox-orchestration.py`, 20:12:44 to 20:14:59, 47 `pass` and 16
+  `note`, no failed call, as on 2026-12-05. `./aws/catalog.py`, 20:12:44 to 20:16:45, 16 `pass` and 9 `note`,
+  exit 0, against 17 and 8 on 2026-12-05: `CT-21` became a note, *"no event since 2026-12-04T20:15:24Z: an
+  absence, not a pass"*, its seven days past the domain's newest event; `CT-22` and `CT-23` (3 of 18 nodes
+  orphan) notes, `CT-24` a pass on six assets. `docs/AWS_STATE.md` carries no row on `CT-21` to `CT-24`;
+  Run A's events refill `CT-21`'s window.
+- **[Claude] The sources**, at 20:13:51 and from 20:32:02 to 20:32:46: `app-etl-dev`'s `5xkhlb1ubnrf9s` over
+  `app_etl`, `READY`, `cron(24 23 * * ? *)`, started its ten newest scheduled runs at 23:34:09, 2026-12-01 to
+  2026-12-10, each about 1.5 s, `unchanged 1`, `importStatus` `SUCCESS`; the newest, `69tyjf08zszs7k`, left
+  `trades_notional` `UNCHANGED`. 2.1's 02:43 is `app-dbt-dev`'s `3uof8bs4x693f4` over `app_dbt`, started at
+  02:54:41, which reads nothing pass 9 writes. Sandbox's other scheduled sources start at: `eighth-experimentation`'s
+  `5w1ic2yqcs5uog` (`glue_db_blerpkhn9nj7o0`) 21:32:10 and `ba0pzkkq9r7jf4` (`new_database`) 06:30:57;
+  `test-experimentation`'s `ao5upy7e5yt1xs` (`test_project_database`) 20:01:39 and `3zp6fog9jep1qo`
+  (`glue_db_4zojr4rr6bmnww`) 02:51:09; the SageMaker sources `4tb4qnmgi0iej4` 17:38:11, `c8sn6a0xxc4zv4`
+  06:16:57 and `app-etl-dev`'s `apnukh5a1tfonk` 02:19:45. Each source's ten starts fall in one second, and the
+  offsets after the cron run from 9 s to 12 min 45 s (`SUP-489`, the reading appended).
+- **[Claude] The space**: Sandbox held no SageMaker space or app at 20:20:38; `app-etl-dev`'s domain
+  `d-spi9kgo6x5b4` attaches `awsds-sandbox-dev-env`.
+- **[The orchestrating session's readings, relayed]** 9.4's plan of `sandbox/workflows/` from `main`'s tree,
+  *"No changes."* at 20:06:54, and with #451's diff, *"Plan: 0 to add, 1 to change, 0 to destroy."* from
+  20:07:05 to 20:07:16, no plan file, the diff reverted; #451 at `a75daeb6` `MERGEABLE`, `CLEAN` against `main`'s
+  `5d71e428`. The `awsds` token's `expiresAt` was 20:56:54, past which Terraform does not sign in (`SUP-465`).
+- **[Claude] The stage file's pass 9**: the values `AS`, `TN`, `DS` and `TZ=UTC`; the catalog's reading before
+  the next run; no run in flight at 23:34:09, and the source run between two runs read as the earlier run's;
+  the space created at the block's start; the manifest's ten names of the other stages as placeholders; each
+  extraction checked against its digest; the reading block under names of its own, `glue-dbt-lineage.md` §V's
+  `W` and `R` overwriting 9.2's folder and the role 9.4 simulates; 9.4's readings of the day; the sitting's
+  estimate, about 2 hours.

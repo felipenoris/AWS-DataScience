@@ -4572,7 +4572,15 @@ missing there.
   Studio guides say the source runs at the time selected; none states an offset (read 2026-11-24).
   Consequence: a reading that must follow a scheduled run waits for the source's measured start, read from
   `list-data-source-runs`, not for its cron; 8.6's entry of 2026-11-23 expected Sandbox's re-import at 02:43,
-  and the run started at 02:54:41. Where: `log-stage-20-dbt-lineage.md`, 2026-11-24 (the targets' source runs).
+  and the run started at 02:54:41. Read again 2026-12-11 in Sandbox, the ten newest `SCHEDULED` runs of nine
+  sources, each source's starts 0.06 s to 0.57 s past one second: the Glue sources `5xkhlb1ubnrf9s`,
+  `cron(24 23 * * ? *)`, at 23:34:09, 10 min 09 s; `5w1ic2yqcs5uog`, `cron(25 21 * * ? *)`, at 21:32:10, 7 min
+  10 s; `3zp6fog9jep1qo`, `cron(51 2 * * ? *)`, at 02:51:09, 9 s; `ao5upy7e5yt1xs`, `cron(53 19 * * ? *)`, at
+  20:01:39, 8 min 39 s; `ba0pzkkq9r7jf4`, `cron(22 6 * * ? *)`, at 06:30:57, 8 min 57 s; `3uof8bs4x693f4` still
+  at 02:54:41; and the SageMaker sources `4tb4qnmgi0iej4`, `cron(32 17 * * ? *)`, at 17:38:11, 6 min 11 s,
+  `c8sn6a0xxc4zv4`, `cron(6 6 * * ? *)`, at 06:16:57, 10 min 57 s, and `apnukh5a1tfonk`, `cron(7 2 * * ? *)`, at
+  02:19:45, 12 min 45 s. The offset runs from 9 s to 12 min 45 s, a SageMaker source's as fixed as a Glue
+  source's. Where: `log-stage-20-dbt-lineage.md`, 2026-11-24 (the targets' source runs) and 2026-12-11.
 
 ### Connections
 
