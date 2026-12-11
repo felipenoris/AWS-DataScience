@@ -7608,6 +7608,15 @@ and a space's own copy of the version) and `SUP-062` (an Elastic IP's allocation
   not hold. A key of letters, digits, `-._~` and `/` reads the same either way. Where:
   `log-stage-12-observability-finops.md`, 2026-12-03, R3's GitLab sitting.
 
+- `SUP-525` **The AWS CLI's `--query KeyCount` on `s3api list-objects-v2` prints `null` for an empty prefix;
+  with `--no-paginate` it prints `0`** (measured 2026-12-11 in Sandbox with aws-cli 2.37.12, Stage 19 xiv's
+  preparation). On the projects bucket and the prefix of a view not yet created, the call with `--query
+  KeyCount` printed `null` at 20:10:18 UTC; at 20:10:44 the same call with `--no-paginate` printed `0`, and
+  ``--query 'length(Contents || `[]`)'`` printed `0` without it. A check that compares the first form's output
+  with `0` reads the empty prefix as not empty. A non-empty prefix was not read. `SUP-327` is the same family:
+  a paginated call's output under `--query` is not one response's. Where:
+  `log-stage-19-smus-native-data-product.md`, 2026-12-11.
+
 ## Clients and the egress proxy
 
 - `SUP-329` **`wg-quick` with no `MTU` line takes the uplink's MTU minus 80, so a WireGuard host on a

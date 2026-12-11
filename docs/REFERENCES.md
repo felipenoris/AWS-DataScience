@@ -2696,6 +2696,21 @@
   Region rule: <https://docs.aws.amazon.com/glue/latest/dg/materialized-views.html>,
   <https://docs.aws.amazon.com/lake-formation/latest/dg/materialized-views.html>,
   <https://aws.amazon.com/about-aws/whats-new/2025/11/aws-glue-apache-iceberg-based-materialized-views>.
+  Read again 2026-12-11 by a subagent, for xiv's preparation, with the pages on the refresh, the drop, the
+  refresh records and Iceberg writes: the refresh and the drop by the owner alone, the drop leaving the data
+  and metadata files in S3, Iceberg DDL refused in a multi-statement transaction, federated identity
+  unsupported for Iceberg writes, both refresh records listing Iceberg views, and a view over lake tables
+  still queryable after Lake Formation's `SELECT` on its source is removed:
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-refresh-sql-command.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-drop-sql-command.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/r_SVL_MV_REFRESH_STATUS.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/SYS_MV_REFRESH_HISTORY.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-refresh.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-external-table.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/iceberg-writes.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/iceberg-writes-sql-syntax.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/iceberg-writes-transaction-semantics.html>,
+  <https://docs.aws.amazon.com/redshift/latest/dg/querying-iceberg.html>.
 
 - **Redshift-managed VPC endpoints and their billing (read 2026-11-22 by a subagent, for `SUP-455`).** The
   page on Redshift-managed VPC endpoints, which PrivateLink powers, says under its considerations *"For
