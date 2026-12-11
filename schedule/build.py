@@ -9,8 +9,8 @@ OUT.parent.mkdir(exist_ok=True)
 # The revision the data was read at, and the source it was read from.
 GENERATED = "10/12/2026, 22:36 BRT"
 BRANCH = "claude/kind-montalcini-ff3fae"
-PR = "#000"
-COMMIT = "00000000"
+PR = "#480"
+COMMIT = "3d5aa4d3"
 
 # Border and fill of each kind of entry; "cond" is a sitting that runs only if its condition holds.
 HUE = {
