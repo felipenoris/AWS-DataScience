@@ -4277,6 +4277,10 @@ missing there.
   domain-wide answer to "is this name free" is the create's conflict, and a reading per project covers only
   the projects the reader is a member of. Where: `log-stage-19-smus-native-data-product.md`, 2026-11-16;
   `runbooks/promotion.md` §N.8.5 step 1.
+  **Read again 2026-12-11** (Stage 21 pass 9's preparation, AWS CLI 2.37.12): the `ASSET` scope is refused
+  the same way, *"OwningProjectId is mandatory for SearchScope - ASSET"*, and `DATA_PRODUCT` again. With
+  `--owning-project-identifier`, Sandbox's `InfrastructureAccess`, a member of both Sandbox projects, read
+  each project's assets. Where: `log-stage-21-redshift-s3-data-products.md`, 2026-12-11.
 
 - `SUP-377` **DataZone refuses `GetAssetType` to a member account's caller that `SearchTypes` answers with the
   same types** (measured 2026-11-18 at 00:40 UTC, Stage 21 1.3). Sandbox's `InfrastructureAccess` session, a

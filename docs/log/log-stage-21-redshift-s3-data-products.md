@@ -2327,3 +2327,93 @@ infrastructure user with `InfrastructureAccess`, the `awsds` token valid to 01:4
   and #479.
 - **[Claude] What waits**: pass 9's 9.2 to 9.8 in SB2, before 2026-12-19 for its Redshift compute to fall inside
   Sandbox's trial; §N.12.1's calendar planned again from 2026-12-11; then section 7's close.
+
+## 2026-12-11 — Pass 9's preparation for SB2, nothing up: 9.1 again, what the pass builds read absent, the instruments and the commands
+
+*Claude's hand, in a session the orchestrating session ("Preparação sessão SB2") started for this stage's
+share, on the user's request to it: "Faça toda a preparação necessária para a sessão prevista para hoje, SB2.
+Antecipe para agora tudo o que for possível, e faça toda a preparação de artefatos, no que for possível
+preparar neste momento sem o ambiente no ar." Reads only, as the infrastructure user with
+`InfrastructureAccess` through `awsds-infra-sandbox-1`, from 20:09:43 to 20:26:48, with no Terraform. The
+plans' counts are the orchestrating session's, relayed in its brief and not read again here. An account id is
+written `<Sandbox Account 1>`. Times UTC.*
+
+- **[Claude] 9.1 again**, 20:09:50 to 20:10:51:
+  - `eighth-experimentation` and `test-experimentation` `ACTIVE`, `overallDeploymentStatus` `SUCCESSFUL`,
+    `lastUpdatedAt` 2026-12-04 at 01:05:51 and 00:30:22.
+  - `test-experimentation`'s environments as on 2026-12-04: `Tooling`, `test-experimentation-lakehouse`
+    (`4zojr4rr6bmnww`), `SageMakerAIDomain` and the `test_project_database` one `ACTIVE`, the `mydatabase` one
+    `VALIDATION_FAILED`.
+  - The target `ai0iw2p6vlxw5s` as on 2026-12-04: its name, provider, `abac:CURRENT_PROJECT`, manage-access
+    role and `{"databaseName": "glue_db_4zojr4rr6bmnww"}`; `applicableAssetTypes` `GlueTableAssetType` and
+    `GlueViewAssetType`.
+  - `glue_db_4zojr4rr6bmnww` holds no table. Lake Formation on it: `IAMPrincipals` `CREATE_TABLE`, `DESCRIBE`
+    and `DROP` under `test-experimentation`'s `context.datazone.projectId`; the provisioning role `ALL` with
+    grant option; the manage-access role `CREATE_TABLE` and `DESCRIBE`.
+  - `test-experimentation` lists no subscription; its five `ACCEPTED` requests date from 2026-10-22 to
+    2026-11-23.
+  - One Identity Center user is `PROJECT_OWNER` of both projects, 9.5's premise for `SUP-480`.
+- **[Claude] What pass 9 builds, each absent**, 20:11:00 to 20:13:12:
+  - `glue get-catalogs` lists none, and `get-catalog` on `stage21_warehouse` answers *"Catalog not found."*.
+  - `describe-data-shares-for-consumer` on the account's catalog, `describe-data-shares-for-producer` on the
+    namespace and `describe-data-shares` are empty; the namespace `awsds-sandbox-warehouse` `AVAILABLE`.
+  - No workgroup, the compute slice down; `list-managed-workgroups` empty; no cluster.
+  - `get-role` on `awsds-sandbox-warehouse-data-transfer` answers `NoSuchEntity`. The access role's portal
+    policy is at `v9`, created 2026-12-04 at 15:51:45 by Stage 19 xiv's apply, with no
+    `ReadTheFederatedCatalog`. The data key's policy holds `EnableKeyAdministrationInThisAccount`,
+    `AllowSandboxLakeAccessRoleViaS3` and `AllowRedshiftServerlessViaServiceInThisAccount`.
+  - Lake Formation registers six projects' `dev/` prefixes and no datashare. `list-permissions` over its seven
+    pages (`SUP-107`) lists 85 permissions, none naming `stage21`.
+  - Neither project owns an asset or a data product named `stage21`, and no listing matches `stage21_fed` or
+    `stage21`. `eighth-experimentation`'s three sources are over `new_database`, `glue_db_blerpkhn9nj7o0` and
+    the model package groups.
+  - Since 2026-12-04 at 02:00, the trail's `PutDataLakeSettings`, `CreateCatalog`, `DeleteCatalog`,
+    `UpdateCatalog`, `RegisterNamespace`, `DeregisterNamespace`, `RegisterResource` and `DeregisterResource`
+    are 8.14's alone: `UpdateCatalog` at 02:14:35, `DeleteCatalog` 02:15:20, `DeregisterResource` 02:15:22,
+    `DeregisterNamespace` 02:15:24 and `PutDataLakeSettings` 02:15:49.
+- **[Claude] The settings**, saved at 20:11:55 as `~/tmp/s21-p9-lf-2026-12-11.json`: the three
+  administrators, `ReadOnlyAdmins` empty, both default lists empty, `CROSS_ACCOUNT_VERSION` `4` and
+  `SET_CONTEXT` `TRUE`, `AllowExternalDataFiltering` false and `AllowFullTableExternalDataAccess` true. With
+  arrays sorted it equals pass 8's `s21-p8-lf-before.json` and `s21-p8-lf-end.json`; as returned, the
+  administrators come in another order (`SUP-108`).
+- **[Claude] The instruments**, each as `docs/AWS_STATE.md` expects:
+  - `./aws/warehouse.py` at 20:13:51, exit 0: 15 pass, 19 note, no failed call, as on 2026-12-05. `WH-8`
+    passes on one namespace and no workgroup in each account, and the workgroup's checks are notes with the
+    compute down.
+  - `./aws/catalog.py` at 20:17:58, exit 0, *"all checks passed"*: 16 pass, 9 note. 2026-12-05's run read 17
+    and 8, its `CT-21` passing on *"52 event(s) since 2026-11-28T15:56:49Z, every one SUCCESS"*; today's
+    seven days hold none, *"no event since 2026-12-04T20:16:36Z: an absence, not a pass"*. `CT-23` reads the
+    three table nodes no asset carries as on 2026-12-01 (Stage 20's log),
+    `glue_db_4zojr4rr6bmnww.stage21_images` among them.
+- **[Claude] The commands against the state and `main`**:
+  - The names they carry exist as written: the access role, both project roles, `AWSServiceRoleForRedshift`,
+    the namespace and its admin secret, `project.default_lakehouse` in `eighth-experimentation`,
+    `project.athena` in `test-experimentation`, and the project folder's
+    `terraform-live/sandbox/data/terraform.auto.tfvars`.
+  - `test-experimentation`'s Athena workgroup `workgroup-4gqfau9xuo6e4w-bi356s1sacz0cw` has the producer's
+    shape: enforced, results under its own `dev/sys/athena/`, `SSE_KMS` under the project key, engine
+    version 3.
+  - 8.2's `aws kms get-key-policy --key-id alias/awsds-sandbox-data` answered `InvalidArnException`, *"Key
+    Aliases are not supported for this operation."*; the key's id from `describe-key` reads the policy.
+  - `datazone search --search-scope ASSET` without `--owning-project-identifier` answered
+    `ValidationException`, *"OwningProjectId is mandatory for SearchScope - ASSET"*, and `DATA_PRODUCT` the
+    same, AWS CLI 2.37.12 (`SUP-371`, a later reading).
+  - `sandbox/warehouse/` on `main` at `5d71e428`: `all_projects_tag_enabled` defaults to `true` and `projects`
+    holds `avhvbqn37ty7m8` alone, so `false` passes the validation pass 4's block named as the guard. The
+    portal policy is one resource for `ReadTheFederatedCatalog` and Stage 19 xiv's statements from
+    `iceberg_materialized_views`, so a plan's count does not say which statements it moves.
+  - #451, Stage 20's grant, changes `terraform-live/sandbox/workflows/main.tf` alone, `MERGEABLE` and
+    `CLEAN`: no slice of pass 9's.
+  - `test-experimentation`'s source on `glue_db_4zojr4rr6bmnww`
+    (`<Sandbox Account 1>-AwsDataCatalog-glue_db_4zojr4rr6bmnww-default-datasource`) runs on
+    `cron(51 2 * * ? *)` in UTC, last at 02:51:09; `eighth-experimentation`'s on `glue_db_blerpkhn9nj7o0` on
+    `cron(25 21 * * ? *)`, last on 2026-12-10 at 21:32:10.
+  - The `DS` read pass 9's block now carries answered `None` at 20:26:46, before any registration.
+- **[Claude] Written in the stage file**: the `Status` row; 9.1's reading; 9.2's counts read again and its
+  plans read by the policy's statements; 9.3 with no schedule and one asset expected; 9.8's read of the
+  consumer's inventory. In pass 8's block: 8.2's key read by its id, 8.4's note on `TAG`, and the counts of
+  the `sandbox/warehouse/` plans. In pass 9's block: 9.2's settings diffed against this reading, and `DS`
+  derived.
+- **[Claude] What waits**: SB2 today, on the user's raise and word for each write (`promotion.md` §N.12.2):
+  9.2 to 9.5 in Stage 20's Run A wait, 9.6 to 9.8 after its restore, before 2026-12-19; then 9.9 and section
+  7's close.
