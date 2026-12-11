@@ -5307,3 +5307,88 @@ this log, the logs of Stages 21 and 6f, `redshift.md` §J and `docs/AWS_SUPPLEME
 - **[Claude] 7.1** asks about the data product and the listings alone: the consumer project's deletion is
   6f's 10.2, decided 2026-12-04, after Stage 21's pass 9 and 6d's 2.8, and the copy `lab.trades_hot` was
   dropped by 5.4 on 2026-11-23 at 01:57:42 (this log).
+
+## 2026-12-11 — xiv's preparation for SB2 with nothing up: the state as on 2026-12-04, the commands corrected, the user's cells
+
+*Claude's hand, a session the orchestrating session started on the user's request to it, "Faça toda a
+preparação necessária para a sessão prevista para hoje, SB2. Antecipe para agora tudo o que for possível, e
+faça toda a preparação de artefatos, no que for possível preparar neste momento sem o ambiente no ar." Reads
+only, as the infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1` (`<Sandbox
+Account 1>`), the `awsds` token valid to 20:56:54, with nothing up. Times UTC.*
+
+- **[Claude] The view's prefix**, `…/avhvbqn37ty7m8/dev/data/catalogs/trades_by_desk/`: at 20:10:18,
+  `list-objects-v2 --query KeyCount` printed `null`; at 20:10:44, the same call with `--no-paginate` printed
+  `0`, and ``--query 'length(Contents || `[]`)'`` printed `0` (`SUP-525`). `…/avhvbqn37ty7m8/dev/data/catalogs/`
+  holds no object.
+- **[Claude] The source**, 20:11:06 to 20:11:15: `app_etl.trades_notional` `EXTERNAL_TABLE`, `table_type`
+  `ICEBERG`, registered with Lake Formation, no partition key, created 2026-11-14T23:52:11Z, updated
+  2026-11-15T22:28:31Z, at `…/ceweti7jbiu1hs/dev/data/catalogs/trades_notional`. Its metadata file
+  `00001-8dfc9699-….metadata.json`: `format-version` 2, `current-snapshot-id` `278384789327763963`, partition
+  spec 0 with no field, no sort order. Two snapshots, `4895918154950700377` at 2026-11-14T23:52:10Z and
+  `278384789327763963` at 2026-11-15T22:28:30Z, each an `overwrite` with no parent, 10 records in one data
+  file, written by Spark. `app_etl`'s location is `…/ceweti7jbiu1hs/dev/data/catalogs/` and
+  `glue_db_blerpkhn9nj7o0`'s `…/avhvbqn37ty7m8/dev/data/catalogs/`, neither with default table permissions.
+- **[Claude] The access role**, 20:11:32: `awsds-sandbox-warehouse-project-avhvbqn37ty7m8` at `v2` and
+  `awsds-sandbox-warehouse-access-portal-avhvbqn37ty7m8` at `v9`, updated 2026-12-04T15:51:45Z, eleven
+  statements with `ReadTheMaterializedViewsSources` and `WriteTheMaterializedViewsTable`; no inline policy,
+  no boundary; the tag `RedshiftDbUser` `datazone_usr_role_avhvbqn37ty7m8_5hkjdsy3umpi1c`; the trust admits
+  the project role with the project's id as `ExternalId`; last used 2026-12-04T01:14:08Z. `main`'s
+  `sandbox/warehouse/` differs from `ef619d68`, the tree applied 2026-12-04, in comments, its README and
+  #459's removal of `4gqfau9xuo6e4w` from `projects`, which `WH-7` reads applied.
+- **[Claude] Lake Formation**, 20:12:20 to 20:21:46: no row names the access role. The source holds its
+  creator's two rows, `app-etl-dev`'s project role with `ALL`, `ALTER`, `DELETE`, `DESCRIBE`, `DROP` and
+  `INSERT` as `Table` and `SELECT` as `TableWithColumns`, the page carrying a `NextToken` (`SUP-107`).
+  `glue_db_blerpkhn9nj7o0` holds three: `IAMPrincipals` under the project's context `CREATE_TABLE`,
+  `DESCRIBE` and `DROP`, `awsds-sandbox-smus-provisioning` `ALL`, `awsds-sandbox-smus-manage-access`
+  `CREATE_TABLE` and `DESCRIBE`; its `TableWildcard` (20:17:41), `IAMPrincipals` under the context `ALTER`,
+  `DELETE`, `DESCRIBE`, `DROP`, `INSERT` and `SELECT`, and the manage-access role `DESCRIBE` and `SELECT`. The
+  location `avhvbqn37ty7m8/dev` holds `DATA_LOCATION_ACCESS` to `IAMPrincipals` under the context, and is
+  registered with the project role `datazone_usr_role_avhvbqn37ty7m8_5hkjdsy3umpi1c`, not hybrid;
+  `ceweti7jbiu1hs/dev` with `app-etl-dev`'s.
+- **[Claude] The view absent**, 20:12:43: `get-table` on `glue_db_blerpkhn9nj7o0.trades_by_desk` answered
+  `EntityNotFoundException`, the database holds no table, and Glue's `search-tables` finds no
+  `trades_by_desk`.
+- **[Claude] The project and its source**, 20:12:53 to 20:13:04: `eighth-experimentation` `ACTIVE`, its
+  deployment `SUCCESSFUL`, updated 2026-12-04T01:05:51Z. Its source over the database, `5w1ic2yqcs5uog`:
+  `READY`, `ENABLED`, `publishOnImport` false, `cron(25 21 * * ? *)`, the project role as data access role,
+  `INCLUDE *` on `glue_db_blerpkhn9nj7o0`. Its last run, `6p0vcbjz3qf4eo`, started 2026-12-10T21:32:10Z,
+  `SUCCESS`, nothing added, updated, unchanged or failed, as every daily run since 2026-12-06.
+- **[Claude] The spaces and the image**, 20:13:39 to 20:14:02: no space or app in the Tooling domain or in
+  `eighth-experimentation-ai-domain`, where the project's spaces are made. That domain's JupyterLab default is
+  `awsds-sandbox-dev-env` version 13, `default-v0.11.0`, the latest, with the project's security group and
+  role.
+- **[Claude] The instruments**: the namespace `AVAILABLE`, no workgroup, no usage limit. `./aws/warehouse.py`,
+  20:14:12 to 20:14:41, 15 pass, 19 note; `./aws/catalog.py`, 20:14:52 to 20:18:48, 16 pass, 9 note, *"all
+  checks passed"*, `CT-17` reading 6 grants on `app_etl.trades_notional`; each verdict one `AWS_STATE.md`
+  expects.
+- **[Claude] The bucket and the catalog's encryption**, 20:19:36 and 20:27:03: the projects bucket's policy
+  holds `DenyInsecureTransport` alone; versioning `Enabled`; noncurrent versions expire after 90 days and
+  incomplete multipart uploads abort after 7; SSE-KMS by default with the bucket key, under the projects'
+  resource key, whose policy delegates to IAM. The Glue Data Catalog's encryption is `DISABLED`.
+- **[Claude] Simulations**, 20:21:02 to 20:23:23: `InfrastructureAccess` is allowed `s3:ListBucket`,
+  `GetObject`, `DeleteObject` and `DeleteObjectVersion` on the view's keys, so step 6's removal of the files
+  is the infrastructure user's. The project role, the location's registered role, is allowed `s3:PutObject`,
+  `GetObject` and `DeleteObject` under `avhvbqn37ty7m8/dev/` by `SageMakerStudioProjectUserRolePolicy` given
+  its principal tags, and `kms:GenerateDataKey` and `Decrypt` on the bucket's key by
+  `SageMakerStudioProjectRoleMachineLearningPolicy` given S3's encryption context, its boundary allowing
+  both; the session policy of Lake Formation's vend stays unread. A first call giving `--context-entries`
+  twice kept the last list alone and read `explicitDeny`; every entry in one list is the form.
+- **[Claude] Redshift's pages read** (`REFERENCES.md`): Iceberg DDL is refused inside a transaction block;
+  only the owner refreshes or drops a view; the drop removes the catalog entry and leaves the files; the page
+  on querying Iceberg tables lists federated identity as unsupported for writes; `SYS_MV_REFRESH_HISTORY` and
+  `SVL_MV_REFRESH_STATUS` include Iceberg views; a view over lake tables stays queryable after Lake
+  Formation's `SELECT` on its source is removed.
+- **[Claude] The stage file**: §Verification xiv in SB2's commands corrected, the empty check under
+  `--no-paginate`, the Lake Formation read-back through every page, `SYS_MV_REFRESH_HISTORY` read before
+  `SVL_MV_REFRESH_STATUS`, `svv_database_privileges` read at steps 1 and 6, the create's minute in variables,
+  the source's id at step 3, the Lake Formation rows on the view's table, step 5's revoke, and step 6's removal
+  of the files the drop leaves; the cells in autocommit before any statement.
+- **[Claude] The user's cells**, in `~/tmp/stage19-xiv/`, outside the repository: `xiv.ipynb`, its
+  percent-format copy `xiv.py`, `admin_sql.py` and `README.md`. Run against stub `boto3` and
+  `redshift_connector` modules, *Run All* stopped at step 2's gate; with every gate open, the statements went
+  in order, one notice printed per refresh, every connection closed; a refused create stopped the cell before
+  the refresh. `admin_sql.py`, against a stub `aws`, printed a statement's rows and exited 2 on a failed one.
+  No AWS call.
+- **[Claude] Left**: xiv in SB2, in `promotion.md` §N.12.2's order: the space at the block's start, step 1's
+  grants on the user's word, steps 2 and 3 before Stage 20's Run A, step 4 after its restore, then steps 5 and
+  6. A new sign-in as the infrastructure user before it (`SUP-465`).
