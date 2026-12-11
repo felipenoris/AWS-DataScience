@@ -7737,3 +7737,108 @@ through `awsds-infra-sandbox-1` and `awsds-infra-prod`, reads alone. Times UTC.*
     run publish.
 - **Left**: [user] Sandbox's free-trial balance before the raise (5b 0.3a); [Claude] Stage 21's 8.15 from
   12:00; in the new `app-ml-dev` space, the `git init` and the commit before `scripts/dev-cli.sh`.
+
+## 2026-12-11 — SB2's preparation with nothing up: the artifacts, the export values and the prerequisites of 10.7 and 9.8 read again
+
+*Claude's hand, in a session the orchestrating session ("Preparação sessão SB2") started on 2026-12-11
+for Stage 17's share of the user's request there: "Faça toda a preparação necessária para a sessão
+prevista para hoje, SB2. Antecipe para agora tudo o que for possível, e faça toda a preparação de
+artefatos, no que for possível preparar neste momento sem o ambiente no ar." Reads alone, as the
+infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1` and `awsds-infra-prod`;
+no write, no plan, no login. Times UTC.*
+
+- **[Claude] The artifacts**, before 20:10, nothing rebuilt:
+  - in `~/tmp/stage17-sb2/`, `app-genai.tar` `0b97acb9…dc4d`, `app-ml.tar` `32fd8e78…99a0`, the two
+    source tars, `app-genai.env` `3a3cb030…2c85` and `app-ml.env` `41c2af9a…bf49`, each at its 2026-12-05
+    digest;
+  - the workers' archives, recorded then by size alone: `app-genai.zip`
+    `sha256:f14722ee8fb648e4b40e92e077b189a3f7c0cb489059b73f5296f003444214fd`, `app-ml-train.zip`
+    `sha256:dcc834785adfe822d225b86086e54136f63bee044ad4a84d9bc1bd2561de6f31`, and `app-ml-register.zip`,
+    `app-ml-score.zip` and `app-ml-endpoint.zip` one content,
+    `sha256:7b20caba16b0fd682477e78f5adb368aa08692b78c00e6afda67d566c99bda8c`; each identical inside its
+    tar and beside it, each member equal to the tree's file;
+  - each tar unpacked holds `git archive` of its folder at `origin/main` `5d71e428` and the workers'
+    archives alone, with no `._` member;
+  - `git diff --stat c20ba8d6 origin/main -- examples/app-genai examples/app-ml` empty, the two trees
+    `23f5b855…` and `f162489e…` at both commits, so their pins hold: `awsds/ci-gates` at `gates-v0.6.0`
+    (`d0b895c8`) in both, `awsds-workflows` at `4401f91` in `app-genai` and `5ea7964` in `app-ml`;
+  - `app-ml.tar` unpacked in a fresh folder with `git init`, `git add -A` and a commit, 37 files,
+    `.gitignore` keeping the four archives out: `scripts/training-source.py`, a hash of `git ls-tree`,
+    reads `46bd65a0ea73f8f3a7b01a55f4c793c8a63d7c104dbbb0caebaa39275d0e2b4d`. The commit the stage file
+    gives the space, `git -c user.name=sb2 -c user.email= commit`, runs in a `HOME` with no git identity,
+    its author `sb2 <>`.
+- **[Claude] The export values, read again** (Lesson 38), 20:10:21 to 20:13:06, each equal to its file's:
+  - `sts get-caller-identity` on `awsds-infra-sandbox-1` at 20:10:21: `AWSReservedSSO_InfrastructureAccess_…`;
+  - the domain `awsds-studio` `AVAILABLE`; `app-ml-dev` and `app-genai-dev` `ACTIVE`, last updated
+    2026-12-04 at 00:29:31 and 00:27:52, both deployments `SUCCESSFUL` at 20:30:06;
+  - `app-ml-dev`'s Tooling environment `5ae0dd6m1suvbk` `ACTIVE`: `subnet-016b5a3a62c739894` (`usw2-az1`)
+    and `subnet-09d3399d6b0fec93a` (`usw2-az2`) in that order, `sg-028f033a218b701b2`
+    (`datazone-5rzplmk81vma34-dev`), the key `a81b1ef3-…` `Enabled`, `alias/awsds-sandbox-project`;
+  - the MLflow App `app-ml-dev-mlflow` (`app-KWESNF34TWGW`) `Created`, MLflow 3.16.0;
+  - `JOB_IMAGE_URI`: `awsds-prod-ecr-app-ml` holds one image, `v0.1.0-a463dd54`, `sha256:650ad15b…18da`,
+    pushed 2026-11-23 at 17:07:41, its host Production's account;
+  - `TRAINING_IMAGE_URI`: AWS's `sagemaker-xgboost` reads the digest `sha256:0b5d9341…3a78` as
+    `3.0-5-1.0.64.0`, pushed 2026-10-11 at 05:39:43, and `3.0-5` still as `sha256:5a82a2d0…34dd`, pushed
+    2026-11-17 at 19:42:09;
+  - `DEV_MODEL_ID`: `ciceumyodl7y`, `APPLICATION`, `ACTIVE`, `amazon.nova-lite-v1:0` in `us-west-2`,
+    tagged with the project, updated 2026-11-22 at 08:24:55; the account holds eight application
+    profiles;
+  - `DEV_KB_ROLE_ARN`: `awsds-sandbox-app-genai-kb`, created 2026-12-04 at 01:41:50 under
+    `awsds-sandbox-project-boundary`, `RoleLastUsed` empty, one inline policy;
+  - `DEV_VECTOR_INDEX_ARN`: `app-genai-docs` of `datascience-sandbox-app-genai-vectors`, `float32`, 1,024,
+    `cosine`, Bedrock's two keys non-filterable, under the project key, created 2026-12-04 at 01:57:20;
+  - `sandbox/bedrock/`'s state object, serial 9, written 2026-12-04 at 01:57:24: both outputs the file's.
+- **[Claude] 9.8's prerequisites in `app-ml-dev`**, 20:13:25 to 20:15:45:
+  - `app-ml/models/latest/`: the three objects of 2026-11-22 19:36:05; `model.tar.gz`'s SHA-256
+    `852032c5…d7ab`, `model.json`'s; `training_source` `46bd65a0…2b4d`; both images `TRAINING_IMAGE_URI`;
+  - the batch set `clear` reads, `app-ml/work/score/batch/batch.csv` (3,112 bytes) and
+    `…/labels/labels.csv` (400), written 2026-11-22 at 21:01:05, 200 lines each; the last
+    `score-report.json` reads `registry`, AUC 0.847556;
+  - `list-endpoints`, `list-endpoint-configs` and `list-models` empty in the account, `app-ml-endpoint`
+    or any name; the quota `L-614B09FD`, `ml.m5.large for endpoint usage`, 30.0.
+- **[Claude] 10.7's prerequisites in `app-genai-dev`**, 20:15:50 to 20:19:32:
+  - the guardrail `app-genai-b8fz4ovppjijv4` (`mn3wavwk9jx7`) `READY`; versions 1 (2026-11-22 19:17:43)
+    and 2 (19:33:11) `READY`, described `6b4f6876…` and `ed309c78…`; its tags name version 2 and
+    `ed309c78…`. The checkout's definition hashes canonically to `6b4f6876…`, so the next triage run
+    updates the draft and publishes version 3. The account's other guardrail is pass 7's,
+    `1c6faa73-…-dev`; `ListEnforcedGuardrailsConfiguration` empty;
+  - one knowledge base in the account, pass 7's `avhvbqn37ty7m8-ml-demo-runbooks`, none of the project's;
+    the index holds no vector; the project's shared `app-genai/` holds `code`, `inbox`, `outbox`, `work`
+    and `workflows`, no `docs/`;
+  - the service role simulated with `aws:RequestedRegion` `us-west-2`: `InvokeModel` on
+    `amazon.titan-embed-text-v2:0`, `s3:GetObject` on a document under the project's
+    `shared/app-genai/docs/`, `kms:Decrypt` with the project key and the five `s3vectors` calls on the
+    index, each `allowed`. Without the key, the S3 and `s3vectors` calls read `explicitDeny` from the
+    Region deny (`SUP-008`). The projects bucket's policy holds `DenyInsecureTransport` alone, its default
+    encryption is the project key, and the key policy delegates to IAM.
+- **[Claude] What both loops share**, 20:18:23 to 20:18:52, the domains' status and the workflows' dates
+  again from 20:29:54 to 20:30:10:
+  - the projects' SageMaker domains, `d-hxxfi3od0xhm` (`app-ml-dev`) and `d-q1bianbhckrd`
+    (`app-genai-dev`) by their `AmazonDataZoneProject` tags, `InService`, each pinning
+    `awsds-sandbox-dev-env` version 13 for JupyterLab and the Code Editor; version 13 `CREATED` 2026-12-03 at 22:47:36 from `awsds-prod-ecr-dev-env`'s
+    `default-v0.11.0-57140032`, `sha256:869c6d6a…`; neither domain holds a space or an app;
+  - the workflows: `app_genai_app_genai_dev_app_genai_triage` and `…_probe` at 2 versions each, modified
+    2026-11-22 at 19:32:05 and 19:32:16; `app_ml_app_ml_dev_app_ml_train`, `…_register` and `…_score` at 3
+    each, modified the same day from 20:51:42 to 20:52:08; no `…_app_ml_endpoint`;
+  - the quota `L-71FAF417`, *Studio JupyterLab Apps running on ml.t3.medium instances*, 10.0 at 20:33:11,
+    so SB2's four spaces fit, these two beside `app-etl-dev`'s and `eighth-experimentation`'s; #451, open
+    at 20:34:26, adds the statement `PostTheGlueJobsLineageToTheCatalog` to `sandbox/workflows/`'s policy,
+    which every project role carries, in place, and Stage 20's 9.4 applies it during the block;
+  - `sandbox/egress/main.tf` on `main` names `bedrock:ApplyGuardrail` in the `bedrock-runtime` scope
+    (#476, `ac56c67e`); at `vpc-egress-v0.20.0`, `bedrock-agent`, `bedrock-agent-runtime` and
+    `sagemaker.runtime` carry the module's organization policy on every action.
+- **[Claude] The instruments**, each verdict one `AWS_STATE.md` expects:
+  - `./aws/sandbox-ml.py`, 20:11:29 to 20:16:46, *"all checks passed"*: 73 passes, 85 notes, no failed
+    call. Against 2026-12-05's 93 notes, four `ML-3` refusals of 2026-09-10 left CloudTrail's 90 days and
+    four `ML-9` `BytesProcessed` readings of the `mlflow` endpoints left the 14-day window; `DE-5` notes
+    this worktree's missing `devenv.txt`. `ML-10` *"none"* for the models `app-ml-score-*` and for the
+    endpoints, configurations and models `app-ml-endpoint-*`; `ML-11` as on 2026-12-05.
+  - `./aws/bedrock-scope.py`, 20:11:49 to 20:12:23: 7 passes, 1 note. `BS-8` names
+    `anthropic.claude-opus-4-5-20251101-v1:0` `LEGACY` beside Sonnet 4.5: legacy 2026-11-23, extended access
+    2027-02-23, end of life 2027-05-23. The run of 2026-12-05 at 16:15:19 named Sonnet 4.5 alone.
+    `AWS_STATE.md`'s row gains the model and the date `BS-8` fails on.
+  - `./aws/bedrock-usage.py`, 20:12:23 to 20:14:03, *"all checks passed"*: 5 passes; December's 2,918
+    invocations of `p391nstyc81c`, all on 2026-12-04, the newest at 01:04:44, 0.0131 USD computed, as on
+    2026-12-05.
+- **Left for SB2**: the order, the commands and the readings expected, in the stage file's "SB2, the `dev`
+  loops of 10.7 and 9.8".
