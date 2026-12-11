@@ -4038,6 +4038,41 @@ file.
 - **6h's `redshift.md` §U for `test-experimentation`** (6h's log): no Redshift connection, and the admin
   secret's next rotation by 2026-12-19 at 01:59:59, after SB2; the reads that precede the `DROP USER`, in 6h's
   stage file.
+- **Stage 17's loops**, 20:09 to 20:35 (Stage 17's log, pull request #483): the tars, the workers' archives
+  and the export files in `~/tmp/stage17-sb2/` at 2026-12-05's digests, `examples/app-genai` and
+  `examples/app-ml` unchanged to `5d71e428`, every export value equal live; 9.8's `latest/` in place and no
+  `app-ml-endpoint-*` object, the endpoint quota 30; 10.7's guardrail `READY` at version 2, no knowledge base
+  in the project, the index empty; both domains on image 13 with no space, `L-71FAF417` at 10 for SB2's four
+  spaces; `sandbox-ml.py` 73, 85, `bedrock-scope.py` 7, 1, `bedrock-usage.py` 5, 0. `BS-8` names Opus 4.5
+  `LEGACY` beside Sonnet 4.5, public extended access from 2027-02-23, a row of the waiting list. The order
+  and the commands are Stage 17's "SB2, the `dev` loops of 10.7 and 9.8": 9.8 first, 10.7 during the
+  endpoint's create.
+- **Stage 19 xiv**, 20:09:49 to 20:27:03 (Stage 19's log, #485): every piece as on 2026-12-04, the view's
+  prefix empty, no table `trades_by_desk`, the source `ICEBERG` at `format-version` 2 with its snapshot of
+  2026-11-15, the portal policy at `v9`, no Lake Formation grant naming the access role; `warehouse.py` and
+  `catalog.py` as `AWS_STATE.md` expects. The commands corrected: the empty check under `--no-paginate`,
+  the Lake Formation read-back through every page (`SUP-107`), step 6 removing the files the drop leaves, on
+  the user's word. The user's cells are `~/tmp/stage19-xiv/xiv.ipynb`, one gated cell a step.
+- **Stage 20's pass 9**, 20:09 to 20:24 (Stage 20's log, #484): the tars at 2026-12-04's digests; 9.3's image
+  still `v0.7.1-6c4ab636`; the baseline before Run A, the job at Glue 6.0 with the listener, the table at
+  version 1 of 2026-11-15, 502 lineage events in the domain and no node in Glue's own graph, the role's
+  simulation `implicitDeny` for `glue:PostLineageEvent`; `sandbox-orchestration.py` 47, 16 and `catalog.py`
+  16, 9, `CT-21`'s seven-day window holding no event. Glue's lineage API keeps no history, so each run's
+  catalog graph is read before the next run starts.
+- **Stage 21's pass 9**, 20:09:43 to 20:26:48 (Stage 21's log, #482): 9.1 as on 2026-12-04; everything pass
+  9 builds absent; the Lake Formation settings saved as `~/tmp/s21-p9-lf-2026-12-11.json`, equal sorted to
+  pass 8's file; `warehouse.py` 15, 19, `catalog.py` 16, 9. The commands corrected: 8.2's key policy read by
+  the key's id, `TAG=true` the default, and 9.2 and 9.8 reading the portal policy by statement, since it
+  carries xiv's two beside `ReadTheFederatedCatalog`.
+- **The scheduled data sources inside SB2**, each start fixed to the second (`SUP-489`, Stage 20's log):
+  `eighth-experimentation`'s on `glue_db_blerpkhn9nj7o0` at 21:32:10 UTC, which imports xiv's view if it
+  stands then; `app-etl-dev`'s on `app_etl` at 23:34:09, with no run of Stage 20's pass in flight then;
+  `test-experimentation`'s on `glue_db_4zojr4rr6bmnww` at 02:51:09, which imports Stage 21's link as an asset
+  if it stands then, so 9.7 comes before it or 9.8 deletes the asset; `app-dbt-dev`'s at 02:54:41, which
+  reads nothing SB2 writes.
+- **Left before the raise**: a token valid at each Terraform act (`SUP-465`): the user's sign-in of about
+  20:23 read `expiresAt` 21:23:20, an hour, so the sitting's applies each read it first and a sign-in comes
+  when it has passed. The pull requests #482 to #485 and this one carry documentation alone.
 
 ## Q. After the quotas: Stage 10's pass 3
 
