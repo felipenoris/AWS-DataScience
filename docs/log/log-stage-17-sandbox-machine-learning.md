@@ -7820,6 +7820,10 @@ no write, no plan, no login. Times UTC.*
   - the workflows: `app_genai_app_genai_dev_app_genai_triage` and `…_probe` at 2 versions each, modified
     2026-11-22 at 19:32:05 and 19:32:16; `app_ml_app_ml_dev_app_ml_train`, `…_register` and `…_score` at 3
     each, modified the same day from 20:51:42 to 20:52:08; no `…_app_ml_endpoint`;
+  - the quota `L-71FAF417`, *Studio JupyterLab Apps running on ml.t3.medium instances*, 10.0 at 20:33:11,
+    so SB2's four spaces fit, these two beside `app-etl-dev`'s and `eighth-experimentation`'s; #451, open
+    at 20:34:26, adds the statement `PostTheGlueJobsLineageToTheCatalog` to `sandbox/workflows/`'s policy,
+    which every project role carries, in place, and Stage 20's 9.4 applies it during the block;
   - `sandbox/egress/main.tf` on `main` names `bedrock:ApplyGuardrail` in the `bedrock-runtime` scope
     (#476, `ac56c67e`); at `vpc-egress-v0.20.0`, `bedrock-agent`, `bedrock-agent-runtime` and
     `sagemaker.runtime` carry the module's organization policy on every action.

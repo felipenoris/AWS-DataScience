@@ -440,7 +440,7 @@ these calls take carry the module's policy, every action to the organization's p
 the last deploy wrote (Lesson 90). §N.12.1 estimates 10.7's loop at about 2 hours and 9.8's at about 1.5,
 side by side.
 
-**Ready with nothing up, read 2026-12-11 from 20:09 to 20:31 UTC** ([the log](../../log/log-stage-17-sandbox-machine-learning.md)):
+**Ready with nothing up, read 2026-12-11 from 20:09 to 20:35 UTC** ([the log](../../log/log-stage-17-sandbox-machine-learning.md)):
 
 - `~/tmp/stage17-sb2/` holds what the spaces take, at the digests of 2026-12-05's entries, each tar
   `git archive` of an `examples/` folder `main` has not changed since `c20ba8d6`, with the workers'
@@ -448,6 +448,10 @@ side by side.
   `app-genai.tar` `sha256:0b97acb9…dc4d` and `app-genai.env` `sha256:3a3cb030…2c85` for `app-genai-dev`.
   Every value of both export files reads as the live estate.
 - Both projects' domains pin the house image's version 13, `default-v0.11.0`, and hold no space and no app.
+  The quota `L-71FAF417`, JupyterLab apps on `ml.t3.medium`, reads 10, so SB2's four spaces fit, these
+  two beside `app-etl-dev`'s and `eighth-experimentation`'s. Stage 20's 9.4 applies #451 during the block,
+  a statement added in place to the `sandbox/workflows/` policy every project role carries, which takes
+  nothing from these runs.
 - `app-ml-dev`: `latest/` holds 2026-11-22's model, its hash `model.json`'s, beside the batch set `clear`
   reads, 200 lines and 200 labels from 2026-11-22's scoring run. No endpoint, endpoint configuration or
   model stands in the account, the quota `L-614B09FD` reads 30, and no workflow
