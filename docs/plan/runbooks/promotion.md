@@ -3557,8 +3557,8 @@ left out again. N.12.1 gives every item Stages 5b, 6d, 6e, 6f, 6h, 17, 19, 20 an
 it waits on, and each sitting to come its estimated hours; Stages 11 to 15 have none here, and their rows in
 the waiting list stand. In N.12.1, N.12.2
 and N.12.4 the sittings to come are first and the sittings that ran follow them. N.12.3, N.12.5 and N.12.6
-hold what was read and built with nothing up on 2026-11-20, 2026-11-22 and 2026-12-04, and N.12.7 the
-warehouse's raise after the trial.
+hold what was read and built with nothing up on 2026-11-20, 2026-11-22 and 2026-12-04, N.12.7 the
+warehouse's raise after the trial, and N.12.8 what was read with nothing up on 2026-12-05, before SB2.
 
 #### N.12.1 The calendar
 
@@ -3570,7 +3570,7 @@ and R5 the release sittings after R1 to R3.
 
 | Date | Sitting | Raise | Waits on |
 |---|---|---|---|
-| 2026-12-05 | With nothing up, before SB2's raise: [user] Sandbox's Redshift free trial, the day after Stage 21's pass 8 sitting (5b 0.3a); [Claude] `app-genai`'s and `app-ml`'s tars from `main`, each with its digest ([`sagemaker-application.md`](sagemaker-application.md) §D), built 2026-12-05 at 00:52 UTC (Stage 17's log), Stage 20's built on 2026-12-04 (9.2) and read again against `main` (Stage 20's log); after midday UTC, Stage 21's 8.15, its Cost Explorer half for 2026-12-04 (xxvi) | — | Cost Explorer holding 2026-12-04, from midday UTC (`SUP-142`) |
+| 2026-12-05 | With nothing up, before SB2's raise: [user] Sandbox's Redshift free trial, the day after Stage 21's pass 8 sitting (5b 0.3a); [Claude] `app-genai`'s and `app-ml`'s tars from `main`, each with its digest ([`sagemaker-application.md`](sagemaker-application.md) §D), built 2026-12-05 at 00:52 UTC (Stage 17's log), Stage 20's built on 2026-12-04 (9.2) and read again against `main` (Stage 20's log); Stage 21's 8.15, its Cost Explorer half for 2026-12-04 (xxvi), read at 15:45 UTC (Stage 21's log), and SB2's plans and the instruments (N.12.8) | — | Cost Explorer holding 2026-12-04, from midday UTC (`SUP-142`) |
 | 2026-12-05 | SB2, in N.12.2's order: Stage 19 xiv, an Iceberg materialized view over Sandbox's `app_etl.trades_notional`, around Stage 20's pass 9, Glue 6.1's lineage in `app-etl-dev`, whose grant (9.4) is applied on the user's word naming the apply once #451 is merged; Stage 21's pass 9, a subscription to the federated catalog's table, in the runs' waits; [`redshift.md`](redshift.md) §U's steps 1 and 5 for `test-experimentation`, the `DROP USER` on the user's word; Stage 17's 10.7 loop in `app-genai-dev`, li's `dev` half, and 9.8's endpoint in `app-ml-dev`, side by side | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime,redshift` | the row above's reading and tars; #476, which adds `bedrock:ApplyGuardrail` to `sandbox/egress`'s `bedrock-runtime` endpoint scope, since 10.7's `triage` calls it first through that endpoint, merged 2026-12-05 at 00:00:38 UTC as `ac56c67e`; 10.7's and 9.8's applies and xiv's statements, done 2026-12-04 |
 | 2026-12-06 | R4 (N.11.4): `app-genai` `v0.2.0` (10.7) and `app-ml` `v0.2.0` (9.8's endpoint, Production's chain started by [Claude⚡] after `app-ml-score`, Stage 9 xvii read from both targets' runs) through both targets; the house image's release with the `bedrock-agentcore` group's names (Stage 17 10.11); `OR-10`, `OR-11` and xxxv's `ListEndpoints` read after the legs; a GitLab backup by hand | `make hub-up`, `make gitlab-up BUILD=1`, `make up ENV=staging ONLY=egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime`, `make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime` | SB2's loops |
 | 2026-12-07 | SB1: Stage 17's pass 4 (4.1 to 4.6), its endpoint kept up after it at 2.76 USD a day until its member deletes it (decision 6); 6e 6.4's session; 6d 2.8's steps 2 and 3 in `test-experimentation`, step 3's two writes on the user's word, then [user] `test-experimentation` deleted in the portal by its owner (6f 10.2), and its leftovers on the user's word; 6d's remainder last | `make hub-up`, `make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime` | nothing; the deletion on SB2's pass 9 too |
@@ -3965,6 +3965,45 @@ not. Claude's commands run as the infrastructure user with `InfrastructureAccess
    minimum as billed; 2026-12-20 and 2026-12-22 carry the storage alone, 5b x's second half. The readings go
    to 5b's and 6h's logs and `PRICING.md`'s Redshift rows, and `redshift.md` §Z's owed row on the bill is
    struck.
+
+#### N.12.8 What was read with nothing up on 2026-12-05, before SB2
+
+Each reading but the instruments', the endpoint quota's and the raise's plans is in the log of the stage that
+owns it. Claude's reads, as the infrastructure user with `InfrastructureAccess`, the `awsds` token valid to
+16:37:18 UTC; the plans with no plan file, from `main` at `3c9085db`.
+
+- **The raise's plans**, 15:43:34 to 15:44:13 UTC, with `TF_VAR_optional_service_groups` as SB2's `make up`
+  sets it (`mwaa`, `bedrock-base`, `bedrock-agent`, `sagemaker-runtime`, `redshift`): `sandbox/egress/`
+  *"Plan: 27 to add, 0 to change, 0 to destroy."*, 18 interface endpoints, the base set's eleven with
+  `airflow-serverless`, `bedrock`, `bedrock-runtime`, `bedrock-agent`, `bedrock-agent-runtime`,
+  `sagemaker.runtime` and `redshift-serverless`, and the DNS Firewall's nine objects, the `bedrock-runtime`
+  endpoint's two statements naming `bedrock:ApplyGuardrail` (#476); `sandbox/warehouse-compute/` *"Plan: 2
+  to add, 0 to change, 0 to destroy."*, the workgroup and its usage limit; `sandbox/probes/` *"Plan: 4 to
+  add, 0 to change, 0 to destroy."*.
+- **Stage 20's 9.4 and Stage 21's 9.2**, planned against the state: 9.4 *"Plan: 0 to add, 1 to change, 0 to
+  destroy."* with #451's statement on `main`'s tree, #451 `MERGEABLE`; 9.2's counts as the stage file
+  carries them.
+- **Stage 21's 8.15**, Cost Explorer for 2026-12-04 at 15:45 UTC: xxvi answered, and the day's Bedrock line
+  read as two ingestion jobs an *Update project* started in `eighth-experimentation` (`SUP-524`), their model
+  calls through endpoint ids the account does not hold (`SUP-426`).
+- **The tars**, the seven files in `~/tmp/stage17-sb2/` and `~/tmp/stage20-9/`, at the digests their logs
+  carry; `main` changed nothing under `examples/`, `terraform-live/`, `terraform-modules/` or `scripts/` from
+  `c20ba8d6`, where the first were built, to `3c9085db`.
+- **The instruments**, 15:49:49 to 16:16:57 UTC, as every `awsds-infra-*` profile and `awsds-policy-canary`,
+  each verdict one `AWS_STATE.md` expects (pass, note): `studio.py` 56, 7; `remote-ide.py` 2, 3;
+  `warehouse.py` 15, 19; `catalog.py` 17, 8; `cicd.py` 15, 4; `deploytargets.py` 56, 1; `orchestration.py`
+  169, 4, with `OR-2`'s fifteen fails (`EXC-25`) as on 2026-12-04; `devenv.py` 3, 2, with `DE-2`'s fail while
+  `sandbox/egress` is down; `egress.py` 15, 1; `vpn.py` 8, 0; `datalake.py` 24, 8; `sandbox-orchestration.py`
+  47, 16; `sandbox-ml.py` 73, 93; `bedrock-scope.py` 7, 1, `BS-8`'s Sonnet 4.5 `LEGACY` with extended access
+  to 2027-01-08; `bedrock-usage.py` 5, 0, December's 2,918 invocations on `p391nstyc81c` computing 0.0131
+  USD, Cost Explorer's line. The calls that failed are the eleven profiles of the sessions `awsds-ctadmin`,
+  `awsds-deploy`, `awsds-devenv`, `awsds-governance` and `awsds-scientist`, which hold no token. `make
+  status` at 16:16:57: 0.0000 USD/h passive, nothing billing by use.
+- **The endpoint quota** of 10.7 and 9.8, `ml.m5.large for endpoint usage` (`L-614B09FD`): 30.0 in Sandbox,
+  Staging and Production at 16:11:59, as on 2026-11-24.
+- **Left before the raise**: a new sign-in as the infrastructure user once the token ends (`SUP-465`). The
+  user's free-trial reading (5b 0.3a) came on 2026-12-11 at about 00:40, 281.57 in Sandbox and 299.15 in
+  Production, 2026-12-04's, and SB2 was not raised on 2026-12-05 (Stage 21's log).
 
 ## Q. After the quotas: Stage 10's pass 3
 

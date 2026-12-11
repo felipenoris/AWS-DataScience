@@ -3057,3 +3057,19 @@ próxima sessão prevista no schedule."), with `git`, `gh` and `shasum` alone an
   in one variable's description alone (#468, `a61dd78c`), so 9.4's plan from `main` after #451's merge is
   expected to carry #451's statement alone, `0 to add, 1 to change, 0 to destroy`. GitHub reads #451
   `MERGEABLE` against `c20ba8d6`.
+
+## 2026-12-05 — 9.4's plan against the state, `main`'s tree with #451's statement, nothing up
+
+*Claude's hand, in a session the user started with "Faça toda a preparação necessária para a próxima sessão
+prevista no schedule. Antecipe o que for possível antes de eu subir o ambiente.", the infrastructure user
+signed in. Reads only, as the infrastructure user with `InfrastructureAccess` through `awsds-infra-sandbox-1`.
+Times UTC.*
+
+- **[Claude] The tree**: #451's diff against its merge base, the statement `PostTheGlueJobsLineageToTheCatalog`
+  in `terraform-live/sandbox/workflows/main.tf`, applied with `git apply` to this session's worktree at
+  `main`'s `3c9085db`, the tree #451's merge makes, and removed after the plan.
+- **[Claude] The plan**, 15:43:00 to 15:43:11, no plan file: *"Plan: 0 to add, 1 to change, 0 to destroy."*,
+  `aws_iam_policy.workflows` (`awsds-sandbox-workflows`) updated in place, its nine statements unchanged and
+  `PostTheGlueJobsLineageToTheCatalog` added, `glue:PostLineageEvent` on `*`. 9.4's count stands.
+- **[Claude] #451**: GitHub reads it `MERGEABLE`, `CLEAN`, against `3c9085db` at about 15:50; `main` carries no
+  branch protection, so the merge needs no update of the branch.
