@@ -3559,7 +3559,7 @@ again. Re-planned with nothing up on 2026-12-11, SB2 not raised on 2026-12-05, o
 to 15 have none here, and their rows in the waiting list stand. In N.12.1, N.12.2 and N.12.4 the sittings to
 come are first and the sittings that ran follow them. N.12.3, N.12.5 and N.12.6 hold what was read and built
 with nothing up on 2026-11-20, 2026-11-22 and 2026-12-04, N.12.7 the warehouse's raise after the trial, and
-N.12.8 what was read with nothing up on 2026-12-05, before SB2.
+N.12.8 and N.12.9 what was read with nothing up on 2026-12-05 and 2026-12-11, before SB2.
 
 #### N.12.1 The calendar
 
@@ -4007,6 +4007,72 @@ owns it. Claude's reads, as the infrastructure user with `InfrastructureAccess`,
 - **Left before the raise**: a new sign-in as the infrastructure user once the token ends (`SUP-465`). The
   user's free-trial reading (5b 0.3a) came on 2026-12-11 at about 00:40, 281.57 in Sandbox and 299.15 in
   Production, 2026-12-04's, and SB2 was not raised on 2026-12-05 (Stage 21's log).
+
+#### N.12.9 What was read with nothing up on 2026-12-11, before SB2
+
+Read on SB2's day before the raise, at the user's request: *"Faça toda a preparação necessária para a sessão
+prevista para hoje, SB2. Antecipe para agora tudo o que for possível, e faça toda a preparação de artefatos, no
+que for possível preparar neste momento sem o ambiente no ar."* Each stage's share was read by a session of its
+own and is in that stage's log. Claude's reads here ran as the infrastructure user with `InfrastructureAccess`,
+the `awsds` token valid to 20:56:54 UTC and, after the user's new sign-in, to 21:23:20. The plans ran from a
+tree whose `terraform-live/`, `terraform-modules/` and `scripts/` equal `main` at `5d71e428`, with no plan
+file.
+
+- **The raise's plans**, 20:05:08 to 20:05:49 UTC, with `TF_VAR_optional_service_groups` as SB2's `make up`
+  sets it: `sandbox/egress/` *"Plan: 27 to add, 0 to change, 0 to destroy."*, 2026-12-05's 18 interface
+  endpoints and nine DNS Firewall objects, the `bedrock-runtime` endpoint's two statements naming
+  `bedrock:ApplyGuardrail`; `sandbox/warehouse-compute/` *"Plan: 2 to add, 0 to change, 0 to destroy."*;
+  `sandbox/probes/` *"Plan: 4 to add, 0 to change, 0 to destroy."*.
+- **Stage 21's 9.2 and Stage 20's 9.4**, 20:05:53 to 20:07:16: `sandbox/warehouse/` with pass 8's three
+  switches *"Plan: 2 to add, 1 to change, 0 to destroy."*, with the tag alone *"No changes."*;
+  `sandbox/data/` with the key statement *"Plan: 0 to add, 1 to change, 0 to destroy."*, at its defaults
+  *"No changes."*; `sandbox/workflows/` *"No changes."* on `main`'s tree and *"Plan: 0 to add, 1 to change, 0
+  to destroy."* with #451's diff applied, then reverted. #451 at `a75daeb6` reads `MERGEABLE`, `CLEAN`
+  against `5d71e428`, its check passing.
+- **`make status`** at 20:09:25: every slice down or its host stopped, *"passive burn: USD 0.0000/h"*, no
+  Studio app billing, no EMR Serverless application started and no OpenSearch Serverless collection.
+- **The instruments**, 20:12:28 to 20:18, each verdict one `AWS_STATE.md` expects (pass, note): `studio.py`
+  56, 7, the six Sandbox domains pinned to the house image's version 13, the failed calls those of the
+  profiles whose sessions hold no token, as on 2026-12-05; `devenv.py` 3, 2, with `DE-2`'s fail while
+  `sandbox/egress` is down; `egress.py` 15, 1; `vpn.py` 8, 0 with every `awsds-infra-*` profile.
+- **6h's `redshift.md` §U for `test-experimentation`** (6h's log): no Redshift connection, and the admin
+  secret's next rotation by 2026-12-19 at 01:59:59, after SB2; the reads that precede the `DROP USER`, in 6h's
+  stage file.
+- **Stage 17's loops**, 20:09 to 20:35 (Stage 17's log, pull request #483): the tars, the workers' archives
+  and the export files in `~/tmp/stage17-sb2/` at 2026-12-05's digests, `examples/app-genai` and
+  `examples/app-ml` unchanged to `5d71e428`, every export value equal live; 9.8's `latest/` in place and no
+  `app-ml-endpoint-*` object, the endpoint quota 30; 10.7's guardrail `READY` at version 2, no knowledge base
+  in the project, the index empty; both domains on image 13 with no space, `L-71FAF417` at 10 for SB2's four
+  spaces; `sandbox-ml.py` 73, 85, `bedrock-scope.py` 7, 1, `bedrock-usage.py` 5, 0. `BS-8` names Opus 4.5
+  `LEGACY` beside Sonnet 4.5, public extended access from 2027-02-23, a row of the waiting list. The order
+  and the commands are Stage 17's "SB2, the `dev` loops of 10.7 and 9.8": 9.8 first, 10.7 during the
+  endpoint's create.
+- **Stage 19 xiv**, 20:09:49 to 20:27:03 (Stage 19's log, #485): every piece as on 2026-12-04, the view's
+  prefix empty, no table `trades_by_desk`, the source `ICEBERG` at `format-version` 2 with its snapshot of
+  2026-11-15, the portal policy at `v9`, no Lake Formation grant naming the access role; `warehouse.py` and
+  `catalog.py` as `AWS_STATE.md` expects. The commands corrected: the empty check under `--no-paginate`,
+  the Lake Formation read-back through every page (`SUP-107`), step 6 removing the files the drop leaves, on
+  the user's word. The user's cells are `~/tmp/stage19-xiv/xiv.ipynb`, one gated cell a step.
+- **Stage 20's pass 9**, 20:09 to 20:24 (Stage 20's log, #484): the tars at 2026-12-04's digests; 9.3's image
+  still `v0.7.1-6c4ab636`; the baseline before Run A, the job at Glue 6.0 with the listener, the table at
+  version 1 of 2026-11-15, 502 lineage events in the domain and no node in Glue's own graph, the role's
+  simulation `implicitDeny` for `glue:PostLineageEvent`; `sandbox-orchestration.py` 47, 16 and `catalog.py`
+  16, 9, `CT-21`'s seven-day window holding no event. Glue's lineage API keeps no history, so each run's
+  catalog graph is read before the next run starts.
+- **Stage 21's pass 9**, 20:09:43 to 20:26:48 (Stage 21's log, #482): 9.1 as on 2026-12-04; everything pass
+  9 builds absent; the Lake Formation settings saved as `~/tmp/s21-p9-lf-2026-12-11.json`, equal sorted to
+  pass 8's file; `warehouse.py` 15, 19, `catalog.py` 16, 9. The commands corrected: 8.2's key policy read by
+  the key's id, `TAG=true` the default, and 9.2 and 9.8 reading the portal policy by statement, since it
+  carries xiv's two beside `ReadTheFederatedCatalog`.
+- **The scheduled data sources inside SB2**, each start fixed to the second (`SUP-489`, Stage 20's log):
+  `eighth-experimentation`'s on `glue_db_blerpkhn9nj7o0` at 21:32:10 UTC, which imports xiv's view if it
+  stands then; `app-etl-dev`'s on `app_etl` at 23:34:09, with no run of Stage 20's pass in flight then;
+  `test-experimentation`'s on `glue_db_4zojr4rr6bmnww` at 02:51:09, which imports Stage 21's link as an asset
+  if it stands then, so 9.7 comes before it or 9.8 deletes the asset; `app-dbt-dev`'s at 02:54:41, which
+  reads nothing SB2 writes.
+- **Left before the raise**: a token valid at each Terraform act (`SUP-465`): the user's sign-in of about
+  20:23 read `expiresAt` 21:23:20, an hour, so the sitting's applies each read it first and a sign-in comes
+  when it has passed. The pull requests #482 to #485 and this one carry documentation alone.
 
 ## Q. After the quotas: Stage 10's pass 3
 
