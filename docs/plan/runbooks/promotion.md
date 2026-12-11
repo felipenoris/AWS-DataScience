@@ -2876,7 +2876,7 @@ takes a GitLab backup by hand. It waits on SB2's loops in `app-genai-dev` and `a
 `app-etl` `v0.7.1` and `app-genai` `v0.1.1` from R3, and `app-dbt` `v0.1.1` and `app-ml` `v0.1.0` from R2.
 The increments' slices were applied on 2026-12-04 from `main` at `8ff2539` and `11ce558` (Stage 17's log),
 so the sitting applies nothing but its raises and lowerings. `app-dbt`'s move to dbt 1.12 has a sitting of
-its own after the reading of 2026-12-15 (N.12.1).
+its own after the reading of 2026-12-13 (N.12.1).
 
 Every command runs as the infrastructure user with permission set `InfrastructureAccess` unless it names
 another identity. One sign-in covers the profiles R4 reads: `awsds-infra-prod` (account Production),
@@ -3545,43 +3545,44 @@ and the same with `awsds-infra-prod`.
 
 S3 Vectors' usage types, which no bill has named yet, are found in the grouping above (li).
 
-### N.12 The calendar and the overlaps inside each day, read 2026-12-04
+### N.12 The calendar and the overlaps inside each day, read 2026-12-11
 
-Written with nothing up on 2026-11-20, when the user asked for the plan that takes the least time to run,
-read again on 2026-11-22 after the first three metered days, re-planned on 2026-11-23 after R2 (*"Faça um
-replanejamento e atualize o schedule, considerando o que está pendente no plano, excluindo os stages 11,
-12, 13, 14, 15."*) and read again on 2026-11-24. Re-planned with nothing up on 2026-12-04, after R3, Stage
-21's pass 8 sitting and 10.7's and 9.8's applies, at the user's request: *"revise o schedule planejando a
-execução de tudo o que estiver pendente no plano, considerando as subidas do ambiente"*, Stages 11 to 15
-left out again. N.12.1 gives every item Stages 5b, 6d, 6e, 6f, 6h, 17, 19, 20 and 21 owe a date or the act
-it waits on, and each sitting to come its estimated hours; Stages 11 to 15 have none here, and their rows in
-the waiting list stand. In N.12.1, N.12.2
-and N.12.4 the sittings to come are first and the sittings that ran follow them. N.12.3, N.12.5 and N.12.6
-hold what was read and built with nothing up on 2026-11-20, 2026-11-22 and 2026-12-04, N.12.7 the
-warehouse's raise after the trial, and N.12.8 what was read with nothing up on 2026-12-05, before SB2.
+Written with nothing up on 2026-11-20, when the user asked for the plan that takes the least time to run, read
+again on 2026-11-22 after the first three metered days, re-planned on 2026-11-23 after R2 (*"Faça um
+replanejamento e atualize o schedule, considerando o que está pendente no plano, excluindo os stages 11, 12,
+13, 14, 15."*) and read again on 2026-11-24. Re-planned with nothing up on 2026-12-04, after R3, Stage 21's
+pass 8 sitting and 10.7's and 9.8's applies, at the user's request: *"revise o schedule planejando a execução
+de tudo o que estiver pendente no plano, considerando as subidas do ambiente"*, Stages 11 to 15 left out
+again. Re-planned with nothing up on 2026-12-11, SB2 not raised on 2026-12-05, on the days the user can sit:
+*"Considere apenas os dias de sexta, sábado e domingo."* N.12.1 gives every item Stages 5b, 6d, 6e, 6f, 6h,
+17, 19, 20 and 21 owe a date or the act it waits on, and each sitting to come its estimated hours; Stages 11
+to 15 have none here, and their rows in the waiting list stand. In N.12.1, N.12.2 and N.12.4 the sittings to
+come are first and the sittings that ran follow them. N.12.3, N.12.5 and N.12.6 hold what was read and built
+with nothing up on 2026-11-20, 2026-11-22 and 2026-12-04, N.12.7 the warehouse's raise after the trial, and
+N.12.8 what was read with nothing up on 2026-12-05, before SB2.
 
 #### N.12.1 The calendar
 
-The earliest dates, each sitting on the day after the one it waits on; a sitting may slip, and the dates
-that bound it are below the table. Every metered sitting starts on the user's word, and N.6's rule stands:
-what needs nothing up runs before the sitting, a sitting that needs no GitLab raises none, and an
-application reaches a Sandbox space as a tar built on the laptop. SB1 to SB3 are the Sandbox sittings, R4
-and R5 the release sittings after R1 to R3.
+The earliest dates among Fridays, Saturdays and Sundays, the days the user can sit since 2026-12-11, each
+sitting on the first of them after the one it waits on; a sitting may slip, and the dates that bound it are
+below the table. Every metered sitting starts on the user's word, and N.6's rule stands: what needs nothing up
+runs before the sitting, a sitting that needs no GitLab raises none, and an application reaches a Sandbox
+space as a tar built on the laptop. SB1 to SB3 are the Sandbox sittings, R4 and R5 the release sittings after
+R1 to R3.
 
 | Date | Sitting | Raise | Waits on |
 |---|---|---|---|
-| 2026-12-05 | With nothing up, before SB2's raise: [user] Sandbox's Redshift free trial, the day after Stage 21's pass 8 sitting (5b 0.3a); [Claude] `app-genai`'s and `app-ml`'s tars from `main`, each with its digest ([`sagemaker-application.md`](sagemaker-application.md) §D), built 2026-12-05 at 00:52 UTC (Stage 17's log), Stage 20's built on 2026-12-04 (9.2) and read again against `main` (Stage 20's log); Stage 21's 8.15, its Cost Explorer half for 2026-12-04 (xxvi), read at 15:45 UTC (Stage 21's log), and SB2's plans and the instruments (N.12.8) | — | Cost Explorer holding 2026-12-04, from midday UTC (`SUP-142`) |
-| 2026-12-05 | SB2, in N.12.2's order: Stage 19 xiv, an Iceberg materialized view over Sandbox's `app_etl.trades_notional`, around Stage 20's pass 9, Glue 6.1's lineage in `app-etl-dev`, whose grant (9.4) is applied on the user's word naming the apply once #451 is merged; Stage 21's pass 9, a subscription to the federated catalog's table, in the runs' waits; [`redshift.md`](redshift.md) §U's steps 1 and 5 for `test-experimentation`, the `DROP USER` on the user's word; Stage 17's 10.7 loop in `app-genai-dev`, li's `dev` half, and 9.8's endpoint in `app-ml-dev`, side by side | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime,redshift` | the row above's reading and tars; #476, which adds `bedrock:ApplyGuardrail` to `sandbox/egress`'s `bedrock-runtime` endpoint scope, since 10.7's `triage` calls it first through that endpoint, merged 2026-12-05 at 00:00:38 UTC as `ac56c67e`; 10.7's and 9.8's applies and xiv's statements, done 2026-12-04 |
-| 2026-12-06 | R4 (N.11.4): `app-genai` `v0.2.0` (10.7) and `app-ml` `v0.2.0` (9.8's endpoint, Production's chain started by [Claude⚡] after `app-ml-score`, Stage 9 xvii read from both targets' runs) through both targets; the house image's release with the `bedrock-agentcore` group's names (Stage 17 10.11); `OR-10`, `OR-11` and xxxv's `ListEndpoints` read after the legs; a GitLab backup by hand | `make hub-up`, `make gitlab-up BUILD=1`, `make up ENV=staging ONLY=egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime`, `make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime` | SB2's loops |
-| 2026-12-07 | SB1: Stage 17's pass 4 (4.1 to 4.6), its endpoint kept up after it at 2.76 USD a day until its member deletes it (decision 6); 6e 6.4's session; 6d 2.8's steps 2 and 3 in `test-experimentation`, step 3's two writes on the user's word, then [user] `test-experimentation` deleted in the portal by its owner (6f 10.2), and its leftovers on the user's word; 6d's remainder last | `make hub-up`, `make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime` | nothing; the deletion on SB2's pass 9 too |
-| 2026-12-07 to 2026-12-10 | With nothing up: [Claude] Stage 17 10.11 and 9.8's ML pipeline written on the readings of 2026-11-24 (liii, liv and lvii; the project role for a pipeline, and a parameter inside `VpcConfig`) and the design completed on 2026-12-04 (Stage 17's log): the agent's source and `build-agent-code`, the workflows, a `vpc` tag whose S3 gateway allow-list names the service's `acr-code-*` bucket (liii), the three egress slices at `vpc-egress-v0.21.1`, whose `bedrock-agentcore` group v0.20.0 refuses, with `on.aws.` and `*.on.aws.` in both targets' DNS Firewall allow-lists for `ecr.dkr`'s `*.dkr-ecr.us-west-2.on.aws`, the execution role, both service-linked roles, the boundary's statements, Transaction Search's declaration and price, and the lint's rule that reads a definition file (lxi); [user] the threat-model amendment for the execution role and `TM-28`'s tools, then each apply by name, and the push and merge in `awsds-workflows`; after SB1, [user] the house image's version applied in `data-governance/governance`, each project owner's *Update project* (6d 2.7 step 8), and every existing space moved to it | — | R4's tags, so that neither increment rides them; R4's image release |
-| 2026-12-11 | SB3: 10.11's loop in `app-genai-dev` (lv, lvi) with 10.8's harness and its evaluation job, the export moot (decision 29 (b)); 9.8's ML pipeline in `app-ml-dev` | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,bedrock-agentcore` | the applies and the image's pin of 2026-12-10, and `sandbox/egress` at `vpc-egress-v0.21.1` |
-| 2026-12-12 | R5: `app-genai` `v0.3.0` (10.11) and `app-ml` `v0.3.0` (9.8's ML pipeline) through both targets; a GitLab backup by hand | R4's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent,bedrock-agentcore,sagemaker-runtime`: Staging's test leg runs `app-ml-endpoint` from R4 on, asking EC2 first for the `sagemaker.runtime` endpoint (9.8) | SB3's loops; the targets' egress at `vpc-egress-v0.21.1` with `on.aws.` and `*.on.aws.` in their DNS Firewall allow-lists, their `vpc` tag, `genai.tf` and the boundary applied, and the ceiling simulated as each deployment project role (Stage 17 10.11) |
-| 2026-12-13 | With nothing up: Stage 17's pass 8, the close, with the MLflow App's and the vector store's bills from Cost Explorer (xx, xxiii); every stage whose items are done closes as Stages 8, 9 and 10 did (N.6 item 12) | — | R5 |
-| 2026-12-15 | With nothing up: [Claude] PyPI for a wheel of `dbt-core-experimental-parser` that dbt Core 1.12 accepts (Stage 20 decision 6), none on 2026-12-04, and `upstream-releases.md`'s fortnightly reading | — | nothing |
-| 2026-12-16 and 17 | If the wheel exists, the user's choice: `app-dbt`'s move to 1.12, its loop in `app-dbt-dev` and its release through both targets, before 2026-12-18 | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa`; then `make gitlab-up BUILD=1` and both targets' egress with no group, Athena in the base set | the reading of 2026-12-15 |
-| 2026-12-21 | The warehouse after the trial (N.12.7): the compute raised for an hour with no query (5b x's first half), then a query on `lab` (6h xii) and the admin secret's database half, then lowered | `make hub-up`, `make up ENV=sandbox GROUPS=redshift` | the trial's end on 2026-12-19 |
-| 2026-12-23 | With nothing up: [Claude] Cost Explorer for 2026-12-20 to 22 (N.12.7): 5b x, 6h xii | — | the raise of 2026-12-21 |
+| 2026-12-11 | SB2, in N.12.2's order: Stage 19 xiv, an Iceberg materialized view over Sandbox's `app_etl.trades_notional`, around Stage 20's pass 9, Glue 6.1's lineage in `app-etl-dev`, whose grant (9.4) is applied on the user's word naming the apply once #451 is merged; Stage 21's pass 9, a subscription to the federated catalog's table, in the runs' waits; [`redshift.md`](redshift.md) §U's steps 1 and 5 for `test-experimentation`, the `DROP USER` on the user's word; Stage 17's 10.7 loop in `app-genai-dev`, li's `dev` half, and 9.8's endpoint in `app-ml-dev`, side by side | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,sagemaker-runtime,redshift` | nothing: the trial's reading and the tars, done 2026-12-05 and 11 (N.12.8); #476, which adds `bedrock:ApplyGuardrail` to `sandbox/egress`'s `bedrock-runtime` endpoint scope, since 10.7's `triage` calls it first through that endpoint, merged 2026-12-05 at 00:00:38 UTC as `ac56c67e`; 10.7's and 9.8's applies and xiv's statements, done 2026-12-04 |
+| 2026-12-12 | R4 (N.11.4): `app-genai` `v0.2.0` (10.7) and `app-ml` `v0.2.0` (9.8's endpoint, Production's chain started by [Claude⚡] after `app-ml-score`, Stage 9 xvii read from both targets' runs) through both targets; the house image's release with the `bedrock-agentcore` group's names (Stage 17 10.11); `OR-10`, `OR-11` and xxxv's `ListEndpoints` read after the legs; a GitLab backup by hand | `make hub-up`, `make gitlab-up BUILD=1`, `make up ENV=staging ONLY=egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime`, `make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base,bedrock-agent,sagemaker-runtime` | SB2's loops |
+| 2026-12-13 | With nothing up, before SB1's raise: [Claude] PyPI for a wheel of `dbt-core-experimental-parser` that dbt Core 1.12 accepts (Stage 20 decision 6), none on 2026-12-04, and `upstream-releases.md`'s fortnightly reading, due 2026-12-15 | — | nothing |
+| 2026-12-13 | SB1: Stage 17's pass 4 (4.1 to 4.6), its endpoint kept up after it at 2.76 USD a day until its member deletes it (decision 6); 6e 6.4's session; 6d 2.8's steps 2 and 3 in `test-experimentation`, step 3's two writes on the user's word, then [user] `test-experimentation` deleted in the portal by its owner (6f 10.2), and its leftovers on the user's word; 6d's remainder last | `make hub-up`, `make up ENV=sandbox GROUPS=bedrock-base,sagemaker-runtime` | nothing; the deletion on SB2's pass 9 too |
+| 2026-12-13 and 18 | With nothing up: [Claude] from 2026-12-13, Stage 17 10.11 and 9.8's ML pipeline written on the readings of 2026-11-24 (liii, liv and lvii; the project role for a pipeline, and a parameter inside `VpcConfig`) and the design completed on 2026-12-04 (Stage 17's log): the agent's source and `build-agent-code`, the workflows, a `vpc` tag whose S3 gateway allow-list names the service's `acr-code-*` bucket (liii), the three egress slices at `vpc-egress-v0.21.1`, whose `bedrock-agentcore` group v0.20.0 refuses, with `on.aws.` and `*.on.aws.` in both targets' DNS Firewall allow-lists for `ecr.dkr`'s `*.dkr-ecr.us-west-2.on.aws`, the execution role, both service-linked roles, the boundary's statements, Transaction Search's declaration and price, and the lint's rule that reads a definition file (lxi); [user] on 2026-12-18, the threat-model amendment for the execution role and `TM-28`'s tools, then each apply by name, and the push and merge in `awsds-workflows`; after SB1, [user] the house image's version applied in `data-governance/governance`, each project owner's *Update project* (6d 2.7 step 8), and every existing space moved to it | — | R4's tags, so that neither increment rides them; R4's image release |
+| 2026-12-18 | If the wheel exists, the user's choice: `app-dbt`'s move to 1.12, its loop in `app-dbt-dev` and its release through both targets, on 1.11's last day of critical support | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa`; then `make gitlab-up BUILD=1` and both targets' egress with no group, Athena in the base set | the reading of 2026-12-13 |
+| 2026-12-19 | SB3: 10.11's loop in `app-genai-dev` (lv, lvi) with 10.8's harness and its evaluation job, the export moot (decision 29 (b)); 9.8's ML pipeline in `app-ml-dev` | `make hub-up`, `make up ENV=sandbox GROUPS=mwaa,bedrock-base,bedrock-agent,bedrock-agentcore` | the applies and the image's pin of 2026-12-18, and `sandbox/egress` at `vpc-egress-v0.21.1` |
+| 2026-12-20 | R5: `app-genai` `v0.3.0` (10.11) and `app-ml` `v0.3.0` (9.8's ML pipeline) through both targets; a GitLab backup by hand | R4's raise, both targets' egress with `GROUPS=bedrock-base,bedrock-agent,bedrock-agentcore,sagemaker-runtime`: Staging's test leg runs `app-ml-endpoint` from R4 on, asking EC2 first for the `sagemaker.runtime` endpoint (9.8) | SB3's loops; the targets' egress at `vpc-egress-v0.21.1` with `on.aws.` and `*.on.aws.` in their DNS Firewall allow-lists, their `vpc` tag, `genai.tf` and the boundary applied, and the ceiling simulated as each deployment project role (Stage 17 10.11) |
+| 2026-12-25 | With nothing up: Stage 17's pass 8, the close, with the MLflow App's and the vector store's bills from Cost Explorer (xx, xxiii); every stage whose items are done closes as Stages 8, 9 and 10 did (N.6 item 12) | — | R5 |
+| 2026-12-25 | The warehouse after the trial (N.12.7): the compute raised for an hour with no query (5b x's first half), then a query on `lab` (6h xii) and the admin secret's database half, then lowered | `make hub-up`, `make up ENV=sandbox GROUPS=redshift` | the trial's end on 2026-12-19 |
+| 2026-12-26 | With nothing up: [Claude] Cost Explorer for 2026-12-20 to 25 (N.12.7): 5b x, 6h xii | — | the raise of 2026-12-25 |
 
 The order is the dependencies'. SB2 carries what must run inside Sandbox's trial, Stage 19 xiv and Stage 21's
 pass 9, and the two increments R4 releases, since each increment changes its application and its grants in one
@@ -3595,16 +3596,18 @@ endpoint group it needs. SB3 raises no GitLab, so the house image takes the grou
 from `vpc-egress-v0.21.1`, cut 2026-12-04 (Stage 17 10.11). 9.8's two increments depend on no step of pass 10,
 so each rides a pass 10 increment's sittings: the endpoint with 10.7, the ML pipeline with 10.11. Stage 20's
 pass 9 waits on no other stage's step and needs the `mwaa` group alone, 9.1 and 9.2 done on 2026-12-04. The
-raise of 2026-12-21 exists for 5b x's first half and 6h xii alone; the user may make both moot, and 5b x's
+raise of 2026-12-25 exists for 5b x's first half and 6h xii alone; the user may make both moot, and 5b x's
 second half, the storage alone, is read from Cost Explorer either way.
 
 The dates that bound the calendar: 2026-12-18, when dbt Core 1.11's critical support ends with `app-dbt`
-`v0.1.1` on it (Stage 20 decision 6), no parser wheel for 1.12 on PyPI on 2026-12-04; 2026-12-19, when
-Sandbox's Redshift trial ends; 2027-01-03 and 2027-01-04, when R3's backups by hand leave the bucket, the
-newest while GitLab stays down, until R4's and R5's; 2027-01-08, Sonnet 4.5's successor (6e decision 17,
-`BS-8`); 2027-01-21, when Production's trial ends. Each Sandbox sitting bills at N.9.7's rates and each
-release sitting at N.11.3's, some 4 to 6 USD; pass 4's endpoint adds 2.76 USD a day while it stands, and
-10.7's vector store and 10.11's runtime bill at idle what li and lvi read.
+`v0.1.1` on it (Stage 20 decision 6), no parser wheel for 1.12 on PyPI on 2026-12-04, and no Friday, Saturday
+or Sunday from 2026-12-14 to 2026-12-17, so the reading takes 2026-12-13 and a move, if a wheel came,
+2026-12-18; 2026-12-19, when Sandbox's Redshift trial ends, at an hour no record holds, so a slipped SB2 takes
+2026-12-18 at the latest, lowered before that day ends in UTC; 2027-01-03 and 2027-01-04, when R3's backups by
+hand leave the bucket, the newest while GitLab stays down, until R4's and R5's; 2027-01-08, Sonnet 4.5's
+successor (6e decision 17, `BS-8`); 2027-01-21, when Production's trial ends. Each Sandbox sitting bills at
+N.9.7's rates and each release sitting at N.11.3's, some 4 to 6 USD; pass 4's endpoint adds 2.76 USD a day
+while it stands, and 10.7's vector store and 10.11's runtime bill at idle what li and lvi read.
 
 What waits on the user with no date: 6d's 1.1, 1.2 and 6.1 (xvii), and decision 18 after 2.8; 6e 8.3's
 budget notification; 6h x's `GRANT` half, another project's removal or the half moot; Stage 19 decision 17
@@ -3624,20 +3627,19 @@ against 6.5 planned, to steps met for the first time running over, as N.9's day 
 
 | Date | Sitting | Hours | What the estimate rests on |
 |---|---|---|---|
-| 2026-12-05 | With nothing up, before SB2 | about 0.75 | the two tars and 8.15's Cost Explorer reading, Claude's; the trial's balance, the user's |
-| 2026-12-05 | SB2 | about 5.5 up, 5 to 8 | the raise about 0.3, the lowering with §R about 0.5; N.12.2's warehouse block about 4.5: the space beside xiv's steps 1 to 3, about 0.75; Stage 20's Run A with Stage 21's 9.2 to 9.5 in its wait, about 0.75; the grant, then Runs B and C and the restore, about 2; xiv's steps 4 to 6 with Stage 21's 9.6 to 9.8, about 0.75; §U about 0.25. Each run about 15 minutes, as `app-etl`'s chains ran in R3, 17 minutes in Staging and 15 in Production, read after the trail's lag. Stage 17's loops beside the block, 10.7's about 2 and 9.8's endpoint about 1.5 |
-| 2026-12-06 | R4 | about 1 with nothing up, then about 4.5 up, 4 to 6 | N.11.4's steps: the raise and the mirror about 0.5; the image's release about 0.7 beside the applications, R3's from its tag at 22:23 to `retire` at 22:56:49, the build 1,124 s; `app-genai` about 1 and `app-ml` about 1.75, their jobs queued on the deploy runner: R2's `app-ml` register and score took 21 minutes 41 seconds in Staging and its Production score 19 minutes, and the endpoint chain's `create` waits up to 3,600 s; the readings about 0.5; the backup and the runners' image about 0.25, R3's backup 42 seconds; the lowering about 0.3. N.11.4's cost takes six to eight hours, an upper bound |
-| 2026-12-07 | SB1 | about 5.5 up, 4.5 to 7 | pass 4 about 2 (N.10.3); 6e 6.4's hour beside it; 6d 2.8's steps 2 and 3 about 1.5, a space's app taking about nine minutes to its first line (`SUP-456`); 6d's remainder about 1.25, last; the raise and the lowering about 0.5. Then the owner's deletion of `test-experimentation`, about 0.5 |
-| 2026-12-07 to 10 | With nothing up | Claude's about 8, 6 to 10; the user's about 2 | 10.7 and 9.8's endpoint went from their first commit at 00:56 UTC to their last apply at 02:54 on 2026-12-04 (#436, #438), on a design made before; 10.11 and the ML pipeline are larger. The user's: the threat-model amendment, each apply by name, the merge in `awsds-workflows`, the image's version and each *Update project* |
-| 2026-12-11 | SB3 | about 5 up, 4.5 to 8 | 10.11's loop with 10.8's harness about 4 and 9.8's ML pipeline about 2 beside it, both met for the first time in a project; the raise and the lowering about 0.75 |
-| 2026-12-12 | R5 | about 1 with nothing up, then about 4.5 up, 4 to 6 | R4's two applications with no image release, each target meeting its first runtime and its first pipeline |
-| 2026-12-13 | With nothing up | about 3 | pass 8's Cost Explorer readings and each stage's close |
-| 2026-12-15 | With nothing up | about 1 | PyPI in minutes, then `upstream-releases.md`'s reading |
-| 2026-12-16 and 17 | If the wheel exists | about 6, 4 of them up | the move about 2 with nothing up; the loop in `app-dbt-dev` about 1.5 up; one application's release through both targets about 2.5 up |
-| 2026-12-21 | The warehouse | about 2 up | N.12.7's hour with no query; the query and its readings, the raise and the lowering, about 1 together |
-| 2026-12-23 | With nothing up | about 0.5 | one Cost Explorer query and the records |
+| 2026-12-11 | SB2 | about 5.5 up, 5 to 8 | the raise about 0.3, the lowering with §R about 0.5; N.12.2's warehouse block about 4.5: the space beside xiv's steps 1 to 3, about 0.75; Stage 20's Run A with Stage 21's 9.2 to 9.5 in its wait, about 0.75; the grant, then Runs B and C and the restore, about 2; xiv's steps 4 to 6 with Stage 21's 9.6 to 9.8, about 0.75; §U about 0.25. Each run about 15 minutes, as `app-etl`'s chains ran in R3, 17 minutes in Staging and 15 in Production, read after the trail's lag. Stage 17's loops beside the block, 10.7's about 2 and 9.8's endpoint about 1.5 |
+| 2026-12-12 | R4 | about 1 with nothing up, then about 4.5 up, 4 to 6 | N.11.4's steps: the raise and the mirror about 0.5; the image's release about 0.7 beside the applications, R3's from its tag at 22:23 to `retire` at 22:56:49, the build 1,124 s; `app-genai` about 1 and `app-ml` about 1.75, their jobs queued on the deploy runner: R2's `app-ml` register and score took 21 minutes 41 seconds in Staging and its Production score 19 minutes, and the endpoint chain's `create` waits up to 3,600 s; the readings about 0.5; the backup and the runners' image about 0.25, R3's backup 42 seconds; the lowering about 0.3. N.11.4's cost takes six to eight hours, an upper bound |
+| 2026-12-13 | With nothing up, before SB1 | about 1 | PyPI in minutes, then `upstream-releases.md`'s reading |
+| 2026-12-13 | SB1 | about 5.5 up, 4.5 to 7 | pass 4 about 2 (N.10.3); 6e 6.4's hour beside it; 6d 2.8's steps 2 and 3 about 1.5, a space's app taking about nine minutes to its first line (`SUP-456`); 6d's remainder about 1.25, last; the raise and the lowering about 0.5. Then the owner's deletion of `test-experimentation`, about 0.5 |
+| 2026-12-13 and 18 | With nothing up | Claude's about 8, 6 to 10; the user's about 2 | 10.7 and 9.8's endpoint went from their first commit at 00:56 UTC to their last apply at 02:54 on 2026-12-04 (#436, #438), on a design made before; 10.11 and the ML pipeline are larger. The user's: the threat-model amendment, each apply by name, the merge in `awsds-workflows`, the image's version and each *Update project* |
+| 2026-12-18 | If the wheel exists | about 6, 4 of them up | the move about 2 with nothing up; the loop in `app-dbt-dev` about 1.5 up; one application's release through both targets about 2.5 up |
+| 2026-12-19 | SB3 | about 5 up, 4.5 to 8 | 10.11's loop with 10.8's harness about 4 and 9.8's ML pipeline about 2 beside it, both met for the first time in a project; the raise and the lowering about 0.75 |
+| 2026-12-20 | R5 | about 1 with nothing up, then about 4.5 up, 4 to 6 | R4's two applications with no image release, each target meeting its first runtime and its first pipeline |
+| 2026-12-25 | With nothing up | about 3 | pass 8's Cost Explorer readings and each stage's close |
+| 2026-12-25 | The warehouse | about 2 up | N.12.7's hour with no query; the query and its readings, the raise and the lowering, about 1 together |
+| 2026-12-26 | With nothing up | about 0.5 | one Cost Explorer query and the records |
 
-The estimates add up to about 27 hours up in six sittings and about 17 with nothing up; the move to dbt 1.12,
+The estimates add up to about 27 hours up in six sittings and about 16.5 with nothing up; the move to dbt 1.12,
 if the wheel exists, adds about 6. SB2's reading of the endpoint's time to `InService` (xxxv's `dev` half)
 refines R4's and R5's `app-ml` hours. The sittings that ran, raise to lowering, in UTC: R1, 2026-11-22 02:00
 to 06:14, release G and GitLab's chores, 1 hour 20 minutes of it with the build runner terminated (N.11.1); R2,
@@ -3649,7 +3651,7 @@ N.9's day 3, N.10's day 1 and N.10's day 2 to its closing reads on one raise, fr
 to 02:28 (Stage 17's and Stage 21's logs); N.10's day 2's rest, 2026-11-23, from the raise shared with R2 to
 18:23; Stage 21's pass 8, 2026-12-04 00:35 to 02:36 (Stage 21's log).
 
-The sittings that ran from 2026-11-24 to 2026-12-04:
+The sittings that ran from 2026-11-24 to 2026-12-11:
 
 | Date | Sitting | Raise | Waits on |
 |---|---|---|---|
@@ -3657,6 +3659,7 @@ The sittings that ran from 2026-11-24 to 2026-12-04:
 | 2026-12-01, ran | With nothing up, the sittings dated 2026-11-25 to 2026-11-30 not run: from 01:40 to 02:10 UTC, Stage 21's 8.1 and 8.2 (pass 4's trail fits the missing seat, `SUP-493`), xix's bill by service, and 8.3's code planned with its switches off and on; `./aws/catalog.py`, Staging's `trades_notional` re-pointed (`SUP-483`); dbt 1.12's parser still a source distribution alone (Stage 20 decision 6); `awscc` 1.111.0 leaving `SUP-466` as it stands; one pull request | — | nothing |
 | 2026-12-03 and 04, ran | R3: `app-genai` `v0.1.1`, `parse_answer`'s fix, and `app-etl` `v0.7.1`, its tree without `--TRAIN_PATH` since #397, through both targets, Stage 12's items beside them (the waiting list's GitLab row); backups by hand at 22:06 and 23:55 UTC on 2026-12-03 and at 00:23 on 2026-12-04; both targets' `shared/app-etl/work/train/` deleted at 23:46 UTC on the user's word (Stage 17 9.11) | `make hub-up`, `make gitlab-up BUILD=1`, `make up ENV=staging ONLY=egress GROUPS=bedrock-base`, `make up ENV=production ONLY=workloads-egress GROUPS=bedrock-base` | nothing: the fix merged on `main` as #403 |
 | 2026-12-04, ran | Stage 21's pass 8 in a sitting of its own from 00:35 UTC, Spark reading neither endpoint (decision 5 (b)), and 8.15's Redshift half after it; with nothing up, Stage 17 10.7 and 9.8's endpoint written, planned and applied in Sandbox, Staging and Production, the lint's rule `endpoint` in `awsds-workflows` (#32), 6f 10.1's records and 10.2's applies and deletions, Stage 17 l's owed halves from the targets' policies, trails and Cost Explorer, N.12.6, `vpc-egress-v0.21.1` with the `bedrock-agentcore` group and its `check-gitlab-mirror.py --plan` line, 68 names, and `OR-10`, `OR-11` and `DT-14`'s first runs in both targets (Stage 17 10.11, 9.9 and 10.9) | `make up ENV=sandbox GROUPS=redshift`, the hub up from R3 | 8.1 to 8.3, done 2026-12-01 |
+| 2026-12-05 and 11, ran | With nothing up, before SB2's raise: [Claude] `app-genai`'s and `app-ml`'s tars from `main`, each with its digest ([`sagemaker-application.md`](sagemaker-application.md) §D), built 2026-12-05 at 00:52 UTC (Stage 17's log), Stage 20's built on 2026-12-04 (9.2) and read again against `main` (Stage 20's log); Stage 21's 8.15, its Cost Explorer half for 2026-12-04 (xxvi), read at 15:45 UTC (Stage 21's log), and SB2's plans and the instruments (N.12.8); [user] Sandbox's Redshift free trial, the day after Stage 21's pass 8 sitting (5b 0.3a), 281.57 on 2026-12-11 at about 00:40 UTC, 2026-12-04's. SB2 was not raised on 2026-12-05 (Stage 21's log) | — | Cost Explorer holding 2026-12-04, from midday UTC (`SUP-142`) |
 
 The sittings that ran from 2026-11-21 to 2026-11-23, as the calendar of 2026-11-20 dated them:
 
@@ -3811,11 +3814,11 @@ Each reading is in the log of the stage that owns it.
 
 The waiting list holds each as a row. In the calendar's order, the sittings to come first:
 
-- **Before SB2 and R4**: Sandbox's free-trial balance on 2026-12-05 before the raise, the day after Stage
-  21's pass 8 sitting (5b 0.3a). #451 is merged in the sitting, at Stage 20's 9.4. #476, which adds
-  `bedrock:ApplyGuardrail` to `sandbox/egress`'s `bedrock-runtime` endpoint scope, since 10.7's `triage`
-  calls it first through that endpoint and the scope admitted the two invoke actions alone, merged
-  2026-12-05 at 00:00:38 UTC as `ac56c67e`. #463, which carries SB2's commands, merged 2026-12-04 at
+- **Before SB2 and R4**: Sandbox's free-trial balance before the raise (5b 0.3a), the reading of the day after
+  Stage 21's pass 8 sitting taken on 2026-12-11, 281.57. #451 is merged in the sitting, at Stage 20's 9.4.
+  #476, which adds `bedrock:ApplyGuardrail` to `sandbox/egress`'s `bedrock-runtime` endpoint scope, since
+  10.7's `triage` calls it first through that endpoint and the scope admitted the two invoke actions alone,
+  merged 2026-12-05 at 00:00:38 UTC as `ac56c67e`. #463, which carries SB2's commands, merged 2026-12-04 at
   21:03:11 UTC as `38610b41`; `TM-36`'s amendment for 10.7's service role, accepted, and 10.7 and 9.8's
   applies, done 2026-12-04 (Stage 17's log); xiv's table, chosen 2026-12-04, and its statements in
   `sandbox/warehouse/`, applied from `main` at 15:51:47 UTC that day, the access policy at `v9` (Stage 19's
@@ -3831,7 +3834,7 @@ The waiting list holds each as a row. In the calendar's order, the sittings to c
   each apply by name, Transaction Search's in each account among them (Stage 17 10.11); after SB1, the
   house image's version applied in `data-governance/governance` and each project owner's *Update project*,
   so that SB3's spaces carry the `bedrock-agentcore` group's names (Stage 17 10.11).
-- **Before the raise of 2026-12-21**: the user's word on it, or 5b x's first half and 6h xii made moot.
+- **Before the raise of 2026-12-25**: the user's word on it, or 5b x's first half and 6h xii made moot.
 
 The sittings that ran:
 
@@ -3955,14 +3958,14 @@ not. Claude's commands run as the infrastructure user with `InfrastructureAccess
    their half hour.
 5. **[user] The lowering**: `make down ENV=sandbox`, then `make hub-down`. **[Claude]** `make status` reads
    0.0000 USD/h.
-6. **[Claude] On 2026-12-23**, with nothing up:
+6. **[Claude] On 2026-12-26**, from midday UTC (`SUP-142`), with nothing up:
 
    ```bash
-   aws ce get-cost-and-usage --profile awsds-infra-sandbox-1 --time-period Start=2026-12-20,End=2026-12-23 --granularity DAILY --metrics UnblendedCost UsageQuantity --filter '{"Dimensions":{"Key":"SERVICE","Values":["Amazon Redshift"]}}' --group-by Type=DIMENSION,Key=USAGE_TYPE --output json
+   aws ce get-cost-and-usage --profile awsds-infra-sandbox-1 --time-period Start=2026-12-20,End=2026-12-26 --granularity DAILY --metrics UnblendedCost UsageQuantity --filter '{"Dimensions":{"Key":"SERVICE","Values":["Amazon Redshift"]}}' --group-by Type=DIMENSION,Key=USAGE_TYPE --output json
    ```
 
-   2026-12-21's compute line against steps 3 and 4's `ChargedSeconds` times 0.0001 USD, with the 60-second
-   minimum as billed; 2026-12-20 and 2026-12-22 carry the storage alone, 5b x's second half. The readings go
+   2026-12-25's compute line against steps 3 and 4's `ChargedSeconds` times 0.0001 USD, with the 60-second
+   minimum as billed; 2026-12-20 to 2026-12-24 carry the storage alone, 5b x's second half. The readings go
    to 5b's and 6h's logs and `PRICING.md`'s Redshift rows, and `redshift.md` §Z's owed row on the bill is
    struck.
 
